@@ -481,6 +481,9 @@ type Fail2banExport struct {
 	BanTime    int    `json:"ban_time"`
 	FailCodes  string `json:"fail_codes"`
 	Action     string `json:"action"`
+	// UseGlobal is a pointer because backups made before it existed lack it,
+	// and the import then decides from the values (Fail2banValuesAreDefaults).
+	UseGlobal *bool `json:"use_global,omitempty"`
 }
 
 // BotFilterExport represents bot filter config for export

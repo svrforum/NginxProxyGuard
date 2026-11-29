@@ -41,7 +41,8 @@ export function BanHistoryTab({ hostMap }: { hostMap: Record<string, string> }) 
 
   const getSourceColor = (source: string) => {
     switch (source) {
-      case 'fail2ban': return 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
+      case 'fail2ban':
+      case 'fail2ban_global': return 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
       case 'waf_auto_ban': return 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400'
       case 'manual': return 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
       case 'expired': return 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
@@ -52,6 +53,7 @@ export function BanHistoryTab({ hostMap }: { hostMap: Record<string, string> }) 
   const getSourceLabel = (source: string) => {
     const labels: Record<string, string> = {
       fail2ban: 'Fail2ban', waf_auto_ban: 'WAF Auto',
+      fail2ban_global: t('bannedIp.history.source.fail2banGlobal', { defaultValue: '전역 Fail2ban' }),
       manual: t('bannedIp.history.source.manual', { defaultValue: '수동' }),
       api: 'API', expired: t('bannedIp.history.source.expired', { defaultValue: '만료' }),
     }

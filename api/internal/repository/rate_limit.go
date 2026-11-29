@@ -182,7 +182,7 @@ func (r *RateLimitRepository) Delete(ctx context.Context, proxyHostID string) er
 func (r *RateLimitRepository) GetFail2banByProxyHostID(ctx context.Context, proxyHostID string) (*model.Fail2banConfig, error) {
 	query := `
 		SELECT id, proxy_host_id, enabled, max_retries, find_time, ban_time,
-		       fail_codes, action, created_at, updated_at
+		       fail_codes, action, created_at, updated_at, use_global
 		FROM fail2ban_configs
 		WHERE proxy_host_id = $1
 	`
@@ -190,7 +190,7 @@ func (r *RateLimitRepository) GetFail2banByProxyHostID(ctx context.Context, prox
 	var f model.Fail2banConfig
 	err := r.db.QueryRowContext(ctx, query, proxyHostID).Scan(
 		&f.ID, &f.ProxyHostID, &f.Enabled, &f.MaxRetries, &f.FindTime, &f.BanTime,
-		&f.FailCodes, &f.Action, &f.CreatedAt, &f.UpdatedAt,
+		&f.FailCodes, &f.Action, &f.CreatedAt, &f.UpdatedAt, &f.UseGlobal,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -280,9 +280,10 @@ func (r *RateLimitRepository) UpdateGlobalFail2ban(ctx context.Context, req *mod
 
 func (r *RateLimitRepository) UpsertFail2ban(ctx context.Context, proxyHostID string, req *model.CreateFail2banRequest) (*model.Fail2banConfig, error) {
 	query := `
-		INSERT INTO fail2ban_configs (proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action)
+		INSERT INTO fail2ban_configs (proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action, use_global)
 		VALUES ($1, COALESCE($2, TRUE), COALESCE(NULLIF($3, 0), 5), COALESCE(NULLIF($4, 0), 600),
-		        COALESCE($5, 3600), COALESCE(NULLIF($6, ''), '401,403'), COALESCE(NULLIF($7, ''), 'block'))
+		        COALESCE($5, 3600), COALESCE(NULLIF($6, ''), '401,403'), COALESCE(NULLIF($7, ''), 'block'),
+		        COALESCE($8::boolean, FALSE))
 		ON CONFLICT (proxy_host_id) DO UPDATE SET
 			enabled = COALESCE($2, fail2ban_configs.enabled),
 			max_retries = CASE WHEN $3 > 0 THEN $3 ELSE fail2ban_configs.max_retries END,
@@ -290,16 +291,17 @@ func (r *RateLimitRepository) UpsertFail2ban(ctx context.Context, proxyHostID st
 			ban_time = COALESCE($5, fail2ban_configs.ban_time),
 			fail_codes = CASE WHEN $6 != '' THEN $6 ELSE fail2ban_configs.fail_codes END,
 			action = CASE WHEN $7 != '' THEN $7 ELSE fail2ban_configs.action END,
+			use_global = COALESCE($8::boolean, fail2ban_configs.use_global),
 			updated_at = NOW()
-		RETURNING id, proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action, created_at, updated_at
+		RETURNING id, proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action, created_at, updated_at, use_global
 	`
 
 	var f model.Fail2banConfig
 	err := r.db.QueryRowContext(ctx, query,
-		proxyHostID, req.Enabled, req.MaxRetries, req.FindTime, req.BanTime, req.FailCodes, req.Action,
+		proxyHostID, req.Enabled, req.MaxRetries, req.FindTime, req.BanTime, req.FailCodes, req.Action, req.UseGlobal,
 	).Scan(
 		&f.ID, &f.ProxyHostID, &f.Enabled, &f.MaxRetries, &f.FindTime, &f.BanTime,
-		&f.FailCodes, &f.Action, &f.CreatedAt, &f.UpdatedAt,
+		&f.FailCodes, &f.Action, &f.CreatedAt, &f.UpdatedAt, &f.UseGlobal,
 	)
 	if err != nil {
 		return nil, err

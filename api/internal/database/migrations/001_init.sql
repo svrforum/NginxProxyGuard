@@ -600,7 +600,8 @@ CREATE TABLE IF NOT EXISTS public.fail2ban_configs (
     fail_codes character varying(100) DEFAULT '401,403,404'::character varying,
     action character varying(20) DEFAULT 'block'::character varying,
     created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now()
+    updated_at timestamp with time zone DEFAULT now(),
+    use_global boolean DEFAULT false NOT NULL
 );
 CREATE TABLE IF NOT EXISTS public.geo_restrictions (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -4963,3 +4964,17 @@ ALTER TABLE public.logs_partitioned ADD COLUMN IF NOT EXISTS server_port integer
 
 -- One TCP/UDP connection of a stream host, read from stream_raw.log (#392).
 ALTER TYPE public.log_type ADD VALUE IF NOT EXISTS 'stream';
+
+-- A host's Fail2ban can follow the global max retries, find time and ban time.
+-- Hosts still at the starting values (5, 600, 3600) follow it from the upgrade
+-- on. The UPDATE runs only when the column is added, so a host later switched
+-- to its own values is not flipped back.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = 'public' AND table_name = 'fail2ban_configs' AND column_name = 'use_global') THEN
+        ALTER TABLE public.fail2ban_configs ADD COLUMN use_global boolean DEFAULT false NOT NULL;
+        UPDATE public.fail2ban_configs SET use_global = true
+        WHERE max_retries = 5 AND find_time = 600 AND ban_time = 3600;
+    END IF;
+END $$;

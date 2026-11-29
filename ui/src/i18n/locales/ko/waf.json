@@ -304,7 +304,8 @@
       "source": {
         "manual": "수동",
         "expired": "만료",
-        "wafAutoBan": "WAF 자동 차단"
+        "wafAutoBan": "WAF 자동 차단",
+        "fail2banGlobal": "전역 Fail2ban"
       },
       "fetchError": "이력을 불러오는 데 실패했습니다.",
       "noHistory": "이력이 없습니다.",

@@ -286,6 +286,7 @@ func (s *SecurityService) GetFail2ban(ctx context.Context, proxyHostID string) (
 			BanTime:     3600,
 			FailCodes:   "401,403",
 			Action:      "block",
+			UseGlobal:   true,
 		}
 	}
 	return cfg, nil

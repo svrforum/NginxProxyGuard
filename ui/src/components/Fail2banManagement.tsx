@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchProxyHosts } from '../api/proxy-hosts';
 import { getFail2ban, updateFail2ban } from '../api/security';
+import { getGlobalFail2ban } from '../api/global-fail2ban';
 import type { ProxyHost } from '../types/proxy-host';
 import type { CreateFail2banRequest } from '../types/security';
 import { Link } from 'react-router-dom';
@@ -139,6 +140,7 @@ function HostFail2banRow({
         ban_time: 3600,
         fail_codes: '401,403',
         action: 'block',
+        use_global: true,
       };
       return updateFail2ban(host.id, { ...currentSettings, enabled });
     },
@@ -147,8 +149,17 @@ function HostFail2banRow({
     },
   });
 
+  const globalQuery = useQuery({
+    queryKey: ['global-fail2ban'],
+    queryFn: getGlobalFail2ban,
+  });
+
   const settings = settingsQuery.data;
   const isEnabled = settings?.enabled || false;
+  // What the jail runs with: a host following the global settings shows them.
+  const global = settings?.use_global ? globalQuery.data : undefined;
+  const maxRetries = global ? global.max_retries : settings?.max_retries;
+  const banTime = global ? global.ban_time : settings?.ban_time;
 
   const handleEdit = () => {
     const currentSettings = settingsQuery.data || {
@@ -158,6 +169,7 @@ function HostFail2banRow({
       ban_time: 3600,
       fail_codes: '401,403',
       action: 'block',
+      use_global: true,
     };
     onEdit(currentSettings);
   };
@@ -183,14 +195,19 @@ function HostFail2banRow({
           </div>
           {isEnabled && (
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span>{t('settings.maxRetries')}: {settings?.max_retries}</span>
+              <span>{t('settings.maxRetries')}: {maxRetries}</span>
               <span>•</span>
               <span>
                 {t('settings.banTime')}:{' '}
-                {settings?.ban_time === 0
+                {banTime === 0
                   ? t('bannedIp.durations.permanent', { ns: 'waf' })
-                  : `${settings?.ban_time}s`}
+                  : `${banTime}s`}
               </span>
+              {global && (
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                  {t('hostList.followsGlobal')}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -237,12 +254,30 @@ function Fail2banEditModal({
 }) {
   const { t } = useTranslation(['fail2ban', 'waf']);
   const [formData, setFormData] = useState<CreateFail2banRequest>(settings);
+  const globalQuery = useQuery({
+    queryKey: ['global-fail2ban'],
+    queryFn: getGlobalFail2ban,
+  });
+  const followsGlobal = !!formData.use_global;
+  // While following, the three fields show the global values and are locked.
+  const shown = followsGlobal && globalQuery.data ? globalQuery.data : formData;
   // Opens on the free-text field when the stored value is not one of the
   // offered durations, so an existing custom setting is not silently shown as
   // whichever option happens to render first. (#252)
   const [customDuration, setCustomDuration] = useState(false);
-  const banTime = formData.ban_time ?? 3600;
+  const banTime = shown.ban_time ?? 3600;
   const showCustomDuration = customDuration || isCustomDuration(banTime);
+
+  // Leaving the global settings starts from them, not from values the host
+  // has not used since it began following.
+  const setFollowsGlobal = (follow: boolean) => {
+    const g = globalQuery.data;
+    if (!follow && g) {
+      setFormData({ ...formData, use_global: false, max_retries: g.max_retries, find_time: g.find_time, ban_time: g.ban_time });
+      return;
+    }
+    setFormData({ ...formData, use_global: follow });
+  };
 
   const mutation = useMutation({
     mutationFn: () => updateFail2ban(host.id, formData),
@@ -260,6 +295,19 @@ function Fail2banEditModal({
         </div>
 
         <div className="p-6 space-y-4">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={followsGlobal}
+              onChange={(e) => setFollowsGlobal(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500 dark:border-slate-600 dark:bg-slate-700"
+            />
+            <span>
+              <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">{t('settings.useGlobal')}</span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('settings.useGlobalHelp')}</span>
+            </span>
+          </label>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -267,9 +315,10 @@ function Fail2banEditModal({
               </label>
               <input
                 type="number"
-                value={formData.max_retries}
+                value={shown.max_retries}
+                disabled={followsGlobal}
                 onChange={(e) => setFormData({ ...formData, max_retries: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white disabled:opacity-60"
               />
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('settings.maxRetriesHelp')}</p>
             </div>
@@ -279,9 +328,10 @@ function Fail2banEditModal({
               </label>
               <input
                 type="number"
-                value={formData.find_time}
+                value={shown.find_time}
+                disabled={followsGlobal}
                 onChange={(e) => setFormData({ ...formData, find_time: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white disabled:opacity-60"
               />
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('settings.findTimeHelp')}</p>
             </div>
@@ -292,6 +342,7 @@ function Fail2banEditModal({
               <select
                 aria-label="fail2ban-ban-time"
                 value={showCustomDuration ? CUSTOM_DURATION : banTime}
+                disabled={followsGlobal}
                 onChange={(e) => {
                   const picked = Number(e.target.value);
                   if (picked === CUSTOM_DURATION) {
@@ -301,7 +352,7 @@ function Fail2banEditModal({
                   setCustomDuration(false);
                   setFormData({ ...formData, ban_time: picked });
                 }}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white disabled:opacity-60"
               >
                 {BAN_DURATIONS.map((d) => (
                   <option key={d.key} value={d.seconds}>
@@ -316,9 +367,10 @@ function Fail2banEditModal({
                   min={0}
                   aria-label="fail2ban-ban-time-seconds"
                   value={banTime}
+                  disabled={followsGlobal}
                   onChange={(e) => setFormData({ ...formData, ban_time: e.target.value === '' ? 0 : Number(e.target.value) })}
                   placeholder={t('settings.banTimeSecondsPlaceholder')}
-                  className="mt-2 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
+                  className="mt-2 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white disabled:opacity-60"
                 />
               )}
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('settings.banTimeHelp')}</p>

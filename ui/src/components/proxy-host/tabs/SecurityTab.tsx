@@ -162,6 +162,7 @@ export function SecurityTabContent({
         ban_time: 3600,
         fail_codes: '401,403',
         action: 'block',
+        use_global: true,
       }
       fail2banMutation.mutate({
         enabled,
@@ -170,6 +171,7 @@ export function SecurityTabContent({
         ban_time: currentData.ban_time,
         fail_codes: currentData.fail_codes,
         action: currentData.action,
+        use_global: currentData.use_global,
       })
     }
   }, [hostId, fail2banQuery.data, fail2banMutation])

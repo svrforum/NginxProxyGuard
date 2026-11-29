@@ -14271,7 +14271,11 @@ components:
             hostname_in_ip_field.
     Fail2banConfig:
       type: object
-      description: Per-host fail2ban-style auto-ban configuration. It has no global default and therefore no disable_global field.
+      description: |
+        Per-host fail2ban-style auto-ban configuration. GET returns the stored
+        values; with `use_global` the jail runs with the global max_retries,
+        find_time and ban_time instead. When the host has no row yet, GET
+        returns the starting values with `use_global` true.
       properties:
         id:
           type: string
@@ -14303,6 +14307,9 @@ components:
         updated_at:
           type: string
           format: date-time
+        use_global:
+          type: boolean
+          description: Take max_retries, find_time and ban_time from the global Fail2ban settings (GET /global-fail2ban), whether or not the global jail is on. fail_codes and action stay the host's own.
     LogSettings:
       type: object
       properties:
@@ -18899,6 +18906,9 @@ components:
         action:
           type: string
           enum: [block, log, notify]
+        use_global:
+          type: boolean
+          description: Follow the global max_retries, find_time and ban_time. Omitting it keeps the stored value, or inserts false on first write.
     CreateSecurityHeaders:
       type: object
       description: |

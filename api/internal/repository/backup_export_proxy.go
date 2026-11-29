@@ -150,16 +150,18 @@ func (r *BackupRepository) getProxyHostRateLimit(ctx context.Context, proxyHostI
 
 func (r *BackupRepository) getProxyHostFail2ban(ctx context.Context, proxyHostID string) (*model.Fail2banExport, error) {
 	query := `
-		SELECT enabled, max_retries, find_time, ban_time, fail_codes, action
+		SELECT enabled, max_retries, find_time, ban_time, fail_codes, action, use_global
 		FROM fail2ban_configs WHERE proxy_host_id = $1
 	`
 	var f model.Fail2banExport
+	var useGlobal bool
 	err := r.db.QueryRowContext(ctx, query, proxyHostID).Scan(
-		&f.Enabled, &f.MaxRetries, &f.FindTime, &f.BanTime, &f.FailCodes, &f.Action,
+		&f.Enabled, &f.MaxRetries, &f.FindTime, &f.BanTime, &f.FailCodes, &f.Action, &useGlobal,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
+	f.UseGlobal = &useGlobal
 	return &f, err
 }
 

@@ -1979,6 +1979,23 @@ END $$`,
 			desc: "log_type stream (#392)",
 			sql:  `ALTER TYPE public.log_type ADD VALUE IF NOT EXISTS 'stream'`,
 		},
+		{
+			// A host's Fail2ban can follow the global max retries, find time
+			// and ban time. Hosts still at the starting values (5, 600, 3600)
+			// follow it from the upgrade on; the rest keep what they were set
+			// to. The UPDATE runs only in the boot that adds the column, so a
+			// host later switched to its own values is not flipped back.
+			desc: "fail2ban_configs.use_global",
+			sql: `DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = 'public' AND table_name = 'fail2ban_configs' AND column_name = 'use_global') THEN
+        ALTER TABLE public.fail2ban_configs ADD COLUMN use_global boolean DEFAULT false NOT NULL;
+        UPDATE public.fail2ban_configs SET use_global = true
+        WHERE max_retries = 5 AND find_time = 600 AND ban_time = 3600;
+    END IF;
+END $$`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

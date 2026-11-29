@@ -304,7 +304,8 @@
       "source": {
         "manual": "Manual",
         "expired": "Expired",
-        "wafAutoBan": "WAF Auto Ban"
+        "wafAutoBan": "WAF Auto Ban",
+        "fail2banGlobal": "Global Fail2ban"
       },
       "fetchError": "Failed to load history.",
       "noHistory": "No history found.",

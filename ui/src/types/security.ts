@@ -72,6 +72,8 @@ export interface Fail2banConfig {
   action: 'block' | 'log' | 'notify';
   created_at: string;
   updated_at: string;
+  // Max retries, find time and ban time come from the global settings
+  use_global: boolean;
 }
 
 export interface CreateFail2banRequest {
@@ -81,6 +83,7 @@ export interface CreateFail2banRequest {
   ban_time?: number;
   fail_codes?: string;
   action?: string;
+  use_global?: boolean;
 }
 
 // Banned IP types

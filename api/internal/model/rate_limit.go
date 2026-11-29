@@ -218,6 +218,13 @@ type Fail2banConfig struct {
 	Action      string    `json:"action"`     // block, log, notify
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+
+	// UseGlobal takes max retries, find time and ban time from the global
+	// Fail2ban settings instead of the stored ones. Fail codes and action stay
+	// the host's own: the global jail's are chosen for traffic that matched no
+	// host (400,444, log only), and a host using them would stop catching
+	// failed logins or stop banning.
+	UseGlobal bool `json:"use_global"`
 }
 
 // CreateFail2banRequest is the request to create/update fail2ban config
@@ -228,6 +235,22 @@ type CreateFail2banRequest struct {
 	BanTime    *int   `json:"ban_time,omitempty"` // pointer: absent keeps the stored value, 0 means permanent
 	FailCodes  string `json:"fail_codes,omitempty"`
 	Action     string `json:"action,omitempty"`
+	UseGlobal  *bool  `json:"use_global,omitempty"` // absent keeps the stored value; false on a new row
+}
+
+// Fail2banHostDefaults are the values a host's Fail2ban starts with. They
+// match the global jail's, so a host left at them follows the global
+// settings: on upgrade, and when restoring a backup made before UseGlobal.
+const (
+	Fail2banDefaultMaxRetries = 5
+	Fail2banDefaultFindTime   = 600
+	Fail2banDefaultBanTime    = 3600
+)
+
+// Fail2banValuesAreDefaults reports whether a host still has the values it
+// started with.
+func Fail2banValuesAreDefaults(maxRetries, findTime, banTime int) bool {
+	return maxRetries == Fail2banDefaultMaxRetries && findTime == Fail2banDefaultFindTime && banTime == Fail2banDefaultBanTime
 }
 
 // GlobalFail2banConfig is the singleton jail for requests that matched NO

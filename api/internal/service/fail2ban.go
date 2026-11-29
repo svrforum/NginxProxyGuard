@@ -116,6 +116,11 @@ func (s *Fail2banService) refreshConfigs(ctx context.Context) {
 	s.configMu.Lock()
 	defer s.configMu.Unlock()
 
+	// The global settings first: hosts that follow them read their values.
+	if g, err := s.rateLimitRepo.GetGlobalFail2ban(ctx); err == nil {
+		s.globalConfig = g
+	}
+
 	// Clear old cache
 	s.configCache = make(map[string]*model.Fail2banConfig)
 
@@ -129,14 +134,11 @@ func (s *Fail2banService) refreshConfigs(ctx context.Context) {
 			continue
 		}
 		if config != nil && config.Enabled {
-			s.configCache[host.ID] = config
+			s.configCache[host.ID] = resolveFail2ban(s.globalConfig, config)
 		}
 	}
 
 	s.trustedProxyCIDRs = s.loadTrustedProxyCIDRs(ctx)
-	if g, err := s.rateLimitRepo.GetGlobalFail2ban(ctx); err == nil {
-		s.globalConfig = g
-	}
 	s.lastConfigRefresh = time.Now()
 }
 

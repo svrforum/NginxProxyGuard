@@ -288,10 +288,16 @@ func (r *BackupRepository) importRateLimit(ctx context.Context, tx *sql.Tx, prox
 
 func (r *BackupRepository) importFail2ban(ctx context.Context, tx *sql.Tx, proxyHostID string, f *model.Fail2banExport) error {
 	query := `
-		INSERT INTO fail2ban_configs (proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO fail2ban_configs (proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action, use_global)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`
-	_, err := tx.ExecContext(ctx, query, proxyHostID, f.Enabled, f.MaxRetries, f.FindTime, f.BanTime, f.FailCodes, f.Action)
+	// A backup from before use_global gets what the upgrade gives a live
+	// install: a host still at the starting values follows the global settings.
+	useGlobal := model.Fail2banValuesAreDefaults(f.MaxRetries, f.FindTime, f.BanTime)
+	if f.UseGlobal != nil {
+		useGlobal = *f.UseGlobal
+	}
+	_, err := tx.ExecContext(ctx, query, proxyHostID, f.Enabled, f.MaxRetries, f.FindTime, f.BanTime, f.FailCodes, f.Action, useGlobal)
 	return err
 }
 
