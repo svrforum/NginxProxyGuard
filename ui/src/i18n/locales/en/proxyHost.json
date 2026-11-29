@@ -692,6 +692,7 @@
     "testing": "Testing configuration...",
     "passed": "Test Passed",
     "failed": "Test Failed",
+    "viaNginx": "This server couldn't reach the domain's public address, so the test connected to NPG's nginx directly. This happens when your router has no NAT loopback or the domain is only used on your LAN. This test can't tell whether the host is reachable from outside.",
     "responseTime": "Response Time",
     "statusCode": "Status Code",
     "protocol": "Protocol",

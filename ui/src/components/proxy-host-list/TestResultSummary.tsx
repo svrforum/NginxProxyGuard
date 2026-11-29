@@ -109,6 +109,15 @@ export function SummaryTab({ result, host }: { result: ProxyHostTestResult; host
         </div>
       </div>
 
+      {result.via_nginx && (
+        <div className="p-3 rounded-lg border bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-900/50 dark:text-amber-300 text-sm">
+          <p>{t('test.viaNginx')}</p>
+          {result.public_url_error && (
+            <p className="mt-1 text-xs font-mono break-all">{result.public_url_error}</p>
+          )}
+        </div>
+      )}
+
       {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard

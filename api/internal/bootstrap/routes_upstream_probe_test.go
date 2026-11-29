@@ -53,3 +53,26 @@ func TestProbeUpstreamFromNginx(t *testing.T) {
 		}
 	}
 }
+
+// A loopback forward host is the machine nginx runs on. Dialled from the API
+// container it reaches the API itself, so the probe skips that dial and asks
+// nginx only. (#408)
+func TestForwardHostIsLoopback(t *testing.T) {
+	for host, want := range map[string]bool{
+		"127.0.0.1":           true,
+		"127.0.1.1":           true,
+		"::1":                 true,
+		"[::1]":               true,
+		"localhost":           true,
+		"LocalHost":           true,
+		"0.0.0.0":             true,
+		"172.18.0.2":          false,
+		"192.0.2.10":          false,
+		"backend.example.com": false,
+		"":                    false,
+	} {
+		if got := forwardHostIsLoopback(host); got != want {
+			t.Errorf("forwardHostIsLoopback(%q) = %v, want %v", host, got, want)
+		}
+	}
+}

@@ -7028,9 +7028,13 @@ paths:
         Sends a HEAD request to the host's upstream (TLS verification disabled,
         redirects not followed, 5 second timeout). If the upstream is a private IP and
         the direct attempt fails, it retries with `curl` from inside the nginx
-        container. Stream hosts are probed with a TCP/UDP dial instead and the
-        response then carries `upstream` and `response_time_ms` rather than
-        `status_code`. Connection failures still return 200 with status "error".
+        container. A loopback upstream (`127.0.0.1`, `::1`, `localhost`) is the
+        machine nginx runs on, so it is probed from inside the nginx container
+        only. Stream hosts are probed with a TCP/UDP dial instead (a loopback
+        TCP upstream from inside the nginx container) and the response then
+        carries `upstream`, and `response_time_ms` except for a loopback
+        upstream, rather than `status_code`. Connection failures
+        still return 200 with status "error".
       security:
         - BearerAuth: []
       parameters:
@@ -8822,7 +8826,10 @@ paths:
       description: |
         HTTP hosts: makes a live GET through the host and reports SSL,
         HTTP/2-3, cache and security-header findings (redirects are not
-        followed, certificate verification is skipped). Stream hosts: opens a
+        followed, certificate verification is skipped). When the domain's
+        public address cannot be reached from the server, the GET is sent to
+        NPG's nginx directly with the domain as Host and SNI, and the result
+        carries `via_nginx` and `public_url_error`. Stream hosts: opens a
         TCP/UDP connection to the host's OWN listener
         (`stream_listen_host`:`stream_listen_port`, falling back to the API's
         configured proxy host when the listen host is empty/wildcard) and
@@ -18561,6 +18568,16 @@ components:
           additionalProperties:
             type: string
           description: Selected response headers observed during the test.
+        via_nginx:
+          type: boolean
+          description: |
+            The domain's public address could not be reached from the server
+            (a router without NAT loopback, a LAN-only name), so the test asked
+            NPG's nginx for the host directly, with the domain as Host and SNI.
+            Never set when a `url` was given.
+        public_url_error:
+          type: string
+          description: Why the public address failed, when `via_nginx` is true.
     CreateGeoRestriction:
       type: object
       description: |

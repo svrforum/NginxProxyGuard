@@ -650,6 +650,11 @@ type ProxyHostTestResult struct {
 	Security     *SecurityTestResult `json:"security,omitempty"`
 	DDNS         *DDNSTestResult     `json:"ddns,omitempty"`
 	Headers      map[string]string   `json:"headers,omitempty"`
+
+	// The domain's public address could not be reached from the server, so the
+	// test asked nginx for the host directly; PublicURLError says why. (#408)
+	ViaNginx       bool   `json:"via_nginx,omitempty"`
+	PublicURLError string `json:"public_url_error,omitempty"`
 }
 
 // DDNSTestResult reports DDNS health for a proxy host's config test (#157 follow-up).

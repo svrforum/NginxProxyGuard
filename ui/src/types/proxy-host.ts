@@ -188,6 +188,9 @@ export interface ProxyHostTestResult {
   security?: SecurityTestResult
   ddns?: DDNSTestResult
   headers?: Record<string, string>
+  // The public address was out of reach, so nginx was asked directly (#408)
+  via_nginx?: boolean
+  public_url_error?: string
 }
 
 export interface DDNSTestResult {

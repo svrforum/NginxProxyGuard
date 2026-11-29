@@ -78,9 +78,28 @@ func NewProxyHostTester() *ProxyHostTester {
 
 	return &ProxyHostTester{
 		proxyHost:  proxyHost,
-		proxyHTTP:  80,
-		proxyHTTPS: 443,
+		proxyHTTP:  listenPortFromEnv("NGINX_HTTP_PORT", 80),
+		proxyHTTPS: listenPortFromEnv("NGINX_HTTPS_PORT", 443),
 	}
+}
+
+// listenPortFromEnv reads nginx's configured listen port, or the default when
+// the variable is unset or not a port.
+func listenPortFromEnv(name string, fallback int) int {
+	port, err := strconv.Atoi(strings.TrimSpace(os.Getenv(name)))
+	if err != nil || port < 1 || port > 65535 {
+		return fallback
+	}
+	return port
+}
+
+// nginxAddress is where nginx itself listens, reached from the API container.
+func (t *ProxyHostTester) nginxAddress(ssl bool) string {
+	port := t.proxyHTTP
+	if ssl {
+		port = t.proxyHTTPS
+	}
+	return net.JoinHostPort(t.proxyHost, strconv.Itoa(port))
 }
 
 func (t *ProxyHostTester) TestHost(ctx context.Context, host *model.ProxyHost, targetURL string) (*model.ProxyHostTestResult, error) {
@@ -114,31 +133,6 @@ func (t *ProxyHostTester) TestHost(ctx context.Context, host *model.ProxyHost, t
 		testURL = fmt.Sprintf("%s://%s/", scheme, domain)
 	}
 
-	// Create custom transport for this request
-	transport := &http.Transport{
-		DialContext: (&net.Dialer{
-			Timeout:   10 * time.Second,
-			KeepAlive: 30 * time.Second,
-		}).DialContext,
-		MaxIdleConns:          100,
-		IdleConnTimeout:       90 * time.Second,
-		TLSHandshakeTimeout:   10 * time.Second,
-		ExpectContinueTimeout: 1 * time.Second,
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: true,   // Allow self-signed certs for testing
-			ServerName:         domain, // SNI for correct certificate selection
-		},
-		ForceAttemptHTTP2: true,
-	}
-
-	client := &http.Client{
-		Transport: transport,
-		Timeout:   30 * time.Second,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse // Don't follow redirects
-		},
-	}
-
 	// Create request
 	req, err := http.NewRequestWithContext(ctx, "GET", testURL, nil)
 	if err != nil {
@@ -151,10 +145,7 @@ func (t *ProxyHostTester) TestHost(ctx context.Context, host *model.ProxyHost, t
 	req.Header.Set("User-Agent", "nginx-guard-tester/1.0")
 	req.Header.Set("Accept", "*/*")
 
-	// Make request and measure time
-	startTime := time.Now()
-	resp, err := client.Do(req)
-	responseTime := time.Since(startTime).Milliseconds()
+	resp, responseTime, err := t.sendTestRequest(req, domain, "")
 	result.ResponseTime = responseTime
 
 	if err != nil {
@@ -170,7 +161,23 @@ func (t *ProxyHostTester) TestHost(ctx context.Context, host *model.ProxyHost, t
 			result.Error = fmt.Sprintf("SSL/TLS error for %s: %v", domain, err)
 		}
 
-		return result, nil
+		// The domain's public address is often out of reach from inside the
+		// server: a router without NAT loopback drops the connection, and a
+		// LAN-only name does not resolve. Ask nginx for the host directly,
+		// with the same Host and SNI, so the test still checks this host's
+		// config. A URL the user typed is tested as given. (#408)
+		if targetURL != "" {
+			return result, nil
+		}
+		direct, directTime, directErr := t.sendTestRequest(req, domain, t.nginxAddress(host.SSLEnabled))
+		if directErr != nil {
+			return result, nil
+		}
+		resp = direct
+		result.ResponseTime = directTime
+		result.PublicURLError = result.Error
+		result.Error = ""
+		result.ViaNginx = true
 	}
 	defer resp.Body.Close()
 
@@ -197,6 +204,49 @@ func (t *ProxyHostTester) TestHost(ctx context.Context, host *model.ProxyHost, t
 	result.Security = t.testSecurity(resp)
 
 	return result, nil
+}
+
+// sendTestRequest sends the config test request and times it. dialAddr, when
+// set, replaces the address the URL resolves to; the Host header and SNI still
+// come from the URL and domain.
+func (t *ProxyHostTester) sendTestRequest(req *http.Request, domain, dialAddr string) (*http.Response, int64, error) {
+	dialer := &net.Dialer{
+		Timeout:   10 * time.Second,
+		KeepAlive: 30 * time.Second,
+	}
+	dial := dialer.DialContext
+	if dialAddr != "" {
+		dial = func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return dialer.DialContext(ctx, network, dialAddr)
+		}
+	}
+
+	// Create custom transport for this request
+	transport := &http.Transport{
+		DialContext:           dial,
+		MaxIdleConns:          100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+		TLSClientConfig: &tls.Config{
+			InsecureSkipVerify: true,   // Allow self-signed certs for testing
+			ServerName:         domain, // SNI for correct certificate selection
+		},
+		ForceAttemptHTTP2: true,
+	}
+
+	client := &http.Client{
+		Transport: transport,
+		Timeout:   30 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse // Don't follow redirects
+		},
+	}
+
+	// Make request and measure time
+	startTime := time.Now()
+	resp, err := client.Do(req)
+	return resp, time.Since(startTime).Milliseconds(), err
 }
 
 // TestUpstream tests connectivity to the upstream server directly

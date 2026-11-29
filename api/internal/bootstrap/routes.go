@@ -1093,7 +1093,27 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 			})
 		}
 
+		// A loopback forward host is the machine nginx runs on, but from the
+		// API container it is the API's own namespace: a free port reads as
+		// offline and a port the API listens on (8080) as online, whatever the
+		// backend does. Only nginx can answer for it. (#408)
+		loopback := forwardHostIsLoopback(host.ForwardHost)
+
 		if host.IsStream() {
+			if loopback && model.NormalizeStreamProtocol(host.StreamProtocol) == model.StreamProtocolTCP {
+				forwardHost := model.NormalizeForwardHost(host.ForwardHost)
+				port := strconv.Itoa(host.ForwardPort)
+				resp := map[string]interface{}{
+					"status":   config.StatusOK,
+					"host":     host,
+					"upstream": net.JoinHostPort(forwardHost, port),
+				}
+				if !probeStreamViaNginx(ec.Request().Context(), c.Config.NginxContainer, forwardHost, port) {
+					resp["status"] = config.StatusError
+					resp["error"] = "Connection failed"
+				}
+				return ec.JSON(http.StatusOK, resp)
+			}
 			result, err := service.NewProxyHostTester().TestUpstream(ec.Request().Context(), host)
 			if err != nil {
 				return ec.JSON(http.StatusInternalServerError, map[string]string{
@@ -1115,60 +1135,54 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 		}
 
 		upstreamURL := upstreamProbeURL(host)
-		client := &http.Client{
-			Timeout: 5 * time.Second,
-			Transport: &http.Transport{
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-			},
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		}
-
-		req, err := http.NewRequest("HEAD", upstreamURL, nil)
-		if err != nil {
-			return ec.JSON(http.StatusOK, map[string]interface{}{
-				"status":   config.StatusError,
-				"error":    "Failed to create request",
-				"host":     host,
-				"upstream": upstreamURL,
-			})
-		}
-		resp, err := client.Do(req)
-		if err != nil {
-			// If forward_host is a private IP (docker internal) or an IPv6
-			// address, retry via nginx container
-			if probeUpstreamFromNginx(host.ForwardHost) {
-				testCtx, cancel := context.WithTimeout(ec.Request().Context(), 5*time.Second)
-				defer cancel()
-				cmd := exec.CommandContext(testCtx, "docker", "exec", c.Config.NginxContainer,
-					"curl", "-sk", "--head", "--max-time", "4",
-					"-o", "/dev/null", "-w", "%{http_code}", upstreamURL)
-				if output, execErr := cmd.CombinedOutput(); execErr == nil {
-					if code, _ := strconv.Atoi(strings.TrimSpace(string(output))); code > 0 {
-						return ec.JSON(http.StatusOK, map[string]interface{}{
-							"status":      config.StatusOK,
-							"host":        host,
-							"upstream":    upstreamURL,
-							"status_code": code,
-						})
-					}
-				}
+		if !loopback {
+			client := &http.Client{
+				Timeout: 5 * time.Second,
+				Transport: &http.Transport{
+					TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+				},
+				CheckRedirect: func(req *http.Request, via []*http.Request) error {
+					return http.ErrUseLastResponse
+				},
 			}
-			return ec.JSON(http.StatusOK, map[string]interface{}{
-				"status":   config.StatusError,
-				"error":    "Connection failed",
-				"host":     host,
-				"upstream": upstreamURL,
-			})
-		}
-		defer resp.Body.Close()
 
+			req, err := http.NewRequest("HEAD", upstreamURL, nil)
+			if err != nil {
+				return ec.JSON(http.StatusOK, map[string]interface{}{
+					"status":   config.StatusError,
+					"error":    "Failed to create request",
+					"host":     host,
+					"upstream": upstreamURL,
+				})
+			}
+			if resp, err := client.Do(req); err == nil {
+				defer resp.Body.Close()
+				return ec.JSON(http.StatusOK, map[string]interface{}{
+					"status":      config.StatusOK,
+					"host":        host,
+					"upstream":    upstreamURL,
+					"status_code": resp.StatusCode,
+				})
+			}
+		}
+
+		// A loopback forward host goes to the nginx container straight away. A
+		// private IP (docker internal) or an IPv6 address is retried there.
+		if loopback || probeUpstreamFromNginx(host.ForwardHost) {
+			if code := probeUpstreamViaNginx(ec.Request().Context(), c.Config.NginxContainer, upstreamURL); code > 0 {
+				return ec.JSON(http.StatusOK, map[string]interface{}{
+					"status":      config.StatusOK,
+					"host":        host,
+					"upstream":    upstreamURL,
+					"status_code": code,
+				})
+			}
+		}
 		return ec.JSON(http.StatusOK, map[string]interface{}{
-			"status":      config.StatusOK,
-			"host":        host,
-			"upstream":    upstreamURL,
-			"status_code": resp.StatusCode,
+			"status":   config.StatusError,
+			"error":    "Connection failed",
+			"host":     host,
+			"upstream": upstreamURL,
 		})
 	})
 
@@ -1192,6 +1206,42 @@ func upstreamProbeURL(host *model.ProxyHost) string {
 func probeUpstreamFromNginx(forwardHost string) bool {
 	ip := net.ParseIP(model.NormalizeForwardHost(forwardHost))
 	return ip != nil && (ip.IsPrivate() || ip.To4() == nil)
+}
+
+// forwardHostIsLoopback reports whether the forward host names the machine
+// nginx runs on, which the API container cannot reach by that name. (#408)
+func forwardHostIsLoopback(forwardHost string) bool {
+	h := model.NormalizeForwardHost(forwardHost)
+	if strings.EqualFold(h, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified())
+}
+
+// probeUpstreamViaNginx requests the upstream from inside the nginx container,
+// which dials it the way proxy_pass does. It returns the status code, or 0
+// when nothing answered.
+func probeUpstreamViaNginx(ctx context.Context, container, upstreamURL string) int {
+	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	output, err := exec.CommandContext(probeCtx, "docker", "exec", container,
+		"curl", "-sk", "--head", "--max-time", "4",
+		"-o", "/dev/null", "-w", "%{http_code}", upstreamURL).CombinedOutput()
+	if err != nil {
+		return 0
+	}
+	code, _ := strconv.Atoi(strings.TrimSpace(string(output)))
+	return code
+}
+
+// probeStreamViaNginx opens a TCP connection to a stream upstream from inside
+// the nginx container. (#408)
+func probeStreamViaNginx(ctx context.Context, container, forwardHost, port string) bool {
+	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return exec.CommandContext(probeCtx, "docker", "exec", container,
+		"nc", "-z", "-w", "3", forwardHost, port).Run() == nil
 }
 
 // registerErrorPageRoutes: the operator's HTML for NPG's own error pages (#335).
