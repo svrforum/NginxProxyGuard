@@ -51,6 +51,8 @@ type wafEventRuleScope struct {
 type wafEventRulesResponse struct {
 	ProxyHostID string         `json:"proxy_host_id,omitempty"`
 	Rules       []wafEventRule `json:"rules"`
+	// The row's raw_log is not an audit record, so no rules could be read.
+	RawLogUnparseable bool `json:"raw_log_unparseable,omitempty"`
 }
 
 // isScoreBookkeeping reports the CRS rules that do not describe an attack: the
@@ -88,10 +90,11 @@ func (h *WAFHandler) GetEventRules(c echo.Context) error {
 		return notFoundError(c, "WAF event")
 	}
 
+	// The collector stores the audit record as JSON, but POST /logs stores
+	// whatever raw_log it is sent. A text line there answered 500 with the
+	// JSON parser's message (#418); list no rules and say why instead.
 	var audit service.ModSecAuditLog
-	if err := json.Unmarshal([]byte(ev.RawLog), &audit); err != nil {
-		return internalError(c, "parse WAF event", err)
-	}
+	unparseable := json.Unmarshal([]byte(ev.RawLog), &audit) != nil
 
 	// Resolve the host the same way the per-host disable does, so the
 	// exclusions shown are the ones that disable would collide with.
@@ -121,7 +124,7 @@ func (h *WAFHandler) GetEventRules(c echo.Context) error {
 		}
 	}
 
-	resp := wafEventRulesResponse{ProxyHostID: hostID, Rules: []wafEventRule{}}
+	resp := wafEventRulesResponse{ProxyHostID: hostID, Rules: []wafEventRule{}, RawLogUnparseable: unparseable}
 	seen := map[int]bool{}
 	for _, msg := range audit.Transaction.Messages {
 		id, convErr := strconv.Atoi(msg.Details.RuleID)

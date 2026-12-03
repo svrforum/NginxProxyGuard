@@ -10693,6 +10693,12 @@ paths:
                 properties:
                   proxy_host_id:
                     type: string
+                  raw_log_unparseable:
+                    type: boolean
+                    description: >-
+                      True when the row's raw_log is not a ModSecurity audit
+                      record (POST /logs stores what it is sent), so `rules` is
+                      empty. Omitted otherwise.
                   rules:
                     type: array
                     items:

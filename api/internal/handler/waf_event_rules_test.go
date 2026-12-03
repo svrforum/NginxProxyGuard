@@ -128,3 +128,15 @@ func TestGetEventRules_HidesStoredCredentials(t *testing.T) {
 		t.Errorf("other data = %q, want %q", got, want)
 	}
 }
+
+// POST /logs stores whatever raw_log it is sent. A text line used to answer
+// 500 with the JSON parser's message (#418); now it lists no rules and says so.
+func TestGetEventRules_TextRawLogListsNoRules(t *testing.T) {
+	resp := eventRules(t, "ModSecurity: Access denied with code 403 (phase 2) rule 942100")
+	if len(resp.Rules) != 0 || !resp.RawLogUnparseable {
+		t.Fatalf("resp = %+v, want no rules and raw_log_unparseable", resp)
+	}
+	if resp := eventRules(t, `{"transaction":{"messages":[]}}`); resp.RawLogUnparseable {
+		t.Fatalf("an audit record with no messages is not unparseable: %+v", resp)
+	}
+}
