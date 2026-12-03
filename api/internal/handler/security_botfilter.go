@@ -154,7 +154,7 @@ func (h *SecurityHandler) UpsertSecurityHeaders(c echo.Context) error {
 		if errors.Is(err, model.ErrInvalidInput) {
 			return badRequestError(c, trimInvalidInputPrefix(err))
 		}
-		return databaseError(c, "upsert security headers", err)
+		return internalError(c, "upsert security headers", err)
 	}
 
 	// Audit log
@@ -172,7 +172,7 @@ func (h *SecurityHandler) DeleteSecurityHeaders(c echo.Context) error {
 	hostName := h.securityService.GetHostName(c.Request().Context(), proxyHostID)
 
 	if err := h.securityService.DeleteSecurityHeaders(c.Request().Context(), proxyHostID); err != nil {
-		return databaseError(c, "delete security headers", err)
+		return internalError(c, "delete security headers", err)
 	}
 
 	// Audit log
@@ -229,7 +229,7 @@ func (h *SecurityHandler) ApplySecurityHeaderPreset(c echo.Context) error {
 		if err.Error() == "invalid preset: "+preset {
 			return c.JSON(http.StatusBadRequest, map[string]string{"error": "invalid preset"})
 		}
-		return databaseError(c, "apply security header preset", err)
+		return internalError(c, "apply security header preset", err)
 	}
 
 	// Audit log

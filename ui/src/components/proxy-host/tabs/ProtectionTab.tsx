@@ -14,6 +14,14 @@ function useDebouncedSave<T>(
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const initializedRef = useRef(false)
   const prevDataRef = useRef<string>('')
+  // saveFn changes identity on every render (it closes over a mutation). As an
+  // effect dependency, a render landing between an edit and the timer, such as
+  // the previous save finishing its nginx reload, cleared the timer and the
+  // edit was never sent.
+  const saveFnRef = useRef(saveFn)
+  useEffect(() => {
+    saveFnRef.current = saveFn
+  })
 
   useEffect(() => {
     if (!enabled) return
@@ -36,7 +44,7 @@ function useDebouncedSave<T>(
     }
 
     timeoutRef.current = setTimeout(() => {
-      saveFn(data)
+      saveFnRef.current(data)
     }, delay)
 
     return () => {
@@ -44,7 +52,7 @@ function useDebouncedSave<T>(
         clearTimeout(timeoutRef.current)
       }
     }
-  }, [data, saveFn, delay, enabled])
+  }, [data, delay, enabled])
 }
 import type {
   CreateRateLimitRequest,

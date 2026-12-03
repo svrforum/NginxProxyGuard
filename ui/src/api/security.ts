@@ -198,7 +198,8 @@ export async function updateSecurityHeaders(
     headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to update security headers config');
+  // The save regenerates the host's config, so nginx can refuse it (#416).
+  if (!res.ok) throw await responseError(res, 'Failed to update security headers config');
   return res.json();
 }
 
@@ -207,7 +208,7 @@ export async function deleteSecurityHeaders(proxyHostId: string): Promise<void> 
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
-  if (!res.ok) throw new Error('Failed to delete security headers config');
+  if (!res.ok) throw await responseError(res, 'Failed to delete security headers config');
 }
 
 export async function getSecurityHeaderPresets(): Promise<Record<string, SecurityHeaders>> {
@@ -223,7 +224,7 @@ export async function applySecurityHeaderPreset(proxyHostId: string, preset: str
     method: 'POST',
     headers: getAuthHeaders(),
   });
-  if (!res.ok) throw new Error('Failed to apply security header preset');
+  if (!res.ok) throw await responseError(res, 'Failed to apply security header preset');
   return res.json();
 }
 
