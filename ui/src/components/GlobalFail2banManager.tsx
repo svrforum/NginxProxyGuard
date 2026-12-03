@@ -33,6 +33,9 @@ export function GlobalFail2banManager() {
   const [action, setAction] = useState('log')
   const [ignorePrivate, setIgnorePrivate] = useState(false)
   const [confirmNoProxy, setConfirmNoProxy] = useState(false)
+  // Picking "custom" keeps the current value, which is usually one of the
+  // offered durations, so the choice has to be remembered on its own (#420).
+  const [customDuration, setCustomDuration] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const confirmId = useId()
@@ -97,7 +100,7 @@ export function GlobalFail2banManager() {
     return <div className="text-slate-500 dark:text-slate-400">{t('common:status.loading')}</div>
   }
 
-  const customBanTime = isCustomDuration(banTime)
+  const customBanTime = customDuration || isCustomDuration(banTime)
 
   return (
     <div className="space-y-6">
@@ -223,7 +226,12 @@ export function GlobalFail2banManager() {
               value={customBanTime ? CUSTOM_DURATION : banTime}
               onChange={(e) => {
                 const v = Number(e.target.value)
-                setBanTime(v === CUSTOM_DURATION ? 600 : v)
+                if (v === CUSTOM_DURATION) {
+                  setCustomDuration(true)
+                  return
+                }
+                setCustomDuration(false)
+                setBanTime(v)
               }}
               className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
             >
@@ -241,6 +249,7 @@ export function GlobalFail2banManager() {
                 value={banTime}
                 onChange={(e) => setBanTime(Number(e.target.value))}
                 placeholder={t('settings.banTimeSecondsPlaceholder')}
+                aria-label={t('settings.banTimeCustom')}
                 className="mt-2 w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
               />
             )}

@@ -308,6 +308,22 @@ test.describe('Global fail2ban jail (#275)', () => {
     });
   });
 
+  // Picking "custom" for the ban time set 600 s, which is the "10 minutes"
+  // option, so the screen jumped to it and the field never opened (#420).
+  test('the ban time can be entered in seconds', async ({ page, request }) => {
+    await page.goto('/waf/global-fail2ban');
+    const select = page.locator('select:has(option[value="-1"])').first();
+    await select.selectOption('-1');
+    const seconds = select.locator('xpath=following-sibling::input[@type="number"]');
+    await expect(seconds).toBeVisible();
+    await expect(select).toHaveValue('-1');
+    await seconds.fill('5400');
+    await page.getByRole('button', { name: /^(Save|저장)$/ }).click();
+    await expect
+      .poll(async () => (await (await request.get(`${API}${GLOBAL}`, { headers: { Authorization: `Bearer ${token}` } })).json()).ban_time)
+      .toBe(5400);
+  });
+
   // A host's jail can take its numbers from here. Before, a 30 day global ban
   // time did nothing for the bans hosts made: they kept the 1 hour default.
   test.describe('Hosts following the global settings', () => {
