@@ -74,7 +74,21 @@ func (h *SystemSettingsHandler) GetSystemSettings(c echo.Context) error {
 	if err != nil {
 		return directInternalError(c, err)
 	}
+	h.directIPActionFromGlobal(c.Request().Context(), settings)
 	return c.JSON(http.StatusOK, h.settingsView(c, settings))
+}
+
+// directIPActionFromGlobal puts the direct IP access action nginx enforces into
+// a system settings response. global_settings holds it: the default server is
+// rendered from there at startup, on PUT /settings and on restore. The copy in
+// system_settings drifted from it and is no longer read (#413).
+func (h *SystemSettingsHandler) directIPActionFromGlobal(ctx context.Context, s *model.SystemSettings) {
+	if h.globalSettingsRepo == nil || s == nil {
+		return
+	}
+	if gs, err := h.globalSettingsRepo.Get(ctx); err == nil && gs != nil {
+		s.DirectIPAccessAction = gs.DirectIPAccessAction
+	}
 }
 
 // GetPublicUISettings returns public UI settings (font, language, etc.) without authentication
@@ -216,10 +230,21 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": trimInvalidInputPrefix(err)})
 	}
 
+	// direct_ip_access_action is written to global_settings, which is what
+	// nginx is rendered from, not to the drifting system_settings copy (#413).
+	directIPAction := req.DirectIPAccessAction
+	req.DirectIPAccessAction = nil
 	settings, err := h.repo.Update(c.Request().Context(), &req)
+	req.DirectIPAccessAction = directIPAction
 	if err != nil {
 		return directInternalError(c, err)
 	}
+	if directIPAction != nil && h.globalSettingsRepo != nil {
+		if _, err := h.globalSettingsRepo.Update(c.Request().Context(), &model.UpdateGlobalSettingsRequest{DirectIPAccessAction: directIPAction}); err != nil {
+			return directInternalError(c, err)
+		}
+	}
+	h.directIPActionFromGlobal(c.Request().Context(), settings)
 	// Audit a change of the tunables, then let the DNS entry service act on
 	// it at once: switching the feature off empties every name's files now.
 	h.afterDNSEntrySettingsSave(c, dnsSave)

@@ -51,6 +51,18 @@ test.describe('Health probe with block_444 Direct IP policy (#122)', () => {
     }
   });
 
+  // The policy lives in global_settings; /system-settings answered from a
+  // stale copy of its own, which a fresh database starts at "allow" (#413).
+  test('system settings report the policy nginx enforces', async ({ request }) => {
+    const apiHelper = new APIHelper(request);
+    await apiHelper.login();
+    const res = await request.get('/api/v1/system-settings', {
+      headers: { Authorization: `Bearer ${await apiHelper.getToken()}` },
+    });
+    expect(res.ok()).toBeTruthy();
+    expect((await res.json()).direct_ip_access_action).toBe('block_444');
+  });
+
   test('creating a proxy host succeeds (probe does not misread 444 drop as failure)', async ({ request }) => {
     const apiHelper = new APIHelper(request);
     await apiHelper.login();

@@ -112,7 +112,9 @@ type SystemSettings struct {
 	GlobalBlockExploitsExceptions string `json:"global_block_exploits_exceptions" db:"global_block_exploits_exceptions"` // Line-separated regex patterns for URI paths that bypass RFI/exploit blocking globally
 
 	// Direct IP Access Settings
-	DirectIPAccessAction string `json:"direct_ip_access_action" db:"direct_ip_access_action"` // How to handle direct IP access: allow, block_403, block_444
+	// Answered and written through global_settings, which nginx is rendered
+	// from; this column drifted from it and is no longer read (#413).
+	DirectIPAccessAction string `json:"direct_ip_access_action" db:"direct_ip_access_action"` // allow, block_403, block_444
 
 	// UI Settings (global)
 	UIFontFamily        string `json:"ui_font_family" db:"ui_font_family"`                 // Global font family: system, gowun-batang, noto-sans-kr, pretendard, inter
