@@ -36,7 +36,9 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
 
       <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('form.waf.mode')}</label>
       <div className="flex gap-3">
-        <label className={`flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${values.waf_mode === 'blocking' ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-300 dark:border-purple-700' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
+        {/* relative: the sr-only radio is absolutely positioned, and clicking a
+            choice focused it far off and scrolled the dialog out of view (#410). */}
+        <label className={`relative flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${values.waf_mode === 'blocking' ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-300 dark:border-purple-700' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
           }`}>
           <input
             type="radio"
@@ -51,7 +53,7 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
             <span className="block text-xs text-slate-500 dark:text-slate-400">{t('form.waf.modeBlockingDescription')}</span>
           </div>
         </label>
-        <label className={`flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${values.waf_mode === 'detection' ? 'bg-amber-100 dark:bg-amber-900/40 border-amber-300 dark:border-amber-700' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
+        <label className={`relative flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${values.waf_mode === 'detection' ? 'bg-amber-100 dark:bg-amber-900/40 border-amber-300 dark:border-amber-700' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
           }`}>
           <input
             type="radio"
@@ -80,7 +82,7 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
           {[1, 2, 3, 4].map((level) => (
             <label
               key={level}
-              className={`p-2 rounded-lg border cursor-pointer transition-colors text-center ${values.waf_paranoia_level === level
+              className={`relative p-2 rounded-lg border cursor-pointer transition-colors text-center ${values.waf_paranoia_level === level
                 ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-300 dark:border-purple-700'
                 : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
                 }`}

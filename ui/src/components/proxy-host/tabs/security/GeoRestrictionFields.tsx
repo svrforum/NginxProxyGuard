@@ -32,7 +32,9 @@ export function GeoRestrictionFields({
       <div>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('form.security.geoip.mode')}</label>
         <div className="flex gap-3">
-          <label className={`flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${geoData.mode === 'blacklist' ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-700' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+          {/* relative: the sr-only radio is absolutely positioned, and clicking a
+              choice focused it far off and scrolled the dialog out of view (#410). */}
+          <label className={`relative flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${geoData.mode === 'blacklist' ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-700' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
             }`}>
             <input
               type="radio"
@@ -47,7 +49,7 @@ export function GeoRestrictionFields({
               <span className={`block text-xs ${geoData.mode === 'blacklist' ? 'text-red-700 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>{t('form.security.geoip.modeBlockDescription')}</span>
             </div>
           </label>
-          <label className={`flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${geoData.mode === 'whitelist' ? 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-700' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+          <label className={`relative flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${geoData.mode === 'whitelist' ? 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-700' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
             }`}>
             <input
               type="radio"
