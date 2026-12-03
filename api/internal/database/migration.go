@@ -2018,6 +2018,26 @@ END $$`,
 			desc: "proxy_hosts.forward_container_network '' to NULL (#417)",
 			sql:  `UPDATE public.proxy_hosts SET forward_container_network = NULL WHERE forward_container_network = ''`,
 		},
+		{
+			// New installs no longer copy access lines to docker logs (#409).
+			// Existing installs keep it: on the boot that changes the default,
+			// one with no global_settings row (never saved, so running on the
+			// built-in values, copy on) gets those values written down. The
+			// other columns match the built-in values already. A fresh install
+			// creates the column with DEFAULT false and skips this.
+			desc: "global_settings.access_log_enabled default false (#409)",
+			sql: `DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'global_settings'
+                 AND column_name = 'access_log_enabled' AND column_default = 'true') THEN
+        INSERT INTO public.global_settings (id, keepalive_timeout, client_header_buffer_size, large_client_header_buffers, client_body_timeout, client_header_timeout, send_timeout, proxy_connect_timeout, proxy_send_timeout, proxy_read_timeout, gzip_min_length, brotli_enabled, ssl_ciphers, resolver, limit_conn_per_ip, limit_req_rate, limit_req_burst, access_log_enabled)
+        SELECT gen_random_uuid(), 65, '1k', '4 8k', 90, 90, 90, 90, 90, 90, 1000, true, 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305', '8.8.8.8 8.8.4.4 valid=300s', 200, 100, 200, true
+        WHERE NOT EXISTS (SELECT 1 FROM public.global_settings);
+        ALTER TABLE public.global_settings ALTER COLUMN access_log_enabled SET DEFAULT false;
+    END IF;
+END $$`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

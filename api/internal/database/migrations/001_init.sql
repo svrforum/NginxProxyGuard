@@ -715,7 +715,7 @@ CREATE TABLE IF NOT EXISTS public.global_settings (
     ssl_stapling boolean DEFAULT true NOT NULL,
     ssl_stapling_verify boolean DEFAULT true NOT NULL,
     ssl_ecdh_curve character varying(255) DEFAULT 'X25519MLKEM768:X25519:secp256r1:secp384r1'::character varying NOT NULL,
-    access_log_enabled boolean DEFAULT true NOT NULL,
+    access_log_enabled boolean DEFAULT false NOT NULL,
     access_log_strip_query boolean DEFAULT false NOT NULL,
     error_log_level character varying(20) DEFAULT 'warn'::character varying NOT NULL,
     resolver character varying(255) DEFAULT '1.1.1.1 8.8.8.8 valid=300s'::character varying,
@@ -4993,3 +4993,21 @@ ALTER TABLE public.fail2ban_configs ALTER COLUMN fail_codes SET DEFAULT '403';
 -- Rows stored with '' were picked up as container-backed hosts.
 UPDATE public.proxy_hosts SET forward_container_name = NULL WHERE forward_container_name = '';
 UPDATE public.proxy_hosts SET forward_container_network = NULL WHERE forward_container_network = '';
+
+-- New installs no longer copy every access line to docker logs (#409); the
+-- record NPG keeps (access_raw.log, the log screens) does not depend on it.
+-- Existing installs keep what they had: on the boot that changes the default,
+-- one that never saved Global Settings, and so ran on the built-in values with
+-- the copy on, gets those values written down. Skipped on a fresh install,
+-- whose column starts at false.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'global_settings'
+                 AND column_name = 'access_log_enabled' AND column_default = 'true') THEN
+        INSERT INTO public.global_settings (id, keepalive_timeout, client_header_buffer_size, large_client_header_buffers, client_body_timeout, client_header_timeout, send_timeout, proxy_connect_timeout, proxy_send_timeout, proxy_read_timeout, gzip_min_length, brotli_enabled, ssl_ciphers, resolver, limit_conn_per_ip, limit_req_rate, limit_req_burst, access_log_enabled)
+        SELECT gen_random_uuid(), 65, '1k', '4 8k', 90, 90, 90, 90, 90, 90, 1000, true, 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305', '8.8.8.8 8.8.4.4 valid=300s', 200, 100, 200, true
+        WHERE NOT EXISTS (SELECT 1 FROM public.global_settings);
+        ALTER TABLE public.global_settings ALTER COLUMN access_log_enabled SET DEFAULT false;
+    END IF;
+END $$;

@@ -161,7 +161,7 @@ func (r *GlobalSettingsRepository) getFromDB(ctx context.Context) (*model.Global
 			SSLStapling:              true,
 			SSLStaplingVerify:        true,
 			SSLECDHCurve:             "X25519MLKEM768:X25519:secp256r1:secp384r1",
-			AccessLogEnabled:         true,
+			AccessLogEnabled:         false, // the docker logs copy; off for new installs (#409)
 			AccessLogStripQuery:      false,
 			ErrorLogLevel:            "warn",
 			Resolver:                 "8.8.8.8 8.8.4.4 valid=300s",
