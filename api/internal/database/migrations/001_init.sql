@@ -4988,3 +4988,8 @@ ALTER TABLE public.global_fail2ban ADD COLUMN IF NOT EXISTS no_proxy_confirmed b
 -- A new host's fail2ban counts 403 only: 401 is a normal auth step for git,
 -- container registries and logged-out web apps (#414). Existing rows keep theirs.
 ALTER TABLE public.fail2ban_configs ALTER COLUMN fail_codes SET DEFAULT '403';
+
+-- An empty container name or network means none, as everywhere else (#417).
+-- Rows stored with '' were picked up as container-backed hosts.
+UPDATE public.proxy_hosts SET forward_container_name = NULL WHERE forward_container_name = '';
+UPDATE public.proxy_hosts SET forward_container_network = NULL WHERE forward_container_network = '';

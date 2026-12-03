@@ -2008,6 +2008,13 @@ END $$`,
 			desc: "fail2ban_configs.fail_codes default 403 (#414)",
 			sql:  `ALTER TABLE public.fail2ban_configs ALTER COLUMN fail_codes SET DEFAULT '403'`,
 		},
+		{
+			// An empty container name or network means none, as everywhere else.
+			// Rows stored with '' were picked up as container-backed hosts (#417).
+			desc: "proxy_hosts empty container binding to NULL (#417)",
+			sql: `UPDATE public.proxy_hosts SET forward_container_name = NULL WHERE forward_container_name = '';
+UPDATE public.proxy_hosts SET forward_container_network = NULL WHERE forward_container_network = ''`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

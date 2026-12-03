@@ -453,7 +453,7 @@ func (r *ProxyHostRepository) GetAllEnabled(ctx context.Context) ([]model.ProxyH
 }
 
 // GetEnabledContainerBacked returns enabled proxy hosts whose forward target is
-// a docker container name (forward_container_name IS NOT NULL). Used by the
+// a docker container name (forward_container_name non-empty; '' means none, #417). Used by the
 // periodic container IP reconcile scheduler — hosts without a container name are
 // never returned and therefore never touched. (#150)
 func (r *ProxyHostRepository) GetEnabledContainerBacked(ctx context.Context) ([]model.ProxyHost, error) {
@@ -484,7 +484,7 @@ func (r *ProxyHostRepository) GetEnabledContainerBacked(ctx context.Context) ([]
 			COALESCE(proxy_max_temp_file_size, '') as proxy_max_temp_file_size,
 			access_list_id, enabled, is_favorite, COALESCE(config_status, 'ok') as config_status, COALESCE(config_error, '') as config_error, ddns_enabled, ddns_provider_id, ddns_proxied, auth_provider_id, COALESCE(auth_bypass_paths, '{}') as auth_bypass_paths, meta, created_at, updated_at, COALESCE(tags, '{}') as tags
 		FROM proxy_hosts
-		WHERE enabled = true AND forward_container_name IS NOT NULL
+		WHERE enabled = true AND forward_container_name <> ''
 		ORDER BY created_at ASC
 	`
 
