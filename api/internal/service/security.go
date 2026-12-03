@@ -922,12 +922,32 @@ func (s *SecurityService) UpsertSecurityHeaders(ctx context.Context, proxyHostID
 	if err != nil {
 		return nil, fmt.Errorf("failed to upsert security headers: %w", err)
 	}
+	if err := s.regenerateForSecurityHeaders(ctx, proxyHostID); err != nil {
+		return nil, err
+	}
 	return headers, nil
 }
 
 func (s *SecurityService) DeleteSecurityHeaders(ctx context.Context, proxyHostID string) error {
 	if err := s.secHeadersRepo.Delete(ctx, proxyHostID); err != nil {
 		return fmt.Errorf("failed to delete security headers: %w", err)
+	}
+	return s.regenerateForSecurityHeaders(ctx, proxyHostID)
+}
+
+// regenerateForSecurityHeaders writes the host's config again. The headers are
+// add_header lines in it, so without this a change was stored and reported as
+// applied but not served until something else rewrote the host (#416).
+func (s *SecurityService) regenerateForSecurityHeaders(ctx context.Context, proxyHostID string) error {
+	if s.proxyHostService == nil {
+		return nil
+	}
+	host, _ := s.proxyHostRepo.GetByID(ctx, proxyHostID)
+	if host == nil || !host.Enabled {
+		return nil
+	}
+	if err := s.proxyHostService.RegenerateConfigForHost(ctx, proxyHostID); err != nil {
+		return fmt.Errorf("failed to regenerate nginx config for security headers: %w", err)
 	}
 	return nil
 }
@@ -1048,9 +1068,7 @@ func (s *SecurityService) ApplySecurityHeaderPreset(ctx context.Context, proxyHo
 		ContentSecurityPolicy: presetConfig.ContentSecurityPolicy,
 	}
 
-	headers, err := s.secHeadersRepo.Upsert(ctx, proxyHostID, req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to apply security header preset: %w", err)
-	}
-	return headers, nil
+	// Through the service method, so a preset is validated and served like a
+	// PUT is.
+	return s.UpsertSecurityHeaders(ctx, proxyHostID, req)
 }

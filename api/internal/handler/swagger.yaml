@@ -679,8 +679,9 @@ paths:
       description: |
         Upsert. Requires the `proxy:write` scope when called with an API token.
 
-        The values are written into the host's nginx config, and anything else is
-        answered with 400: `x_frame_options` must be DENY or SAMEORIGIN,
+        The values are written into the host's nginx config, which is
+        regenerated and reloaded before the response when the host is enabled.
+        Anything else is answered with 400: `x_frame_options` must be DENY or SAMEORIGIN,
         `referrer_policy` a policy name or a comma-separated list of them,
         `content_security_policy` must not contain a double quote, a backslash, a
         line break or another control character, and `permissions_policy` no line
@@ -705,13 +706,23 @@ paths:
                 $ref: '#/components/schemas/SecurityHeaders'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          description: |
+            `code` is `nginx_reload_rejected`: the change is saved, but the
+            running nginx refused the regenerated host config; `details` is
+            nginx's message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
     delete:
       tags: [Security]
       summary: Delete the security headers config
       description: |
         Removes the host's security headers row; the host then falls back to
-        inheriting the global security-headers default. Requires the
+        inheriting the global security-headers default, and an enabled host's
+        config is regenerated and reloaded before the response. Requires the
         `proxy:delete` scope when called with an API token.
       security:
         - BearerAuth: []
@@ -720,6 +731,15 @@ paths:
       responses:
         '204':
           description: Security headers deleted
+        '409':
+          description: |
+            `code` is `nginx_reload_rejected`: the change is saved, but the
+            running nginx refused the regenerated host config; `details` is
+            nginx's message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /proxy-hosts/{id}/geo:
     get:
       tags: [GeoIP]
@@ -4181,7 +4201,8 @@ paths:
         Overwrites the host's security headers with a named built-in preset by
         running it through the same upsert as PUT, so `permissions_policy` and
         `custom_headers` are cleared (no preset sets them) while `disable_global`
-        keeps its stored value. Every preset sets `enabled` true. Takes no
+        keeps its stored value. Every preset sets `enabled` true, and an enabled
+        host's config is regenerated and reloaded as for PUT. Takes no
         request body. Requires the `proxy:write` scope when called with an API
         token.
       security:
@@ -4204,6 +4225,15 @@ paths:
                 $ref: '#/components/schemas/SecurityHeaders'
         '400':
           description: Invalid preset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            `code` is `nginx_reload_rejected`: the change is saved, but the
+            running nginx refused the regenerated host config; `details` is
+            nginx's message.
           content:
             application/json:
               schema:

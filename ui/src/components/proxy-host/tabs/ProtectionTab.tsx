@@ -257,6 +257,12 @@ function SecurityHeadersSection({ hostId }: { hostId: string }) {
           )}
         </div>
       )}
+      {/* A save now regenerates the host's config, and nginx can refuse it (#416). */}
+      {mutation.isError && (
+        <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+          {mutation.error instanceof Error ? mutation.error.message : t('common:status.error')}
+        </p>
+      )}
     </div>
   )
 }
