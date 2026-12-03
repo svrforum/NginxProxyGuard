@@ -286,7 +286,7 @@ func (r *RateLimitRepository) UpsertFail2ban(ctx context.Context, proxyHostID st
 		INSERT INTO fail2ban_configs (proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action, use_global)
 		VALUES ($1, COALESCE($2, TRUE), COALESCE(NULLIF($3, 0), 5), COALESCE(NULLIF($4, 0), 600),
 		        COALESCE($5, 3600), COALESCE(NULLIF($6, ''), '403'), COALESCE(NULLIF($7, ''), 'block'),
-		        COALESCE($8::boolean, FALSE))
+		        COALESCE($8::boolean, $9::boolean))
 		ON CONFLICT (proxy_host_id) DO UPDATE SET
 			enabled = COALESCE($2, fail2ban_configs.enabled),
 			max_retries = CASE WHEN $3 > 0 THEN $3 ELSE fail2ban_configs.max_retries END,
@@ -299,9 +299,24 @@ func (r *RateLimitRepository) UpsertFail2ban(ctx context.Context, proxyHostID st
 		RETURNING id, proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action, created_at, updated_at, use_global
 	`
 
+	// A new row sent without use_global follows the global settings when it
+	// starts at the defaults, as GET promises for a host with no row and as the
+	// upgrade did. One created with its own values keeps them.
+	maxRetries, findTime, banTime := req.MaxRetries, req.FindTime, model.Fail2banDefaultBanTime
+	if maxRetries == 0 {
+		maxRetries = model.Fail2banDefaultMaxRetries
+	}
+	if findTime == 0 {
+		findTime = model.Fail2banDefaultFindTime
+	}
+	if req.BanTime != nil {
+		banTime = *req.BanTime
+	}
+	newRowFollows := model.Fail2banValuesAreDefaults(maxRetries, findTime, banTime)
+
 	var f model.Fail2banConfig
 	err := r.db.QueryRowContext(ctx, query,
-		proxyHostID, req.Enabled, req.MaxRetries, req.FindTime, req.BanTime, req.FailCodes, req.Action, req.UseGlobal,
+		proxyHostID, req.Enabled, req.MaxRetries, req.FindTime, req.BanTime, req.FailCodes, req.Action, req.UseGlobal, newRowFollows,
 	).Scan(
 		&f.ID, &f.ProxyHostID, &f.Enabled, &f.MaxRetries, &f.FindTime, &f.BanTime,
 		&f.FailCodes, &f.Action, &f.CreatedAt, &f.UpdatedAt, &f.UseGlobal,

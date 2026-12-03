@@ -159,7 +159,9 @@ test.describe('Global fail2ban jail (#275)', () => {
       expect((await edit.json()).no_proxy_confirmed).toBe(true);
 
       // And it runs: the confirmation used to switch it on, then the jail sat
-      // inert for want of trusted proxies and counted nothing (#415).
+      // inert for want of trusted proxies and counted nothing (#415). A ban
+      // left by an earlier run would pass the poll below without one.
+      await unban(request, auth, NO_PROXY_SCANNER_IP);
       await new Promise((r) => setTimeout(r, 35000));
       for (let i = 0; i < 4; i++) {
         await probe('e2e-nobody-415.example.invalid', `/scan-${i}`, NO_PROXY_SCANNER_IP);
@@ -329,6 +331,26 @@ test.describe('Global fail2ban jail (#275)', () => {
       expect(body.use_global).toBe(true);
       // 401 is a normal step for git and registries (#414).
       expect(body.fail_codes).toBe('403');
+
+      // A client that switches it on without naming use_global gets what GET
+      // showed; one that sends its own values keeps them.
+      const on = await request.put(`${API}/api/v1/proxy-hosts/${host.id}/fail2ban`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { enabled: true },
+      });
+      expect((await on.json()).use_global).toBe(true);
+      const other = await apiHelper.createProxyHost({
+        domain_names: [TestDataFactory.generateDomain('f2b-own')],
+        forward_scheme: 'http',
+        forward_host: '127.0.0.1',
+        forward_port: 19080,
+        enabled: true,
+      });
+      const own = await request.put(`${API}/api/v1/proxy-hosts/${other.id}/fail2ban`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { enabled: true, max_retries: 10 },
+      });
+      expect((await own.json()).use_global).toBe(false);
     });
 
     test('bans for the global ban time, counting the host’s own fail codes', async ({ request }) => {
@@ -361,6 +383,7 @@ test.describe('Global fail2ban jail (#275)', () => {
       expect(stored.ban_time).toBe(3600);
 
       // The jail and the collector's host snapshot refresh every 30s.
+      await unban(request, auth, FOLLOWER_IP);
       await new Promise((r) => setTimeout(r, 35000));
 
       // The API answers 401 to an unauthenticated list request.

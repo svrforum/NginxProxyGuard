@@ -18920,7 +18920,11 @@ components:
           enum: [block, log, notify]
         use_global:
           type: boolean
-          description: Follow the global max_retries, find_time and ban_time. Omitting it keeps the stored value, or inserts false on first write.
+          description: >-
+            Follow the global max_retries, find_time and ban_time. Omitting it
+            keeps the stored value. On first write it is true when the row
+            starts at the defaults (5, 600, 3600), as GET reports for a host with
+            no row, and false when it starts with its own values.
     CreateSecurityHeaders:
       type: object
       description: |

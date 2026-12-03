@@ -139,6 +139,18 @@ func (s *Fail2banService) refreshConfigs(ctx context.Context) {
 	}
 
 	s.trustedProxyCIDRs = s.loadTrustedProxyCIDRs(ctx)
+	// With trusted proxies set, "nothing sits in front of NPG" no longer
+	// holds. Withdraw it here, not only when the global screen is saved:
+	// proxies set and later cleared elsewhere (settings, restore) would
+	// otherwise leave the jail armed against a CDN edge address (#415).
+	if len(s.trustedProxyCIDRs) > 0 && s.globalConfig != nil && s.globalConfig.NoProxyConfirmed {
+		no := false
+		if g, err := s.rateLimitRepo.UpdateGlobalFail2ban(ctx, &model.UpdateGlobalFail2banRequest{NoProxyConfirmed: &no}); err == nil {
+			s.globalConfig = g
+		} else {
+			log.Printf("[Fail2ban/global] Failed to withdraw the no-proxy confirmation: %v", err)
+		}
+	}
 	s.lastConfigRefresh = time.Now()
 }
 
@@ -646,6 +658,12 @@ func (s *Fail2banService) cleanupOldEvents() {
 	configs := make(map[string]*model.Fail2banConfig)
 	for k, v := range s.configCache {
 		configs[k] = v
+	}
+	// The global jail counts under its own key, which configCache never holds.
+	// Treating it as "no config" wiped its counts every minute, so without
+	// Valkey a scanner had to reach max_retries within one tick.
+	if g := s.globalConfig; g != nil && g.Enabled {
+		configs[globalJailKey] = &model.Fail2banConfig{FindTime: g.FindTime}
 	}
 	s.configMu.RUnlock()
 

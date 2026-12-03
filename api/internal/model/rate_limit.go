@@ -235,7 +235,7 @@ type CreateFail2banRequest struct {
 	BanTime    *int   `json:"ban_time,omitempty"` // pointer: absent keeps the stored value, 0 means permanent
 	FailCodes  string `json:"fail_codes,omitempty"`
 	Action     string `json:"action,omitempty"`
-	UseGlobal  *bool  `json:"use_global,omitempty"` // absent keeps the stored value; false on a new row
+	UseGlobal  *bool  `json:"use_global,omitempty"` // absent keeps the stored value; a new row follows when it starts at the defaults
 }
 
 // Fail2banHostDefaults are the values a host's Fail2ban starts with. They

@@ -38,3 +38,22 @@ func TestGlobalJailWithoutTrustedProxies(t *testing.T) {
 		})
 	}
 }
+
+// The global jail's counts survive the per-minute cleanup while inside
+// find_time. They used to be dropped every tick, because the cleanup looked
+// the jail up among the hosts and found nothing.
+func TestGlobalJailCountsSurviveCleanup(t *testing.T) {
+	const ip = "198.51.100.8"
+	f2b := NewFail2banService(nil, nil, nil, nil, nil, nil, nil)
+	f2b.globalConfig = &model.GlobalFail2banConfig{
+		Enabled: true, MaxRetries: 1000, FindTime: 600, FailCodes: "444", Action: "log",
+		NoProxyConfirmed: true,
+	}
+
+	f2b.RecordUnattributedFailure(context.Background(), ip, "scan.example.net", "/", 444)
+	f2b.cleanupOldEvents()
+
+	if got := len(f2b.ipEvents[globalJailKey][ip]); got != 1 {
+		t.Fatalf("%d failures left after cleanup, want 1", got)
+	}
+}
