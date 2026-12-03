@@ -231,9 +231,11 @@ type UpdateGlobalSettingsRequest struct {
 	Resolver        string `json:"resolver,omitempty"`
 	ResolverTimeout string `json:"resolver_timeout,omitempty"`
 
-	// Custom config
-	CustomHTTPConfig   string `json:"custom_http_config,omitempty"`
-	CustomStreamConfig string `json:"custom_stream_config,omitempty"`
+	// Custom config. Pointers: absent keeps the stored value, "" clears it. As
+	// plain strings a request without them, such as a preset or a one-field
+	// save, blanked both.
+	CustomHTTPConfig   *string `json:"custom_http_config,omitempty"`
+	CustomStreamConfig *string `json:"custom_stream_config,omitempty"`
 
 	// Direct IP Access settings
 	DirectIPAccessAction *string `json:"direct_ip_access_action,omitempty"`

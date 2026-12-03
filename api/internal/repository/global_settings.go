@@ -278,8 +278,8 @@ func (r *GlobalSettingsRepository) Update(ctx context.Context, req *model.Update
 			error_log_level = CASE WHEN $44 != '' THEN $44 ELSE error_log_level END,
 			resolver = CASE WHEN $45 != '' THEN $45 ELSE resolver END,
 			resolver_timeout = CASE WHEN $46 != '' THEN $46 ELSE resolver_timeout END,
-			custom_http_config = $47,
-			custom_stream_config = $48,
+			custom_http_config = CASE WHEN $47::text IS NOT NULL THEN $47 ELSE custom_http_config END,
+			custom_stream_config = CASE WHEN $48::text IS NOT NULL THEN $48 ELSE custom_stream_config END,
 			direct_ip_access_action = CASE WHEN $49 != '' THEN $49 ELSE direct_ip_access_action END,
 			limit_conn_enabled = CASE WHEN $50::BOOLEAN IS NOT NULL THEN $50 ELSE limit_conn_enabled END,
 			limit_conn_zone_size = CASE WHEN $51 != '' THEN $51 ELSE limit_conn_zone_size END,
@@ -358,6 +358,27 @@ func (r *GlobalSettingsRepository) Update(ctx context.Context, req *model.Update
 	}
 
 	return r.getFromDB(ctx)
+}
+
+// SetDirectIPAccessAction stores only the direct IP access action. Update
+// writes custom_http_config and custom_stream_config whether or not the request
+// carries them, so a one-field call through it blanked both (#413).
+func (r *GlobalSettingsRepository) SetDirectIPAccessAction(ctx context.Context, action string) error {
+	if _, err := r.db.ExecContext(ctx, `
+		INSERT INTO global_settings (id)
+		SELECT gen_random_uuid()
+		WHERE NOT EXISTS (SELECT 1 FROM global_settings LIMIT 1)
+	`); err != nil {
+		return err
+	}
+	if _, err := r.db.ExecContext(ctx,
+		`UPDATE global_settings SET direct_ip_access_action = $1, updated_at = NOW()`, action); err != nil {
+		return err
+	}
+	if r.cache != nil {
+		_ = r.cache.InvalidateGlobalSettings(ctx)
+	}
+	return nil
 }
 
 func (r *GlobalSettingsRepository) Reset(ctx context.Context) (*model.GlobalSettings, error) {

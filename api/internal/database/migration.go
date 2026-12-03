@@ -2038,6 +2038,30 @@ BEGIN
     END IF;
 END $$`,
 		},
+		{
+			// Column defaults match the built-in values the API uses until
+			// Global Settings is first saved. A row created later (a one-field
+			// save, Reset) took the old defaults: brotli off, 60 s timeouts and
+			// more. Existing rows are not touched.
+			desc: "global_settings column defaults match the built-in values",
+			sql: `ALTER TABLE public.global_settings
+    ALTER COLUMN keepalive_timeout SET DEFAULT 65,
+    ALTER COLUMN client_header_buffer_size SET DEFAULT '1k',
+    ALTER COLUMN large_client_header_buffers SET DEFAULT '4 8k',
+    ALTER COLUMN client_body_timeout SET DEFAULT 90,
+    ALTER COLUMN client_header_timeout SET DEFAULT 90,
+    ALTER COLUMN send_timeout SET DEFAULT 90,
+    ALTER COLUMN proxy_connect_timeout SET DEFAULT 90,
+    ALTER COLUMN proxy_send_timeout SET DEFAULT 90,
+    ALTER COLUMN proxy_read_timeout SET DEFAULT 90,
+    ALTER COLUMN gzip_min_length SET DEFAULT 1000,
+    ALTER COLUMN brotli_enabled SET DEFAULT true,
+    ALTER COLUMN ssl_ciphers SET DEFAULT 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305',
+    ALTER COLUMN resolver SET DEFAULT '8.8.8.8 8.8.4.4 valid=300s',
+    ALTER COLUMN limit_conn_per_ip SET DEFAULT 200,
+    ALTER COLUMN limit_req_rate SET DEFAULT 100,
+    ALTER COLUMN limit_req_burst SET DEFAULT 200`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

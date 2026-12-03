@@ -320,6 +320,10 @@ type GlobalSettingsExport struct {
 	WorkerRlimitNofile *int `json:"worker_rlimit_nofile,omitempty"`
 	// Absent from a backup taken before v2.66.0: the restored row keeps it unset.
 	WorkerShutdownTimeout *int `json:"worker_shutdown_timeout,omitempty"`
+	// The direct IP access action nginx enforces (#413). Absent from older
+	// backups, which carried only the system_settings copy: the restored row
+	// then keeps its current value.
+	DirectIPAccessAction string `json:"direct_ip_access_action,omitempty"`
 
 	// Event settings
 	MultiAccept bool `json:"multi_accept"`

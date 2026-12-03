@@ -232,19 +232,24 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 
 	// direct_ip_access_action is written to global_settings, which is what
 	// nginx is rendered from, not to the drifting system_settings copy (#413).
+	// It goes first, so a failure there leaves nothing half saved.
 	directIPAction := req.DirectIPAccessAction
+	if directIPAction != nil && h.globalSettingsRepo != nil {
+		if err := h.globalSettingsRepo.SetDirectIPAccessAction(c.Request().Context(), *directIPAction); err != nil {
+			return directInternalError(c, err)
+		}
+	}
 	req.DirectIPAccessAction = nil
 	settings, err := h.repo.Update(c.Request().Context(), &req)
 	req.DirectIPAccessAction = directIPAction
 	if err != nil {
 		return directInternalError(c, err)
 	}
-	if directIPAction != nil && h.globalSettingsRepo != nil {
-		if _, err := h.globalSettingsRepo.Update(c.Request().Context(), &model.UpdateGlobalSettingsRequest{DirectIPAccessAction: directIPAction}); err != nil {
-			return directInternalError(c, err)
-		}
+	if directIPAction != nil {
+		settings.DirectIPAccessAction = *directIPAction
+	} else {
+		h.directIPActionFromGlobal(c.Request().Context(), settings)
 	}
-	h.directIPActionFromGlobal(c.Request().Context(), settings)
 	// Audit a change of the tunables, then let the DNS entry service act on
 	// it at once: switching the feature off empties every name's files now.
 	h.afterDNSEntrySettingsSave(c, dnsSave)

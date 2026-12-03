@@ -27,7 +27,8 @@ func (r *BackupRepository) exportGlobalSettings(ctx context.Context) (*model.Glo
 		       access_log_enabled, COALESCE(access_log_strip_query, false) as access_log_strip_query, error_log_level, resolver, resolver_timeout,
 		       custom_http_config, custom_stream_config,
 		       COALESCE(enable_ipv6, true) as enable_ipv6,
-		       worker_shutdown_timeout
+		       worker_shutdown_timeout,
+		       COALESCE(direct_ip_access_action, 'allow') as direct_ip_access_action
 		FROM global_settings LIMIT 1
 	`
 
@@ -52,6 +53,7 @@ func (r *BackupRepository) exportGlobalSettings(ctx context.Context) (*model.Glo
 		&customHttp, &customStream,
 		&enableIPv6,
 		&shutdownTimeout,
+		&gs.DirectIPAccessAction,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
