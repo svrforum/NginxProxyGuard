@@ -511,6 +511,8 @@ paths:
       responses:
         '204':
           description: Proxy host deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           description: |
             `code` is `nginx_reload_rejected`: the host is deleted, but the

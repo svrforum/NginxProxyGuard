@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -1154,7 +1155,7 @@ func (s *ProxyHostService) Delete(ctx context.Context, id string, ddnsRemoveProv
 		return fmt.Errorf("failed to get proxy host: %w", err)
 	}
 	if host == nil {
-		return fmt.Errorf("proxy host not found")
+		return model.ErrNotFound
 	}
 
 	// Provider-side DNS removal must happen BEFORE the row is deleted: the FK
@@ -1185,6 +1186,10 @@ func (s *ProxyHostService) Delete(ctx context.Context, id string, ddnsRemoveProv
 	// authoritative: any resurrect is swept away, and the RemoveConfigAndReload
 	// below is the final removal.
 	if err := s.repo.Delete(ctx, id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			// Deleted by someone else since the lookup above.
+			return model.ErrNotFound
+		}
 		return fmt.Errorf("failed to delete proxy host: %w", err)
 	}
 

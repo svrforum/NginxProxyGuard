@@ -315,6 +315,9 @@ func (h *ProxyHostHandler) Delete(c echo.Context) error {
 	host, _ := h.service.GetByID(c.Request().Context(), id)
 
 	if err := h.service.Delete(c.Request().Context(), id, ddnsRemoveProviderRequested(c)); err != nil {
+		if errors.Is(err, model.ErrNotFound) {
+			return notFoundError(c, "Proxy host")
+		}
 		if reloadRefused(err) {
 			// The row is gone and so is the host's file: record the
 			// deletion, then answer 409.
