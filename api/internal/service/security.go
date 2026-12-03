@@ -102,6 +102,18 @@ func (s *SecurityService) UpdateGlobalFail2ban(ctx context.Context, req *model.U
 		}
 	}
 
+	// Keep the operator's word, or the jail switches on and never counts
+	// anything (#415). A save made while trusted proxies are set withdraws it,
+	// so clearing them later leaves the jail inert instead of armed against a
+	// CDN edge address.
+	if configured {
+		no := false
+		req.NoProxyConfirmed = &no
+	} else if confirmed {
+		yes := true
+		req.NoProxyConfirmed = &yes
+	}
+
 	g, err := s.rateLimitRepo.UpdateGlobalFail2ban(ctx, req)
 	if err != nil {
 		return nil, err
@@ -284,7 +296,7 @@ func (s *SecurityService) GetFail2ban(ctx context.Context, proxyHostID string) (
 			MaxRetries:  5,
 			FindTime:    600,
 			BanTime:     3600,
-			FailCodes:   "401,403",
+			FailCodes:   model.Fail2banDefaultFailCodes,
 			Action:      "block",
 			UseGlobal:   true,
 		}

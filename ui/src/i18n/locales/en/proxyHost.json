@@ -224,7 +224,7 @@
       "exploitRulesDescription": "Manage exploit blocking rules and exceptions in the centralized WAF settings.",
       "manageRules": "Manage Rules",
       "fail2ban": "Fail2ban (Auto IP Ban)",
-      "fail2banDescription": "Automatically ban IPs after repeated failed attempts (401/403 errors).",
+      "fail2banDescription": "Automatically ban IPs after repeated failure responses (403 by default).",
       "fail2banSettings": "Fail2ban Settings",
       "fail2banSettingsDescription": "Configure ban time, max retries, and other settings.",
       "configureSettings": "Configure",

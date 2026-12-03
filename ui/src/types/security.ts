@@ -380,6 +380,8 @@ export interface GlobalFail2ban {
   ignore_private_ips: boolean
   /** Not stored: false means switching the jail on needs `confirm_no_proxy` (#400). */
   trusted_proxies_configured: boolean
+  /** Set by `confirm_no_proxy`. With Trusted Proxies empty the jail runs only when true (#415). */
+  no_proxy_confirmed: boolean
   created_at: string
   updated_at: string
 }
@@ -392,6 +394,6 @@ export interface UpdateGlobalFail2banRequest {
   fail_codes?: string
   action?: string
   ignore_private_ips?: boolean
-  /** Confirms no CDN or reverse proxy sits in front of NPG. Not stored. */
+  /** Confirms no CDN or reverse proxy sits in front of NPG. Kept as `no_proxy_confirmed`. */
   confirm_no_proxy?: boolean
 }

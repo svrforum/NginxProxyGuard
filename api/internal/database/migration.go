@@ -1996,6 +1996,18 @@ BEGIN
     END IF;
 END $$`,
 		},
+		{
+			// The operator's word that nothing sits in front of NPG, so the global
+			// jail runs with Trusted Proxies empty (#415).
+			desc: "global_fail2ban.no_proxy_confirmed (#415)",
+			sql:  `ALTER TABLE public.global_fail2ban ADD COLUMN IF NOT EXISTS no_proxy_confirmed boolean DEFAULT false NOT NULL`,
+		},
+		{
+			// 401 is a normal auth step for git and registries (#414). Only the
+			// default changes; existing rows keep their codes.
+			desc: "fail2ban_configs.fail_codes default 403 (#414)",
+			sql:  `ALTER TABLE public.fail2ban_configs ALTER COLUMN fail_codes SET DEFAULT '403'`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

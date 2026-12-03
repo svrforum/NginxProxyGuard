@@ -224,7 +224,7 @@
       "exploitRulesDescription": "중앙 집중화된 WAF 설정에서 취약점 차단 규칙과 예외를 관리합니다.",
       "manageRules": "규칙 관리",
       "fail2ban": "Fail2ban (자동 IP 차단)",
-      "fail2banDescription": "반복된 로그인 실패(401/403 오류) 후 IP를 자동으로 차단합니다.",
+      "fail2banDescription": "실패 응답(기본 403)이 반복되면 IP를 자동으로 차단합니다.",
       "fail2banSettings": "Fail2ban 설정",
       "fail2banSettingsDescription": "차단 시간, 최대 재시도 횟수 등을 구성합니다.",
       "configureSettings": "설정",

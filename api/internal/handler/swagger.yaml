@@ -3570,8 +3570,8 @@ paths:
       description: |
         Returns the host's stored fail2ban row. When no row exists a default
         object is synthesized (`enabled` false, `max_retries` 5, `find_time` 600,
-        `ban_time` 3600, `fail_codes` "401,403", `action` "block") — it is not
-        persisted. Requires the `proxy:read` scope when called with an API token.
+        `ban_time` 3600, `fail_codes` "403", `action` "block", `use_global` true)
+        — it is not persisted. Requires the `proxy:read` scope when called with an API token.
       security:
         - BearerAuth: []
       parameters:
@@ -14114,6 +14114,14 @@ components:
             Not stored. False when Settings → Trusted Proxies resolves to no
             address, in which case switching the jail on needs
             `confirm_no_proxy`.
+        no_proxy_confirmed:
+          type: boolean
+          readOnly: true
+          description: >-
+            Set by `confirm_no_proxy` while Trusted Proxies are unconfigured, and
+            cleared by any save made while they are configured. An enabled jail
+            with no trusted proxies runs only when this is true; otherwise it is
+            inert and counts nothing.
         created_at:
           type: string
           format: date-time
@@ -14146,8 +14154,9 @@ components:
         confirm_no_proxy:
           type: boolean
           description: >-
-            Not stored. True confirms that no CDN or reverse proxy sits in front
-            of NPG, which lets the jail be switched on with no trusted proxy set.
+            True confirms that no CDN or reverse proxy sits in front of NPG, which
+            lets the jail be switched on, and run, with no trusted proxy set. Kept
+            as `no_proxy_confirmed`.
 
     UpdateExploitRule:
       type: object
@@ -14296,7 +14305,10 @@ components:
           description: Ban duration in seconds; 0 = permanent.
         fail_codes:
           type: string
-          description: Comma-separated HTTP status codes that count as a failure, e.g. "401,403".
+          description: >-
+            Comma-separated HTTP status codes that count as a failure, e.g. "403".
+            401 is a normal auth step for git, container registries and APIs, so
+            counting it bans real clients.
         action:
           type: string
           enum: [block, log, notify]
@@ -18890,7 +18902,7 @@ components:
         The other fields are plain values written only when non-zero (or
         non-empty), so omitting one keeps the stored value; on first write they
         fall back to max_retries 5, find_time 600, ban_time 3600, fail_codes
-        "401,403", action "block". `ban_time` is the one exception: on an update
+        "403", action "block". `ban_time` is the one exception: on an update
         0 IS written (permanent ban), but on the first write 0 becomes 3600.
       properties:
         enabled:

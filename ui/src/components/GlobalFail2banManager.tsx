@@ -42,6 +42,10 @@ export function GlobalFail2banManager() {
   // Only switching the jail on is checked, so an enabled jail never asks again.
   const needsConfirm = !!data && !data.enabled && enabled && !data.trusted_proxies_configured
   const confirmMissing = needsConfirm && !confirmNoProxy
+  // Switched on with no trusted proxy and no confirmation on record (Trusted
+  // Proxies cleared later, or confirmed before v2.73.0 kept it): it counts
+  // nothing until confirmed (#415). Saving without the box stays allowed.
+  const inert = !!data && data.enabled && enabled && !data.trusted_proxies_configured && !data.no_proxy_confirmed
 
   useEffect(() => {
     if (!data) return
@@ -64,7 +68,7 @@ export function GlobalFail2banManager() {
         fail_codes: failCodes,
         action,
         ignore_private_ips: ignorePrivate,
-        confirm_no_proxy: needsConfirm ? confirmNoProxy : undefined,
+        confirm_no_proxy: needsConfirm || inert ? confirmNoProxy : undefined,
       }),
     onSuccess: () => {
       setError(null)
@@ -132,8 +136,9 @@ export function GlobalFail2banManager() {
         </div>
 
         {/* Trusted Proxies is empty: right for a server reached directly, wrong behind a CDN (#400) */}
-        {needsConfirm && (
+        {(needsConfirm || inert) && (
           <div className="p-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
+            {inert && <p className="text-sm font-medium text-amber-900 dark:text-amber-100 mb-3">{t('global.inert')}</p>}
             <div className="flex items-start gap-3">
               <input
                 ref={confirmRef}

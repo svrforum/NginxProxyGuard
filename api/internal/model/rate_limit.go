@@ -214,7 +214,7 @@ type Fail2banConfig struct {
 	MaxRetries  int       `json:"max_retries"`
 	FindTime    int       `json:"find_time"`  // seconds
 	BanTime     int       `json:"ban_time"`   // seconds, 0 = permanent
-	FailCodes   string    `json:"fail_codes"` // comma separated: 401,403
+	FailCodes   string    `json:"fail_codes"` // comma separated: 403
 	Action      string    `json:"action"`     // block, log, notify
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
@@ -245,6 +245,9 @@ const (
 	Fail2banDefaultMaxRetries = 5
 	Fail2banDefaultFindTime   = 600
 	Fail2banDefaultBanTime    = 3600
+	// 401 is left out: git, container registries and logged-out web apps get
+	// it as a normal step, so counting it bans real users (#414).
+	Fail2banDefaultFailCodes = "403"
 )
 
 // Fail2banValuesAreDefaults reports whether a host still has the values it
@@ -278,6 +281,10 @@ type GlobalFail2banConfig struct {
 	// IgnorePrivateIPs keeps every jail, the per-host ones too, from banning
 	// private and link-local addresses (#384).
 	IgnorePrivateIPs bool `json:"ignore_private_ips"`
+	// NoProxyConfirmed records the operator's word that nothing sits in front
+	// of NPG. With it the jail runs with no trusted proxy set (#415); without
+	// it, an empty Trusted Proxies list leaves the jail inert.
+	NoProxyConfirmed bool `json:"no_proxy_confirmed"`
 	// TrustedProxiesConfigured is not stored. It tells the screen whether
 	// switching the jail on needs ConfirmNoProxy (#400).
 	TrustedProxiesConfigured bool `json:"trusted_proxies_configured"`
@@ -296,8 +303,11 @@ type UpdateGlobalFail2banRequest struct {
 
 	// ConfirmNoProxy is the operator's word that no CDN or reverse proxy sits
 	// in front of NPG, which lets the jail be switched on with no trusted
-	// proxy set (#400). It is not stored.
+	// proxy set (#400). The service turns it into NoProxyConfirmed.
 	ConfirmNoProxy *bool `json:"confirm_no_proxy,omitempty"`
+
+	// NoProxyConfirmed is set by the service, never by the client.
+	NoProxyConfirmed *bool `json:"-"`
 }
 
 // ValidateGlobalFail2banRequest applies the same rules as the per-host jail,

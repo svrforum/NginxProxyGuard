@@ -206,11 +206,11 @@ func (r *RateLimitRepository) GetFail2banByProxyHostID(ctx context.Context, prox
 // defaults if the row does not exist yet. Pointer fields on the update request
 // mean an absent field keeps the stored value; the row is only ever one.
 func (r *RateLimitRepository) GetGlobalFail2ban(ctx context.Context) (*model.GlobalFail2banConfig, error) {
-	const sel = `SELECT id, enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips, created_at, updated_at
+	const sel = `SELECT id, enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips, no_proxy_confirmed, created_at, updated_at
 	             FROM global_fail2ban LIMIT 1`
 	var g model.GlobalFail2banConfig
 	err := r.db.QueryRowContext(ctx, sel).Scan(
-		&g.ID, &g.Enabled, &g.MaxRetries, &g.FindTime, &g.BanTime, &g.FailCodes, &g.Action, &g.IgnorePrivateIPs, &g.CreatedAt, &g.UpdatedAt,
+		&g.ID, &g.Enabled, &g.MaxRetries, &g.FindTime, &g.BanTime, &g.FailCodes, &g.Action, &g.IgnorePrivateIPs, &g.NoProxyConfirmed, &g.CreatedAt, &g.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
 		// Insert the row and read it back so every DB default reaches the
@@ -219,7 +219,7 @@ func (r *RateLimitRepository) GetGlobalFail2ban(ctx context.Context) (*model.Glo
 			return nil, err
 		}
 		err = r.db.QueryRowContext(ctx, sel).Scan(
-			&g.ID, &g.Enabled, &g.MaxRetries, &g.FindTime, &g.BanTime, &g.FailCodes, &g.Action, &g.IgnorePrivateIPs, &g.CreatedAt, &g.UpdatedAt,
+			&g.ID, &g.Enabled, &g.MaxRetries, &g.FindTime, &g.BanTime, &g.FailCodes, &g.Action, &g.IgnorePrivateIPs, &g.NoProxyConfirmed, &g.CreatedAt, &g.UpdatedAt,
 		)
 	}
 	if err != nil {
@@ -264,14 +264,17 @@ func (r *RateLimitRepository) UpdateGlobalFail2ban(ctx context.Context, req *mod
 	if req.IgnorePrivateIPs != nil {
 		add("ignore_private_ips", *req.IgnorePrivateIPs)
 	}
+	if req.NoProxyConfirmed != nil {
+		add("no_proxy_confirmed", *req.NoProxyConfirmed)
+	}
 
 	query := fmt.Sprintf(`UPDATE global_fail2ban SET %s
-	    RETURNING id, enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips, created_at, updated_at`,
+	    RETURNING id, enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips, no_proxy_confirmed, created_at, updated_at`,
 		strings.Join(setClauses, ", "))
 
 	var g model.GlobalFail2banConfig
 	if err := r.db.QueryRowContext(ctx, query, args...).Scan(
-		&g.ID, &g.Enabled, &g.MaxRetries, &g.FindTime, &g.BanTime, &g.FailCodes, &g.Action, &g.IgnorePrivateIPs, &g.CreatedAt, &g.UpdatedAt,
+		&g.ID, &g.Enabled, &g.MaxRetries, &g.FindTime, &g.BanTime, &g.FailCodes, &g.Action, &g.IgnorePrivateIPs, &g.NoProxyConfirmed, &g.CreatedAt, &g.UpdatedAt,
 	); err != nil {
 		return nil, err
 	}
@@ -282,7 +285,7 @@ func (r *RateLimitRepository) UpsertFail2ban(ctx context.Context, proxyHostID st
 	query := `
 		INSERT INTO fail2ban_configs (proxy_host_id, enabled, max_retries, find_time, ban_time, fail_codes, action, use_global)
 		VALUES ($1, COALESCE($2, TRUE), COALESCE(NULLIF($3, 0), 5), COALESCE(NULLIF($4, 0), 600),
-		        COALESCE($5, 3600), COALESCE(NULLIF($6, ''), '401,403'), COALESCE(NULLIF($7, ''), 'block'),
+		        COALESCE($5, 3600), COALESCE(NULLIF($6, ''), '403'), COALESCE(NULLIF($7, ''), 'block'),
 		        COALESCE($8::boolean, FALSE))
 		ON CONFLICT (proxy_host_id) DO UPDATE SET
 			enabled = COALESCE($2, fail2ban_configs.enabled),

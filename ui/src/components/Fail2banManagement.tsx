@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchProxyHosts } from '../api/proxy-hosts';
@@ -138,7 +138,7 @@ function HostFail2banRow({
         max_retries: 5,
         find_time: 600,
         ban_time: 3600,
-        fail_codes: '401,403',
+        fail_codes: '403',
         action: 'block',
         use_global: true,
       };
@@ -167,7 +167,7 @@ function HostFail2banRow({
       max_retries: 5,
       find_time: 600,
       ban_time: 3600,
-      fail_codes: '401,403',
+      fail_codes: '403',
       action: 'block',
       use_global: true,
     };
@@ -267,6 +267,10 @@ function Fail2banEditModal({
   const [customDuration, setCustomDuration] = useState(false);
   const banTime = shown.ban_time ?? 3600;
   const showCustomDuration = customDuration || isCustomDuration(banTime);
+  const failCodesId = useId();
+  // 401 is a normal step for git, registries and logged-out apps (#414). A
+  // warning, not a refusal: some hosts really do want it counted.
+  const counts401 = (formData.fail_codes ?? '').split(',').some((c) => c.trim() === '401');
 
   // Leaving the global settings starts from them, not from values the host
   // has not used since it began following.
@@ -392,16 +396,23 @@ function Fail2banEditModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={failCodesId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               {t('settings.failCodes')}
             </label>
             <input
+              id={failCodesId}
               type="text"
               value={formData.fail_codes}
               onChange={(e) => setFormData({ ...formData, fail_codes: e.target.value })}
-              placeholder="401,403"
+              placeholder="403"
+              aria-describedby={counts401 ? `${failCodesId}-401` : undefined}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
             />
+            {counts401 && (
+              <p id={`${failCodesId}-401`} className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                {t('settings.failCodes401Warning')}
+              </p>
+            )}
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('settings.failCodesHelp')}</p>
           </div>
         </div>

@@ -160,7 +160,7 @@ export function SecurityTabContent({
         max_retries: 5,
         find_time: 600,
         ban_time: 3600,
-        fail_codes: '401,403',
+        fail_codes: '403',
         action: 'block',
         use_global: true,
       }
@@ -281,7 +281,7 @@ export function SecurityTabContent({
                 )}
               </label>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {t('form.security.fail2banDescription', 'Automatically ban IPs after repeated failed attempts (401/403 errors).')}
+                {t('form.security.fail2banDescription', 'Automatically ban IPs after repeated failure responses (403 by default).')}
               </p>
             </div>
           </div>

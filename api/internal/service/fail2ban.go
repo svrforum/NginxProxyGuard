@@ -401,11 +401,12 @@ func (s *Fail2banService) RecordUnattributedFailure(ctx context.Context, clientI
 	// after arming the jail and nothing would re-check. Without them the
 	// address seen here is the CDN edge, and one ban takes every host down for
 	// everyone behind it — so the jail goes inert rather than staying armed
-	// against an address it cannot interpret.
+	// against an address it cannot interpret. The operator's word that nothing
+	// sits in front (#400) is the one thing that stands in for them (#415).
 	s.configMu.RLock()
 	haveTrustedProxies := len(s.trustedProxyCIDRs) > 0
 	s.configMu.RUnlock()
-	if !haveTrustedProxies {
+	if !haveTrustedProxies && !config.NoProxyConfirmed {
 		s.warnGlobalJailInert()
 		return
 	}
@@ -493,7 +494,7 @@ func (s *Fail2banService) warnGlobalJailInert() {
 		return
 	}
 	s.lastInertWarning = time.Now()
-	log.Printf("[Fail2ban/global] enabled but INERT: Settings → Trusted Proxies is empty, so the client address cannot be trusted. Configure it, or disable the global jail.")
+	log.Printf("[Fail2ban/global] enabled but INERT: Settings → Trusted Proxies is empty, so the client address cannot be trusted. Configure it, confirm on the global Fail2ban screen that no CDN or reverse proxy sits in front of NPG, or disable the global jail.")
 }
 
 // banGlobally writes a ban with proxy_host_id NULL, which renders into every

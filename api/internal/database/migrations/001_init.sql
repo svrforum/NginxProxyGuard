@@ -597,7 +597,7 @@ CREATE TABLE IF NOT EXISTS public.fail2ban_configs (
     max_retries integer DEFAULT 5,
     find_time integer DEFAULT 600,
     ban_time integer DEFAULT 3600,
-    fail_codes character varying(100) DEFAULT '401,403,404'::character varying,
+    fail_codes character varying(100) DEFAULT '403'::character varying,
     action character varying(20) DEFAULT 'block'::character varying,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
@@ -2145,6 +2145,7 @@ CREATE TABLE IF NOT EXISTS public.global_fail2ban (
     fail_codes character varying(100) DEFAULT '400,444'::character varying NOT NULL,
     action character varying(20) DEFAULT 'log'::character varying NOT NULL,
     ignore_private_ips boolean DEFAULT false NOT NULL,
+    no_proxy_confirmed boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now()
 );
@@ -4254,6 +4255,7 @@ CREATE TABLE IF NOT EXISTS public.global_fail2ban (
     ban_time integer DEFAULT 3600 NOT NULL,
     fail_codes character varying(100) DEFAULT '400,444'::character varying NOT NULL,
     action character varying(20) DEFAULT 'log'::character varying NOT NULL,
+    no_proxy_confirmed boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now()
 );
@@ -4978,3 +4980,11 @@ BEGIN
         WHERE max_retries = 5 AND find_time = 600 AND ban_time = 3600;
     END IF;
 END $$;
+
+-- The operator's word that no CDN or reverse proxy sits in front of NPG. With it
+-- the global jail runs with Trusted Proxies empty; without it, it stays inert (#415).
+ALTER TABLE public.global_fail2ban ADD COLUMN IF NOT EXISTS no_proxy_confirmed boolean DEFAULT false NOT NULL;
+
+-- A new host's fail2ban counts 403 only: 401 is a normal auth step for git,
+-- container registries and logged-out web apps (#414). Existing rows keep theirs.
+ALTER TABLE public.fail2ban_configs ALTER COLUMN fail_codes SET DEFAULT '403';

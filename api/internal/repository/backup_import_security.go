@@ -528,9 +528,11 @@ func (r *BackupRepository) importGlobalFail2ban(ctx context.Context, tx *sql.Tx,
 	// imported earlier in this same transaction, so the post-restore state is
 	// already visible here. A backup that carries an armed jail but no trusted
 	// proxies is imported disarmed rather than rejected — losing a setting is
-	// recoverable, banning every visitor is not.
+	// recoverable, banning every visitor is not. The exception is a backup that
+	// also carries the operator's word that nothing sits in front (#415), which
+	// is what the API accepts in place of trusted proxies.
 	enabled := g.Enabled
-	if enabled {
+	if enabled && !g.NoProxyConfirmed {
 		var trustedCount int
 		err := tx.QueryRowContext(ctx, `
 			SELECT COUNT(*) FROM system_settings
@@ -544,10 +546,10 @@ func (r *BackupRepository) importGlobalFail2ban(ctx context.Context, tx *sql.Tx,
 	}
 
 	query := `
-		INSERT INTO global_fail2ban (enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO global_fail2ban (enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips, no_proxy_confirmed)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`
-	_, err := tx.ExecContext(ctx, query, enabled, maxRetries, findTime, banTime, failCodes, action, g.IgnorePrivateIPs)
+	_, err := tx.ExecContext(ctx, query, enabled, maxRetries, findTime, banTime, failCodes, action, g.IgnorePrivateIPs, g.NoProxyConfirmed)
 	return err
 }
 
