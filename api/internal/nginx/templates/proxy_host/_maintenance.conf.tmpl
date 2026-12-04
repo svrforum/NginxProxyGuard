@@ -36,8 +36,8 @@
     location = /__npg_maintenance.html {
         internal;
         auth_request off;
-        root /etc/nginx/conf.d/includes/maintenance;
-        # The shared page changes without a reload; the http-level file cache
+        root {{.MaintenanceRoot}};
+        # The shared and 503 pages change without a reload; the http-level file cache
         # would keep serving the old one for up to 30 s.
         open_file_cache off;
         try_files {{.MaintenanceFiles}} =503;

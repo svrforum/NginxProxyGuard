@@ -526,7 +526,7 @@
         "loadError": "Could not load the maintenance mode setting.",
         "htmlLabel": "This host's own maintenance page (optional)",
         "htmlPlaceholder": "<!DOCTYPE html>...",
-        "htmlHelp": "Leave it empty to show the shared maintenance page from Settings → Error pages, or the built-in page if there is none. Scripts in the page do not run.",
+        "htmlHelp": "Leave it empty to show the shared maintenance page from Settings → Error pages, or your custom 503 page if there is none, or else the built-in page. Scripts in the page do not run.",
         "savePage": "Save page",
         "saved": "Page saved.",
         "saveError": "Could not apply maintenance mode.",

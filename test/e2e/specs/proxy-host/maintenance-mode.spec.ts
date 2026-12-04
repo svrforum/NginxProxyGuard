@@ -98,23 +98,36 @@ test.describe('Maintenance mode (#419)', () => {
     await expect.poll(async () => (await get(domain, '/api/v1/health')).status, { timeout: 10000 }).not.toBe(503);
   });
 
-  test("shows the host's page, else the shared one, else the built-in one", async ({ request }) => {
+  test("shows the host's page, else the shared one, else the custom 503, else the built-in one", async ({ request }) => {
     const { domain, id } = await newHost('maint-page');
     const url = `${API}/api/v1/proxy-hosts/${id}/maintenance`;
     const body = async () => (await get(domain, '/')).body;
+    const page503 = `${API}/api/v1/settings/error-pages/503`;
+    const before = (await (await request.get(`${API}/api/v1/settings/error-pages`, { headers: auth })).json()).pages
+      ?.find((p: { status_code: number }) => p.status_code === 503)?.html as string | undefined;
 
-    await request.put(url, { headers: auth, data: { enabled: true, html: '<h1>own page 419</h1>' } });
-    await expect.poll(body, { timeout: 10000 }).toContain('own page 419');
+    try {
+      await request.put(url, { headers: auth, data: { enabled: true, html: '<h1>own page 419</h1>' } });
+      await expect.poll(body, { timeout: 10000 }).toContain('own page 419');
 
-    const shared = await request.put(PAGE, { headers: auth, data: { html: '<h1>shared page 419</h1>' } });
-    expect(shared.ok(), await shared.text()).toBeTruthy();
-    expect(await body()).toContain('own page 419');
+      const shared = await request.put(PAGE, { headers: auth, data: { html: '<h1>shared page 419</h1>' } });
+      expect(shared.ok(), await shared.text()).toBeTruthy();
+      const custom = await request.put(page503, { headers: auth, data: { html: '<h1>custom 503 page 424</h1>' } });
+      expect(custom.ok(), await custom.text()).toBeTruthy();
+      expect(await body()).toContain('own page 419');
 
-    await request.put(url, { headers: auth, data: { html: '' } });
-    await expect.poll(body, { timeout: 10000 }).toContain('shared page 419');
+      await request.put(url, { headers: auth, data: { html: '' } });
+      await expect.poll(body, { timeout: 10000 }).toContain('shared page 419');
 
-    // No reload for the shared page: it is read per request.
-    await request.delete(PAGE, { headers: auth });
-    expect(await body()).toContain('Under maintenance');
+      // No reload for the shared page: it is read per request.
+      await request.delete(PAGE, { headers: auth });
+      await expect.poll(body, { timeout: 10000 }).toContain('custom 503 page 424');
+
+      await request.delete(page503, { headers: auth });
+      await expect.poll(body, { timeout: 10000 }).toContain('Under maintenance');
+    } finally {
+      if (before) await request.put(page503, { headers: auth, data: { html: before } });
+      else await request.delete(page503, { headers: auth });
+    }
   });
 });

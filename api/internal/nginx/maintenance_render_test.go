@@ -22,7 +22,9 @@ func TestMaintenanceRendersServerLevelPage(t *testing.T) {
 		"error_page 503 /__npg_maintenance.html;",
 		// error_page re-runs the server rewrites; the page must not loop back.
 		"if ($uri = /__npg_maintenance.html) {\n        set $npg_maintenance 0;",
-		"try_files /" + fixtureHTTPOnly().Host.ID + ".html /_shared.html /_builtin.html =503;",
+		// The operator's custom 503 page comes before the built-in one (#424).
+		"root /etc/nginx/conf.d/includes;",
+		"try_files /maintenance/" + fixtureHTTPOnly().Host.ID + ".html /maintenance/_shared.html /error_pages/503.html /maintenance/_builtin.html =503;",
 		`add_header Retry-After "3600" always;`,
 		"add_header Content-Security-Policy",
 	} {

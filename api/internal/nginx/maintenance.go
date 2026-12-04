@@ -13,8 +13,9 @@ import (
 
 // MaintenancePageRenderDir holds the maintenance pages (#419) as host configs
 // name them: the built-in page, the operator's shared page and each host's own.
-// A host in maintenance tries them in that order of preference (its own, the
-// shared one, the built-in one), so changing the shared page needs no reload.
+// A host in maintenance tries its own, the shared one, the custom 503 error
+// page (#424) and the built-in one, in that order, read per request, so
+// changing the shared or the 503 page needs no reload.
 const MaintenancePageRenderDir = "/etc/nginx/conf.d/includes/maintenance"
 
 const (
@@ -121,9 +122,19 @@ func (d ProxyHostConfigData) InMaintenance() bool {
 	return d.Maintenance != nil && d.Maintenance.Enabled
 }
 
-// MaintenanceFiles is the try_files list of the host's maintenance page.
+// MaintenanceRoot is the root the maintenance page is looked up from: it
+// holds both the maintenance pages and the custom error pages.
+func (d ProxyHostConfigData) MaintenanceRoot() string {
+	return filepath.Dir(MaintenancePageRenderDir)
+}
+
+// MaintenanceFiles is the try_files list of the host's maintenance page,
+// relative to MaintenanceRoot. The operator's custom 503 page comes before the
+// built-in one: it is their page for this status (#424).
 func (d ProxyHostConfigData) MaintenanceFiles() string {
-	return "/" + d.Host.ID + ".html /" + maintenanceSharedFile + " /" + maintenanceBuiltinFile
+	dir := "/" + filepath.Base(MaintenancePageRenderDir) + "/"
+	custom503 := "/" + filepath.Base(CustomErrorPageRenderDir) + "/503.html"
+	return dir + d.Host.ID + ".html " + dir + maintenanceSharedFile + " " + custom503 + " " + dir + maintenanceBuiltinFile
 }
 
 // MaintenanceCSP is sent with every maintenance page, as with custom error
