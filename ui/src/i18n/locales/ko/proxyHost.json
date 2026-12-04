@@ -527,9 +527,11 @@
         "htmlLabel": "이 호스트만의 점검 페이지 (선택)",
         "htmlPlaceholder": "<!DOCTYPE html>...",
         "htmlHelp": "비워 두면 설정 → 에러 페이지의 공통 점검 페이지를, 그것도 없으면 기본 페이지를 보여 줍니다. 페이지 안의 스크립트는 실행되지 않습니다.",
-        "apply": "적용",
-        "saved": "적용했습니다.",
-        "saveError": "점검 모드를 적용하지 못했습니다."
+        "savePage": "페이지 저장",
+        "saved": "페이지를 저장했습니다.",
+        "saveError": "점검 모드를 적용하지 못했습니다.",
+        "turnedOn": "점검 모드를 켰습니다.",
+        "turnedOff": "점검 모드를 껐습니다."
       }
     },
     "waf": {
@@ -789,7 +791,8 @@
       "invalid": "실패",
       "lastSync": "마지막 동기화",
       "never": "아직 동기화 안 됨"
-    }
+    },
+    "maintenanceNote": "점검 모드라 503 응답이 정상입니다."
   },
   "messages": {
     "createSuccess": "프록시 호스트가 생성되었습니다",

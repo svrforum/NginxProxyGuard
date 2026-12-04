@@ -527,9 +527,11 @@
         "htmlLabel": "This host's own maintenance page (optional)",
         "htmlPlaceholder": "<!DOCTYPE html>...",
         "htmlHelp": "Leave it empty to show the shared maintenance page from Settings → Error pages, or the built-in page if there is none. Scripts in the page do not run.",
-        "apply": "Apply",
-        "saved": "Applied.",
-        "saveError": "Could not apply maintenance mode."
+        "savePage": "Save page",
+        "saved": "Page saved.",
+        "saveError": "Could not apply maintenance mode.",
+        "turnedOn": "Maintenance mode is on.",
+        "turnedOff": "Maintenance mode is off."
       }
     },
     "waf": {
@@ -789,7 +791,8 @@
       "invalid": "Failed",
       "lastSync": "Last sync",
       "never": "Not synced yet"
-    }
+    },
+    "maintenanceNote": "The host is in maintenance mode, so a 503 is expected."
   },
   "messages": {
     "createSuccess": "Proxy host created",

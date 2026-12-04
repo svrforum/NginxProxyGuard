@@ -60,7 +60,7 @@
     "ignorePrivate": "Never ban local network addresses",
     "ignorePrivateHelp": "Applies to every fail2ban jail, per-host ones included. Private ranges (10.x, 172.16–31.x, 192.168.x, fc00::/7) and link-local addresses are counted but never banned. Loopback and trusted proxies are never banned either way.",
     "countBinary": "Count binary requests with no host",
-    "countBinaryHelp": "Also counts requests nginx could not read as HTTP and logged with no host (_), such as a TLS handshake sent to port 80. Scanners send most of these. A connection that is opened and closed with nothing sent (a monitor's TCP check) and a well-formed request that only lacks a Host header are still not counted.",
+    "countBinaryHelp": "Also counts requests nginx could not read as HTTP and logged with no host (_), such as a TLS handshake sent to port 80. Scanners send most of these. A connection that is opened and closed with nothing sent (a monitor's TCP check) and a well-formed request that only lacks a Host header are still not counted. It has no effect while \"Strip query string from access log\" is on in Global Settings: nginx then does not log the request line.",
     "maxRetriesHelp": "Failures before a ban. Because the ban applies everywhere, a more forgiving threshold than your per-host jails is the safer default.",
     "actionHelp": "Start with \"Log Only\" for a few days, then switch to \"Block IP\". \"Notify Only\" alerts without banning.",
     "failCodesHelp": "HTTP status codes that count as a failure. Only unmatched-host requests are considered, which is where 444 (direct-IP blocking) actually occurs.",

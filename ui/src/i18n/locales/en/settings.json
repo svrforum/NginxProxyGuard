@@ -1951,7 +1951,9 @@
       "htmlLabel": "Maintenance page HTML",
       "placeholder": "Empty uses the built-in page. \"Start from the built-in page\" puts it here to edit.",
       "previewTitle": "Maintenance page preview",
-      "startFromBuiltin": "Start from the built-in page"
+      "startFromBuiltin": "Start from the built-in page",
+      "loadError": "Could not load the maintenance page.",
+      "retry": "Retry"
     }
   }
 }

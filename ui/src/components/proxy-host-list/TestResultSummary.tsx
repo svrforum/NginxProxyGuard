@@ -109,6 +109,12 @@ export function SummaryTab({ result, host }: { result: ProxyHostTestResult; host
         </div>
       </div>
 
+      {host.maintenance_enabled && (
+        <div className="p-3 rounded-lg border bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-900/50 dark:text-amber-300 text-sm">
+          {t('test.maintenanceNote')}
+        </div>
+      )}
+
       {result.via_nginx && (
         <div className="p-3 rounded-lg border bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-900/50 dark:text-amber-300 text-sm">
           <p>{t('test.viaNginx')}</p>

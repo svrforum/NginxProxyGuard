@@ -951,6 +951,14 @@ func (m *Manager) RemoveConfig(ctx context.Context, host *model.ProxyHost) error
 		return nil
 	}
 
+	// The host's own maintenance page goes with its config; regenerating the
+	// host (re-enabling it) writes it again (#419).
+	if host != nil {
+		if err := m.writeMaintenanceFile(host.ID+".html", nil); err != nil {
+			log.Printf("[WARN] Host %s: could not delete its maintenance page: %v", host.ID, err)
+		}
+	}
+
 	configFile := filepath.Join(m.configPath, GetConfigFilename(host))
 
 	// Check if file exists before removing

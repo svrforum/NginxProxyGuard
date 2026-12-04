@@ -767,9 +767,11 @@ paths:
         Partial update: an absent field keeps the stored value. While it is on,
         nginx answers every request with 503, `Retry-After: 3600` and the
         maintenance page instead of passing it to the backend, Advanced Config
-        locations included. ACME HTTP-01 challenges and the global trusted IPs
-        and domains still get through. With HTTPS forced, the plain HTTP server
-        keeps redirecting and HTTPS shows the page.
+        locations included. ACME HTTP-01 challenges (on plain HTTP) and the
+        global trusted IPs and domains still get through. The host's access
+        list still applies, so a visitor it refuses gets the block page as
+        before. With HTTPS forced, the plain HTTP server keeps redirecting and
+        HTTPS shows the page.
 
         The page is the host's own `html`, else the shared page
         (`/settings/maintenance-page`), else the built-in one. It is served with
@@ -14275,7 +14277,9 @@ components:
             Also count requests nginx could not read as HTTP and logged with no
             host, such as a TLS handshake sent to port 80. Only binary request
             lines count; an empty one (a monitor that opens and closes a
-            connection) and a readable one with no Host still do not.
+            connection) and a readable one with no Host still do not. Has no
+            effect while access_log_strip_query is on: the log then holds the
+            method and path nginx parsed, which such a request does not have.
         trusted_proxies_configured:
           type: boolean
           readOnly: true

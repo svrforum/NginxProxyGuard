@@ -17,7 +17,7 @@ func withMaintenance(d ProxyHostConfigData) ProxyHostConfigData {
 func TestMaintenanceRendersServerLevelPage(t *testing.T) {
 	conf := renderForTest(t, withMaintenance(fixtureHTTPOnly()))
 	for _, want := range []string{
-		`if ($npg_request_path ~ "^/\.well-known/acme-challenge/") {`,
+		`if ($npg_maintenance_acme ~ "^http/\.well-known/acme-challenge/") {`,
 		"rewrite ^ /__npg_maintenance last;",
 		"error_page 503 /__npg_maintenance.html;",
 		// error_page re-runs the server rewrites; the page must not loop back.
@@ -51,8 +51,8 @@ func TestMaintenanceFollowsTheHTTPSRedirect(t *testing.T) {
 	}
 }
 
-// Global trusted IPs and domains get through, and basic auth does not guard
-// the page.
+// Global trusted IPs and domains get through, and the access list still
+// guards the page as it guards the site: basic auth is not switched off.
 func TestMaintenanceLetsTrustedInWithoutLogin(t *testing.T) {
 	d := withBasicAuth(withMaintenance(fixtureHTTPOnly()), false)
 	d.GlobalTrustedIPs = []string{"192.0.2.10"}
@@ -60,8 +60,8 @@ func TestMaintenanceLetsTrustedInWithoutLogin(t *testing.T) {
 	if !strings.Contains(conf, "if ($npg_trusted_"+sanitizeIDForTest(d.Host.ID)+" = 1) {\n        set $npg_maintenance 0;") {
 		t.Errorf("trusted addresses are not let through:\n%s", conf)
 	}
-	if page := blockAt(conf, "location = /__npg_maintenance.html"); !strings.Contains(page, "auth_basic off;") {
-		t.Errorf("the maintenance page asks for the password:\n%s", page)
+	if page := blockAt(conf, "location = /__npg_maintenance.html"); strings.Contains(page, "auth_basic off;") {
+		t.Errorf("the maintenance page lets visitors past the access list's login:\n%s", page)
 	}
 }
 
