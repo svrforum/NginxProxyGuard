@@ -2146,6 +2146,7 @@ CREATE TABLE IF NOT EXISTS public.global_fail2ban (
     action character varying(20) DEFAULT 'log'::character varying NOT NULL,
     ignore_private_ips boolean DEFAULT false NOT NULL,
     no_proxy_confirmed boolean DEFAULT false NOT NULL,
+    count_binary_requests boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now()
 );
@@ -4256,6 +4257,7 @@ CREATE TABLE IF NOT EXISTS public.global_fail2ban (
     fail_codes character varying(100) DEFAULT '400,444'::character varying NOT NULL,
     action character varying(20) DEFAULT 'log'::character varying NOT NULL,
     no_proxy_confirmed boolean DEFAULT false NOT NULL,
+    count_binary_requests boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now()
 );
@@ -5034,3 +5036,7 @@ ALTER TABLE public.global_settings
     ALTER COLUMN limit_conn_per_ip SET DEFAULT 200,
     ALTER COLUMN limit_req_rate SET DEFAULT 100,
     ALTER COLUMN limit_req_burst SET DEFAULT 200;
+
+-- The global jail can also count requests nginx could not read as HTTP and
+-- logged with no host, such as a TLS handshake sent to port 80 (#411).
+ALTER TABLE public.global_fail2ban ADD COLUMN IF NOT EXISTS count_binary_requests boolean DEFAULT false NOT NULL;

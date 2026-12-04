@@ -14146,6 +14146,14 @@ components:
           description: >-
             When true, no fail2ban jail, per-host or global, bans a private
             (10/8, 172.16/12, 192.168/16, fc00::/7) or link-local address.
+        count_binary_requests:
+          type: boolean
+          default: false
+          description: >-
+            Also count requests nginx could not read as HTTP and logged with no
+            host, such as a TLS handshake sent to port 80. Only binary request
+            lines count; an empty one (a monitor that opens and closes a
+            connection) and a readable one with no Host still do not.
         trusted_proxies_configured:
           type: boolean
           readOnly: true
@@ -14189,6 +14197,8 @@ components:
           type: string
           enum: [block, log, notify]
         ignore_private_ips:
+          type: boolean
+        count_binary_requests:
           type: boolean
         confirm_no_proxy:
           type: boolean

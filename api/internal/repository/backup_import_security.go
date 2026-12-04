@@ -546,10 +546,10 @@ func (r *BackupRepository) importGlobalFail2ban(ctx context.Context, tx *sql.Tx,
 	}
 
 	query := `
-		INSERT INTO global_fail2ban (enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips, no_proxy_confirmed)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO global_fail2ban (enabled, max_retries, find_time, ban_time, fail_codes, action, ignore_private_ips, no_proxy_confirmed, count_binary_requests)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`
-	_, err := tx.ExecContext(ctx, query, enabled, maxRetries, findTime, banTime, failCodes, action, g.IgnorePrivateIPs, g.NoProxyConfirmed)
+	_, err := tx.ExecContext(ctx, query, enabled, maxRetries, findTime, banTime, failCodes, action, g.IgnorePrivateIPs, g.NoProxyConfirmed, g.CountBinaryRequests)
 	return err
 }
 

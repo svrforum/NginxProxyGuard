@@ -397,9 +397,10 @@ const globalJailKey = "__global__"
 //     400s are real visitors, and counting them would ban them everywhere.
 //   - a request nginx rejected before reading Host has no usable hostname, so
 //     it cannot be told apart from a malformed request aimed at a real site.
+//     The operator can opt in to counting the binary ones (#411).
 //   - the pipeline canary is NPG probing itself.
 //   - loopback and declared proxies are never bannable (see unbannable).
-func (s *Fail2banService) RecordUnattributedFailure(ctx context.Context, clientIP, host, uri string, statusCode int) {
+func (s *Fail2banService) RecordUnattributedFailure(ctx context.Context, clientIP, host, method, uri string, statusCode int) {
 	s.configMu.RLock()
 	config := s.globalConfig
 	s.configMu.RUnlock()
@@ -430,7 +431,13 @@ func (s *Fail2banService) RecordUnattributedFailure(ctx context.Context, clientI
 	// and the parser leaves it empty when the request line was unparseable.
 	// Both mean "we do not know who this was for".
 	if host == "" || host == "_" || host == "-" {
-		return
+		// Unless the operator opted in and nginx could not read the request
+		// as HTTP at all, such as a TLS handshake sent to port 80 (#411). An
+		// empty request stays out: a monitor that only opens and closes a
+		// connection logs one too, and would be banned on every host.
+		if !config.CountBinaryRequests || !binaryRequestMethod(method) {
+			return
+		}
 	}
 	if strings.HasPrefix(uri, model.CanaryURIPrefix) {
 		return
@@ -494,6 +501,20 @@ func (s *Fail2banService) RecordUnattributedFailure(ctx context.Context, clientI
 		}
 		s.clearIPEvents(ctx, clientIP, globalJailKey)
 	}
+}
+
+// binaryRequestMethod reports a request line nginx could not read as HTTP. It
+// logs the bytes it cannot print as \xHH, so the method holds those escapes.
+func binaryRequestMethod(method string) bool {
+	if strings.Contains(method, `\x`) {
+		return true
+	}
+	for i := 0; i < len(method); i++ {
+		if method[i] < 0x20 || method[i] == 0x7f {
+			return true
+		}
+	}
+	return false
 }
 
 // warnGlobalJailInert says once every 10 minutes that the jail is armed but

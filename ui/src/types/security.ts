@@ -378,6 +378,8 @@ export interface GlobalFail2ban {
   fail_codes: string
   action: string
   ignore_private_ips: boolean
+  /** Also count binary requests logged with no host (#411). */
+  count_binary_requests: boolean
   /** Not stored: false means switching the jail on needs `confirm_no_proxy` (#400). */
   trusted_proxies_configured: boolean
   /** Set by `confirm_no_proxy`. With Trusted Proxies empty the jail runs only when true (#415). */
@@ -394,6 +396,7 @@ export interface UpdateGlobalFail2banRequest {
   fail_codes?: string
   action?: string
   ignore_private_ips?: boolean
+  count_binary_requests?: boolean
   /** Confirms no CDN or reverse proxy sits in front of NPG. Kept as `no_proxy_confirmed`. */
   confirm_no_proxy?: boolean
 }

@@ -1026,7 +1026,7 @@ func (c *LogCollector) handleAccessLine(ctx context.Context, line string) {
 				c.fail2ban.RecordFailedRequest(ctx, logReq.ProxyHostID, logReq.ClientIP, logReq.StatusCode, logReq.RequestURI)
 			}
 		} else {
-			c.fail2ban.RecordUnattributedFailure(ctx, logReq.ClientIP, logReq.Host, logReq.RequestURI, logReq.StatusCode)
+			c.fail2ban.RecordUnattributedFailure(ctx, logReq.ClientIP, logReq.Host, logReq.RequestMethod, logReq.RequestURI, logReq.StatusCode)
 		}
 	}
 

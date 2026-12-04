@@ -2062,6 +2062,12 @@ END $$`,
     ALTER COLUMN limit_req_rate SET DEFAULT 100,
     ALTER COLUMN limit_req_burst SET DEFAULT 200`,
 		},
+		{
+			// The global jail can also count requests nginx could not read as
+			// HTTP and logged with no host (#411).
+			desc: "global_fail2ban.count_binary_requests (#411)",
+			sql:  `ALTER TABLE public.global_fail2ban ADD COLUMN IF NOT EXISTS count_binary_requests boolean DEFAULT false NOT NULL`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

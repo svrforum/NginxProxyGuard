@@ -32,6 +32,7 @@ export function GlobalFail2banManager() {
   const [failCodes, setFailCodes] = useState('400,444')
   const [action, setAction] = useState('log')
   const [ignorePrivate, setIgnorePrivate] = useState(false)
+  const [countBinary, setCountBinary] = useState(false)
   const [confirmNoProxy, setConfirmNoProxy] = useState(false)
   // Picking "custom" keeps the current value, which is usually one of the
   // offered durations, so the choice has to be remembered on its own (#420).
@@ -59,6 +60,7 @@ export function GlobalFail2banManager() {
     setFailCodes(data.fail_codes)
     setAction(data.action)
     setIgnorePrivate(data.ignore_private_ips ?? false)
+    setCountBinary(data.count_binary_requests ?? false)
   }, [data])
 
   const mutation = useMutation({
@@ -71,6 +73,7 @@ export function GlobalFail2banManager() {
         fail_codes: failCodes,
         action,
         ignore_private_ips: ignorePrivate,
+        count_binary_requests: countBinary,
         confirm_no_proxy: needsConfirm || inert ? confirmNoProxy : undefined,
       }),
     onSuccess: () => {
@@ -182,6 +185,26 @@ export function GlobalFail2banManager() {
           >
             <span
               className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${ignorePrivate ? 'translate-x-6' : ''}`}
+            />
+          </button>
+        </div>
+
+        {/* Binary junk logged with no host, such as TLS sent to port 80 (#411) */}
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('global.countBinary')}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('global.countBinaryHelp')}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCountBinary(!countBinary)}
+            role="switch"
+            aria-checked={countBinary}
+            aria-label={t('global.countBinary')}
+            className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${countBinary ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'}`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${countBinary ? 'translate-x-6' : ''}`}
             />
           </button>
         </div>

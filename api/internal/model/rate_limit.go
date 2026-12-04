@@ -281,6 +281,11 @@ type GlobalFail2banConfig struct {
 	// IgnorePrivateIPs keeps every jail, the per-host ones too, from banning
 	// private and link-local addresses (#384).
 	IgnorePrivateIPs bool `json:"ignore_private_ips"`
+	// CountBinaryRequests also counts requests nginx could not read as HTTP
+	// and so logged with no host, such as a TLS handshake sent to port 80
+	// (#411). Off by default: without a host the request cannot be tied to a
+	// site, and a ban here applies to every host.
+	CountBinaryRequests bool `json:"count_binary_requests"`
 	// NoProxyConfirmed records the operator's word that nothing sits in front
 	// of NPG. With it the jail runs with no trusted proxy set (#415); without
 	// it, an empty Trusted Proxies list leaves the jail inert.
@@ -300,6 +305,8 @@ type UpdateGlobalFail2banRequest struct {
 	Action     *string `json:"action,omitempty"`
 
 	IgnorePrivateIPs *bool `json:"ignore_private_ips,omitempty"`
+
+	CountBinaryRequests *bool `json:"count_binary_requests,omitempty"`
 
 	// ConfirmNoProxy is the operator's word that no CDN or reverse proxy sits
 	// in front of NPG, which lets the jail be switched on with no trusted
