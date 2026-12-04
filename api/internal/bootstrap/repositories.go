@@ -45,6 +45,7 @@ type Repositories struct {
 	Notification       *repository.NotificationRepository
 	SystemSettings     *repository.SystemSettingsRepository
 	CustomErrorPage    *repository.CustomErrorPageRepository
+	Maintenance        *repository.MaintenanceRepository
 	APIToken           *repository.APITokenRepository
 	AuditLog           *repository.AuditLogRepository
 	Challenge          *repository.ChallengeRepository
@@ -98,6 +99,7 @@ func InitRepositories(db *database.DB, redisCache *cache.RedisClient) *Repositor
 		Notification:       repository.NewNotificationRepository(db),
 		SystemSettings:     repository.NewSystemSettingsRepository(db.DB),
 		CustomErrorPage:    repository.NewCustomErrorPageRepository(db),
+		Maintenance:        repository.NewMaintenanceRepository(db.DB),
 		APIToken:           repository.NewAPITokenRepository(db.DB),
 		AuditLog:           repository.NewAuditLogRepository(db.DB),
 		Challenge:          repository.NewChallengeRepository(db.DB),

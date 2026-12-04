@@ -798,6 +798,9 @@ func (m *Manager) GenerateConfigFull(ctx context.Context, data ProxyHostConfigDa
 	if err := m.ensureAccessListHtpasswd(data); err != nil {
 		return err
 	}
+	if err := m.ensureHostMaintenancePage(data); err != nil {
+		return err
+	}
 
 	// Check if AdvancedConfig contains a custom location / block
 	// If so, skip generating the default location / block to avoid duplicates

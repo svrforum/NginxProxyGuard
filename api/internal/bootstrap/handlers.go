@@ -32,6 +32,7 @@ type Handlers struct {
 	Notification       *handler.NotificationHandler
 	SystemSettings     *handler.SystemSettingsHandler
 	ErrorPages         *handler.ErrorPageHandler
+	Maintenance        *handler.MaintenanceHandler
 	Instance           *handler.InstanceHandler
 	APIToken           *handler.APITokenHandler
 	AuditLog           *handler.AuditLogHandler
@@ -84,6 +85,7 @@ func InitHandlers(
 	h.Settings = handler.NewSettingsHandler(svcs.Settings, svcs.Audit, svcs.CloudflareTunnel)
 	h.Traffic = handler.NewTrafficHandler(repos.Dashboard)
 	h.Settings.SetDNSEntries(svcs.DNSEntries)
+	h.Settings.SetMaintenanceRepo(repos.Maintenance)
 	h.SystemLog = handler.NewSystemLogHandler(repos.SystemLog)
 	h.LogFilterPreset = handler.NewLogFilterPresetHandler(repos.LogFilterPreset)
 	// Without log collection there is no collector to apply the rules to;
@@ -100,6 +102,7 @@ func InitHandlers(
 	h.Auth.SetAuthzService(svcs.Authz)
 	h.Instance = handler.NewInstanceHandler(repos.SystemSettings, nginxManager)
 	h.ErrorPages = handler.NewErrorPageHandler(repos.CustomErrorPage, repos.GlobalSettings, nginxManager, svcs.Audit)
+	h.Maintenance = handler.NewMaintenanceHandler(repos.Maintenance, svcs.ProxyHost, nginxManager, svcs.Audit)
 	h.SystemSettings = handler.NewSystemSettingsHandler(
 		repos.SystemSettings,
 		repos.GlobalSettings,

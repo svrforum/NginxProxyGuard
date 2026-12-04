@@ -152,6 +152,19 @@ func (r *BackupRepository) ImportAllData(ctx context.Context, data *model.Export
 		}
 	}
 
+	// Import the hosts' maintenance mode (#419), as the log rules above.
+	for _, hm := range data.HostMaintenance {
+		newID, ok := proxyHostIDMap[hm.ProxyHostID]
+		if !ok {
+			log.Printf("[Backup] Skipped the maintenance mode of proxy host %s: the backup does not hold the host.", hm.ProxyHostID)
+			continue
+		}
+		hm.ProxyHostID = newID
+		if err := r.importHostMaintenance(ctx, tx, &hm); err != nil {
+			return nil, fmt.Errorf("failed to import maintenance mode for proxy host %s: %w", hm.ProxyHostID, err)
+		}
+	}
+
 	// Import Redirect Hosts
 	for _, rh := range data.RedirectHosts {
 		// Remap certificate ID
@@ -254,6 +267,13 @@ func (r *BackupRepository) ImportAllData(ctx context.Context, data *model.Export
 	if data.GlobalCloudProviders != nil {
 		if err := r.importGlobalCloudProviders(ctx, tx, data.GlobalCloudProviders); err != nil {
 			return nil, fmt.Errorf("failed to import global cloud providers: %w", err)
+		}
+	}
+
+	// Import the shared maintenance page (#419). nil: a backup from before it.
+	if data.MaintenancePage != nil {
+		if err := r.importMaintenancePage(ctx, tx, data.MaintenancePage); err != nil {
+			return nil, fmt.Errorf("failed to import the maintenance page: %w", err)
 		}
 	}
 

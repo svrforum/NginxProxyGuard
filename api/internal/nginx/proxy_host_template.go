@@ -33,6 +33,7 @@ var proxyHostTemplateSectionOrder = []string{
 	"_security.conf.tmpl",
 	"auth_request.conf.tmpl",
 	"_challenge.conf.tmpl",
+	"_maintenance.conf.tmpl",
 	"base.conf.tmpl",
 	"waf.conf.tmpl",
 	"ssl.conf.tmpl",
@@ -66,6 +67,7 @@ type ProxyHostConfigData struct {
 	GeoRestriction                *model.GeoRestriction
 	RateLimit                     *model.RateLimit
 	SecurityHeaders               *model.SecurityHeaders
+	Maintenance                   *model.HostMaintenance // maintenance mode (#419); nil when never set
 	BotFilter                     *model.BotFilter
 	BannedIPs                     []model.BannedIP
 	Upstream                      *model.Upstream

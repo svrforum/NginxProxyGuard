@@ -2,18 +2,23 @@ import { useId } from 'react'
 import type { CreateProxyHostRequest } from '../../../types/proxy-host'
 import { useTranslation } from 'react-i18next'
 import { HelpTip } from '../../common/HelpTip'
+import { MaintenanceSection } from './MaintenanceSection'
 
 interface AdvancedTabProps {
   formData: CreateProxyHostRequest
   setFormData: React.Dispatch<React.SetStateAction<CreateProxyHostRequest>>
+  /** The saved host, for maintenance mode; undefined while creating one. */
+  hostId?: string
+  isStream?: boolean
 }
 
-export function AdvancedTabContent({ formData, setFormData }: AdvancedTabProps) {
+export function AdvancedTabContent({ formData, setFormData, hostId, isStream }: AdvancedTabProps) {
   const { t } = useTranslation('proxyHost')
   const fid = useId()
 
   return (
     <div className="space-y-6">
+      {!isStream && <MaintenanceSection hostId={hostId} />}
       <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-4">
         <label htmlFor={`${fid}-config`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-2">
           {t('form.advanced.config.title')}

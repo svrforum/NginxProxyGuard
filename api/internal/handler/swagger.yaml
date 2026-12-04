@@ -740,6 +740,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /proxy-hosts/{id}/maintenance:
+    get:
+      tags: [Proxy Hosts]
+      summary: Get a host's maintenance mode
+      description: |
+        Maintenance mode (#419). A host never set is off with no page of its
+        own. Requires the `proxy:read` scope when called with an API token.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProxyHostId'
+      responses:
+        '200':
+          description: The host's maintenance mode
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostMaintenance'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Proxy Hosts]
+      summary: Switch a host's maintenance mode
+      description: |
+        Partial update: an absent field keeps the stored value. While it is on,
+        nginx answers every request with 503, `Retry-After: 3600` and the
+        maintenance page instead of passing it to the backend, Advanced Config
+        locations included. ACME HTTP-01 challenges and the global trusted IPs
+        and domains still get through. With HTTPS forced, the plain HTTP server
+        keeps redirecting and HTTPS shows the page.
+
+        The page is the host's own `html`, else the shared page
+        (`/settings/maintenance-page`), else the built-in one. It is served with
+        the custom error pages' `Content-Security-Policy` (no script runs). An
+        enabled host's config is regenerated and reloaded before the response.
+        A TCP/UDP stream host answers 400. Requires the `proxy:write` scope when
+        called with an API token.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProxyHostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHostMaintenance'
+      responses:
+        '200':
+          description: Saved and applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostMaintenance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            `code` is `nginx_reload_rejected`: the change is saved, but the
+            running nginx refused the regenerated host config.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /proxy-hosts/{id}/geo:
     get:
       tags: [GeoIP]
@@ -4440,6 +4506,62 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '500':
           description: Update succeeded but regenerating the host configs failed
+  /settings/maintenance-page:
+    get:
+      tags: [Settings]
+      summary: Shared maintenance page
+      description: |
+        The page shown by every host in maintenance that has no page of its own
+        (#419). `page` is null while the built-in page is used; `builtin` is the
+        built-in page, offered as a starting point.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: The shared page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePageResponse'
+    put:
+      tags: [Settings]
+      summary: Set the shared maintenance page
+      description: |
+        Same rules as a custom error page: at most 256 KB of UTF-8 HTML, served
+        with scripts blocked. nginx reads it per request, so no reload happens.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [html]
+              properties:
+                html:
+                  type: string
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      tags: [Settings]
+      summary: Go back to the built-in maintenance page
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePageResponse'
   /settings/error-pages:
     get:
       tags: [Settings]
@@ -18974,6 +19096,45 @@ components:
             keeps the stored value. On first write it is true when the row
             starts at the defaults (5, 600, 3600), as GET reports for a host with
             no row, and false when it starts with its own values.
+    HostMaintenance:
+      type: object
+      properties:
+        proxy_host_id:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        html:
+          type: string
+          description: The host's own page; empty uses the shared or built-in page.
+        updated_at:
+          type: string
+          format: date-time
+          description: Absent for a host never set.
+    UpdateHostMaintenance:
+      type: object
+      description: Partial update; an absent field keeps the stored value.
+      properties:
+        enabled:
+          type: boolean
+        html:
+          type: string
+          description: The host's own page, at most 256 KB; "" goes back to the shared page.
+    MaintenancePageResponse:
+      type: object
+      properties:
+        page:
+          nullable: true
+          type: object
+          properties:
+            html:
+              type: string
+            updated_at:
+              type: string
+              format: date-time
+        builtin:
+          type: string
+          description: The built-in page.
     CreateSecurityHeaders:
       type: object
       description: |

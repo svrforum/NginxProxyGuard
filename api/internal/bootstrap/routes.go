@@ -397,6 +397,7 @@ func registerTokenProtectedRoutes(v1 *echo.Group, c *Container) {
 	registerSystemLogRoutes(v1, c.Handlers.SystemLog)
 	registerSystemSettingsRoutes(v1, c.Handlers.SystemSettings)
 	registerErrorPageRoutes(v1, c.Handlers.ErrorPages)
+	registerMaintenanceRoutes(v1, c.Handlers.Maintenance)
 	registerRawLogReclaimRoutes(v1, c.Handlers.RawLogReclaim)
 	registerAuditLogRoutes(v1, c.Handlers.AuditLog)
 	registerChallengeConfigRoutes(v1, c.Handlers.Challenge)
@@ -1242,6 +1243,20 @@ func probeStreamViaNginx(ctx context.Context, container, forwardHost, port strin
 	defer cancel()
 	return exec.CommandContext(probeCtx, "docker", "exec", container,
 		"nc", "-z", "-w", "3", forwardHost, port).Run() == nil
+}
+
+// registerMaintenanceRoutes: maintenance mode (#419), a host's switch and own
+// page, and the page shared by the hosts without one.
+func registerMaintenanceRoutes(v1 *echo.Group, h *handler.MaintenanceHandler) {
+	proxyRead := authMiddleware.RequireAPIPermission(model.PermissionProxyRead)
+	proxyWrite := authMiddleware.RequireAPIPermission(model.PermissionProxyWrite)
+	settingsRead := authMiddleware.RequireAPIPermission(model.PermissionSettingsRead)
+	settingsWrite := authMiddleware.RequireAPIPermission(model.PermissionSettingsWrite)
+	v1.GET("/proxy-hosts/:proxyHostId/maintenance", h.GetHost, proxyRead)
+	v1.PUT("/proxy-hosts/:proxyHostId/maintenance", h.UpdateHost, proxyWrite)
+	v1.GET("/settings/maintenance-page", h.GetPage, settingsRead)
+	v1.PUT("/settings/maintenance-page", h.UpdatePage, settingsWrite)
+	v1.DELETE("/settings/maintenance-page", h.ResetPage, settingsWrite)
 }
 
 // registerErrorPageRoutes: the operator's HTML for NPG's own error pages (#335).

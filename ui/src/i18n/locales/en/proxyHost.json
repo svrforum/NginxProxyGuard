@@ -62,7 +62,8 @@
       "active": "Active",
       "disabled": "Disabled",
       "error": "Error",
-      "errorTooltip": "Config error: {{error}}"
+      "errorTooltip": "Config error: {{error}}",
+      "maintenance": "Maintenance"
     },
     "showing": "{{from}}-{{to}} of {{total}}",
     "perPage": "Show",
@@ -517,6 +518,18 @@
         "description": "Directives are placed inside the location / { ... } block. If a location directive is included, the config is placed in the server { ... } block instead.",
         "placeholder": "# Directives go inside location / block\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n",
         "warning": "Invalid configuration may cause the proxy host to fail"
+      },
+      "maintenance": {
+        "title": "Maintenance mode",
+        "description": "While it is on, every request to this host gets the maintenance page with status 503 instead of the backend. Certificate renewal (ACME) and the global trusted IPs and domains still get through, so the certificate keeps renewing and you can check the site.",
+        "createFirst": "Save the host first, then edit it from the list to set maintenance mode.",
+        "loadError": "Could not load the maintenance mode setting.",
+        "htmlLabel": "This host's own maintenance page (optional)",
+        "htmlPlaceholder": "<!DOCTYPE html>...",
+        "htmlHelp": "Leave it empty to show the shared maintenance page from Settings → Error pages, or the built-in page if there is none. Scripts in the page do not run.",
+        "apply": "Apply",
+        "saved": "Applied.",
+        "saveError": "Could not apply maintenance mode."
       }
     },
     "waf": {

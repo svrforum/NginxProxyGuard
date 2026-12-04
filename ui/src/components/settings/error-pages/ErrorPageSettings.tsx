@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchErrorPages, resetErrorPage, saveErrorPage, type CustomErrorPage } from '../../../api/errorPages';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { errorPageTemplate } from './errorPageTemplate';
+import { MaintenancePageCard } from './MaintenancePageCard';
 
 /**
  * Custom HTML for NPG's own error pages (#335): the block page and the backend
@@ -28,6 +29,7 @@ export default function ErrorPageSettings() {
       {data.statuses.map((status) => (
         <ErrorPageCard key={`${status}-${byStatus.get(status)?.updated_at ?? ''}`} status={status} page={byStatus.get(status)} />
       ))}
+      <MaintenancePageCard />
     </div>
   );
 }

@@ -1,0 +1,49 @@
+{{- /* Maintenance mode (#419). Decided at server level, before any location is
+       chosen, so it covers Advanced Config locations too. ACME HTTP-01 stays
+       open so a certificate can renew during a long maintenance, and the
+       global trusted IPs and domains get through so the operator can check
+       the site. Everyone else gets the page with 503 and Retry-After. */ -}}
+{{- define "_maintenance"}}{{if .InMaintenance}}
+    # Maintenance mode (#419)
+    set $npg_maintenance 1;
+    if ($npg_request_path ~ "^/\.well-known/acme-challenge/") {
+        set $npg_maintenance 0;
+    }
+    # error_page's redirect to the page runs this server's rewrites again:
+    # without this it is sent back here, and nginx gives up with its own 503.
+    if ($uri = /__npg_maintenance.html) {
+        set $npg_maintenance 0;
+    }
+{{- if .TrustedConfigured}}
+    if ($npg_trusted_{{sanitizeID .Host.ID}} = 1) {
+        set $npg_maintenance 0;
+    }
+{{- end}}
+    if ($npg_maintenance) {
+        rewrite ^ /__npg_maintenance last;
+    }
+    location = /__npg_maintenance {
+        internal;
+{{- if .BasicAuth}}
+        auth_basic off;
+{{- end}}
+        auth_request off;
+        error_page 503 /__npg_maintenance.html;
+        return 503;
+    }
+    location = /__npg_maintenance.html {
+        internal;
+{{- if .BasicAuth}}
+        auth_basic off;
+{{- end}}
+        auth_request off;
+        root /etc/nginx/conf.d/includes/maintenance;
+        # The shared page changes without a reload; the http-level file cache
+        # would keep serving the old one for up to 30 s.
+        open_file_cache off;
+        try_files {{.MaintenanceFiles}} =503;
+        add_header Retry-After "{{.MaintenanceRetryAfter}}" always;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "{{.MaintenanceCSP}}" always;
+    }
+{{end}}{{end -}}

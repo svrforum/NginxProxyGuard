@@ -77,6 +77,7 @@ type ProxyHostService struct {
 	globalCloudRepo        *repository.GlobalCloudProvidersRepository  // global cloud-provider default (#198 slice 4)
 	globalRateLimitRepo    *repository.GlobalRateLimitRepository       // global rate-limit default (#198 slice 5)
 	globalWAFRepo          *repository.GlobalWAFRepository             // global WAF default (#198 slice 6)
+	maintenanceRepo        *repository.MaintenanceRepository           // maintenance mode (#419); set via SetMaintenanceRepo
 	rateLimitRepo          *repository.RateLimitRepository
 	securityHeadersRepo    *repository.SecurityHeadersRepository
 	botFilterRepo          *repository.BotFilterRepository
@@ -169,6 +170,12 @@ func (s *ProxyHostService) SetGlobalBotFilterRepo(repo *repository.GlobalBotFilt
 // SetGlobalSecHeadersRepo wires the global security-headers default repository (#198).
 func (s *ProxyHostService) SetGlobalSecHeadersRepo(repo *repository.GlobalSecurityHeadersRepository) {
 	s.globalSecHeadersRepo = repo
+}
+
+// SetMaintenanceRepo wires maintenance mode (#419). Optional: when nil, no
+// host renders it.
+func (s *ProxyHostService) SetMaintenanceRepo(repo *repository.MaintenanceRepository) {
+	s.maintenanceRepo = repo
 }
 
 // SetGlobalCloudRepo wires the global cloud-provider default repository (#198).
@@ -872,6 +879,15 @@ func (s *ProxyHostService) List(ctx context.Context, page, perPage int, search, 
 			setEffectiveWAF(global, hosts)
 		} else {
 			log.Printf("[ProxyHost] list: global WAF default unavailable, WAF badges show each host's own setting: %v", err)
+		}
+	}
+	if s.maintenanceRepo != nil {
+		if ids, err := s.maintenanceRepo.EnabledHostIDs(ctx); err == nil {
+			for i := range hosts {
+				hosts[i].MaintenanceEnabled = ids[hosts[i].ID]
+			}
+		} else {
+			log.Printf("[ProxyHost] list: maintenance state unavailable: %v", err)
 		}
 	}
 

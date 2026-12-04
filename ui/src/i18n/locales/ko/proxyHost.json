@@ -62,7 +62,8 @@
       "active": "활성",
       "disabled": "비활성",
       "error": "오류",
-      "errorTooltip": "설정 오류: {{error}}"
+      "errorTooltip": "설정 오류: {{error}}",
+      "maintenance": "점검 중"
     },
     "showing": "{{from}}-{{to}} / {{total}}개",
     "perPage": "표시",
@@ -517,6 +518,18 @@
         "description": "지시자는 location / { ... } 블록 안에 배치됩니다. location 지시자가 포함되면 server { ... } 블록에 배치됩니다.",
         "placeholder": "# location / 블록에 삽입됩니다\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n",
         "warning": "잘못된 설정은 프록시 호스트가 작동하지 않을 수 있습니다"
+      },
+      "maintenance": {
+        "title": "점검 모드",
+        "description": "켜면 이 호스트로 오는 모든 요청에 백엔드 대신 점검 페이지를 503 상태로 보여 줍니다. 인증서 갱신(ACME)과 전역 신뢰 IP·도메인은 그대로 통과해서, 점검 중에도 인증서가 갱신되고 관리자는 사이트를 확인할 수 있습니다.",
+        "createFirst": "호스트를 저장한 뒤 목록에서 수정하면 점검 모드를 설정할 수 있습니다.",
+        "loadError": "점검 모드 설정을 불러오지 못했습니다.",
+        "htmlLabel": "이 호스트만의 점검 페이지 (선택)",
+        "htmlPlaceholder": "<!DOCTYPE html>...",
+        "htmlHelp": "비워 두면 설정 → 에러 페이지의 공통 점검 페이지를, 그것도 없으면 기본 페이지를 보여 줍니다. 페이지 안의 스크립트는 실행되지 않습니다.",
+        "apply": "적용",
+        "saved": "적용했습니다.",
+        "saveError": "점검 모드를 적용하지 못했습니다."
       }
     },
     "waf": {

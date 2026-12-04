@@ -39,7 +39,7 @@ server {
         try_files $uri =404;
     }
 
-{{template "_security" .}}
+{{template "_security" .}}{{if not (and .Host.SSLEnabled .Host.SSLForceHTTPS)}}{{template "_maintenance" .}}{{end}}{{/* with HTTPS forced, the redirect goes first and HTTPS shows the page */}}
 
 {{if .ChallengeGate}}
     # Challenge validation endpoint (internal)

@@ -50,6 +50,14 @@ func (r *BackupRepository) ExportAllData(ctx context.Context) (*model.ExportData
 	}
 	export.HostLogRules = hostLogRules
 
+	// Export maintenance mode (#419)
+	hostMaintenance, maintenancePage, err := r.exportMaintenance(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to export maintenance mode: %w", err)
+	}
+	export.HostMaintenance = hostMaintenance
+	export.MaintenancePage = maintenancePage
+
 	// Export Redirect Hosts
 	redirectHosts, err := r.exportRedirectHosts(ctx)
 	if err != nil {

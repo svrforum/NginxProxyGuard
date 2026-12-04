@@ -2068,6 +2068,30 @@ END $$`,
 			desc: "global_fail2ban.count_binary_requests (#411)",
 			sql:  `ALTER TABLE public.global_fail2ban ADD COLUMN IF NOT EXISTS count_binary_requests boolean DEFAULT false NOT NULL`,
 		},
+		{
+			// Maintenance mode (#419): a host's switch and its own page.
+			desc: "proxy_host_maintenance (#419)",
+			sql: `CREATE TABLE IF NOT EXISTS public.proxy_host_maintenance (
+    proxy_host_id uuid NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    html text DEFAULT ''::text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT proxy_host_maintenance_pkey PRIMARY KEY (proxy_host_id),
+    CONSTRAINT proxy_host_maintenance_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE
+)`,
+		},
+		{
+			// The page shared by every host in maintenance without its own.
+			desc: "maintenance_page (#419)",
+			sql: `CREATE TABLE IF NOT EXISTS public.maintenance_page (
+    html text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+)`,
+		},
+		{
+			desc: "maintenance_page singleton (#419)",
+			sql:  `CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_page_singleton ON public.maintenance_page USING btree ((true))`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

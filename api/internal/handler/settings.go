@@ -31,6 +31,14 @@ type SettingsHandler struct {
 	// dnsEntries is the DNS entry service (SetDNSEntries, #320). nil skips
 	// the restore's domain entry steps.
 	dnsEntries restoreDNSEntries
+	// maintenanceRepo writes the restored maintenance pages (#419); nil skips.
+	maintenanceRepo *repository.MaintenanceRepository
+}
+
+// SetMaintenanceRepo lets a restore write the maintenance pages it restored
+// (#419).
+func (h *SettingsHandler) SetMaintenanceRepo(repo *repository.MaintenanceRepository) {
+	h.maintenanceRepo = repo
 }
 
 func NewSettingsHandler(

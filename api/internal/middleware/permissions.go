@@ -310,6 +310,8 @@ var routePermissions = map[string]string{
 	"PUT /api/v1/proxy-hosts/:proxyHostId/rate-limit": "proxy:write",
 	"DELETE /api/v1/proxy-hosts/:proxyHostId/security-headers": "proxy:delete",
 	"GET /api/v1/proxy-hosts/:proxyHostId/security-headers": "proxy:read",
+	"GET /api/v1/proxy-hosts/:proxyHostId/maintenance": "proxy:read",
+	"PUT /api/v1/proxy-hosts/:proxyHostId/maintenance": "proxy:write",
 	"PUT /api/v1/proxy-hosts/:proxyHostId/security-headers": "proxy:write",
 	"POST /api/v1/proxy-hosts/:proxyHostId/security-headers/preset/:preset": "proxy:write",
 	"DELETE /api/v1/proxy-hosts/:proxyHostId/upstream": "proxy:delete",
@@ -334,6 +336,9 @@ var routePermissions = map[string]string{
 	"PUT /api/v1/settings": "settings:write",
 	// Custom error pages (#335).
 	"GET /api/v1/settings/error-pages": "settings:read",
+	"GET /api/v1/settings/maintenance-page": "settings:read",
+	"PUT /api/v1/settings/maintenance-page": "settings:write",
+	"DELETE /api/v1/settings/maintenance-page": "settings:write",
 	"PUT /api/v1/settings/error-pages/:status": "settings:write",
 	"DELETE /api/v1/settings/error-pages/:status": "settings:write",
 	"GET /api/v1/sso-providers": "user:read",

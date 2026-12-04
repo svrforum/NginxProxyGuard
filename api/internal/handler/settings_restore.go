@@ -128,6 +128,12 @@ func (h *SettingsHandler) performRestore(ctx context.Context, backup *model.Back
 				log.Printf("[Backup] Warning: failed to regenerate the default server config: %v", err)
 			}
 		}
+		// Maintenance pages (#419): the shared one and the hosts' own.
+		if h.maintenanceRepo != nil {
+			if err := SyncMaintenancePages(ctx, h.maintenanceRepo, h.nginxManager); err != nil {
+				log.Printf("[Backup] Warning: failed to write maintenance pages: %v", err)
+			}
+		}
 		// Materialize certificate files from the PEMs carried in export.json.
 		// Database-only backups have no cert files in the archive, so without
 		// this every SSL host would silently fall back to HTTP-only on a

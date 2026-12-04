@@ -213,6 +213,22 @@ func (s *ProxyHostService) getHostConfigData(ctx context.Context, host *model.Pr
 		}()
 	}
 
+	// Maintenance mode (#419).
+	if s.maintenanceRepo != nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			m, err := s.maintenanceRepo.GetHost(ctx, host.ID)
+			if err != nil {
+				fail("maintenance", err)
+				return
+			}
+			mu.Lock()
+			data.Maintenance = m
+			mu.Unlock()
+		}()
+	}
+
 	// Fetch bot filter and resolve against the global default (#198).
 	if s.botFilterRepo != nil {
 		wg.Add(1)

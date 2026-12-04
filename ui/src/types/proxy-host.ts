@@ -48,6 +48,8 @@ export interface ProxyHost {
   waf_use_global: boolean
   // The WAF as it runs on the host, inheritance applied. The list fills it in.
   waf_effective?: { enabled: boolean; mode: string }
+  // In maintenance mode (#419). The list fills it in.
+  maintenance_enabled?: boolean
   access_list_id?: string
   auth_provider_id?: string
   auth_bypass_paths?: string[]

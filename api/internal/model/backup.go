@@ -206,6 +206,14 @@ type ExportData struct {
 	// made before they existed; then every restored host stores every line.
 	HostLogRules []HostLogRulesExport `json:"host_log_rules,omitempty"`
 
+	// Maintenance mode of the hosts that have it set (#419). nil in older
+	// backups; then every restored host is out of maintenance.
+	HostMaintenance []HostMaintenanceExport `json:"host_maintenance,omitempty"`
+	// The shared maintenance page (#419). Absent in older backups: a restore
+	// of one leaves the current page alone. Present with html "", the restore
+	// goes back to the built-in page.
+	MaintenancePage *MaintenancePageExport `json:"maintenance_page,omitempty"`
+
 	// DNS Providers
 	DNSProviders []DNSProviderExport `json:"dns_providers,omitempty"`
 
@@ -282,6 +290,18 @@ type ExportData struct {
 	// it travels: review flag and reason, pinned CNAME target, last published
 	// addresses. nil in backups made before domain entries existed.
 	DNSEntryStates []DNSEntryStateExport `json:"dns_entry_states,omitempty"`
+}
+
+// HostMaintenanceExport is a proxy host's maintenance mode (#419).
+type HostMaintenanceExport struct {
+	ProxyHostID string `json:"proxy_host_id"`
+	Enabled     bool   `json:"enabled"`
+	HTML        string `json:"html,omitempty"`
+}
+
+// MaintenancePageExport is the shared maintenance page (#419).
+type MaintenancePageExport struct {
+	HTML string `json:"html"`
 }
 
 // HostLogRulesExport is a proxy host's log rules (#347): the access log lines

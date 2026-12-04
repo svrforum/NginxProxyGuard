@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"nginx-proxy-guard/internal/config"
+	"nginx-proxy-guard/internal/handler"
 	"nginx-proxy-guard/internal/nginx"
 	"nginx-proxy-guard/internal/repository"
 	"nginx-proxy-guard/internal/service"
@@ -112,6 +113,11 @@ func runStartup(ctx context.Context, c *Container) ([]nginx.DeferredStep, error)
 		log.Printf("[Startup] Warning: failed to load custom error pages: %v", err)
 	} else if err := c.Nginx.SyncCustomErrorPages(pages); err != nil {
 		log.Printf("[Startup] Warning: failed to write custom error pages: %v", err)
+	}
+	// Maintenance pages (#419): the built-in one, the shared one and each
+	// host's own, as the configs name them.
+	if err := handler.SyncMaintenancePages(ctx, c.Repositories.Maintenance, c.Nginx); err != nil {
+		log.Printf("[Startup] Warning: failed to write maintenance pages: %v", err)
 	}
 
 	var later nginx.DeferredSteps

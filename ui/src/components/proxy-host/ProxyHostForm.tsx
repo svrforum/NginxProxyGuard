@@ -414,6 +414,8 @@ export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps)
               <AdvancedTabContent
                 formData={formData}
                 setFormData={setFormData}
+                hostId={isEditing && host ? host.id : undefined}
+                isStream={isStream}
               />
             )}
 

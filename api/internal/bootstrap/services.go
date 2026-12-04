@@ -253,6 +253,7 @@ func wireServiceCallbacks(svcs *Services, repos *Repositories) {
 	svcs.ProxyHost.SetGlobalCloudRepo(repos.GlobalCloud)
 	svcs.ProxyHost.SetGlobalRateLimitRepo(repos.GlobalRateLimit)
 	svcs.ProxyHost.SetGlobalWAFRepo(repos.GlobalWAF)
+	svcs.ProxyHost.SetMaintenanceRepo(repos.Maintenance)
 	svcs.Security.SetGlobalBotFilterRepo(repos.GlobalBotFilter)
 	svcs.Security.SetGlobalSecHeadersRepo(repos.GlobalSecHeaders)
 	svcs.Security.SetGlobalRateLimitRepo(repos.GlobalRateLimit)

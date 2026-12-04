@@ -2021,6 +2021,17 @@ CREATE TABLE IF NOT EXISTS public.proxy_host_log_rules (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE IF NOT EXISTS public.proxy_host_maintenance (
+    proxy_host_id uuid NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    html text DEFAULT ''::text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public.maintenance_page (
+    html text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_page_singleton ON public.maintenance_page USING btree ((true));
 CREATE TABLE IF NOT EXISTS public.proxy_hosts (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     proxy_type character varying(20) DEFAULT 'http'::character varying NOT NULL,
@@ -3008,6 +3019,8 @@ ALTER TABLE ONLY public.logs
     ADD CONSTRAINT logs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.proxy_host_log_rules
     ADD CONSTRAINT proxy_host_log_rules_pkey PRIMARY KEY (proxy_host_id);
+ALTER TABLE ONLY public.proxy_host_maintenance
+    ADD CONSTRAINT proxy_host_maintenance_pkey PRIMARY KEY (proxy_host_id);
 ALTER TABLE ONLY public.proxy_hosts
     ADD CONSTRAINT proxy_hosts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.rate_limits
@@ -3642,6 +3655,8 @@ ALTER TABLE ONLY public.proxy_hosts
     ADD CONSTRAINT proxy_hosts_auth_provider_id_fkey FOREIGN KEY (auth_provider_id) REFERENCES public.auth_providers(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.proxy_host_log_rules
     ADD CONSTRAINT proxy_host_log_rules_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.proxy_host_maintenance
+    ADD CONSTRAINT proxy_host_maintenance_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.rate_limits
     ADD CONSTRAINT rate_limits_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.redirect_hosts
@@ -5040,3 +5055,19 @@ ALTER TABLE public.global_settings
 -- The global jail can also count requests nginx could not read as HTTP and
 -- logged with no host, such as a TLS handshake sent to port 80 (#411).
 ALTER TABLE public.global_fail2ban ADD COLUMN IF NOT EXISTS count_binary_requests boolean DEFAULT false NOT NULL;
+
+-- Maintenance mode (#419): a host's switch and its own page, and the page
+-- shared by every host in maintenance without one.
+CREATE TABLE IF NOT EXISTS public.proxy_host_maintenance (
+    proxy_host_id uuid NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    html text DEFAULT ''::text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT proxy_host_maintenance_pkey PRIMARY KEY (proxy_host_id),
+    CONSTRAINT proxy_host_maintenance_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS public.maintenance_page (
+    html text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_page_singleton ON public.maintenance_page USING btree ((true));
