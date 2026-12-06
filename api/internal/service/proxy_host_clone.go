@@ -100,6 +100,28 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 		createNewCert = false
 	}
 
+	// The clone keeps the source's ForwardAuth sign-in: a copy of a host
+	// behind one must not open without it. Authelia and Authentik need SSL,
+	// so a clone that gets a new certificate takes them once it has one,
+	// and a clone with no certificate is refused.
+	var authProviderID *string
+	var authBypassPaths []string
+	authLater := false
+	if !source.IsStream() && source.AuthProviderID != nil && *source.AuthProviderID != "" {
+		authProviderID = source.AuthProviderID
+		authBypassPaths = []string(source.AuthBypassPaths)
+		if kind := s.sslOnlyAuthProvider(ctx, *authProviderID); kind != "" && !sslEnabled {
+			if !createNewCert {
+				return nil, fmt.Errorf("conflict: the source host signs in through %s, which needs SSL; choose a certificate for the clone", kind)
+			}
+			authLater = true
+		}
+	}
+	createAuthProviderID, createAuthBypassPaths := authProviderID, authBypassPaths
+	if authLater {
+		createAuthProviderID, createAuthBypassPaths = nil, nil
+	}
+
 	// Use provided forward settings or copy from source
 	forwardScheme := source.ForwardScheme
 	forwardHost := source.ForwardHost
@@ -168,7 +190,10 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 		WAFMode:                   source.WAFMode,
 		WAFParanoiaLevel:          source.WAFParanoiaLevel,
 		WAFAnomalyThreshold:       source.WAFAnomalyThreshold,
+		WAFUseGlobal:              source.WAFUseGlobal, // dropped, a clone stopped following the global WAF (#426)
 		AccessListID:              source.AccessListID,
+		AuthProviderID:            createAuthProviderID,
+		AuthBypassPaths:           createAuthBypassPaths,
 		AdvancedConfig:            source.AdvancedConfig,
 		ProxyConnectTimeout:       source.ProxyConnectTimeout,
 		ProxySendTimeout:          source.ProxySendTimeout,
@@ -177,7 +202,9 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 		ProxyRequestBuffering:     source.ProxyRequestBuffering,
 		ClientMaxBodySize:         source.ClientMaxBodySize,
 		ProxyMaxTempFileSize:      source.ProxyMaxTempFileSize,
-		Enabled:                   source.Enabled,
+		// Held off until the sign-in is attached, so the clone is never
+		// served without it.
+		Enabled: source.Enabled && !authLater,
 	}
 
 	// Create the new host
@@ -235,6 +262,21 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 		}
 	}
 
+	// Authelia or Authentik, held back until the clone had SSL. It is
+	// attached even when the certificate request failed: the clone then
+	// cannot sign anyone in until it has SSL, rather than opening without
+	// a sign-in.
+	if authLater {
+		authReq := &model.UpdateProxyHostRequest{AuthProviderID: authProviderID, AuthBypassPaths: authBypassPaths, Enabled: &source.Enabled}
+		if _, err := s.repo.Update(ctx, newHost.ID, authReq); err != nil {
+			log.Printf("[WARN] Failed to attach the sign-in to the clone, rolling back: %v", err)
+			if delErr := s.Delete(ctx, newHost.ID); delErr != nil {
+				log.Printf("[ERROR] Rollback failed: could not delete cloned host %s: %v", newHost.ID, delErr)
+			}
+			return nil, fmt.Errorf("failed to attach the source's sign-in to the clone: %w", err)
+		}
+	}
+
 	// Clone related configurations
 	if err := s.cloneRelatedConfigs(ctx, sourceID, newHost.ID); err != nil {
 		// Rollback: delete the newly created host
@@ -249,7 +291,7 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 	s.syncClonedDNSNames(ctx, newHost.ID)
 
 	// Regenerate nginx config to include cloned settings
-	if newHost.Enabled {
+	if source.Enabled {
 		if _, err := s.Update(ctx, newHost.ID, nil); err != nil {
 			if !errors.Is(err, nginx.ErrReloadRejected) {
 				// nginx -t refused the clone with its copied settings. Take
@@ -346,6 +388,19 @@ func (s *ProxyHostService) syncClonedDNSNames(ctx context.Context, hostID string
 	}
 }
 
+// sslOnlyAuthProvider returns the type of a ForwardAuth provider that only
+// works on an SSL host (validateAuthProviderConflict), or "".
+func (s *ProxyHostService) sslOnlyAuthProvider(ctx context.Context, id string) string {
+	if s.authProviderRepo == nil {
+		return ""
+	}
+	ap, err := s.authProviderRepo.GetByID(ctx, id)
+	if err != nil || ap == nil || (ap.Type != "authelia" && ap.Type != "authentik") {
+		return ""
+	}
+	return ap.Type
+}
+
 // cloneRelatedConfigs copies all related configurations from source to target host
 func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, targetID string) error {
 	// Clone GeoRestriction
@@ -362,6 +417,10 @@ func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, ta
 				AllowSearchBots: &geo.AllowSearchBots,
 				Enabled:         &geo.Enabled,
 				ChallengeMode:   &geo.ChallengeMode,
+				// As for the rate limit below: without it a host that turned
+				// the global default off, or overrode it, came back following
+				// it (#426).
+				DisableGlobal: &geo.DisableGlobal,
 
 				AllowedHostnames: &geo.AllowedHostnames,
 			}
@@ -399,6 +458,28 @@ func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, ta
 		}
 	}
 
+	// Clone Fail2ban. Without it a host with its own jail came back
+	// following the global one, or with no jail at all (#426).
+	if s.rateLimitRepo != nil {
+		f2b, err := s.rateLimitRepo.GetFail2banByProxyHostID(ctx, sourceID)
+		if err != nil {
+			log.Printf("[Clone] Failed to get fail2ban: %v", err)
+		} else if f2b != nil {
+			f2bReq := &model.CreateFail2banRequest{
+				Enabled:    &f2b.Enabled,
+				MaxRetries: f2b.MaxRetries,
+				FindTime:   f2b.FindTime,
+				BanTime:    &f2b.BanTime,
+				FailCodes:  f2b.FailCodes,
+				Action:     f2b.Action,
+				UseGlobal:  &f2b.UseGlobal,
+			}
+			if _, err := s.rateLimitRepo.UpsertFail2ban(ctx, targetID, f2bReq); err != nil {
+				log.Printf("[Clone] Failed to clone fail2ban: %v", err)
+			}
+		}
+	}
+
 	// Clone SecurityHeaders
 	if s.securityHeadersRepo != nil {
 		sh, err := s.securityHeadersRepo.GetByProxyHostID(ctx, sourceID)
@@ -418,6 +499,7 @@ func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, ta
 				ContentSecurityPolicy: sh.ContentSecurityPolicy,
 				PermissionsPolicy:     sh.PermissionsPolicy,
 				CustomHeaders:         sh.CustomHeaders,
+				DisableGlobal:         &sh.DisableGlobal,
 			}
 			if _, err := s.securityHeadersRepo.Upsert(ctx, targetID, shReq); err != nil {
 				log.Printf("[Clone] Failed to clone security headers: %v", err)
@@ -440,6 +522,7 @@ func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, ta
 				CustomBlockedAgents:    bf.CustomBlockedAgents,
 				CustomAllowedAgents:    bf.CustomAllowedAgents,
 				ChallengeSuspicious:    &bf.ChallengeSuspicious,
+				DisableGlobal:          &bf.DisableGlobal,
 			}
 			if _, err := s.botFilterRepo.Upsert(ctx, targetID, bfReq); err != nil {
 				log.Printf("[Clone] Failed to clone bot filter: %v", err)
