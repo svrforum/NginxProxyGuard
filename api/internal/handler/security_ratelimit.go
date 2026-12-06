@@ -139,6 +139,12 @@ func (h *SecurityHandler) UpsertFail2ban(c echo.Context) error {
 		return badRequestError(c, strings.TrimPrefix(err.Error(), model.ErrInvalidInput.Error()+": "))
 	}
 
+	// A host with no jail yet reads back the defaults with no id.
+	var banTimeBefore *int
+	if before, err := h.securityService.GetFail2ban(c.Request().Context(), proxyHostID); err == nil && before.ID != "" {
+		banTimeBefore = &before.BanTime
+	}
+
 	config, err := h.securityService.UpsertFail2ban(c.Request().Context(), proxyHostID, &req)
 	if err != nil {
 		return databaseError(c, "upsert fail2ban config", err)
@@ -147,7 +153,9 @@ func (h *SecurityHandler) UpsertFail2ban(c echo.Context) error {
 	// Audit log
 	hostName := h.securityService.GetHostName(c.Request().Context(), proxyHostID)
 	auditCtx := service.ContextWithAudit(c.Request().Context(), c)
-	h.audit.LogFail2banUpdate(auditCtx, hostName, config.Enabled, nil)
+	details := fail2banAuditDetails(banTimeBefore, config.BanTime)
+	details["use_global"] = config.UseGlobal
+	h.audit.LogFail2banUpdate(auditCtx, hostName, config.Enabled, details)
 
 	return c.JSON(http.StatusOK, config)
 }
@@ -380,6 +388,13 @@ func (h *SecurityHandler) UpdateGlobalFail2ban(c echo.Context) error {
 		return badRequestError(c, "Invalid request body")
 	}
 
+	var banTimeBefore *int
+	if req.BanTime != nil {
+		if before, err := h.securityService.GetGlobalFail2ban(c.Request().Context()); err == nil {
+			banTimeBefore = &before.BanTime
+		}
+	}
+
 	g, err := h.securityService.UpdateGlobalFail2ban(c.Request().Context(), &req)
 	if err != nil {
 		if errors.Is(err, model.ErrInvalidInput) {
@@ -389,8 +404,20 @@ func (h *SecurityHandler) UpdateGlobalFail2ban(c echo.Context) error {
 	}
 
 	auditCtx := service.ContextWithAudit(c.Request().Context(), c)
-	h.audit.LogFail2banUpdate(auditCtx, "(global)", g.Enabled, nil)
+	h.audit.LogFail2banUpdate(auditCtx, "(global)", g.Enabled, fail2banAuditDetails(banTimeBefore, g.BanTime))
 	return c.JSON(http.StatusOK, g)
+}
+
+// fail2banAuditDetails records the ban time a jail runs with after a save
+// (0 is permanent) and, when the save changed it, the one it had before, so
+// that a permanent ban turned into an hour can be traced to the save that
+// did it (#425). before is nil when the save created the jail.
+func fail2banAuditDetails(before *int, after int) map[string]interface{} {
+	details := map[string]interface{}{"ban_time": after}
+	if before != nil && *before != after {
+		details["ban_time_before"] = *before
+	}
+	return details
 }
 
 func (h *SecurityHandler) GetGlobalRateLimit(c echo.Context) error {

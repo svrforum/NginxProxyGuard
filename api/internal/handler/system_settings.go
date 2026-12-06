@@ -154,12 +154,13 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 	// raw log files, the domain entry tunables (merged over the stored
 	// object, #320), the WAF-bypass switch (audited as before → after) and
 	// the global trusted list (its stored lines pass as they are, and its
-	// names are compared, #320).
+	// names are compared, #320) and the WAF auto-ban duration (audited as
+	// before → after, #425).
 	rawLogFields := req.RawLogRetentionDays != nil || req.RawLogMaxSizeMB != nil || req.RawLogRotateCount != nil ||
 		req.RawLogArchiveRetentionDays != nil || req.RawLogArchiveEnabled != nil
 	var cur *model.SystemSettings
 	if rawLogFields || req.DNSEntrySettings != nil || req.GlobalTrustedIPsBypassWAF != nil ||
-		req.GlobalTrustedIPs != nil || req.GlobalTrustedHostnames != nil {
+		req.GlobalTrustedIPs != nil || req.GlobalTrustedHostnames != nil || req.WAFAutoBanDuration != nil {
 		stored, err := h.repo.Get(c.Request().Context())
 		if err != nil {
 			return directInternalError(c, err)

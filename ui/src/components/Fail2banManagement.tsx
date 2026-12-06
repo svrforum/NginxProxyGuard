@@ -132,18 +132,10 @@ function HostFail2banRow({
     retry: false,
   });
 
+  // Only the switch: the server keeps the rest. Sending the defaults when the
+  // settings had not loaded turned a permanent ban into an hour (#425).
   const toggleMutation = useMutation({
-    mutationFn: (enabled: boolean) => {
-      const currentSettings = settingsQuery.data || {
-        max_retries: 5,
-        find_time: 600,
-        ban_time: 3600,
-        fail_codes: '403',
-        action: 'block',
-        use_global: true,
-      };
-      return updateFail2ban(host.id, { ...currentSettings, enabled });
-    },
+    mutationFn: (enabled: boolean) => updateFail2ban(host.id, { enabled }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['fail2ban', host.id] });
     },
@@ -162,16 +154,7 @@ function HostFail2banRow({
   const banTime = global ? global.ban_time : settings?.ban_time;
 
   const handleEdit = () => {
-    const currentSettings = settingsQuery.data || {
-      enabled: false,
-      max_retries: 5,
-      find_time: 600,
-      ban_time: 3600,
-      fail_codes: '403',
-      action: 'block',
-      use_global: true,
-    };
-    onEdit(currentSettings);
+    if (settingsQuery.data) onEdit(settingsQuery.data);
   };
 
   return (
@@ -214,7 +197,15 @@ function HostFail2banRow({
 
         <div className="flex items-center gap-2">
           {settingsQuery.isLoading ? (
-            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-slate-400 mx-2"></div>
+            <div className="motion-safe:animate-spin rounded-full h-5 w-5 border-b-2 border-slate-400 mx-2"></div>
+          ) : settingsQuery.isError ? (
+            <button
+              type="button"
+              onClick={() => settingsQuery.refetch()}
+              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+            >
+              {t('buttons.retry', { ns: 'common' })}
+            </button>
           ) : (
             <>
               <StatusPill active={isEnabled}>

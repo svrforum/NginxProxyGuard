@@ -152,29 +152,14 @@ export function SecurityTabContent({
     },
   })
 
+  // Only the switch: the server keeps the rest. Sending the defaults when the
+  // settings had not loaded turned a permanent ban into an hour (#425).
   const handleFail2banToggle = useCallback((enabled: boolean) => {
     setFail2banEnabled(enabled)
     if (hostId) {
-      // Get current settings or use defaults
-      const currentData = fail2banQuery.data || {
-        max_retries: 5,
-        find_time: 600,
-        ban_time: 3600,
-        fail_codes: '403',
-        action: 'block',
-        use_global: true,
-      }
-      fail2banMutation.mutate({
-        enabled,
-        max_retries: currentData.max_retries,
-        find_time: currentData.find_time,
-        ban_time: currentData.ban_time,
-        fail_codes: currentData.fail_codes,
-        action: currentData.action,
-        use_global: currentData.use_global,
-      })
+      fail2banMutation.mutate({ enabled })
     }
-  }, [hostId, fail2banQuery.data, fail2banMutation])
+  }, [hostId, fail2banMutation])
 
   return (
     <div className="space-y-6">

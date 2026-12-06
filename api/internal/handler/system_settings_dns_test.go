@@ -149,11 +149,13 @@ func TestFinishDNSEntrySettingsSaveOutlivesTheRequest(t *testing.T) {
 	}
 }
 
-// settings_updated names a switch of the WAF bypass as [before, after]; the
-// stored value sent back, or no value, adds nothing.
+// settings_updated names a switch of the WAF bypass or a new WAF auto-ban
+// duration as [before, after]; the stored value sent back, or no value, adds
+// nothing.
 func TestSystemSettingsAuditDetailsRecordTheWAFBypassSwitch(t *testing.T) {
 	on, off := true, false
-	cur := &model.SystemSettings{GlobalTrustedIPsBypassWAF: false}
+	permanent, hour := 0, 3600
+	cur := &model.SystemSettings{GlobalTrustedIPsBypassWAF: false, WAFAutoBanDuration: 0}
 	plain := map[string]interface{}{"action": "update"}
 	cases := []struct {
 		name string
@@ -164,6 +166,9 @@ func TestSystemSettingsAuditDetailsRecordTheWAFBypassSwitch(t *testing.T) {
 		{"sent back unchanged", model.UpdateSystemSettingsRequest{GlobalTrustedIPsBypassWAF: &off}, plain},
 		{"switched on", model.UpdateSystemSettingsRequest{GlobalTrustedIPsBypassWAF: &on},
 			map[string]interface{}{"action": "update", "global_trusted_ips_bypass_waf": []bool{false, true}}},
+		{"auto-ban duration sent back unchanged", model.UpdateSystemSettingsRequest{WAFAutoBanDuration: &permanent}, plain},
+		{"auto-ban duration from permanent to an hour", model.UpdateSystemSettingsRequest{WAFAutoBanDuration: &hour},
+			map[string]interface{}{"action": "update", "waf_auto_ban_duration": []int{0, 3600}}},
 	}
 	for _, c := range cases {
 		if got := systemSettingsAuditDetails(&c.req, cur); !reflect.DeepEqual(got, c.want) {

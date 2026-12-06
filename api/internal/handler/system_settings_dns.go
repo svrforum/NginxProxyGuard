@@ -119,12 +119,17 @@ func (h *SystemSettingsHandler) afterDNSEntrySettingsSave(c echo.Context, save d
 // PUT records. A switch of global_trusted_ips_bypass_waf, which decides
 // whether the global trusted IPs skip the WAF, is recorded as
 // [before, after]; sending the stored value back records
-// nothing for it. cur is the stored row, read whenever the request carries
-// that field.
+// nothing for it. So is a change of waf_auto_ban_duration (0 is
+// permanent), so that a permanent ban turned into an hour can be traced to
+// the save that did it (#425). cur is the stored row, read whenever the
+// request carries one of these fields.
 func systemSettingsAuditDetails(req *model.UpdateSystemSettingsRequest, cur *model.SystemSettings) map[string]interface{} {
 	details := map[string]interface{}{"action": "update"}
 	if req.GlobalTrustedIPsBypassWAF != nil && cur != nil && *req.GlobalTrustedIPsBypassWAF != cur.GlobalTrustedIPsBypassWAF {
 		details["global_trusted_ips_bypass_waf"] = []bool{cur.GlobalTrustedIPsBypassWAF, *req.GlobalTrustedIPsBypassWAF}
+	}
+	if req.WAFAutoBanDuration != nil && cur != nil && *req.WAFAutoBanDuration != cur.WAFAutoBanDuration {
+		details["waf_auto_ban_duration"] = []int{cur.WAFAutoBanDuration, *req.WAFAutoBanDuration}
 	}
 	return details
 }
