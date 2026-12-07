@@ -13438,6 +13438,21 @@ components:
             key, a value of the wrong type or a number out of range is refused with 400.
           allOf:
             - $ref: '#/components/schemas/DNSEntrySettings'
+        waf_auto_ban_enabled:
+          type: boolean
+          description: Ban an IP that sets off the WAF too often. Default false.
+        waf_auto_ban_threshold:
+          type: integer
+          description: WAF events within waf_auto_ban_window that ban an IP. Default 10.
+        waf_auto_ban_window:
+          type: integer
+          description: Seconds the WAF events are counted over. Default 300.
+        waf_auto_ban_duration:
+          type: integer
+          description: >-
+            Seconds an auto-banned IP stays banned; 0 bans it permanently.
+            Default 3600. In PUT, leaving it out keeps the stored value. A change
+            is written to the audit log as [before, after].
         global_trusted_ips:
           type: string
           description: >-
@@ -19076,9 +19091,8 @@ components:
 
         The other fields are plain values written only when non-zero (or
         non-empty), so omitting one keeps the stored value; on first write they
-        fall back to max_retries 5, find_time 600, ban_time 3600, fail_codes
-        "403", action "block". `ban_time` is the one exception: on an update
-        0 IS written (permanent ban), but on the first write 0 becomes 3600.
+        fall back to max_retries 5, find_time 600, fail_codes "403", action
+        "block". `ban_time` is a pointer like `enabled`.
       properties:
         enabled:
           type: boolean
@@ -19088,6 +19102,12 @@ components:
           type: integer
         ban_time:
           type: integer
+          minimum: 0
+          description: >-
+            Seconds a banned IP stays banned; 0 bans it permanently, a negative
+            value is refused with 400. Omitting it keeps the stored value, or
+            inserts 3600 on first write. A change is written to the audit log
+            with the old value as ban_time_before.
         fail_codes:
           type: string
         action:
