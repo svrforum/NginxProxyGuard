@@ -125,7 +125,9 @@ export function BackupList({
                       ? t('backupManager.labels.typeAuto')
                       : backup.backup_type === 'uploaded'
                         ? t('backupManager.labels.typeUploaded')
-                        : backup.backup_type}
+                        : backup.backup_type === 'test'
+                          ? t('backupManager.labels.typeTest')
+                          : backup.backup_type}
                 </span>
                 {backup.includes_config && <Badge>{t('backupManager.labels.config')}</Badge>}
                 {backup.includes_certificates && <Badge>{t('backupManager.labels.certs')}</Badge>}

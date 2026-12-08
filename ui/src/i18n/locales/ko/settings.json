@@ -1254,7 +1254,8 @@
       "database": "데이터베이스",
       "typeManual": "수동",
       "typeAuto": "자동",
-      "typeUploaded": "업로드"
+      "typeUploaded": "업로드",
+      "typeTest": "자가 점검"
     },
     "buttons": {
       "download": "다운로드",

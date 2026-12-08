@@ -1254,7 +1254,8 @@
       "database": "Database",
       "typeManual": "Manual",
       "typeAuto": "Automatic",
-      "typeUploaded": "Uploaded"
+      "typeUploaded": "Uploaded",
+      "typeTest": "Self-test"
     },
     "buttons": {
       "download": "Download",
