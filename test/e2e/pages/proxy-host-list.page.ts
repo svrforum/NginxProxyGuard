@@ -1,6 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * Proxy Host List page object model.
@@ -214,16 +215,12 @@ export class ProxyHostListPage extends BasePage {
   }
 
   /**
-   * Delete a host by domain name: row menu → Delete, then accept the native confirm() dialog.
+   * Delete a host by domain name: row menu → Delete, then confirm in the app's dialog.
    */
   async deleteHost(domain: string): Promise<void> {
     await this.openRowMenu(domain);
-
-    // Set up dialog handler before clicking delete (native confirm dialog)
-    this.page.once('dialog', async (dialog) => {
-      await dialog.accept();
-    });
     await this.getDeleteButton(domain).click();
+    await acceptConfirm(this.page);
 
     // Wait for host to be removed
     await this.page.waitForTimeout(1000);

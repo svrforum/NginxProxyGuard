@@ -43,3 +43,5 @@ export { BrandMark, type BrandMarkProps } from './BrandMark';
 
 export { ModalShell } from '../common/ModalShell';
 export { ModalHeader, ModalTabs, ModalBody, ModalFooter, type ModalHeaderProps, type ModalBodyProps } from './Modal';
+export { ConfirmProvider } from './ConfirmDialog';
+export { useConfirm, type Confirm, type ConfirmOptions } from './useConfirm';

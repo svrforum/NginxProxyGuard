@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import './index.css'
 import './fontLoader'
+import { ConfirmProvider } from './components/ui/ConfirmDialog'
 import './i18n'
 
 const queryClient = new QueryClient({
@@ -33,7 +34,9 @@ if (import.meta.env.DEV && window.location.pathname === '/__ui') {
     <React.StrictMode>
       <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Loading...</div>}>
         <QueryClientProvider client={queryClient}>
-          <App />
+          <ConfirmProvider>
+            <App />
+          </ConfirmProvider>
         </QueryClientProvider>
       </Suspense>
     </React.StrictMode>,

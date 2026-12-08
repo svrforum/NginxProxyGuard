@@ -699,7 +699,7 @@
     "unfavorite": "Remove from favorites",
     "deleteTitle": "Delete proxy host",
     "deleteDdnsMessage": "Delete the host '{{domain}}'. The DDNS records it managed are removed as well.",
-    "deleteConfirmNamed": "Delete proxy host '{{domain}}'? This can't be undone.",
+    "deleteConfirmNamedTitle": "Delete proxy host '{{domain}}'?",
     "cloneCertTimeout": "Certificate issuance timed out. Check its status in the certificate list."
   },
   "test": {

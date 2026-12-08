@@ -18,6 +18,7 @@ import { ToggleConfirmDialog } from './proxy-host-list/ToggleConfirmDialog'
 import { DDNSRemovalConfirmModal } from './proxy-host/DDNSRemovalConfirmModal'
 import { listDNSProviders } from '../api/dns-providers'
 import { usePermissions } from '../hooks/usePermissions'
+import { useConfirm } from './ui/useConfirm'
 
 interface ProxyHostListProps {
   onEdit: (host: ProxyHost, tab?: TabType) => void
@@ -30,6 +31,7 @@ interface HealthStatus {
 
 export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const { t } = useTranslation('proxyHost')
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const { can } = usePermissions()
 
@@ -291,13 +293,13 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
       setDeletingHost(host)
       return
     }
-    const confirmText = host?.domain_names?.[0]
-      ? t('actions.deleteConfirmNamed', { domain: host.domain_names[0] })
+    const title = host?.domain_names?.[0]
+      ? t('actions.deleteConfirmNamedTitle', { domain: host.domain_names[0] })
       : t('actions.deleteConfirm')
-    if (confirm(confirmText)) {
+    if (await confirm({ title, description: t('actions.deleteWarning'), confirmLabel: t('actions.delete'), tone: 'danger' })) {
       deleteMutation.mutate({ id, ddnsRemoveProvider: false })
     }
-  }, [data?.data, deleteMutation, t])
+  }, [confirm, data?.data, deleteMutation, t])
 
   // Certificate polling function for clone modal
   const waitForCloneCertificate = async (hostId: string, maxWaitTime = 120000): Promise<boolean> => {
