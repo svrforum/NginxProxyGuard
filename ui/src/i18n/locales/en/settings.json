@@ -143,6 +143,7 @@
     "systemlogs": {
       "title": "System Log Collection",
       "description": "Configure which logs are collected from the system containers. Reducing log level can improve performance.",
+      "retentionHint": "How long collected system logs are kept is set in <link>Settings › Maintenance</link>.",
       "enable": {
         "label": "Enable System Log Collection",
         "description": "Collect logs from docker containers"

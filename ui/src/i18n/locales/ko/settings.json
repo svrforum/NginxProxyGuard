@@ -143,6 +143,7 @@
     "systemlogs": {
       "title": "시스템 로그 수집",
       "description": "시스템 컨테이너에서 수집할 로그를 구성합니다. 로그 레벨을 낮추면 성능을 향상시킬 수 있습니다.",
+      "retentionHint": "수집한 시스템 로그의 보관 기간은 <link>설정 › 유지보수</link>에서 정합니다.",
       "enable": {
         "label": "시스템 로그 수집 활성화",
         "description": "Docker 컨테이너에서 로그 수집"

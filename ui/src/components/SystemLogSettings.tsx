@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getSystemLogConfig,
@@ -8,7 +8,8 @@ import {
 import type { SystemLogConfig } from '../types/settings';
 import { usePermissions } from '../hooks/usePermissions';
 import { HelpTip } from './common/HelpTip';
-import { Button, Card, CardHeader, Checkbox, Field, Notice, PageHeader, Select, Spinner, Textarea } from './ui';
+import { OfferedLink } from './common/OfferedLink';
+import { Button, Card, CardHeader, Checkbox, Field, IconInfo, Notice, PageHeader, Select, Spinner, Textarea } from './ui';
 
 const CONTAINERS = ['npg-proxy', 'npg-api', 'npg-db', 'npg-ui'];
 const LEVELS = ['debug', 'info', 'warn', 'error', 'fatal'] as const;
@@ -104,6 +105,17 @@ export default function SystemLogSettings() {
           </Button>
         }
       />
+      {/* Retention is set with the other log types in Maintenance, not here. */}
+      <p className="-mt-2 flex items-start gap-1.5 text-caption text-fg-subtle">
+        <IconInfo size={14} className="mt-px shrink-0" aria-hidden="true" />
+        <span>
+          <Trans
+            t={t}
+            i18nKey="system.systemlogs.retentionHint"
+            components={{ link: <OfferedLink to="/settings/maintenance" /> }}
+          />
+        </span>
+      </p>
 
       {saveMessage && (
         <Notice tone={saveMessage.type === 'success' ? 'success' : 'danger'} role={saveMessage.type === 'success' ? 'status' : 'alert'}>
