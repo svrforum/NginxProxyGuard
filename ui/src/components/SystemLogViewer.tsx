@@ -91,7 +91,7 @@ function LogDetailModal({ log, onClose }: LogDetailModalProps) {
 const AUTO_REFRESH_INTERVAL = 15000;
 
 // Column widths in px; the message takes what is left (at least 260).
-const W = { time: 168, source: 104, level: 96 };
+const W = { time: 160, source: 104, level: 96 };
 const MIN_WIDTH = W.time + W.source + W.level + 260;
 const headCell = 'sticky top-0 z-[1] whitespace-nowrap bg-surface pt-3 shadow-[inset_0_-1px_0_var(--border-subtle)]';
 const timeCell =

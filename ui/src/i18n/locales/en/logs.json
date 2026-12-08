@@ -181,7 +181,7 @@
       "ip": "IP",
       "country": "Country",
       "size": "Size",
-      "responseTime": "Time",
+      "responseTime": "Response",
       "upstream": "Upstream",
       "userAgent": "User-Agent",
       "action": "Action",

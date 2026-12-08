@@ -26,25 +26,30 @@ interface LogTableProps {
   onResetFilters?: () => void;
 }
 
-// Fixed column widths (px): headers never wrap and every row stays one line.
-// The path / message column takes what is left, at least FLEX_MIN. Widths fit
-// the longest Korean and English header and a typical value (a dated 24-hour
-// time, an IPv4 with its "banned" badge); longer values are cut and shown
-// whole in the title and the detail dialog.
-const FLEX_MIN = 220;
+// Column widths (px, padding included): headers never wrap and every row stays
+// one line. Widths fit the longest Korean and English header and a typical
+// value (a dated 24-hour time, a full IPv4); longer values are cut and shown
+// whole in the title and the detail dialog. Host takes a share of the width and
+// the path / message column takes what is left; below the sum of the minimums
+// the table scrolls sideways inside its own box (the page never does). The
+// default access columns fit the 1280px layout (about 980px of table) with room
+// for a classic scrollbar.
+const FLEX_MIN = 170;
+const HOST_SHARE = '15%';
+const HOST_MIN = 130;
 const accessWidths: Record<AccessColumnKey, number> = {
-  time: 172,
-  host: 150,
-  ip: 184,
-  country: 80,
-  method: 84,
-  uri: 0,
-  status: 76,
-  block: 104,
-  size: 80,
-  responseTime: 100,
-  upstream: 150,
-  userAgent: 240,
+  time: 150,
+  host: HOST_MIN,
+  ip: 136,
+  country: 68,
+  method: 72,
+  uri: FLEX_MIN,
+  status: 56,
+  block: 88,
+  size: 68,
+  responseTime: 88,
+  upstream: 128,
+  userAgent: 220,
 };
 
 type SortKey = 'body_bytes_sent' | 'request_time';
@@ -72,7 +77,7 @@ export function LogTable({
   // The header row sticks to the top of the table's scroll box and the time
   // column to its start, so both stay readable while scrolling either way.
   const headCell = 'sticky top-0 z-[1] whitespace-nowrap bg-surface pt-3 shadow-[inset_0_-1px_0_var(--border-subtle)]';
-  const th = (label: string, width?: number, opts: { end?: boolean; first?: boolean } = {}) => (
+  const th = (label: string, width?: number | string, opts: { end?: boolean; first?: boolean } = {}) => (
     <th
       scope="col"
       style={width ? { width } : undefined}
@@ -132,19 +137,19 @@ export function LogTable({
   // sideways inside its own box (the page never does).
   const minWidth =
     logType === 'access'
-      ? [...visibleColumns].reduce((sum, key) => sum + (key === 'uri' ? FLEX_MIN : accessWidths[key]), 0)
+      ? [...visibleColumns].reduce((sum, key) => sum + accessWidths[key], 0)
       : logType === 'error'
-        ? 172 + 96 + 196 + FLEX_MIN
+        ? 150 + 84 + 136 + FLEX_MIN
         : logType === 'modsec'
-          ? 172 + 160 + 196 + 80 + 96 + FLEX_MIN + 200 + 128
-          : 172 + 180 + 96 + 230 + 76 + 104 + 100 + 180;
+          ? 150 + 120 + 136 + 68 + 72 + 150 + 140 + 84
+          : 150 + HOST_MIN + 72 + 180 + 56 + 76 + 72 + 150;
 
   return (
     <Card padding="none" className="overflow-hidden">
       {/* Its own scroll box: the header and the horizontal scrollbar stay in view on long pages. */}
       <DataTable
         dense
-        className="table-fixed [&_tbody_tr:first-child]:border-t-0"
+        className="table-fixed [&_tbody_tr:first-child]:border-t-0 [&_td]:px-2 [&_th]:px-2"
         style={{ minWidth }}
         wrapperClassName="max-h-[max(24rem,calc(100dvh-9rem))] overflow-y-auto overscroll-contain"
       >
@@ -152,7 +157,7 @@ export function LogTable({
           {logType === 'access' && (
             <tr>
               {has('time') && th(t('table.columns.time'), accessWidths.time, { first: true })}
-              {has('host') && th(t('table.columns.host'), accessWidths.host)}
+              {has('host') && th(t('table.columns.host'), HOST_SHARE)}
               {has('ip') && th(t('table.columns.ip'), accessWidths.ip)}
               {has('country') && th(t('table.columns.country'), accessWidths.country)}
               {has('method') && th(t('table.columns.method'), accessWidths.method)}
@@ -167,34 +172,34 @@ export function LogTable({
           )}
           {logType === 'modsec' && (
             <tr>
-              {th(t('table.columns.time'), 172, { first: true })}
-              {th(t('table.columns.host'), 160)}
-              {th(t('table.columns.ip'), 196)}
-              {th(t('table.columns.country'), 84)}
-              {th(t('table.columns.ruleId'), 96)}
+              {th(t('table.columns.time'), 150, { first: true })}
+              {th(t('table.columns.host'), '13%')}
+              {th(t('table.columns.ip'), 136)}
+              {th(t('table.columns.country'), 68)}
+              {th(t('table.columns.ruleId'), 72)}
               {th(t('table.columns.ruleMessage'))}
-              {th(t('table.columns.path'), 200)}
-              {th(t('table.columns.action'), 128)}
+              {th(t('table.columns.path'), '18%')}
+              {th(t('table.columns.action'), 84)}
             </tr>
           )}
           {logType === 'error' && (
             <tr>
-              {th(t('table.columns.time'), 172, { first: true })}
-              {th(t('table.columns.severity'), 96)}
-              {th(t('table.columns.ip'), 196)}
+              {th(t('table.columns.time'), 150, { first: true })}
+              {th(t('table.columns.severity'), 84)}
+              {th(t('table.columns.ip'), 136)}
               {th(t('table.columns.error'))}
             </tr>
           )}
           {logType === 'stream' && (
             <tr>
-              {th(t('table.columns.time'), 172, { first: true })}
+              {th(t('table.columns.time'), 150, { first: true })}
               {th(t('table.columns.host'))}
-              {th(t('table.columns.protocol'), 96)}
-              {th(t('table.columns.ip'), 230)}
-              {th(t('table.columns.status'), 76)}
-              {th(t('table.columns.sent'), 104, { end: true })}
-              {th(t('table.columns.duration'), 100, { end: true })}
-              {th(t('table.columns.upstream'), 180)}
+              {th(t('table.columns.protocol'), 72)}
+              {th(t('table.columns.ip'), 180)}
+              {th(t('table.columns.status'), 56)}
+              {th(t('table.columns.sent'), 76, { end: true })}
+              {th(t('table.columns.duration'), 72, { end: true })}
+              {th(t('table.columns.upstream'), 150)}
             </tr>
           )}
         </thead>

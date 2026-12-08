@@ -110,7 +110,7 @@ function BotLogDetailModal({ log, onClose }: { log: Log; onClose: () => void }) 
 }
 
 // Column widths in px; the user agent takes what is left (at least UA_MIN).
-const W = { time: 168, category: 104, ip: 144, host: 160, uri: 180, status: 76 };
+const W = { time: 160, category: 104, ip: 144, host: 160, uri: 180, status: 64 };
 const UA_MIN = 140;
 const MIN_WIDTH = W.time + W.category + W.ip + W.host + W.uri + W.status + UA_MIN;
 const headCell = 'sticky top-0 z-[1] whitespace-nowrap bg-surface pt-3 shadow-[inset_0_-1px_0_var(--border-subtle)]';

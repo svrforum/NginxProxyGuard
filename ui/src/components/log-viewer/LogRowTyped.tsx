@@ -118,12 +118,12 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
         )}
         {show('ip') && <td className="overflow-hidden">{ipCell}</td>}
         {show('country') && (
-          <td className="whitespace-nowrap">
+          <td className="overflow-hidden whitespace-nowrap">
             <GeoIPBadge log={log} />
           </td>
         )}
         {show('method') && (
-          <td className="whitespace-nowrap">
+          <td className="overflow-hidden whitespace-nowrap">
             {log.request_method && <MethodBadge method={log.request_method} />}
           </td>
         )}
@@ -133,7 +133,7 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
           </td>
         )}
         {show('status') && (
-          <td className="whitespace-nowrap">
+          <td className="overflow-hidden whitespace-nowrap">
             {log.status_code && <StatusCodeBadge code={log.status_code} />}
           </td>
         )}

@@ -22,11 +22,21 @@ export const ACCESS_COLUMN_ORDER: AccessColumnKey[] = [
 // the primary content — removing either leaves a table that's hard to scan.
 export const REQUIRED_ACCESS_COLUMNS: ReadonlySet<AccessColumnKey> = new Set(['time', 'uri']);
 
-// Columns that are part of the default "everything on" set. User-Agent is long and
-// optional — hidden out of the box so users can opt in via the column chooser.
+// Columns shown out of the box: the ones that fit the 1280px layout next to a
+// readable path. User-Agent, response size and the backend server are one click
+// away in the column chooser and always in the detail dialog.
+const OPT_IN_ACCESS_COLUMNS: ReadonlySet<AccessColumnKey> = new Set(['userAgent', 'size', 'upstream']);
 const DEFAULT_VISIBLE_ACCESS_COLUMNS: ReadonlySet<AccessColumnKey> = new Set(
-  ACCESS_COLUMN_ORDER.filter((k) => k !== 'userAgent'),
+  ACCESS_COLUMN_ORDER.filter((k) => !OPT_IN_ACCESS_COLUMNS.has(k)),
 );
+
+// The hook saves the visible set on first load, so a browser that never used the
+// chooser holds the previous default (everything but User-Agent). That list means
+// "no choice made" and gets today's default; any other list is the user's own.
+const PREVIOUS_DEFAULT_ACCESS_COLUMNS = ACCESS_COLUMN_ORDER.filter((k) => k !== 'userAgent');
+const isPreviousDefault = (keys: readonly string[]) =>
+  keys.length === PREVIOUS_DEFAULT_ACCESS_COLUMNS.length &&
+  PREVIOUS_DEFAULT_ACCESS_COLUMNS.every((k) => keys.includes(k));
 
 const STORAGE_KEY_PREFIX = 'npg_log_columns_';
 
@@ -47,6 +57,7 @@ function loadVisibility(
     const valid = parsed.filter((k): k is AccessColumnKey =>
       typeof k === 'string' && (allColumns as readonly string[]).includes(k),
     );
+    if (isPreviousDefault(valid)) return new Set(defaults);
     // Required columns are always visible regardless of what's persisted.
     REQUIRED_ACCESS_COLUMNS.forEach((k) => valid.push(k));
     return new Set(valid);
