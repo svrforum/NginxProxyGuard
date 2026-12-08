@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   getAccountInfo,
@@ -17,27 +17,39 @@ import {
 import { updateSystemSettings } from '../api/settings'
 import { useLanguage } from '../i18n/hooks/useLanguage'
 import APITokenManager from './APITokenManager'
-import { ProfileTab } from './account/ProfileTab'
-import { PasswordTab } from './account/PasswordTab'
+import { ProfileTab, USERNAME_INPUT_ID } from './account/ProfileTab'
+import { PasswordTab, NEW_PASSWORD_INPUT_ID, CONFIRM_PASSWORD_INPUT_ID, type PasswordField } from './account/PasswordTab'
 import { TwoFactorTab } from './account/TwoFactorTab'
 import { LanguageFontTab } from './account/LanguageFontTab'
 import { formatDateTime } from '../utils/dateTime'
+import ModalShell from './common/ModalShell'
+import { Button, ModalBody, ModalHeader, ModalTabs, Notice, Spinner, Tab } from './ui'
 
 interface AccountSettingsProps {
   onClose: () => void
   onLogout: () => void
 }
 
-type Tab = 'info' | 'password' | '2fa' | 'api-tokens'
+type AccountTab = 'info' | 'password' | '2fa' | 'api-tokens'
 
 export default function AccountSettings({ onClose, onLogout }: AccountSettingsProps) {
   const { t } = useTranslation(['auth', 'common', 'navigation'])
   const { currentLanguage, changeLanguage, supportedLanguages, languageNames } = useLanguage(true)
-  const [activeTab, setActiveTab] = useState<Tab>('info')
+  const [activeTab, setActiveTab] = useState<AccountTab>('info')
   const [accountInfo, setAccountInfo] = useState<AccountInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
   const [success, setSuccess] = useState('')
+  // Checks made before sending are shown under the field they are about.
+  const [passwordFieldError, setPasswordFieldError] = useState<{ field: PasswordField; message: string } | null>(null)
+  const [usernameError, setUsernameError] = useState('')
+  const titleId = useId()
+
+  const failPassword = (field: PasswordField, message: string) => {
+    setPasswordFieldError({ field, message })
+    document.getElementById(field === 'new_password' ? NEW_PASSWORD_INPUT_ID : CONFIRM_PASSWORD_INPUT_ID)?.focus()
+  }
 
   // Password change state
   const [passwordForm, setPasswordForm] = useState({
@@ -79,10 +91,12 @@ export default function AccountSettings({ onClose, onLogout }: AccountSettingsPr
   const loadAccountInfo = async () => {
     try {
       setLoading(true)
+      setLoadFailed(false)
       const info = await getAccountInfo()
       setAccountInfo(info)
       setCurrentFontFamily(info.font_family || 'system')
     } catch (err) {
+      setLoadFailed(true)
       setError(err instanceof Error ? err.message : t('errors.failedToLoadAccount'))
     } finally {
       setLoading(false)
@@ -101,7 +115,7 @@ export default function AccountSettings({ onClose, onLogout }: AccountSettingsPr
       document.documentElement.setAttribute('data-font', fontFamily)
       localStorage.setItem('npg_font_family', fontFamily)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to change font')
+      setError(err instanceof Error ? err.message : t('common:messages.saveFailed'))
     } finally {
       setChangingFont(false)
     }
@@ -111,14 +125,15 @@ export default function AccountSettings({ onClose, onLogout }: AccountSettingsPr
     e.preventDefault()
     setError('')
     setSuccess('')
+    setPasswordFieldError(null)
 
     if (passwordForm.new_password !== passwordForm.new_password_confirm) {
-      setError(t('account.password.mismatch'))
+      failPassword('new_password_confirm', t('account.password.mismatch'))
       return
     }
 
     if (passwordForm.new_password.length < 10) {
-      setError(t('account.password.minLengthError'))
+      failPassword('new_password', t('account.password.minLengthError'))
       return
     }
 
@@ -138,14 +153,17 @@ export default function AccountSettings({ onClose, onLogout }: AccountSettingsPr
     e.preventDefault()
     setError('')
     setSuccess('')
+    setUsernameError('')
 
-    if (usernameForm.new_username.length < 3) {
-      setError(t('account.username.minLengthError'))
-      return
-    }
-
-    if (usernameForm.new_username === accountInfo?.username) {
-      setError(t('account.username.sameAsCurrentError'))
+    const usernameProblem =
+      usernameForm.new_username.length < 3
+        ? t('account.username.minLengthError')
+        : usernameForm.new_username === accountInfo?.username
+          ? t('account.username.sameAsCurrentError')
+          : ''
+    if (usernameProblem) {
+      setUsernameError(usernameProblem)
+      document.getElementById(USERNAME_INPUT_ID)?.focus()
       return
     }
 
@@ -231,128 +249,136 @@ export default function AccountSettings({ onClose, onLogout }: AccountSettingsPr
     return formatDateTime(dateStr)
   }
 
-  if (loading) {
-    return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-8">
-          <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto"></div>
-          <p className="text-gray-900 dark:text-white mt-4">{t('account.loading')}</p>
-        </div>
-      </div>
-    )
-  }
+  const wide = activeTab === 'api-tokens'
+  const tabs: [AccountTab, string][] = [
+    ['info', t('account.tabs.info')],
+    ['password', t('account.tabs.password')],
+    ['2fa', t('account.tabs.twoFactor')],
+    ['api-tokens', t('account.tabs.apiTokens')],
+  ]
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className={`bg-white dark:bg-gray-800 rounded-lg w-full max-h-[90vh] overflow-hidden flex flex-col ${activeTab === 'api-tokens' ? 'max-w-5xl' : 'max-w-2xl'}`}>
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('account.title')}</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-2xl"
-          >
-            &times;
-          </button>
-        </div>
+    <ModalShell
+      isOpen
+      onClose={onClose}
+      labelledById={titleId}
+      panelClassName={wide ? 'max-w-5xl' : 'max-w-2xl'}
+      bodyScroll
+    >
+      <ModalHeader title={t('account.title')} titleId={titleId} onClose={onClose} closeLabel={t('common:buttons.close')} />
 
-        {/* Tabs */}
-        <div className="flex border-b border-gray-200 dark:border-gray-700">
-          {([
-            ['info', t('account.tabs.info')],
-            ['password', t('account.tabs.password')],
-            ['2fa', t('account.tabs.twoFactor')],
-            ['api-tokens', t('account.tabs.apiTokens')],
-          ] as [Tab, string][]).map(([key, label]) => (
-            <button
+      {!loading && !loadFailed && (
+        <ModalTabs>
+          {tabs.map(([key, label]) => (
+            <Tab
               key={key}
-              onClick={() => { setActiveTab(key); setError(''); setSuccess(''); }}
-              className={`px-6 py-3 font-medium ${
-                activeTab === key
-                  ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
+              selected={activeTab === key}
+              onClick={() => {
+                setActiveTab(key)
+                setError('')
+                setSuccess('')
+                setPasswordFieldError(null)
+                setUsernameError('')
+              }}
             >
               {label}
-            </button>
+            </Tab>
           ))}
-        </div>
+        </ModalTabs>
+      )}
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {error && (
-            <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded text-red-400">
-              {error}
-            </div>
-          )}
-          {success && (
-            <div className="mb-4 p-3 bg-green-500/20 border border-green-500 rounded text-green-400">
-              {success}
-            </div>
-          )}
+      <ModalBody variant="surface" className="pt-5">
+        {loading ? (
+          <div className="flex flex-col items-center gap-3 py-12 text-fg-muted">
+            <Spinner size={32} className="text-accent" />
+            <p>{t('account.loading')}</p>
+          </div>
+        ) : loadFailed ? (
+          <Notice tone="danger" role="alert">
+            <p>{error}</p>
+            <Button size="sm" className="mt-3" onClick={() => { setError(''); loadAccountInfo() }}>
+              {t('common:buttons.retry')}
+            </Button>
+          </Notice>
+        ) : (
+          <>
+            {error && (
+              <Notice tone="danger" role="alert">
+                {error}
+              </Notice>
+            )}
+            {success && (
+              <Notice tone="success" role="status">
+                {success}
+              </Notice>
+            )}
 
-          {/* Account Info Tab */}
-          {activeTab === 'info' && accountInfo && (
-            <ProfileTab
-              accountInfo={accountInfo}
-              formatDate={formatDate}
-              showUsernameForm={showUsernameForm}
-              setShowUsernameForm={setShowUsernameForm}
-              usernameForm={usernameForm}
-              setUsernameForm={setUsernameForm}
-              changingUsername={changingUsername}
-              onUsernameChange={handleUsernameChange}
-              onLogout={onLogout}
-            >
-              <LanguageFontTab
-                currentLanguage={currentLanguage}
-                supportedLanguages={supportedLanguages}
-                languageNames={languageNames}
-                changeLanguage={changeLanguage}
-                currentFontFamily={currentFontFamily}
-                changingFont={changingFont}
-                onFontFamilyChange={handleFontFamilyChange}
+            {/* Account Info Tab */}
+            {activeTab === 'info' && accountInfo && (
+              <ProfileTab
+                accountInfo={accountInfo}
+                formatDate={formatDate}
+                showUsernameForm={showUsernameForm}
+                setShowUsernameForm={(show) => {
+                  setShowUsernameForm(show)
+                  if (!show) setUsernameError('')
+                }}
+                usernameForm={usernameForm}
+                setUsernameForm={setUsernameForm}
+                changingUsername={changingUsername}
+                onUsernameChange={handleUsernameChange}
+                usernameError={usernameError || undefined}
+                onLogout={onLogout}
+              >
+                <LanguageFontTab
+                  currentLanguage={currentLanguage}
+                  supportedLanguages={supportedLanguages}
+                  languageNames={languageNames}
+                  changeLanguage={changeLanguage}
+                  currentFontFamily={currentFontFamily}
+                  changingFont={changingFont}
+                  onFontFamilyChange={handleFontFamilyChange}
+                />
+              </ProfileTab>
+            )}
+
+            {/* Password Tab */}
+            {activeTab === 'password' && (
+              <PasswordTab
+                passwordForm={passwordForm}
+                setPasswordForm={setPasswordForm}
+                changingPassword={changingPassword}
+                onSubmit={handlePasswordChange}
+                fieldError={passwordFieldError}
               />
-            </ProfileTab>
-          )}
+            )}
 
-          {/* Password Tab */}
-          {activeTab === 'password' && (
-            <PasswordTab
-              passwordForm={passwordForm}
-              setPasswordForm={setPasswordForm}
-              changingPassword={changingPassword}
-              onSubmit={handlePasswordChange}
-            />
-          )}
+            {/* 2FA Tab */}
+            {activeTab === '2fa' && accountInfo && (
+              <TwoFactorTab
+                accountInfo={accountInfo}
+                setup2FAData={setup2FAData}
+                setSetup2FAData={setSetup2FAData}
+                totpCode={totpCode}
+                setTotpCode={setTotpCode}
+                setting2FA={setting2FA}
+                showBackupCodes={showBackupCodes}
+                setShowBackupCodes={setShowBackupCodes}
+                backupCodes={backupCodes}
+                disableForm={disableForm}
+                setDisableForm={setDisableForm}
+                disabling2FA={disabling2FA}
+                onSetup2FA={handleSetup2FA}
+                onEnable2FA={handleEnable2FA}
+                onDisable2FA={handleDisable2FA}
+              />
+            )}
 
-          {/* 2FA Tab */}
-          {activeTab === '2fa' && accountInfo && (
-            <TwoFactorTab
-              accountInfo={accountInfo}
-              setup2FAData={setup2FAData}
-              setSetup2FAData={setSetup2FAData}
-              totpCode={totpCode}
-              setTotpCode={setTotpCode}
-              setting2FA={setting2FA}
-              showBackupCodes={showBackupCodes}
-              setShowBackupCodes={setShowBackupCodes}
-              backupCodes={backupCodes}
-              disableForm={disableForm}
-              setDisableForm={setDisableForm}
-              disabling2FA={disabling2FA}
-              onSetup2FA={handleSetup2FA}
-              onEnable2FA={handleEnable2FA}
-              onDisable2FA={handleDisable2FA}
-            />
-          )}
-
-          {/* API Tokens Tab */}
-          {activeTab === 'api-tokens' && (
-            <APITokenManager />
-          )}
-        </div>
-      </div>
-    </div>
+            {/* API Tokens Tab */}
+            {activeTab === 'api-tokens' && <APITokenManager />}
+          </>
+        )}
+      </ModalBody>
+    </ModalShell>
   )
 }

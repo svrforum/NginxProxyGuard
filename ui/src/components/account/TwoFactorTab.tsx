@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import type { AccountInfo, Setup2FAResponse, Disable2FARequest } from '../../api/auth';
+import { Button, Field, Input, Notice } from '../ui';
 
 interface TwoFactorTabProps {
   accountInfo: AccountInfo;
@@ -41,33 +42,26 @@ export function TwoFactorTab({
   const { t } = useTranslation(['auth', 'common']);
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       {!accountInfo.totp_enabled ? (
         <>
           {!setup2FAData ? (
-            <div className="text-center">
-              <p className="text-gray-500 dark:text-gray-400 mb-4">
-                {t('account.twoFactor.description')}
-              </p>
-              <button
-                onClick={onSetup2FA}
-                disabled={setting2FA}
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded disabled:opacity-50"
-              >
+            <div className="flex flex-col items-center gap-4 py-4 text-center">
+              <p className="max-w-md text-pretty text-fg-muted">{t('account.twoFactor.description')}</p>
+              <Button variant="primary" onClick={onSetup2FA} loading={setting2FA}>
                 {setting2FA ? t('account.twoFactor.settingUp') : t('account.twoFactor.enable')}
-              </button>
+              </Button>
             </div>
           ) : !showBackupCodes ? (
-            <div className="space-y-4">
-              <div className="text-center">
-                <p className="text-gray-500 dark:text-gray-400 mb-4">
-                  {t('account.twoFactor.scanQR')}
-                </p>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col items-center gap-4 text-center">
+                <p className="text-fg-muted">{t('account.twoFactor.scanQR')}</p>
                 {/* The padding is the QR quiet zone: qrcode.react defaults
                     marginSize to 0, so restyling this wrapper can make the code
-                    unscannable. QRCodeSVG emits its own role="img", so the label
+                    unscannable. The white stays white in dark mode for the same
+                    reason. QRCodeSVG emits its own role="img", so the label
                     goes through its title prop rather than a second one here. */}
-                <div className="inline-block bg-white p-4 rounded">
+                <div className="inline-block rounded-control bg-[#fff] p-4">
                   <QRCodeSVG
                     value={setup2FAData.qr_code_url}
                     size={192}
@@ -76,116 +70,94 @@ export function TwoFactorTab({
                   />
                 </div>
               </div>
-              <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-                <p className="text-gray-500 dark:text-gray-400 text-sm mb-2">{t('account.twoFactor.manualEntry')}</p>
-                <code className="text-blue-600 dark:text-blue-400 text-sm break-all">{setup2FAData.secret}</code>
+              <div className="flex flex-col gap-2 rounded-control bg-well p-4">
+                <p className="text-caption text-fg-subtle">{t('account.twoFactor.manualEntry')}</p>
+                <code className="font-mono text-sm break-all text-fg select-all">{setup2FAData.secret}</code>
               </div>
-              <form onSubmit={onEnable2FA} className="space-y-4">
-                <div>
-                  <label className="block text-gray-500 dark:text-gray-400 text-sm mb-1">
-                    {t('account.twoFactor.enterCode')}
-                  </label>
-                  <input
+              <form onSubmit={onEnable2FA} className="flex flex-col gap-4">
+                <Field label={t('account.twoFactor.enterCode')}>
+                  <Input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="w-full px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white text-center text-2xl tracking-widest focus:border-blue-500 focus:outline-none"
+                    className="text-center font-mono tracking-[0.3em]"
                     placeholder="000000"
                     maxLength={6}
                     required
                   />
-                </div>
+                </Field>
                 <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={setting2FA || totpCode.length !== 6}
-                    className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded disabled:opacity-50"
-                  >
+                  <Button type="submit" variant="primary" loading={setting2FA} disabled={totpCode.length !== 6}>
                     {setting2FA ? t('account.twoFactor.verifying') : t('account.twoFactor.verifyEnable')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setSetup2FAData(null); setTotpCode(''); }}
-                    className="px-4 py-2 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-700 dark:text-white rounded"
-                  >
+                  </Button>
+                  <Button onClick={() => { setSetup2FAData(null); setTotpCode(''); }}>
                     {t('common:buttons.cancel')}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>
           ) : (
-            <div className="space-y-4">
-              <div className="bg-yellow-500/20 border border-yellow-500 p-4 rounded">
-                <h3 className="text-yellow-600 dark:text-yellow-400 font-bold mb-2">{t('account.twoFactor.backupCodes.title')}</h3>
-                <p className="text-yellow-600 dark:text-yellow-300 text-sm mb-4">
-                  {t('account.twoFactor.backupCodes.description')}
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {backupCodes.map((code, i) => (
-                    <code key={i} className="bg-gray-200 dark:bg-gray-800 px-3 py-1 rounded text-gray-900 dark:text-white font-mono text-center">
+            <div className="flex flex-col gap-4">
+              <Notice tone="warning">
+                <p className="font-semibold">{t('account.twoFactor.backupCodes.title')}</p>
+                <p className="mt-0.5">{t('account.twoFactor.backupCodes.description')}</p>
+              </Notice>
+              <ul className="grid grid-cols-2 gap-2" aria-label={t('account.twoFactor.backupCodes.title')}>
+                {backupCodes.map((code, i) => (
+                  <li key={i}>
+                    <code className="block rounded-control-sm bg-well px-3 py-1.5 text-center font-mono text-fg select-all">
                       {code}
                     </code>
-                  ))}
-                </div>
-              </div>
-              <button
-                onClick={() => { setSetup2FAData(null); setShowBackupCodes(false); setTotpCode(''); }}
-                className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
-              >
+                  </li>
+                ))}
+              </ul>
+              <Button variant="primary" block onClick={() => { setSetup2FAData(null); setShowBackupCodes(false); setTotpCode(''); }}>
                 {t('account.twoFactor.done')}
-              </button>
+              </Button>
             </div>
           )}
         </>
       ) : (
-        <div className="space-y-4">
-          <div className="bg-green-500/20 border border-green-500 p-4 rounded">
-            <p className="text-green-600 dark:text-green-400">
-              {/* <Trans> auto-escapes interpolations; the <strong> tag in the
-                  locale string maps to a real element — no raw-HTML sink. */}
-              <Trans t={t} i18nKey="account.twoFactor.enabled" components={{ strong: <strong /> }} />
-            </p>
-          </div>
-          <form onSubmit={onDisable2FA} className="space-y-4">
-            <p className="text-gray-500 dark:text-gray-400">
-              {t('account.twoFactor.disablePrompt')}
-            </p>
-            <div>
-              <label className="block text-gray-500 dark:text-gray-400 text-sm mb-1">{t('login.password')}</label>
-              <input
+        <div className="flex flex-col gap-4">
+          <Notice tone="success">
+            {/* <Trans> auto-escapes interpolations; the <strong> tag in the
+                locale string maps to a real element — no raw-HTML sink. */}
+            <Trans t={t} i18nKey="account.twoFactor.enabled" components={{ strong: <strong /> }} />
+          </Notice>
+          <form onSubmit={onDisable2FA} className="flex max-w-md flex-col gap-4">
+            <p className="text-fg-muted">{t('account.twoFactor.disablePrompt')}</p>
+            <Field label={t('login.password')}>
+              <Input
                 type="password"
+                autoComplete="current-password"
                 value={disableForm.password}
                 onChange={(e) => setDisableForm({ ...disableForm, password: e.target.value })}
-                className="w-full px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 required
               />
-            </div>
-            <div>
-              <label className="block text-gray-500 dark:text-gray-400 text-sm mb-1">{t('account.twoFactor.disableCodeLabel')}</label>
-              <input
+            </Field>
+            <Field label={t('account.twoFactor.disableCodeLabel')} hint={t('account.twoFactor.disableCodeHint')}>
+              <Input
                 type="text"
+                autoComplete="one-time-code"
                 value={disableForm.totp_code}
                 /* Same filter as the login form: a 6-digit TOTP or an
                    8-character backup code. Turning 2FA off is exactly when the
                    authenticator may be gone, so requiring a code from it made
                    backup codes a one-way door. */
                 onChange={(e) => setDisableForm({ ...disableForm, totp_code: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8) })}
-                className="w-full px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white text-center text-xl tracking-widest focus:border-blue-500 focus:outline-none"
+                className="text-center font-mono tracking-[0.3em]"
                 placeholder="000000"
                 maxLength={8}
                 required
               />
-              <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">
-                {t('account.twoFactor.disableCodeHint')}
-              </p>
+            </Field>
+            <div>
+              <Button type="submit" variant="danger" loading={disabling2FA}>
+                {disabling2FA ? t('account.twoFactor.disabling') : t('account.twoFactor.disable')}
+              </Button>
             </div>
-            <button
-              type="submit"
-              disabled={disabling2FA}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded disabled:opacity-50"
-            >
-              {disabling2FA ? t('account.twoFactor.disabling') : t('account.twoFactor.disable')}
-            </button>
           </form>
         </div>
       )}
