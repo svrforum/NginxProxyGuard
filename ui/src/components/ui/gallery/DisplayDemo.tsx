@@ -88,7 +88,7 @@ export function DisplayDemo() {
               </Tab>
             ))}
           </Tabs>
-          <Tabs aria-label="인증서" className="max-w-72">
+          <Tabs aria-label="인증서" overflow="scroll" className="max-w-72">
             {[
               ['certs', '인증서'],
               ['history', '발급·갱신 이력'],

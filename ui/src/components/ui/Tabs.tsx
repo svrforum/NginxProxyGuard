@@ -16,23 +16,30 @@ export interface TabsProps extends HTMLAttributes<HTMLDivElement> {
    * `nav`: the tabs are route links; renders a <nav> (give it aria-label).
    */
   kind?: 'tablist' | 'nav';
+  /**
+   * `wrap` (default): tabs that do not fit continue on a second line, so none is ever hidden.
+   * `scroll`: one line that scrolls sideways with a visible scrollbar and a faded edge —
+   * only for rows where a second line would cost more than a swipe.
+   */
+  overflow?: 'wrap' | 'scroll';
 }
 
 const FADE = 32;
 
 /**
- * Underlined tab row. Scrolls sideways when it does not fit: the scrollbar
- * stays visible and the clipped edge fades, so hidden tabs are never a
- * surprise. The selected tab is scrolled into view.
+ * Underlined tab row. By default it wraps, so every tab stays visible at any width.
+ * With `overflow="scroll"` it stays on one line: the scrollbar is visible, the clipped
+ * edge fades, and the selected tab is scrolled into view.
  */
-export function Tabs({ kind = 'tablist', className, style, children, onKeyDown, ...rest }: TabsProps) {
+export function Tabs({ kind = 'tablist', overflow = 'wrap', className, style, children, onKeyDown, ...rest }: TabsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
+  const scrolls = overflow === 'scroll';
 
   // Re-measure after every render (tabs can change) and on scroll/resize.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !scrolls) return;
     const measure = () => {
       const start = el.scrollLeft > 1;
       const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
@@ -53,7 +60,7 @@ export function Tabs({ kind = 'tablist', className, style, children, onKeyDown, 
   useLayoutEffect(() => {
     const el = ref.current;
     const sel = el?.querySelector('[aria-selected="true"],[aria-current="page"]');
-    if (!el || !sel || sel === selectedKey.current || !(sel instanceof HTMLElement)) return;
+    if (!scrolls || !el || !sel || sel === selectedKey.current || !(sel instanceof HTMLElement)) return;
     selectedKey.current = sel;
     const left = sel.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
     if (left < el.scrollLeft) el.scrollLeft = left - FADE;
@@ -79,7 +86,7 @@ export function Tabs({ kind = 'tablist', className, style, children, onKeyDown, 
   };
 
   const mask =
-    edges.start || edges.end
+    scrolls && (edges.start || edges.end)
       ? `linear-gradient(to right, ${edges.start ? `transparent 0, #000 ${FADE}px` : '#000 0'}, ${
           edges.end ? `#000 calc(100% - ${FADE}px), transparent 100%` : '#000 100%'
         })`
@@ -94,7 +101,8 @@ export function Tabs({ kind = 'tablist', className, style, children, onKeyDown, 
       onKeyDown={handleKeyDown}
       style={{ ...style, maskImage: mask, WebkitMaskImage: mask }}
       className={cx(
-        'flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:thin] shadow-[inset_0_-1px_0_var(--border-subtle)]',
+        'flex min-w-0 gap-x-0.5 shadow-[inset_0_-1px_0_var(--border-subtle)]',
+        scrolls ? 'overflow-x-auto [scrollbar-width:thin]' : 'flex-wrap',
         className,
       )}
     >
