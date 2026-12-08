@@ -5,7 +5,7 @@ import DatePicker from 'react-datepicker';
 import { ko, enUS } from 'date-fns/locale';
 import { fetchLogs, fetchLogStats } from '../api/logs';
 import type { Log, LogFilter, BotCategory } from '../types/log';
-import { useDebounce } from './log-viewer/utils';
+import { getDefaultDateRange, useDebounce } from './log-viewer/utils';
 import { FilterField } from './log-viewer/filters';
 import { StatusCodeBadge } from './log-viewer/badges';
 import { DetailGrid, DetailItem } from './log-viewer/modals/DetailParts';
@@ -45,14 +45,10 @@ const BOT_CATEGORY_CONFIG: Record<string, { labelKey: string; tone: Tone }> = {
 };
 const CATEGORIES = Object.keys(BOT_CATEGORY_CONFIG) as BotCategory[];
 
-/** Yesterday 00:00 to today 23:59 — the window the page opens with. */
+/** Yesterday 00:00 to today 23:59 (the log viewer's default window) — what the page opens with. */
 function defaultRange() {
-  const start = new Date();
-  start.setDate(start.getDate() - 1);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  return { start, end };
+  const range = getDefaultDateRange();
+  return { start: new Date(range.start_time), end: new Date(range.end_time) };
 }
 
 function BotCategoryBadge({ category }: { category?: BotCategory }) {
