@@ -391,7 +391,8 @@
     },
     "maintenance": {
       "title": "Maintenance Settings",
-      "description": "Manage log retention periods and automatic backup settings.",
+      "description": "Manage how long logs and dashboard statistics are kept, and clear raw copies out of old logs.",
+      "loadFailed": "Could not load the maintenance settings",
       "retention": {
         "title": "Log Retention Settings",
         "description": "Set retention period for each log type. Logs older than this period will be automatically deleted.",
