@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { LogStats } from '../../types/log';
 import { VisualizationPanel, ColumnChooser, type AccessColumnKey } from './index';
+import { StatStrip } from './StatStrip';
+
+const STAT_GRID = 'grid-cols-2 gap-4 md:grid-cols-4';
 import {
   Badge,
   Button,
@@ -13,7 +16,6 @@ import {
   IconSettings,
   PageHeader,
   SearchInput,
-  StatCard,
   Switch,
   cx,
 } from '../ui';
@@ -162,40 +164,43 @@ export function LogToolbar({
 
       {/* Summary tiles: plain numbers; only a 5xx count is coloured, because it is an alarm by itself. */}
       {logType === 'access' && (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <StatCard label={t('stats.totalRequests')} value={stats?.access_logs.toLocaleString() || '0'} />
-          {stats?.top_status_codes?.slice(0, 3).map((stat) => (
-            <StatCard
-              key={stat.status_code}
-              label={t('stats.status', { code: stat.status_code })}
-              value={stat.count.toLocaleString()}
-              tone={stat.status_code >= 500 ? 'danger' : 'default'}
-            />
-          ))}
-        </div>
+        <StatStrip
+          gridClassName={STAT_GRID}
+          items={[
+            { key: 'total', label: t('stats.totalRequests'), value: stats?.access_logs.toLocaleString() || '0' },
+            ...(stats?.top_status_codes?.slice(0, 3).map((stat) => ({
+              key: String(stat.status_code),
+              label: t('stats.status', { code: stat.status_code }),
+              value: stat.count.toLocaleString(),
+              tone: stat.status_code >= 500 ? ('danger' as const) : ('default' as const),
+            })) ?? []),
+          ]}
+        />
       )}
 
       {logType === 'modsec' && (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <StatCard label={t('stats.wafEvents')} value={stats?.modsec_logs.toLocaleString() || '0'} />
-          {stats?.top_rule_ids?.slice(0, 3).map((stat) => (
-            <StatCard
-              key={stat.rule_id}
-              label={
+        <StatStrip
+          gridClassName={STAT_GRID}
+          items={[
+            { key: 'total', label: t('stats.wafEvents'), value: stats?.modsec_logs.toLocaleString() || '0' },
+            ...(stats?.top_rule_ids?.slice(0, 3).map((stat) => ({
+              key: String(stat.rule_id),
+              label: (
                 <span className="block truncate" title={stat.message}>
                   {t('stats.rule', { id: stat.rule_id })}
                 </span>
-              }
-              value={stat.count.toLocaleString()}
-            />
-          ))}
-        </div>
+              ),
+              value: stat.count.toLocaleString(),
+            })) ?? []),
+          ]}
+        />
       )}
 
       {logType === 'error' && (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <StatCard label={t('stats.errorLogs')} value={stats?.error_logs.toLocaleString() || '0'} />
-        </div>
+        <StatStrip
+          gridClassName={STAT_GRID}
+          items={[{ key: 'total', label: t('stats.errorLogs'), value: stats?.error_logs.toLocaleString() || '0' }]}
+        />
       )}
 
       {/* Search first, then the filters; refreshing sits at the end. */}

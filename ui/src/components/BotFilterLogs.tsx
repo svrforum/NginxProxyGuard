@@ -11,6 +11,7 @@ import { StatusCodeBadge } from './log-viewer/badges';
 import { DetailGrid, DetailItem } from './log-viewer/modals/DetailParts';
 import { RequestURIBlock } from './log-viewer/modals/RequestURIBlock';
 import { LogRawBlock } from './log-viewer/modals/LogRawBlock';
+import { StatStrip } from './log-viewer/StatStrip';
 import { ModalShell } from './common/ModalShell';
 import { formatLogTime } from '../utils/logTime';
 import {
@@ -31,7 +32,6 @@ import {
   Section,
   Select,
   Spinner,
-  StatCard,
 } from './ui';
 
 type Tone = 'neutral' | 'warning' | 'danger';
@@ -225,12 +225,17 @@ export function BotFilterLogs() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatCard label={t('botFilter.totalBlocked')} value={(totalData?.total_logs || 0).toLocaleString()} />
-        {CATEGORIES.map((key) => (
-          <StatCard key={key} label={t(BOT_CATEGORY_CONFIG[key].labelKey)} value={(categoryStats[key] || 0).toLocaleString()} />
-        ))}
-      </div>
+      <StatStrip
+        gridClassName="grid-cols-2 gap-3 md:grid-cols-5"
+        items={[
+          { key: 'total', label: t('botFilter.totalBlocked'), value: (totalData?.total_logs || 0).toLocaleString() },
+          ...CATEGORIES.map((key) => ({
+            key,
+            label: t(BOT_CATEGORY_CONFIG[key].labelKey),
+            value: (categoryStats[key] || 0).toLocaleString(),
+          })),
+        ]}
+      />
 
       <Card padding="sm" className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(2,minmax(0,10rem))_minmax(0,11rem)_minmax(12rem,1fr)_minmax(0,6rem)]">
@@ -256,7 +261,8 @@ export function BotFilterLogs() {
             id={`${id}search`}
             label={t('botFilter.filters.search')}
             help={t('botFilter.filters.searchHelp')}
-            className="col-span-2 md:col-span-1"
+            // On a phone the search goes last, so category and rows per page share a line.
+            className="col-span-2 max-md:order-last md:col-span-1"
           >
             <SearchInput
               id={`${id}search`}

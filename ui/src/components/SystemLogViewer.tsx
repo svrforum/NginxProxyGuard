@@ -10,6 +10,7 @@ import {
 } from '../api/system-logs';
 import { useDebounce } from './log-viewer/utils';
 import { DetailGrid, DetailItem } from './log-viewer/modals/DetailParts';
+import { StatStrip } from './log-viewer/StatStrip';
 import { CopyButton } from './log-viewer/modals/CopyButton';
 import { ModalShell } from './common/ModalShell';
 import { formatDateTime } from '../utils/dateTime';
@@ -30,7 +31,6 @@ import {
   Section,
   Select,
   Spinner,
-  StatCard,
   Switch,
 } from './ui';
 
@@ -182,12 +182,15 @@ export function SystemLogViewer() {
     <div className="flex flex-col gap-4">
       <PageHeader title={t('system.title')} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label={t('system.totalLogs')} value={(statsQuery.data?.total ?? 0).toLocaleString()} />
-        <StatCard label={t('system.last24h')} value={(statsQuery.data?.last_24h ?? 0).toLocaleString()} />
-        <StatCard label={t('system.errors')} value={errors.toLocaleString()} tone={errors > 0 ? 'danger' : 'default'} />
-        <StatCard label={t('system.warnings')} value={warnings.toLocaleString()} tone={warnings > 0 ? 'warning' : 'default'} />
-      </div>
+      <StatStrip
+        gridClassName="grid-cols-2 gap-3 md:grid-cols-4"
+        items={[
+          { key: 'total', label: t('system.totalLogs'), value: (statsQuery.data?.total ?? 0).toLocaleString() },
+          { key: 'day', label: t('system.last24h'), value: (statsQuery.data?.last_24h ?? 0).toLocaleString() },
+          { key: 'errors', label: t('system.errors'), value: errors.toLocaleString(), tone: errors > 0 ? 'danger' : 'default' },
+          { key: 'warnings', label: t('system.warnings'), value: warnings.toLocaleString(), tone: warnings > 0 ? 'warning' : 'default' },
+        ]}
+      />
 
       <Card padding="sm" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">

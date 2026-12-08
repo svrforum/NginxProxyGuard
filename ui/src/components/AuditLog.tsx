@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { getAuthHeaders } from '../api/auth'
 import { formatDateTime } from '../utils/dateTime'
 import { MethodBadge, StatusCodeBadge } from './log-viewer/badges'
+import { StatStrip } from './log-viewer/StatStrip'
 import {
   Badge,
   Button,
@@ -15,7 +16,6 @@ import {
   PageHeader,
   SearchInput,
   Spinner,
-  StatCard,
   Tab,
   Tabs,
 } from './ui'
@@ -295,10 +295,13 @@ export default function AuditLog() {
     <div className="flex flex-col gap-4">
       <PageHeader title={t('navigation:subTabs.logs.audit')} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label={t('audit.stats.adminActivity')} value={(auditData?.total ?? 0).toLocaleString()} />
-        <StatCard label={t('audit.stats.apiTokenUsage')} value={(apiTokenData?.total ?? 0).toLocaleString()} />
-      </div>
+      <StatStrip
+        gridClassName="grid-cols-2 gap-3 md:grid-cols-4"
+        items={[
+          { key: 'admin', label: t('audit.stats.adminActivity'), value: (auditData?.total ?? 0).toLocaleString() },
+          { key: 'token', label: t('audit.stats.apiTokenUsage'), value: (apiTokenData?.total ?? 0).toLocaleString() },
+        ]}
+      />
 
       <Card padding="none">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-subtle px-3">
