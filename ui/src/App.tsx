@@ -160,6 +160,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       user={user}
       version={health.data?.version}
       isSyncing={isSyncing}
+      canSync={can('proxy:write')}
       onSyncAll={handleSyncAll}
       isDark={isDark}
       onToggleTheme={onToggleTheme}

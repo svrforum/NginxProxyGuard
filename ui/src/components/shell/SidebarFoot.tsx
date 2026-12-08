@@ -7,6 +7,8 @@ export interface SidebarFootProps {
   user: User;
   version?: string;
   isSyncing: boolean;
+  /** False without proxy:write: Sync All is shown disabled rather than failing with a 403. */
+  canSync: boolean;
   onSyncAll: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
@@ -23,6 +25,7 @@ export function SidebarFoot({
   user,
   version,
   isSyncing,
+  canSync,
   onSyncAll,
   isDark,
   onToggleTheme,
@@ -41,7 +44,8 @@ export function SidebarFoot({
         loading={isSyncing}
         leadingIcon={<IconRefresh />}
         onClick={onSyncAll}
-        title={syncLabel}
+        disabled={!canSync}
+        title={canSync ? syncLabel : t('common:noPermission')}
         className="mb-1 max-lg:h-11"
       >
         {syncLabel}

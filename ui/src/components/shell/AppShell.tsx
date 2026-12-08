@@ -179,6 +179,7 @@ function MobileTopBar({
   homePath,
   onOpenMenu,
   isSyncing,
+  canSync,
   onSyncAll,
 }: { homePath: string; onOpenMenu: () => void } & SidebarFootProps) {
   const { t } = useTranslation(['navigation', 'common']);
@@ -206,8 +207,9 @@ function MobileTopBar({
         icon={<IconRefresh />}
         loading={isSyncing}
         onClick={onSyncAll}
+        disabled={!canSync}
         aria-label={t('common:actions.syncAll')}
-        title={t('common:actions.syncAll')}
+        title={canSync ? t('common:actions.syncAll') : t('common:noPermission')}
       />
     </header>
   );
