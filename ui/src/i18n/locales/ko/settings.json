@@ -1335,6 +1335,11 @@
     "tokenPasteHint": "설치 명령 전체를 붙여넣어도 토큰만 자동으로 추출됩니다.",
     "replaceToken": "교체",
     "cancelReplace": "취소",
+    "tokenRestartNote": "터널이 켜져 있으면, 저장할 때 커넥터가 새 토큰으로 다시 연결합니다. 그동안 터널로 들어오는 접속이 잠깐 끊깁니다.",
+    "disableConfirmTitle": "터널을 끌까요?",
+    "disableConfirmBody": "저장하면 터널로 들어오는 모든 접속이 바로 끊깁니다. 이 화면을 터널을 통해 열었다면 지금 연결도 끊기고, 다시 켜려면 터널이 아닌 경로(LAN 등)로 접속해야 합니다.",
+    "disableConfirm": "끄고 저장",
+    "loadFailed": "Cloudflare Tunnel 설정을 불러오지 못했습니다",
     "mode": {
       "title": "운영 모드",
       "tokenOnly": "Token 전용",

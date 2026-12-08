@@ -1335,6 +1335,11 @@
     "tokenPasteHint": "Paste the full install command — the token is extracted automatically.",
     "replaceToken": "Replace",
     "cancelReplace": "Cancel",
+    "tokenRestartNote": "While the tunnel is on, saving makes the connector reconnect with the new token. Traffic through the tunnel drops for a moment meanwhile.",
+    "disableConfirmTitle": "Turn the tunnel off?",
+    "disableConfirmBody": "Once saved, every connection that comes in through the tunnel drops at once. If you opened this page through the tunnel, you lose it too and need another way in (your LAN, for example) to turn it back on.",
+    "disableConfirm": "Turn off and save",
+    "loadFailed": "Could not load the Cloudflare Tunnel settings",
     "mode": {
       "title": "Operating mode",
       "tokenOnly": "Token only",
