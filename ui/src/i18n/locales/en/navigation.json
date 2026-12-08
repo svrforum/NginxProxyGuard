@@ -110,5 +110,14 @@
   "noPermission": {
     "title": "You do not have permission to view this page",
     "hint": "Ask an administrator to grant your role access."
+  },
+  "sidebar": {
+    "mainMenu": "Main menu",
+    "openMenu": "Menu",
+    "groups": {
+      "hosts": "Hosts",
+      "security": "Security",
+      "operations": "Operations"
+    }
   }
 }

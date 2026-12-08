@@ -1,0 +1,249 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useLocation } from 'react-router-dom';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { InstanceNameBadge } from '../header/InstanceHeader';
+import { BrandMark, Button, IconButton, IconMenu, IconRefresh, IconX } from '../ui';
+import { SidebarFoot, type SidebarFootProps } from './SidebarFoot';
+import { SidebarNav } from './SidebarNav';
+
+const DESKTOP = '(min-width: 1024px)';
+
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      const mq = window.matchMedia(DESKTOP);
+      mq.addEventListener('change', notify);
+      return () => mq.removeEventListener('change', notify);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+  );
+}
+
+interface AppShellProps extends SidebarFootProps {
+  /** Where the brand links to: the first page the role can open. */
+  homePath: string;
+  children: ReactNode;
+}
+
+/**
+ * The signed-in frame: a 232px sidebar from `lg` up; below that a top bar
+ * whose menu button opens the same sidebar as a drawer. Only one of the two
+ * is in the DOM at a time, so every control exists once.
+ */
+export function AppShell({ homePath, children, ...foot }: AppShellProps) {
+  const isDesktop = useIsDesktop();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const { pathname } = useLocation();
+
+  // The drawer closes on navigation and when the window grows into the sidebar layout.
+  useEffect(() => closeDrawer(), [pathname, isDesktop, closeDrawer]);
+
+  // Actions taken from the drawer close it first, so their dialog is not under it.
+  const footFromDrawer: SidebarFootProps = {
+    ...foot,
+    onSyncAll: () => {
+      closeDrawer();
+      foot.onSyncAll();
+    },
+    onOpenAccount: () => {
+      closeDrawer();
+      foot.onOpenAccount();
+    },
+  };
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-page lg:flex-row">
+      {isDesktop ? (
+        <aside
+          data-testid="app-sidebar"
+          data-sidebar-scroll
+          className="surface sticky top-0 flex h-dvh w-[232px] shrink-0 flex-col gap-5 overflow-y-auto overscroll-contain border-e border-transparent bg-surface py-4"
+        >
+          <SidebarBody homePath={homePath} foot={foot} />
+        </aside>
+      ) : (
+        <MobileTopBar homePath={homePath} onOpenMenu={() => setDrawerOpen(true)} {...foot} />
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 lg:px-8 lg:pt-7 lg:pb-9">{children}</main>
+        <AppFooter />
+      </div>
+
+      {!isDesktop && drawerOpen && <Drawer homePath={homePath} foot={footFromDrawer} onClose={closeDrawer} />}
+    </div>
+  );
+}
+
+/**
+ * Brand, the section tree and the foot. Shared by the sidebar and the drawer.
+ * The whole column scrolls as one (the foot sits at the bottom when there is
+ * room), so on a short screen every section stays in reach before the foot does.
+ */
+function SidebarBody({ homePath, foot, onNavigate, closeButton }: {
+  homePath: string;
+  foot: SidebarFootProps;
+  onNavigate?: () => void;
+  closeButton?: ReactNode;
+}) {
+  const navRef = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+
+  // Bring the current page's link into view inside the column (never scroll the page itself).
+  useLayoutEffect(() => {
+    const box = navRef.current?.closest<HTMLElement>('[data-sidebar-scroll]');
+    const current = navRef.current?.querySelector('[aria-current="page"]');
+    if (!box || !(current instanceof HTMLElement)) return;
+    const b = box.getBoundingClientRect();
+    const c = current.getBoundingClientRect();
+    if (c.top < b.top || c.bottom > b.bottom) {
+      box.scrollTop += c.top - b.top - (b.height - c.height) / 2;
+    }
+  }, [pathname]);
+
+  return (
+    <>
+      <div className="flex items-center gap-2 px-3">
+        <Brand homePath={homePath} onClick={onNavigate} />
+        {closeButton}
+      </div>
+      <div ref={navRef} className="px-3">
+        <SidebarNav onNavigate={onNavigate} />
+      </div>
+      <div className="mt-auto">
+        <SidebarFoot {...foot} />
+      </div>
+    </>
+  );
+}
+
+function Brand({ homePath, onClick }: { homePath: string; onClick?: () => void }) {
+  const { t } = useTranslation('navigation');
+  return (
+    <Link
+      to={homePath}
+      onClick={onClick}
+      className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control-sm px-2 pt-1 no-underline"
+    >
+      <BrandMark size={32} alt="" />
+      <span className="min-w-0">
+        <span className="block truncate text-[0.9375rem] leading-[1.2] font-bold text-fg">
+          {t('header.nginxProxyGuard')}
+        </span>
+        <InstanceNameBadge
+          fallback={
+            <span className="line-clamp-2 block text-micro leading-[1.3] font-medium text-fg-subtle">{t('header.subtitle')}</span>
+          }
+        />
+      </span>
+    </Link>
+  );
+}
+
+function MobileTopBar({
+  homePath,
+  onOpenMenu,
+  isSyncing,
+  onSyncAll,
+}: { homePath: string; onOpenMenu: () => void } & SidebarFootProps) {
+  const { t } = useTranslation(['navigation', 'common']);
+  return (
+    <header className="surface sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-subtle bg-surface px-2">
+      <Button
+        variant="ghost"
+        size="lg"
+        leadingIcon={<IconMenu />}
+        onClick={onOpenMenu}
+        aria-haspopup="dialog"
+        className="px-3"
+      >
+        {t('sidebar.openMenu')}
+      </Button>
+      <div className="flex min-w-0 flex-1">
+        <Brand homePath={homePath} />
+      </div>
+      {/* Sync All stays one tap away, as it was in the old header. */}
+      <IconButton
+        variant="ghost"
+        size="lg"
+        icon={<IconRefresh />}
+        loading={isSyncing}
+        onClick={onSyncAll}
+        aria-label={t('common:actions.syncAll')}
+        title={t('common:actions.syncAll')}
+      />
+    </header>
+  );
+}
+
+function Drawer({ homePath, foot, onClose }: { homePath: string; foot: SidebarFootProps; onClose: () => void }) {
+  const { t } = useTranslation(['navigation', 'common']);
+  const { panelRef, onKeyDown } = useDialogFocus();
+  useEscapeKey(onClose);
+
+  // The page behind must not scroll while the drawer is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = prev;
+    };
+  }, []);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('sidebar.mainMenu')}
+      className="fixed inset-0 z-40 flex bg-scrim"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        data-testid="app-sidebar"
+        data-sidebar-scroll
+        className="surface flex h-full w-[min(304px,88vw)] flex-col gap-5 overflow-y-auto overscroll-contain bg-surface py-4 shadow-modal outline-none"
+      >
+        <SidebarBody
+          homePath={homePath}
+          foot={foot}
+          onNavigate={onClose}
+          closeButton={
+            <IconButton variant="ghost" icon={<IconX />} aria-label={t('common:buttons.close')} title={t('common:buttons.close')} onClick={onClose} />
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+function AppFooter() {
+  const { t } = useTranslation('navigation');
+  const link = 'text-fg-subtle underline decoration-1 underline-offset-2 transition-[color] duration-150 ease-out hover:text-fg';
+  return (
+    <footer className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-2 pb-6 text-caption text-fg-subtle lg:px-8">
+      <nav aria-label={t('footer.support')} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <a href="https://github.com/svrforum/NginxProxyGuard" target="_blank" rel="noopener noreferrer" className={link}>
+          {t('footer.github')}
+        </a>
+        <a href="https://www.buymeacoffee.com/svrforum" target="_blank" rel="noopener noreferrer" className={link}>
+          {t('footer.sponsor')}
+        </a>
+        <a href="https://nginxproxyguard.com/en/docs/introduction" target="_blank" rel="noopener noreferrer" className={link}>
+          {t('footer.documentation')}
+        </a>
+      </nav>
+      <p>
+        © {new Date().getFullYear()} Nginx Proxy Guard. {t('footer.allRightsReserved')}
+      </p>
+    </footer>
+  );
+}

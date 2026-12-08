@@ -110,5 +110,14 @@
   "noPermission": {
     "title": "이 화면에 접근할 권한이 없습니다",
     "hint": "필요하면 관리자에게 역할 권한을 요청하세요."
+  },
+  "sidebar": {
+    "mainMenu": "주 메뉴",
+    "openMenu": "메뉴",
+    "groups": {
+      "hosts": "호스트",
+      "security": "보안",
+      "operations": "운영"
+    }
   }
 }
