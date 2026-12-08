@@ -810,7 +810,8 @@ test.describe('Domain entries in access lists (#320)', () => {
 
   test('the new alert events and audit actions have their labels', async ({ page }) => {
     await page.goto(ROUTES.settingsNotifications);
-    await page.getByRole('button', { name: /add channel|채널 추가/i }).click();
+    // With no channels yet the empty state repeats the header's button; the header's comes first.
+    await page.getByRole('button', { name: /add channel|채널 추가/i }).first().click();
     const events = page.getByTestId('notify-event-list');
     await expect(events).toContainText('Domain entry needs review');
     await expect(events).toContainText('Domain entry change not applied');

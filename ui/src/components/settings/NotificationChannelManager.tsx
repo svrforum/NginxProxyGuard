@@ -104,6 +104,13 @@ export function NotificationChannelManager() {
     </Button>
   )
 
+  // The header keeps the one primary button; the empty state repeats it quietly.
+  const emptyAddButton = (
+    <Button leadingIcon={<IconPlus />} onClick={() => setFormFor(null)}>
+      {tr('notifications.add')}
+    </Button>
+  )
+
   let body: React.ReactNode
   if (isLoading) {
     body = (
@@ -123,7 +130,7 @@ export function NotificationChannelManager() {
   } else if (channels.length === 0) {
     body = (
       <Card padding="none">
-        <EmptyState title={tr('notifications.empty')} action={canWrite ? addButton : undefined} />
+        <EmptyState title={tr('notifications.empty')} action={canWrite ? emptyAddButton : undefined} />
       </Card>
     )
   } else {
