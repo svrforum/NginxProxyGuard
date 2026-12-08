@@ -6917,13 +6917,15 @@ paths:
       tags: [Notifications]
       summary: List recent deliveries for a channel
       description: |
-        The 50 most recent outbox rows for this channel, newest first. The limit
-        is fixed server-side; there are no query parameters and no paging.
+        One page of this channel's outbox rows, newest first, in the shape of the
+        other paged lists. Without paging parameters this is the 50 most recent
+        rows under `data`, as before paging existed.
 
         Rows are pruned by the dispatch scheduler: `sent` after 7 days,
         everything else after 30.
 
-        If the notification tables are missing, returns `{"data": []}`.
+        If the notification tables are missing, returns an empty page
+        (`data: []`, `total: 0`).
 
         Requires the `settings:read` permission.
       security:
@@ -6935,18 +6937,50 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: page
+          in: query
+          description: Values below 1 mean 1. Above 1000000 is a 400.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: per_page
+          in: query
+          description: Absent, unparseable or below 1 means 50; above 100 means 100.
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 100
       responses:
         '200':
-          description: Recent delivery attempts
+          description: One page of delivery attempts
           content:
             application/json:
               schema:
                 type: object
+                required: [data, total, page, per_page, total_pages]
                 properties:
                   data:
                     type: array
                     items:
                       $ref: '#/components/schemas/NotificationDelivery'
+                  total:
+                    type: integer
+                    description: Every outbox row of the channel, not only this page.
+                  page:
+                    type: integer
+                  per_page:
+                    type: integer
+                  total_pages:
+                    type: integer
+        '400':
+          description: The id is not a UUID, or page is out of range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           description: Failed to list deliveries
           content:

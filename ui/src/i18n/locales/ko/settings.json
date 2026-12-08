@@ -1815,7 +1815,6 @@
     "history": "전송 이력",
     "historyTitle": "{{name}} 전송 이력",
     "noHistory": "아직 전송 기록이 없습니다.",
-    "historyLatest": "최근 {{count}}건까지 보입니다.",
     "historyFailed": "전송 이력을 불러오지 못했습니다",
     "deliveryStatus": {
       "queued": "대기",
