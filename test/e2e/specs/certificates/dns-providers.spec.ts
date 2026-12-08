@@ -50,19 +50,32 @@ test.describe('DNS Provider Management', () => {
       await expect(dnsProviderPage.typeSelect).toBeVisible();
     });
 
-    test('should create manual DNS provider via UI', async () => {
+    test('should create manual DNS provider via UI', async ({ request }) => {
       const providerName = `manual-ui-${Date.now()}`;
 
-      await dnsProviderPage.goto();
-      await dnsProviderPage.clickAddProvider();
-      await dnsProviderPage.fillName(providerName);
-      await dnsProviderPage.selectType('manual');
-      await dnsProviderPage.save();
+      try {
+        await dnsProviderPage.goto();
+        await dnsProviderPage.clickAddProvider();
+        await dnsProviderPage.fillName(providerName);
+        await dnsProviderPage.selectType('manual');
+        await dnsProviderPage.save();
 
-      // Verify provider exists after form closes
-      await dnsProviderPage.waitForLoad();
-      const exists = await dnsProviderPage.providerExists(providerName);
-      expect(exists).toBeTruthy();
+        // Verify provider exists after form closes
+        await dnsProviderPage.waitForLoad();
+        const exists = await dnsProviderPage.providerExists(providerName);
+        expect(exists).toBeTruthy();
+      } finally {
+        // Created through the UI, so the API helper does not know its id:
+        // find it by name and delete it, or every run leaves one behind.
+        // (apiHelper.getDnsProviders() expects a bare array and returns [] for
+        // the paged { data } answer, so ask the API directly.)
+        const headers = { Authorization: `Bearer ${await apiHelper.getToken()}` };
+        const res = await request.get('/api/v1/dns-providers?per_page=100', { headers });
+        const { data = [] } = (await res.json()) as { data?: { id: string; name: string }[] };
+        for (const p of data.filter((x) => x.name === providerName)) {
+          await apiHelper.deleteDnsProvider(p.id);
+        }
+      }
     });
 
     test('should show Cloudflare fields when type selected', async () => {
