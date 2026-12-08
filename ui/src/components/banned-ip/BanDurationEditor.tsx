@@ -47,7 +47,7 @@ export function BanDurationEditor({ banId, isPermanent }: { banId: string; isPer
   return (
     <span className="flex w-full flex-wrap items-center gap-2">
       <span className="inline-block w-36">
-        <Select size="sm" aria-label="ban-duration" value={seconds} onChange={(e) => setSeconds(parseInt(e.target.value))}>
+        <Select size="sm" aria-label={t('bannedIp.modal.durationLabel')} value={seconds} onChange={(e) => setSeconds(parseInt(e.target.value))}>
           {BAN_DURATIONS.map((d) => (
             <option key={d.key} value={d.seconds}>
               {t(`bannedIp.durations.${d.key}`)}
