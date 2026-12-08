@@ -18,6 +18,7 @@ export class RedirectHostListPage extends BasePage {
   readonly hostItems: Locator;
   readonly emptyState: Locator;
   readonly loadingState: Locator;
+  readonly pager: Locator;
 
   // Bulk actions
   readonly selectAllCheckbox: Locator;
@@ -39,6 +40,8 @@ export class RedirectHostListPage extends BasePage {
     this.hostItems = page.locator('[data-testid="redirect-host-row"]');
     this.emptyState = page.locator('text=/no.*redirect|empty|no.*data/i');
     this.loadingState = page.locator('.animate-spin, .animate-pulse');
+    // The page numbers under the list (shared Pagination, <nav aria-label="Page">).
+    this.pager = page.getByRole('navigation', { name: /^(page|페이지)$/i });
 
     // Bulk actions
     this.selectAllCheckbox = page.locator('input[type="checkbox"]').first();

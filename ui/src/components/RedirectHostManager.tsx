@@ -1,13 +1,24 @@
-import { useCallback, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { getRedirectHosts, deleteRedirectHost } from '../api/access';
 import type { RedirectHost } from '../types/access';
 import { usePermissions } from '../hooks/usePermissions';
 import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { RedirectHostForm } from './redirect-host/RedirectHostForm';
+import { RedirectHostPager } from './redirect-host/RedirectHostPager';
 import { RedirectHostListSkeleton, RedirectHostRow } from './redirect-host/RedirectHostRow';
-import { Button, Card, EmptyState, IconPlus, IconRedirect, List, PageHeader, useConfirm } from './ui';
+import { Button, Card, EmptyState, IconPlus, IconRedirect, List, PageHeader, cx, useConfirm } from './ui';
+
+const DEFAULT_PER_PAGE = 20;
+// The API's ceiling (handler.MaxPerPage); a larger number in the URL means it.
+const MAX_PER_PAGE = 100;
+
+function positiveInt(raw: string | null, fallback: number): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 ? n : fallback;
+}
 
 export default function RedirectHostManager() {
   const { t } = useTranslation(['redirectHost', 'common']);
@@ -22,10 +33,37 @@ export default function RedirectHostManager() {
   // A failed delete used to leave the row in place with no word about why.
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['redirect-hosts'],
-    queryFn: () => getRedirectHosts(),
+  // The page lives in the URL (?page=2&per_page=50), so a reload, a bookmark
+  // and back/forward keep it. Defaults stay out of the URL.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = positiveInt(searchParams.get('page'), 1);
+  const perPage = Math.min(positiveInt(searchParams.get('per_page'), DEFAULT_PER_PAGE), MAX_PER_PAGE);
+  const setPaging = useCallback(
+    (nextPage: number, nextPerPage: number, replace = false) => {
+      const p = new URLSearchParams(searchParams);
+      if (nextPage > 1) p.set('page', String(nextPage));
+      else p.delete('page');
+      if (nextPerPage !== DEFAULT_PER_PAGE) p.set('per_page', String(nextPerPage));
+      else p.delete('per_page');
+      setSearchParams(p, { replace });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  // The previous page stays on screen (dimmed) while the next one loads.
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
+    queryKey: ['redirect-hosts', page, perPage],
+    queryFn: () => getRedirectHosts(page, perPage),
+    placeholderData: keepPreviousData,
   });
+
+  // Past the last page — its last row was deleted, or the URL was old — go to
+  // the last page that has rows, in place of this history entry.
+  const lastPage = data ? Math.max(1, Math.ceil(data.total / perPage)) : 1;
+  const pastEnd = !!data && !isPlaceholderData && page > lastPage;
+  useEffect(() => {
+    if (pastEnd) setPaging(lastPage, perPage, true);
+  }, [pastEnd, lastPage, perPage, setPaging]);
 
   const deleteMutation = useMutation({
     mutationFn: deleteRedirectHost,
@@ -76,7 +114,7 @@ export default function RedirectHostManager() {
 
   // The header stays put while the list loads or fails; only the body changes.
   let body;
-  if (isLoading) {
+  if (isLoading || pastEnd) {
     body = <RedirectHostListSkeleton />;
   } else if (error) {
     body = (
@@ -104,7 +142,12 @@ export default function RedirectHostManager() {
     );
   } else {
     body = (
-      <List as="ul" aria-label={t('list.title')}>
+      <List
+        as="ul"
+        aria-label={t('list.title')}
+        aria-busy={isPlaceholderData || undefined}
+        className={cx('transition-opacity duration-150 ease-out', isPlaceholderData && 'opacity-60')}
+      >
         {hosts.map((host) => (
           <RedirectHostRow
             key={host.id}
@@ -133,6 +176,16 @@ export default function RedirectHostManager() {
       )}
 
       {body}
+
+      {data && !error && !pastEnd && (
+        <RedirectHostPager
+          page={page}
+          perPage={perPage}
+          total={data.total}
+          onPageChange={(next) => setPaging(next, perPage)}
+          onPerPageChange={(next) => setPaging(1, next)}
+        />
+      )}
 
       {showForm && (
         <RedirectHostForm

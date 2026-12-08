@@ -37,6 +37,33 @@ test.describe('Redirect Host CRUD', () => {
       await listPage.clickAddHost();
       await formPage.expectForm();
     });
+
+    // Whatever other runs left behind, two of our own make at least two pages of one.
+    test('should page through the list with page and per_page in the URL', async ({ page, request }) => {
+      await apiHelper.createRedirectHost(TestDataFactory.createRedirectHost());
+      await apiHelper.createRedirectHost(TestDataFactory.createRedirectHost());
+
+      await page.goto('/redirects?per_page=1');
+      await expect(listPage.hostItems).toHaveCount(1);
+      await expect(listPage.pager).toBeVisible();
+      const firstDomain = () => listPage.hostItems.first().locator('p[title]').first();
+      const first = await firstDomain().getAttribute('title');
+
+      await listPage.pager.getByRole('button', { name: /^(next|다음)$/i }).click();
+      await expect(page).toHaveURL(/[?&]page=2(&|$)/);
+      await expect(listPage.hostItems).toHaveCount(1);
+      await expect(firstDomain()).not.toHaveAttribute('title', first ?? '');
+      await expect(listPage.pager.locator('[aria-current="page"]')).toHaveText('2');
+
+      // A page past the end (its last row deleted, an old link) moves to the last page.
+      const res = await request.get('/api/v1/redirect-hosts?per_page=1', {
+        headers: { Authorization: `Bearer ${await apiHelper.getToken()}` },
+      });
+      const beyond = (await res.json()).total + 5;
+      await page.goto(`/redirects?per_page=1&page=${beyond}`);
+      await expect(page).not.toHaveURL(new RegExp(`[?&]page=${beyond}(&|$)`));
+      await expect(listPage.hostItems).toHaveCount(1);
+    });
   });
 
   test.describe('Create Redirect Host', () => {
