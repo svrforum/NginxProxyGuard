@@ -44,8 +44,8 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
   test('global WAF manager: enabling + setting mode persists (UI → API)', async ({ page }) => {
     await page.goto(ROUTES.wafGlobalWaf);
 
-    // Enable toggle (custom pill button); its inner fields then appear.
-    const enableToggle = page.locator('button.h-6.w-11.rounded-full').first();
+    // The default's on/off switch; its inner fields then appear.
+    const enableToggle = page.getByRole('switch', { name: 'Global WAF' });
     await enableToggle.waitFor({ state: 'visible' });
     await enableToggle.click();
 
@@ -132,7 +132,7 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
   test('global rate-limit manager: enabling persists (UI → API)', async ({ page }) => {
     await page.goto(ROUTES.wafGlobalRateLimit);
 
-    const enableToggle = page.locator('button.h-6.w-11.rounded-full').first();
+    const enableToggle = page.getByRole('switch', { name: 'Global Rate Limit' });
     await enableToggle.waitFor({ state: 'visible' });
     await enableToggle.click();
 
