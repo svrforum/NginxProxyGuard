@@ -6,7 +6,6 @@ import { usePermissions } from '../hooks/usePermissions'
 import { WAFFields } from './proxy-host/tabs/security/WAFFields'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
-import { Notice } from './ui'
 
 type Draft = {
   enabled: boolean
@@ -78,8 +77,6 @@ export function GlobalWAFManager() {
       loadFailed={isError && !global}
       onRetry={() => refetch()}
       readOnly={readOnly}
-      // WAF/ModSec changes only apply after a proxy restart.
-      notice={<Notice tone="warning">{t('globalWAF.restartNote')}</Notice>}
       card={{
         title: t('globalWAF.enableTitle'),
         description: t('globalWAF.enableDescription'),
