@@ -128,10 +128,10 @@ export default function AccessListManager() {
 
   const lists = data ?? [];
   const needle = search.trim().toLowerCase();
-  const shownLists = useMemo(
-    () => (needle ? lists.filter((list) => matchesSearch(list, needle)) : lists),
-    [lists, needle],
-  );
+  const shownLists = useMemo(() => {
+    const all = data ?? [];
+    return needle ? all.filter((list) => matchesSearch(list, needle)) : all;
+  }, [data, needle]);
   const target = confirming;
   const confirmStatus = target
     ? lists
