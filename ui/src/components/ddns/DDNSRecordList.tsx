@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { listDDNSRecords, deleteDDNSRecord, syncDDNSRecord } from '../../api/ddns'
-import { listDNSProviders } from '../../api/dns-providers'
+import { listAllDNSProviders } from '../../api/dns-providers'
 import type { DDNSRecord } from '../../types/ddns'
 import DDNSRecordForm from './DDNSRecordForm'
 import DDNSImportFromHostsModal from './DDNSImportFromHostsModal'
@@ -50,19 +50,19 @@ export default function DDNSRecordList() {
   })
 
   const { data: providersData } = useQuery({
-    queryKey: ['dns-providers'],
-    queryFn: () => listDNSProviders(),
+    queryKey: ['dns-providers', 'all'],
+    queryFn: listAllDNSProviders,
   })
 
   const providerName = (id: string): string => {
-    const p = providersData?.data?.find((x) => x.id === id)
+    const p = providersData?.find((x) => x.id === id)
     return p ? p.name : id
   }
 
   // proxied only means anything on Cloudflare — the other updaters never read it,
   // so the orange cloud must be gated on the provider type. (#220)
   const isCloudflare = (id: string): boolean =>
-    providersData?.data?.find((x) => x.id === id)?.provider_type === 'cloudflare'
+    providersData?.find((x) => x.id === id)?.provider_type === 'cloudflare'
 
   const deleteMutation = useMutation({
     mutationFn: ({ id, removeProvider }: { id: string; removeProvider: boolean }) => deleteDDNSRecord(id, removeProvider),

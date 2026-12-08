@@ -2,7 +2,7 @@ import { useState, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createCertificate, uploadCertificate } from '../api/certificates'
-import { listDNSProviders } from '../api/dns-providers'
+import { listAllDNSProviders } from '../api/dns-providers'
 import type { CertificateKeyType, CreateCertificateRequest, UploadCertificateRequest } from '../types/certificate'
 import { HelpTip } from './common/HelpTip'
 import { ModalShell } from './common/ModalShell'
@@ -56,20 +56,17 @@ export default function CertificateForm({ onClose, onSuccess }: CertificateFormP
 
   const { data: dnsProviders } = useQuery({
     queryKey: ['dns-providers', 'acme'],
-    queryFn: async () => {
-      const result = await listDNSProviders()
-      return { ...result, data: result.data.filter((p) => p.provider_type !== 'infomaniak') }
-    },
+    queryFn: async () => (await listAllDNSProviders()).filter((p) => p.provider_type !== 'infomaniak'),
     enabled: provider === 'letsencrypt' && challengeType === 'dns',
   })
 
   useEffect(() => {
-    if (dnsProviders?.data) {
-      const defaultProvider = dnsProviders.data.find((p) => p.is_default)
+    if (dnsProviders) {
+      const defaultProvider = dnsProviders.find((p) => p.is_default)
       if (defaultProvider) {
         setDnsProviderId(defaultProvider.id)
-      } else if (dnsProviders.data.length > 0) {
-        setDnsProviderId(dnsProviders.data[0].id)
+      } else if (dnsProviders.length > 0) {
+        setDnsProviderId(dnsProviders[0].id)
       }
     }
   }, [dnsProviders])
@@ -172,7 +169,7 @@ export default function CertificateForm({ onClose, onSuccess }: CertificateFormP
     { value: 'http', title: t('form.methods.http'), description: t('form.methods.httpDesc') },
     { value: 'dns', title: t('form.methods.dns'), description: t('form.methods.dnsDesc') },
   ]
-  const noDnsProvider = !dnsProviders?.data || dnsProviders.data.length === 0
+  const noDnsProvider = !dnsProviders || dnsProviders.length === 0
 
   return (
     <>
@@ -252,7 +249,7 @@ export default function CertificateForm({ onClose, onSuccess }: CertificateFormP
                 >
                   <Select value={dnsProviderId} onChange={(e) => setDnsProviderId(e.target.value)} required>
                     <option value="">{t('form.selectDnsProvider')}</option>
-                    {dnsProviders?.data?.map((dp) => (
+                    {dnsProviders?.map((dp) => (
                       <option key={dp.id} value={dp.id}>
                         {dp.name} ({dp.provider_type})
                         {dp.is_default ? t('form.defaultSuffix') : ''}

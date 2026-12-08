@@ -19,6 +19,17 @@ export async function listDNSProviders(page = 1, perPage = 20): Promise<DNSProvi
   return handleResponse<DNSProviderListResponse>(response);
 }
 
+// Every provider, page by page. Pickers and name lookups must not stop at the
+// first page: with more than one page, later providers showed as raw IDs.
+export async function listAllDNSProviders(): Promise<DNSProvider[]> {
+  const first = await listDNSProviders(1, 100);
+  const all = [...first.data];
+  for (let page = 2; page <= first.total_pages; page++) {
+    all.push(...(await listDNSProviders(page, 100)).data);
+  }
+  return all;
+}
+
 export async function getDNSProvider(id: string): Promise<DNSProvider> {
   const response = await fetch(`${API_BASE}/dns-providers/${id}`, {
     headers: getAuthHeaders(),

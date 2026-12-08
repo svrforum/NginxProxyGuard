@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createDDNSRecord, updateDDNSRecord } from '../../api/ddns'
-import { listDNSProviders } from '../../api/dns-providers'
+import { listAllDNSProviders } from '../../api/dns-providers'
 import { useTranslation } from 'react-i18next'
 import { ModalShell } from '../common/ModalShell'
 import type { DDNSRecord, CreateDDNSRecordRequest, UpdateDDNSRecordRequest } from '../../types/ddns'
@@ -36,11 +36,11 @@ export default function DDNSRecordForm({ record, onClose, onSuccess }: DDNSRecor
   const providerRef = useRef<HTMLSelectElement>(null)
 
   const { data: providersData } = useQuery({
-    queryKey: ['dns-providers'],
-    queryFn: () => listDNSProviders(),
+    queryKey: ['dns-providers', 'all'],
+    queryFn: listAllDNSProviders,
   })
 
-  const supportedProviders = (providersData?.data ?? []).filter((p) =>
+  const supportedProviders = (providersData ?? []).filter((p) =>
     SUPPORTED_PROVIDER_TYPES.includes(p.provider_type)
   )
 

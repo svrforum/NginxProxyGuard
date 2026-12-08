@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { importDDNSFromHosts } from '../../api/ddns'
 import { fetchProxyHosts } from '../../api/proxy-hosts'
-import { listDNSProviders } from '../../api/dns-providers'
+import { listAllDNSProviders } from '../../api/dns-providers'
 import { ModalShell } from '../common/ModalShell'
 import type { DNSProvider } from '../../types/certificate'
 import { Badge, Button, Checkbox, Field, ModalBody, ModalFooter, ModalHeader, Notice, Pagination, Section, Select, Skeleton } from '../ui'
@@ -35,11 +35,11 @@ export default function DDNSImportFromHostsModal({ onClose, onSuccess }: DDNSImp
   })
 
   const { data: providersData } = useQuery({
-    queryKey: ['dns-providers'],
-    queryFn: () => listDNSProviders(),
+    queryKey: ['dns-providers', 'all'],
+    queryFn: listAllDNSProviders,
   })
 
-  const supportedProviders = (providersData?.data ?? []).filter((p) =>
+  const supportedProviders = (providersData ?? []).filter((p) =>
     SUPPORTED_PROVIDER_TYPES.includes(p.provider_type)
   )
 
