@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isIPOrCIDR } from '../../proxy-host/tabs/security/priorityAllowEntries';
-import { XIcon } from '../listui';
+import { Button, IconX, Input } from '../../ui';
 import { normalizeDnsName, toAsciiName } from './dnsName';
 import { dnsErrorTextKey, type DnsNamesError } from './dnsListField';
 
@@ -20,11 +20,9 @@ interface DnsNameInputProps {
   readOnly?: boolean;
 }
 
-const CHIP = 'inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-xs';
-const CHIP_OK = 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800/60 dark:bg-sky-900/20 dark:text-sky-200';
-const CHIP_BAD = 'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200';
-const FIELD =
-  'min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400';
+const CHIP = 'inline-flex h-7 max-w-full items-center gap-1 rounded-full ps-2.5 pe-1 text-caption';
+const CHIP_OK = 'bg-chip text-fg';
+const CHIP_BAD = 'bg-danger-subtle text-danger';
 
 /**
  * The chip input of a list's domains (#320, spec §15.1).
@@ -89,7 +87,7 @@ export function DnsNameInput({ names, onChange, errors = [], disabled = false, r
   const savedAs = preview && 'ascii' in preview && preview.ascii !== normalizeDnsName(draft) ? preview.ascii : null;
 
   return (
-    <div data-testid="dns-name-input" className="space-y-2">
+    <div data-testid="dns-name-input" className="flex min-w-0 flex-col gap-2">
       {names.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">
           {names.map((name) => {
@@ -110,9 +108,9 @@ export function DnsNameInput({ names, onChange, errors = [], disabled = false, r
                     onClick={() => onChange(names.filter((n) => n !== name))}
                     aria-label={t('input.remove', { name })}
                     title={t('input.remove', { name })}
-                    className="rounded p-0.5 opacity-70 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-grid size-5 place-items-center rounded-full text-fg-subtle transition-[background-color,color] duration-150 ease-out enabled:hover:bg-control-hover enabled:hover:text-fg disabled:cursor-not-allowed disabled:text-fg-disabled"
                   >
-                    <XIcon />
+                    <IconX size={12} strokeWidth={2.25} />
                   </button>
                 )}
               </li>
@@ -120,24 +118,24 @@ export function DnsNameInput({ names, onChange, errors = [], disabled = false, r
           })}
         </ul>
       ) : (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t('input.empty')}</p>
+        <p className="text-caption text-fg-subtle">{t('input.empty')}</p>
       )}
 
       {[...chipErrors.entries()].map(([name, e]) => (
-        <p key={name} role="alert" className="break-all text-xs text-red-600 dark:text-red-400">
+        <p key={name} role="alert" className="break-all text-caption text-danger">
           <span className="font-mono">{name}</span>: {errorText(e)}
         </p>
       ))}
       {listErrors.map((e, i) => (
-        <p key={i} role="alert" className="break-all text-xs text-red-600 dark:text-red-400">
+        <p key={i} role="alert" className="break-all text-caption text-danger">
           {errorText(e)}
         </p>
       ))}
 
       {!readOnly && (
-        <div>
+        <div className="flex flex-col gap-1">
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={draft}
               onChange={(e) => {
@@ -147,27 +145,22 @@ export function DnsNameInput({ names, onChange, errors = [], disabled = false, r
               onKeyDown={onKeyDown}
               placeholder={t('input.placeholder')}
               aria-label={t('field.title')}
-              aria-invalid={inputError ? true : undefined}
+              invalid={!!inputError}
               autoComplete="off"
               spellCheck={false}
-              className={`${FIELD} ${inputError ? 'border-red-400 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'}`}
+              className="flex-1"
             />
-            <button
-              type="button"
-              onClick={add}
-              disabled={disabled || draft.trim() === ''}
-              className="shrink-0 rounded-lg bg-sky-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:hover:bg-sky-600"
-            >
+            <Button onClick={add} disabled={disabled || draft.trim() === ''}>
               {t('input.add')}
-            </button>
+            </Button>
           </div>
           {inputError ? (
-            <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+            <p role="alert" className="text-caption text-danger">
               {inputError}
             </p>
           ) : (
             savedAs && (
-              <p className="mt-1 break-all font-mono text-xs text-slate-500 dark:text-slate-400">
+              <p className="break-all font-mono text-caption text-fg-subtle">
                 {t('input.savedAs', { name: savedAs })}
               </p>
             )

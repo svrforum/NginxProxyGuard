@@ -101,35 +101,39 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
     if (!text) return null
 
     return (
-        <div className="relative inline-flex items-center ml-1 align-middle">
+        // A span, not a div: the tip sits inside labels and paragraphs.
+        <span className="relative ms-1 inline-flex items-center align-middle">
             <button
                 ref={buttonRef}
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={handleMouseLeave}
-                className={`text-slate-500 dark:text-slate-400 hover:text-primary-500 transition-colors ${className}`}
+                className={`inline-grid size-5 place-items-center rounded-full text-fg-subtle transition-[color] duration-150 ease-out hover:text-fg-muted ${className}`}
                 aria-label={tc('labels.help')}
                 aria-expanded={isOpen}
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="size-4"
                 >
-                    <path
-                        fillRule="evenodd"
-                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM8.94 6.94a.75.75 0 11-1.061-1.061 3 3 0 112.871 5.026v.345a.75.75 0 01-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 108.94 6.94zM10 15a1 1 0 100-2 1 1 0 000 2z"
-                        clipRule="evenodd"
-                    />
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9.6 9.3a2.5 2.5 0 0 1 4.85.85c0 1.65-2.45 2.2-2.45 3.6" />
+                    <path d="M12 17h.01" />
                 </svg>
             </button>
 
             {isOpen && position && createPortal(
                 <div
                     ref={tooltipRef}
-                    className="fixed z-[99999] w-64 p-3 bg-slate-800 text-white text-xs rounded-lg shadow-xl animate-in fade-in zoom-in-95 duration-100"
+                    className="fixed z-[99999] w-64 rounded-control bg-inverse px-3.5 py-3 text-caption text-on-inverse shadow-raised"
                     style={{
                         top: position.top,
                         left: position.left,
@@ -145,8 +149,8 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
                     {/* Arrow */}
                     <div
                         className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${position.placement === 'top'
-                                ? 'top-full -mt-[1px] border-t-slate-800'
-                                : 'bottom-full -mb-[1px] border-b-slate-800'
+                                ? 'top-full -mt-[1px] border-t-[var(--bg-inverse)]'
+                                : 'bottom-full -mb-[1px] border-b-[var(--bg-inverse)]'
                             }`}
                     />
 
@@ -156,6 +160,6 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
                 </div>,
                 document.body
             )}
-        </div>
+        </span>
     )
 }

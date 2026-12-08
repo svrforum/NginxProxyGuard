@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { ApiError, isNginxReloadRefusal } from '../../../api/client';
 import type { DNSConfirmRequest, DNSEntryStatus } from '../../../types/dnsEntries';
 import { ModalShell } from '../ModalShell';
+import { Button, ModalBody, ModalFooter, ModalHeader, Notice } from '../../ui';
 
-type Notice = 'lookup_unavailable' | 'observation_changed' | 'not_in_review';
+type ConfirmNotice = 'lookup_unavailable' | 'observation_changed' | 'not_in_review';
 
-const NOTICE_KEYS: Record<Notice, string> = {
+const NOTICE_KEYS: Record<ConfirmNotice, string> = {
   lookup_unavailable: 'confirm.lookupUnavailable',
   observation_changed: 'confirm.observationChanged',
   not_in_review: 'confirm.notInReview',
@@ -55,7 +56,7 @@ function heldOf(status: DNSEntryStatus): Observation | null {
 export function DnsConfirmDialog({ status, onSubmit, onRefetch, onFinished, onClose }: DnsConfirmDialogProps) {
   const { t } = useTranslation(['dnsEntries', 'common']);
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<ConfirmNotice | null>(null);
   const [error, setError] = useState<{ message: string; details?: string } | null>(null);
   // null: nothing held, show the caller's latest data (nothing approvable yet,
   // or the server refused what was held).
@@ -104,76 +105,54 @@ export function DnsConfirmDialog({ status, onSubmit, onRefetch, onFinished, onCl
 
   return (
     <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-md" labelledById="dns-confirm-title">
-      <div className="p-6">
-        <h3 id="dns-confirm-title" className="break-all text-lg font-semibold text-slate-900 dark:text-white">
-          {t('confirm.title', { name: status.hostname })}
-        </h3>
+      <ModalHeader title={<span className="break-all">{t('confirm.title', { name: status.hostname })}</span>} titleId="dns-confirm-title" />
+      <ModalBody variant="surface" className="gap-3">
         {status.review_reason && (
-          <p className="mt-2 text-sm text-orange-700 dark:text-orange-300">
+          <p className="text-sm text-warning">
             {t(`review.${status.review_reason}`, {
               from: status.canonical_name || '-',
               to: shown.canonical || '-',
             })}
           </p>
         )}
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{t('guide.review')}</p>
+        <p className="text-sm text-fg-muted">{t('guide.review')}</p>
 
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          {t('confirm.observed')}
-        </p>
-        {observed.length > 0 ? (
-          <ul className="mt-1 max-h-32 overflow-y-auto rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs text-slate-700 dark:bg-slate-700/50 dark:text-slate-200">
-            {observed.map((address) => (
-              <li key={address} className="break-all">
-                {address}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('confirm.noObserved')}</p>
-        )}
-        {shown.canonical && (
-          <p className="mt-2 break-all text-xs text-slate-600 dark:text-slate-300">
-            {t('confirm.canonical', { name: shown.canonical })}
-          </p>
-        )}
-        {status.canonical_name && status.canonical_name !== shown.canonical && (
-          <p className="mt-1 break-all text-xs text-slate-500 dark:text-slate-400">
-            {t('confirm.pinned', { name: status.canonical_name })}
-          </p>
-        )}
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t('confirm.serverDecides')}</p>
-
-        {(notice || !inReview) && (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-            {t(NOTICE_KEYS[notice ?? 'not_in_review'])}
-          </p>
-        )}
-        {error && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
-            <p>{error.message}</p>
-            {error.details && <p className="mt-1 break-all font-mono text-xs">{error.details}</p>}
-          </div>
-        )}
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            {t('common:buttons.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={!canSubmit}
-            className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-orange-500 dark:hover:bg-orange-600"
-          >
-            {submitting ? t('confirm.submitting') : t('confirm.submit')}
-          </button>
+        <div className="flex flex-col gap-1.5">
+          <p className="text-micro text-fg-subtle">{t('confirm.observed')}</p>
+          {observed.length > 0 ? (
+            <ul className="max-h-32 overflow-y-auto rounded-control bg-well px-3.5 py-2.5 font-mono text-caption text-fg">
+              {observed.map((address) => (
+                <li key={address} className="break-all">
+                  {address}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-fg-muted">{t('confirm.noObserved')}</p>
+          )}
+          {shown.canonical && (
+            <p className="break-all text-caption text-fg-muted">{t('confirm.canonical', { name: shown.canonical })}</p>
+          )}
+          {status.canonical_name && status.canonical_name !== shown.canonical && (
+            <p className="break-all text-caption text-fg-subtle">{t('confirm.pinned', { name: status.canonical_name })}</p>
+          )}
         </div>
-      </div>
+        <p className="text-caption text-fg-subtle">{t('confirm.serverDecides')}</p>
+
+        {(notice || !inReview) && <Notice tone="warning">{t(NOTICE_KEYS[notice ?? 'not_in_review'])}</Notice>}
+        {error && (
+          <Notice tone="danger" role="alert">
+            <p>{error.message}</p>
+            {error.details && <p className="mt-1 break-all font-mono text-caption">{error.details}</p>}
+          </Notice>
+        )}
+      </ModalBody>
+      <ModalFooter className="border-t-0 pt-0 pb-5">
+        <Button onClick={onClose}>{t('common:buttons.cancel')}</Button>
+        <Button variant="primary" onClick={submit} disabled={!canSubmit} loading={submitting}>
+          {submitting ? t('confirm.submitting') : t('confirm.submit')}
+        </Button>
+      </ModalFooter>
     </ModalShell>
   );
 }

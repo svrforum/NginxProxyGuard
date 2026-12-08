@@ -1,4 +1,6 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SegmentedControl } from '../ui'
 
 export type InheritOverrideValue = 'inherit' | 'override' | 'disable'
 
@@ -10,6 +12,10 @@ interface InheritOverrideControlProps {
    * cross-namespace key (e.g. "proxyHost:form.security.geoip.inheritLabel").
    */
   labelKey?: string
+  /** Accessible name when there is no visible label: the feature's title. */
+  label?: string
+  /** Stretch to the container width (default). Off where it sits beside a heading. */
+  block?: boolean
 }
 
 const OPTIONS: InheritOverrideValue[] = ['inherit', 'override', 'disable']
@@ -20,40 +26,26 @@ const OPTIONS: InheritOverrideValue[] = ['inherit', 'override', 'disable']
  * any feature-specific text so it can be reused across features — the option
  * labels come from the shared `common:inheritOverride.*` keys.
  */
-export function InheritOverrideControl({ value, onChange, labelKey }: InheritOverrideControlProps) {
+export function InheritOverrideControl({ value, onChange, labelKey, label, block = true }: InheritOverrideControlProps) {
   const { t } = useTranslation('common')
+  const labelId = useId()
 
   return (
-    <div>
+    <div className="flex min-w-0 flex-col gap-1.5">
       {labelKey && (
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+        <span id={labelId} className="text-label text-fg-muted">
           {t(labelKey)}
-        </label>
+        </span>
       )}
-      <div
-        role="radiogroup"
-        className="inline-flex w-full gap-1 rounded-lg bg-slate-100 dark:bg-slate-700/50 p-1"
-      >
-        {OPTIONS.map((opt) => {
-          const active = value === opt
-          return (
-            <button
-              key={opt}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => onChange(opt)}
-              className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              {t(`inheritOverride.${opt}`)}
-            </button>
-          )
-        })}
-      </div>
+      <SegmentedControl
+        block={block}
+        options={OPTIONS.map((opt) => ({ value: opt, label: t(`inheritOverride.${opt}`) }))}
+        value={value}
+        onChange={onChange}
+        aria-labelledby={labelKey ? labelId : undefined}
+        aria-label={labelKey ? undefined : label}
+      />
     </div>
   )
 }
+
