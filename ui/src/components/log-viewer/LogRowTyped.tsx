@@ -235,7 +235,7 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
         <td className="overflow-hidden">
           <div className="flex min-w-0 items-center gap-2">
             <div className="min-w-0 flex-1">{ipCell}</div>
-            {log.geo_country_code && (
+            {log.geo_country_code && log.geo_country_code !== '--' && (
               <span className="shrink-0">
                 <GeoIPBadge log={log} />
               </span>
