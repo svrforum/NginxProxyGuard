@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -13,33 +13,28 @@ import {
 import { isNginxReloadRefusal, type ApiError } from '../../api/client'
 import type { URIBlockRule, URIMatchType, AddURIBlockRuleRequest } from '../../types/security'
 import { usePermissions } from '../../hooks/usePermissions'
-import { ModalShell } from '../common/ModalShell'
 import { RuleExceptionIPs } from './RuleExceptionIPs'
+import { RuleForm, type RuleTemplate } from './RuleForm'
+import { RuleRow } from './RuleRow'
+import { ExceptionIPList } from './ExceptionIPList'
 import { DnsHostnamesField } from '../common/dns/DnsHostnamesField'
 import { dnsNamesErrorsOf, type DnsNamesError } from '../common/dns/dnsListField'
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
-
-function getMatchTypeLabel(matchType: URIMatchType, t: (key: string) => string): string {
-  switch (matchType) {
-    case 'exact': return t('uriBlock.matchTypes.exact')
-    case 'prefix': return t('uriBlock.matchTypes.prefix')
-    case 'regex': return t('uriBlock.matchTypes.regex')
-    default: return matchType
-  }
-}
-
-function getMatchTypeColor(matchType: URIMatchType): string {
-  switch (matchType) {
-    case 'exact': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
-    case 'prefix': return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400'
-    case 'regex': return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
-    default: return 'bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300'
-  }
-}
-
-function formatDate(dateStr: string, locale?: string): string {
-  return formatDateTime(dateStr, DATE_TIME, locale)
-}
+import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
+import {
+  Button,
+  Checkbox,
+  IconPlus,
+  IconTrash,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalShell,
+  Notice,
+  Section,
+  Switch,
+  useConfirm,
+} from '../ui'
 
 interface HostDetailModalProps {
   block: URIBlockWithHost
@@ -47,9 +42,13 @@ interface HostDetailModalProps {
   onClose: () => void
 }
 
+type BlockData = { enabled: boolean; rules: URIBlockRule[]; exception_ips: string[]; allow_private_ips: boolean }
+
 export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose }: HostDetailModalProps) {
-  const { t, i18n } = useTranslation(['waf', 'dnsEntries'])
+  const { t, i18n } = useTranslation(['waf', 'dnsEntries', 'common'])
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
+  const titleId = useId()
   // The host's URI block PUT and its confirm route need proxy:write (#320).
   const { can } = usePermissions()
   const [showAddRuleForm, setShowAddRuleForm] = useState(false)
@@ -58,12 +57,25 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
   const [newDescription, setNewDescription] = useState('')
   const [applyToAllHosts, setApplyToAllHosts] = useState(false)
   const [editAllowPrivateIPs, setEditAllowPrivateIPs] = useState(editingBlock.allow_private_ips)
-  const [newExceptionIP, setNewExceptionIP] = useState('')
+  // Results that used to arrive as browser alerts, and failures that showed nothing.
+  const [bulkResult, setBulkResult] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const failed = (err: unknown) => setActionError(err instanceof Error ? err.message : String(err))
+
+  const current = (patch: Partial<BlockData> = {}): BlockData => ({
+    enabled: editingBlock.enabled,
+    rules: editingBlock.rules,
+    exception_ips: editingBlock.exception_ips,
+    allow_private_ips: editingBlock.allow_private_ips,
+    ...patch,
+  })
 
   const updateMutation = useMutation({
-    mutationFn: async ({ proxyHostId, data }: { proxyHostId: string; data: { enabled: boolean; rules: URIBlockRule[]; exception_ips: string[]; allow_private_ips: boolean } }) => updateURIBlock(proxyHostId, data),
+    mutationFn: async ({ proxyHostId, data }: { proxyHostId: string; data: BlockData }) => updateURIBlock(proxyHostId, data),
+    onMutate: () => setActionError(null),
     // Settled after the refetch, so a rule's allowed IPs saved next (#343) start from the saved block.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['uri-blocks'] }),
+    onError: failed,
   })
 
   // Exception domains (#320). Each change saves at once, like the IPs. The
@@ -74,7 +86,7 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
   const [namesRefusal, setNamesRefusal] = useState<ApiError | null>(null)
   const names = draftNames ?? editingBlock.exception_hostnames ?? []
   const namesMutation = useMutation({
-    mutationFn: async (next: string[]) => updateURIBlock(editingBlock.proxy_host_id, { enabled: editingBlock.enabled, rules: editingBlock.rules, exception_ips: editingBlock.exception_ips, allow_private_ips: editingBlock.allow_private_ips, exception_hostnames: next }),
+    mutationFn: async (next: string[]) => updateURIBlock(editingBlock.proxy_host_id, { ...current(), exception_hostnames: next }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['uri-blocks'] })
       setDraftNames(null)
@@ -101,11 +113,13 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
   const removeRuleMutation = useMutation({
     mutationFn: async ({ proxyHostId, ruleId }: { proxyHostId: string; ruleId: string }) => removeURIBlockRule(proxyHostId, ruleId),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['uri-blocks'] }) },
+    onError: failed,
   })
 
   const addRuleMutation = useMutation({
     mutationFn: async ({ proxyHostId, rule }: { proxyHostId: string; rule: AddURIBlockRuleRequest }) => addURIBlockRule(proxyHostId, rule),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['uri-blocks'] }); resetAddRuleForm() },
+    onError: failed,
   })
 
   const bulkAddRuleMutation = useMutation({
@@ -114,9 +128,9 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
       queryClient.invalidateQueries({ queryKey: ['uri-blocks'] })
       queryClient.invalidateQueries({ queryKey: ['uri-block-history'] })
       resetAddRuleForm()
-      alert(t('uriBlock.bulkAdd.success', { count: data.added_count, total: data.total_hosts }))
+      setBulkResult({ tone: 'success', message: t('uriBlock.bulkAdd.success', { count: data.added_count, total: data.total_hosts }) })
     },
-    onError: (error) => { alert(t('uriBlock.bulkAdd.failed', { error: (error as Error).message })) },
+    onError: (error) => setBulkResult({ tone: 'danger', message: t('uriBlock.bulkAdd.failed', { error: (error as Error).message }) }),
   })
 
   const deleteURIBlockMutation = useMutation({
@@ -126,13 +140,14 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
       queryClient.invalidateQueries({ queryKey: ['uri-block-history'] })
       onClose()
     },
-    onError: (error) => { alert(t('common:error') + ': ' + (error instanceof Error ? error.message : 'Unknown error')) },
+    onError: failed,
   })
 
   const resetAddRuleForm = () => { setNewPattern(''); setNewMatchType('prefix'); setNewDescription(''); setApplyToAllHosts(false) }
 
   const handleAddRule = () => {
     if (!newPattern.trim()) return
+    setBulkResult(null)
     if (applyToAllHosts) {
       bulkAddRuleMutation.mutate({ pattern: newPattern.trim(), match_type: newMatchType, description: newDescription.trim() || undefined })
     } else {
@@ -141,193 +156,205 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
   }
 
   const handleToggleEnabled = () => {
-    updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: { enabled: !editingBlock.enabled, rules: editingBlock.rules, exception_ips: editingBlock.exception_ips, allow_private_ips: editingBlock.allow_private_ips } })
-  }
-
-  const handleAddExceptionIP = () => {
-    if (!newExceptionIP.trim()) return
-    const newIPs = [...editingBlock.exception_ips, newExceptionIP.trim()]
-    updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: { enabled: editingBlock.enabled, rules: editingBlock.rules, exception_ips: newIPs, allow_private_ips: editingBlock.allow_private_ips } })
-    setNewExceptionIP('')
+    updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: current({ enabled: !editingBlock.enabled }) })
   }
 
   // A rule's own exception IPs (#343) save at once, like the block's.
   const saveRuleExceptionIPs = (ruleId: string, ips: string[]) =>
-    updateMutation.mutateAsync({ proxyHostId: editingBlock.proxy_host_id, data: { enabled: editingBlock.enabled, rules: editingBlock.rules.map((r) => (r.id === ruleId ? { ...r, exception_ips: ips } : r)), exception_ips: editingBlock.exception_ips, allow_private_ips: editingBlock.allow_private_ips } })
+    updateMutation.mutateAsync({ proxyHostId: editingBlock.proxy_host_id, data: current({ rules: editingBlock.rules.map((r) => (r.id === ruleId ? { ...r, exception_ips: ips } : r)) }) })
 
-  const handleRemoveExceptionIP = (ip: string) => {
-    const newIPs = editingBlock.exception_ips.filter(i => i !== ip)
-    updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: { enabled: editingBlock.enabled, rules: editingBlock.rules, exception_ips: newIPs, allow_private_ips: editingBlock.allow_private_ips } })
+  const handleRemoveRule = async (rule: URIBlockRule) => {
+    const ok = await confirm({
+      title: t('uriBlock.confirmDelete'),
+      description: <code className="font-mono break-all">{rule.pattern}</code>,
+      confirmLabel: t('common:buttons.delete'),
+      tone: 'danger',
+    })
+    if (ok) removeRuleMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, ruleId: rule.id })
   }
 
+  const handleDeleteHost = async () => {
+    const ok = await confirm({
+      title: t('uriBlock.confirmDeleteHost', { host: editingBlock.domain_names[0] }),
+      confirmLabel: t('common:buttons.delete'),
+      tone: 'danger',
+    })
+    if (ok) deleteURIBlockMutation.mutate(editingBlock.proxy_host_id)
+  }
+
+  const templates: RuleTemplate[] = [
+    { pattern: '/wp-admin', matchType: 'prefix', description: t('uriBlock.templates.wpAdmin') },
+    { pattern: '/xmlrpc.php', matchType: 'exact', description: t('uriBlock.templates.xmlrpc') },
+    { pattern: '/wp-login.php', matchType: 'exact', description: t('uriBlock.templates.wpLogin') },
+    { pattern: '\\.php$', matchType: 'regex', description: t('uriBlock.templates.php') },
+    { pattern: '/.env', matchType: 'prefix', description: t('uriBlock.templates.env') },
+  ]
+
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-2xl">
-      <div className="flex flex-col max-h-[90vh]">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{editingBlock.domain_names[0]}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">{t('uriBlock.hostModal.subtitle')}</p>
-          </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">
-            <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-        </div>
+    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-2xl" bodyScroll>
+      <ModalHeader
+        titleId={titleId}
+        title={<span className="block truncate" title={editingBlock.domain_names[0]}>{editingBlock.domain_names[0]}</span>}
+        subtitle={t('uriBlock.hostModal.subtitle')}
+        onClose={onClose}
+        closeLabel={t('common:buttons.close')}
+      />
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* Enable Toggle */}
-          <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
-            <div>
-              <div className="font-medium text-slate-900 dark:text-white">{t('uriBlock.hostModal.enableBlocking')}</div>
-              <div className="text-sm text-slate-500 dark:text-slate-400">{t('uriBlock.hostModal.enableBlockingDesc')}</div>
-            </div>
-            <button onClick={handleToggleEnabled} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editingBlock.enabled ? 'bg-green-500' : 'bg-slate-300 dark:bg-slate-600'}`} disabled={updateMutation.isPending}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${editingBlock.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
+      <ModalBody>
+        {actionError && <ErrorBanner title={t('common:messages.saveFailed')} detail={actionError} onDismiss={() => setActionError(null)} />}
 
-          {/* Rules Section */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-medium text-slate-900 dark:text-white">{t('uriBlock.hostModal.rules')} ({editingBlock.rules.length})</h3>
-              <button onClick={() => setShowAddRuleForm(!showAddRuleForm)} className="text-sm text-rose-600 hover:text-rose-700 dark:text-rose-400 font-medium flex items-center gap-1">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                {t('uriBlock.addRule')}
-              </button>
-            </div>
-
-            {showAddRuleForm && (
-              <div className="mb-4 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg space-y-3">
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
-                    <input type="text" value={newPattern} onChange={(e) => setNewPattern(e.target.value)} placeholder={t('uriBlock.modal.patternPlaceholder')} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-mono text-sm" />
-                  </div>
-                  <div>
-                    <select value={newMatchType} onChange={(e) => setNewMatchType(e.target.value as URIMatchType)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm">
-                      <option value="prefix">{t('uriBlock.matchTypes.prefix')}</option>
-                      <option value="exact">{t('uriBlock.matchTypes.exact')}</option>
-                      <option value="regex">{t('uriBlock.matchTypes.regex')}</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <input type="text" value={newDescription} onChange={(e) => setNewDescription(e.target.value)} placeholder={t('uriBlock.modal.descriptionPlaceholder')} className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm" />
-                  <button onClick={handleAddRule} disabled={!newPattern.trim() || addRuleMutation.isPending || bulkAddRuleMutation.isPending} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium">
-                    {(addRuleMutation.isPending || bulkAddRuleMutation.isPending) ? '...' : t('uriBlock.modal.addButton')}
-                  </button>
-                </div>
-                <div className="flex items-center gap-2 pt-2">
-                  <input type="checkbox" id="applyToAllHosts" checked={applyToAllHosts} onChange={(e) => setApplyToAllHosts(e.target.checked)} className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-rose-600 focus:ring-rose-500" />
-                  <label htmlFor="applyToAllHosts" className="text-sm text-slate-700 dark:text-slate-300">{t('uriBlock.bulkAdd.applyToAll')}</label>
-                  {applyToAllHosts && (<span className="text-xs text-amber-600 dark:text-amber-400 ml-2">({t('uriBlock.bulkAdd.willApplyToAll', { count: proxyHostsCount })})</span>)}
-                </div>
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-600">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{t('uriBlock.modal.quickTemplates')}:</span>
-                  {[
-                    { p: '/wp-admin', t: 'prefix', d: t('uriBlock.templates.wpAdmin') }, { p: '/xmlrpc.php', t: 'exact', d: t('uriBlock.templates.xmlrpc') },
-                    { p: '/wp-login.php', t: 'exact', d: t('uriBlock.templates.wpLogin') }, { p: '\\.php$', t: 'regex', d: t('uriBlock.templates.php') }, { p: '/.env', t: 'prefix', d: t('uriBlock.templates.env') },
-                  ].map(({ p, t: type, d }) => (
-                    <button key={p} onClick={() => { setNewPattern(p); setNewMatchType(type as URIMatchType); setNewDescription(d); }} className="px-2 py-0.5 text-xs bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300 rounded hover:bg-slate-300 dark:hover:bg-slate-500">{p}</button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              {editingBlock.rules.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400 italic py-4 text-center">{t('uriBlock.noRules')}</p>
-              ) : (
-                editingBlock.rules.map((rule: URIBlockRule) => (
-                  <div key={rule.id} className={`flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border ${rule.enabled ? 'bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 opacity-60'}`}>
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <span className={`px-2 py-0.5 text-xs font-medium rounded shrink-0 ${getMatchTypeColor(rule.match_type)}`}>{getMatchTypeLabel(rule.match_type, t)}</span>
-                      <code className="font-mono text-sm text-slate-900 dark:text-white truncate">{rule.pattern}</code>
-                      {rule.description && (<span className="text-sm text-slate-500 dark:text-slate-400 truncate">- {rule.description}</span>)}
-                    </div>
-                    <RuleExceptionIPs ips={rule.exception_ips} onSave={(ips) => saveRuleExceptionIPs(rule.id, ips)} />
-                    <button onClick={() => { if (confirm(t('uriBlock.confirmDelete'))) { removeRuleMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, ruleId: rule.id }) } }} className="p-1.5 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/30 rounded shrink-0" disabled={removeRuleMutation.isPending}>
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Exception IPs */}
-          <div>
-            <h3 className="font-medium text-slate-900 dark:text-white mb-3">{t('uriBlock.exceptionIPs')}</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{t('uriBlock.hostModal.exceptionIPsDesc')}</p>
-            <div className="flex gap-2 mb-3">
-              <input type="text" value={newExceptionIP} onChange={(e) => setNewExceptionIP(e.target.value)} placeholder="192.168.1.100" className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm" onKeyDown={(e) => e.key === 'Enter' && handleAddExceptionIP()} />
-              <button onClick={handleAddExceptionIP} disabled={!newExceptionIP.trim() || updateMutation.isPending} className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium">{t('common:add')}</button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {editingBlock.exception_ips.map(ip => (
-                <span key={ip} className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 rounded">
-                  {ip}
-                  <button onClick={() => handleRemoveExceptionIP(ip)} className="hover:text-green-600 dark:hover:text-green-300">
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                  </button>
-                </span>
-              ))}
-              {editingBlock.exception_ips.length === 0 && (<span className="text-sm text-slate-500 dark:text-slate-400 italic">{t('uriBlock.hostModal.noExceptionIPs')}</span>)}
-            </div>
-          </div>
-
-          {/* Exception domains (#320) */}
-          <div>
-            <DnsHostnamesField
-              names={names}
-              onChange={changeNames}
-              statuses={editingBlock.exception_hostname_status}
-              canWrite={can('proxy:write')}
-              disabled={namesMutation.isPending}
-              errors={nameErrors}
-              onConfirm={(req) => confirmProxyHostDNS(editingBlock.proxy_host_id, req)}
-              onRefetch={() => queryClient.invalidateQueries({ queryKey: ['uri-blocks'] })}
-              note={
-                <>
-                  <p>{t('dnsEntries:notes.uriBlock')}</p>
-                  {editingBlock.exception_hostnames_skipped && (
-                    <p data-testid="dns-exception-skipped" className="mt-1 font-medium text-amber-700 dark:text-amber-300">{t('dnsEntries:notes.uriBlockSkipped')}</p>
-                  )}
-                </>
-              }
+        <Section
+          title={t('uriBlock.hostModal.enableBlocking')}
+          description={t('uriBlock.hostModal.enableBlockingDesc')}
+          action={
+            <Switch
+              checked={editingBlock.enabled}
+              onChange={handleToggleEnabled}
+              disabled={updateMutation.isPending}
+              aria-label={t('uriBlock.hostModal.enableBlocking')}
             />
-            {namesRefusal && (
-              <div role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200">
-                <p>{t('dnsEntries:listErrors.reloadRejected')}</p>
-                {namesRefusal.details && <p className="mt-1 break-all font-mono text-xs">{namesRefusal.details}</p>}
+          }
+        />
+
+        <Section
+          title={`${t('uriBlock.hostModal.rules')} (${editingBlock.rules.length})`}
+          action={
+            <Button
+              size="sm"
+              variant="ghost"
+              leadingIcon={<IconPlus />}
+              aria-expanded={showAddRuleForm}
+              onClick={() => setShowAddRuleForm(!showAddRuleForm)}
+            >
+              {t('uriBlock.addRule')}
+            </Button>
+          }
+        >
+          {showAddRuleForm && (
+            <RuleForm
+              pattern={newPattern}
+              onPatternChange={setNewPattern}
+              matchType={newMatchType}
+              onMatchTypeChange={setNewMatchType}
+              description={newDescription}
+              onDescriptionChange={setNewDescription}
+              onAdd={handleAddRule}
+              isPending={addRuleMutation.isPending || bulkAddRuleMutation.isPending}
+              templates={templates}
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Checkbox
+                  checked={applyToAllHosts}
+                  onChange={(e) => setApplyToAllHosts(e.target.checked)}
+                  label={t('uriBlock.bulkAdd.applyToAll')}
+                />
+                {applyToAllHosts && (
+                  <span className="text-caption text-warning">{t('uriBlock.bulkAdd.willApplyToAll', { count: proxyHostsCount })}</span>
+                )}
               </div>
-            )}
+            </RuleForm>
+          )}
+          {bulkResult && (
+            <Notice tone={bulkResult.tone} role={bulkResult.tone === 'success' ? 'status' : 'alert'}>
+              {bulkResult.message}
+            </Notice>
+          )}
+
+          {editingBlock.rules.length === 0 ? (
+            <p className="py-4 text-center text-sm text-fg-subtle">{t('uriBlock.noRules')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-subtle">
+              {editingBlock.rules.map((rule: URIBlockRule) => (
+                <RuleRow
+                  key={rule.id}
+                  matchType={rule.match_type}
+                  pattern={rule.pattern}
+                  description={rule.description}
+                  enabled={rule.enabled}
+                >
+                  <RuleExceptionIPs ips={rule.exception_ips} onSave={(ips) => saveRuleExceptionIPs(rule.id, ips)} />
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    leadingIcon={<IconTrash />}
+                    disabled={removeRuleMutation.isPending}
+                    onClick={() => handleRemoveRule(rule)}
+                  >
+                    {t('common:buttons.delete')}
+                  </Button>
+                </RuleRow>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section title={t('uriBlock.exceptionIPs')} description={t('uriBlock.hostModal.exceptionIPsDesc')}>
+          <ExceptionIPList
+            ips={editingBlock.exception_ips}
+            disabled={updateMutation.isPending}
+            onAdd={(ip) => updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: current({ exception_ips: [...editingBlock.exception_ips, ip] }) })}
+            onRemove={(ip) => updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: current({ exception_ips: editingBlock.exception_ips.filter((i) => i !== ip) }) })}
+          />
+        </Section>
+
+        {/* Exception domains (#320) */}
+        <Section>
+          <DnsHostnamesField
+            names={names}
+            onChange={changeNames}
+            statuses={editingBlock.exception_hostname_status}
+            canWrite={can('proxy:write')}
+            disabled={namesMutation.isPending}
+            errors={nameErrors}
+            onConfirm={(req) => confirmProxyHostDNS(editingBlock.proxy_host_id, req)}
+            onRefetch={() => queryClient.invalidateQueries({ queryKey: ['uri-blocks'] })}
+            note={
+              <>
+                <p>{t('dnsEntries:notes.uriBlock')}</p>
+                {editingBlock.exception_hostnames_skipped && (
+                  <p data-testid="dns-exception-skipped" className="mt-1 font-semibold text-warning">{t('dnsEntries:notes.uriBlockSkipped')}</p>
+                )}
+              </>
+            }
+          />
+          {namesRefusal && (
+            <Notice tone="warning" role="status">
+              <p>{t('dnsEntries:listErrors.reloadRejected')}</p>
+              {namesRefusal.details && <p className="mt-1 break-all font-mono text-caption">{namesRefusal.details}</p>}
+            </Notice>
+          )}
+        </Section>
+
+        {/* Saves at once, so it is a switch. */}
+        <Section title={t('uriBlock.hostModal.settings')}>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-fg">{t('uriBlock.allowPrivateIPs')}</p>
+              <p className="text-caption text-fg-subtle">{t('uriBlock.hostModal.allowPrivateIPsDesc')}</p>
+            </div>
+            <Switch
+              checked={editAllowPrivateIPs}
+              aria-label={t('uriBlock.allowPrivateIPs')}
+              disabled={updateMutation.isPending}
+              onChange={(checked) => {
+                setEditAllowPrivateIPs(checked)
+                updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: current({ allow_private_ips: checked }) })
+              }}
+            />
           </div>
+        </Section>
 
-          {/* Settings */}
-          <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
-            <h3 className="font-medium text-slate-900 dark:text-white mb-3">{t('uriBlock.hostModal.settings')}</h3>
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" checked={editAllowPrivateIPs} onChange={(e) => {
-                setEditAllowPrivateIPs(e.target.checked)
-                updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: { enabled: editingBlock.enabled, rules: editingBlock.rules, exception_ips: editingBlock.exception_ips, allow_private_ips: e.target.checked } })
-              }} className="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
-              <div>
-                <div className="text-sm font-medium text-slate-900 dark:text-white">{t('uriBlock.allowPrivateIPs')}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">{t('uriBlock.hostModal.allowPrivateIPsDesc')}</div>
-              </div>
-            </label>
-          </div>
+        <p className="text-caption text-fg-subtle">
+          {t('uriBlock.updatedAt')}: {formatDateTime(editingBlock.updated_at, DATE_TIME, i18n.language)}
+        </p>
+      </ModalBody>
 
-          <div className="text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-700 pt-4">{t('uriBlock.updatedAt')}: {formatDate(editingBlock.updated_at, i18n.language)}</div>
-        </div>
-
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex justify-between">
-          <button onClick={() => { if (confirm(t('uriBlock.confirmDeleteHost', { host: editingBlock.domain_names[0] }) || `Are you sure?`)) { deleteURIBlockMutation.mutate(editingBlock.proxy_host_id) } }} disabled={deleteURIBlockMutation.isPending} className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg font-medium transition-colors flex items-center gap-2">
-            {deleteURIBlockMutation.isPending && (<svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" /></svg>)}
-            {t('common:delete')}
-          </button>
-          <button onClick={onClose} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 rounded-lg font-medium transition-colors">{t('common:buttons.close')}</button>
-        </div>
-      </div>
+      <ModalFooter>
+        <Button variant="danger" className="me-auto" leadingIcon={<IconTrash />} loading={deleteURIBlockMutation.isPending} onClick={handleDeleteHost}>
+          {t('common:buttons.delete')}
+        </Button>
+        <Button onClick={onClose}>{t('common:buttons.close')}</Button>
+      </ModalFooter>
     </ModalShell>
   )
 }

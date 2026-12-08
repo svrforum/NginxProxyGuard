@@ -38,8 +38,8 @@ test.describe('URI Blocking', () => {
     test('should display URI blocks list', async () => {
       await wafPage.gotoUriBlocks();
 
-      const listVisible = await wafPage.uriBlockList.isVisible();
-      expect(listVisible).toBeTruthy();
+      // The global rules card opens the page; the per-host table sits on its own tab.
+      await expect(wafPage.page.getByRole('main').getByRole('region', { name: 'Global URI Blocking' })).toBeVisible();
     });
 
     test('should show add URI block button', async () => {
@@ -83,10 +83,8 @@ test.describe('URI Blocking', () => {
       await wafPage.addUriBlockButton.click();
       await page.waitForTimeout(300);
 
-      // The inline add form appears inside a bg-slate-50 container with font-mono pattern input
-      const inlineForm = page.locator('.bg-slate-50, .dark\\:bg-slate-700\\/50').filter({
-        has: page.locator('input.font-mono'),
-      }).first();
+      // The inline add form, with its font-mono pattern input
+      const inlineForm = page.getByTestId('uri-rule-form');
       await inlineForm.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
 
       // Fill the pattern input (font-mono text input)
@@ -99,7 +97,7 @@ test.describe('URI Blocking', () => {
         await descInput.fill('Test from UI');
       }
 
-      // Click the add button within the inline form (the rose/red colored button)
+      // Click the add button within the inline form
       const addBtn = inlineForm.locator('button').filter({ hasText: /add/i }).first();
       await addBtn.click();
 

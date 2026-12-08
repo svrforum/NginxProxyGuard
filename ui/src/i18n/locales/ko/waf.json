@@ -571,6 +571,7 @@
       "xmlrpc": "XML-RPC 차단",
       "wpLogin": "WP 로그인 차단",
       "php": "PHP 차단",
+      "git": ".git 차단",
       "env": ".env 차단"
     },
     "ruleExceptions": {

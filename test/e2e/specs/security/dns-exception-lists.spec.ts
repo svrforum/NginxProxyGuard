@@ -333,7 +333,7 @@ async function openHostForm(page: Page, hostId: string, domain: string): Promise
 /** Opens a host's dialog on the URI block screen; returns its domain field. */
 async function openURIBlockDialog(page: Page, domain: string) {
   await page.goto(ROUTES.wafUriBlocks);
-  await page.getByRole('button', { name: 'Per-Host Rules' }).click();
+  await page.getByRole('tab', { name: 'Per-Host Rules' }).click();
   // The host filter above the table lists the same name as an option.
   await page.getByRole('table').getByText(domain, { exact: true }).click();
   const field = page.getByTestId('dns-hostnames-field');

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useId, useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -22,10 +22,31 @@ import { HostDetailModal } from './uri-block/HostDetailModal'
 import { GlobalTab } from './uri-block/GlobalTab'
 import { RulesTab } from './uri-block/RulesTab'
 import { HistoryTab, type URIBlockHistoryEntry } from './uri-block/HistoryTab'
+import { ErrorBanner } from './proxy-host-list/ErrorBanner'
+import {
+  Button,
+  Field,
+  IconPlus,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalShell,
+  PageHeader,
+  Select,
+  Skeleton,
+  StatCard,
+  Tab,
+  Tabs,
+  useConfirm,
+} from './ui'
+
+const HISTORY_PER_PAGE = 50
 
 export function URIBlockManager() {
-  const { t } = useTranslation('waf')
+  const { t } = useTranslation(['waf', 'common'])
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
+  const newHostTitleId = useId()
   // The global URI block's PUT and its confirm route need waf:write (#320).
   const { can } = usePermissions()
   const [activeTab, setActiveTab] = useState<'global' | 'rules' | 'history'>('global')
@@ -37,12 +58,16 @@ export function URIBlockManager() {
   // New host modal
   const [showNewHostModal, setShowNewHostModal] = useState(false)
   const [selectedNewHostId, setSelectedNewHostId] = useState('')
+  // The host just added: its dialog opens once the refetched list carries it.
+  const [openWhenListed, setOpenWhenListed] = useState<string | null>(null)
+  const [historyPage, setHistoryPage] = useState(1)
+  // A failed delete used to come back as a browser alert.
+  const [actionError, setActionError] = useState<string | null>(null)
 
   // Global URI block state
   const [globalPattern, setGlobalPattern] = useState('')
   const [globalMatchType, setGlobalMatchType] = useState<URIMatchType>('prefix')
   const [globalDescription, setGlobalDescription] = useState('')
-  const [globalExceptionIP, setGlobalExceptionIP] = useState('')
   const [showGlobalAddForm, setShowGlobalAddForm] = useState(false)
 
   // Pending changes state for global block
@@ -63,7 +88,7 @@ export function URIBlockManager() {
       dnsNeedsPolling(query.state.data?.exception_hostname_status ?? []) ? DNS_POLL_MS : 60000,
   })
 
-  const { data: blocks = [], isLoading, error } = useQuery({
+  const { data: blocks = [], isLoading, error, refetch } = useQuery({
     queryKey: ['uri-blocks'],
     queryFn: listAllURIBlocks,
     refetchInterval: (query) =>
@@ -77,20 +102,30 @@ export function URIBlockManager() {
   })
 
   // Fetch URI block history from audit logs
-  const { data: historyData, isLoading: historyLoading } = useQuery({
-    queryKey: ['uri-block-history'],
+  // The audit log pages with limit/offset; all of it is reachable now, not only the latest 100.
+  const { data: historyData, isLoading: historyLoading, error: historyError, refetch: refetchHistory } = useQuery({
+    queryKey: ['uri-block-history', historyPage],
     queryFn: async () => {
       const response = await api.get<{ logs: URIBlockHistoryEntry[]; total: number }>(
-        '/api/v1/audit-logs?resource_type=uri_block&limit=100'
+        `/api/v1/audit-logs?resource_type=uri_block&limit=${HISTORY_PER_PAGE}&offset=${(historyPage - 1) * HISTORY_PER_PAGE}`
       )
-      return response.logs || []
+      return { logs: response.logs || [], total: response.total || 0 }
     },
     enabled: activeTab === 'history',
     refetchInterval: 60000,
   })
 
-  // Update editing state when block data changes
+  // Update editing state when block data changes, and open a just-added host
+  // once the list carries it (a timer used to look in the list from before the add).
   useEffect(() => {
+    if (openWhenListed) {
+      const added = blocks.find(b => b.proxy_host_id === openWhenListed)
+      if (added) {
+        setOpenWhenListed(null)
+        setEditingBlock(added)
+        return
+      }
+    }
     if (editingBlock) {
       const updated = blocks.find(b => b.proxy_host_id === editingBlock.proxy_host_id)
       if (updated) {
@@ -158,9 +193,11 @@ export function URIBlockManager() {
     mutationFn: async ({ proxyHostId, data }: { proxyHostId: string; data: { enabled: boolean; rules: URIBlockRule[]; exception_ips: string[]; allow_private_ips: boolean } }) => {
       return updateURIBlock(proxyHostId, data)
     },
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['uri-blocks'] })
     },
+    onError: (error) => setActionError(error instanceof Error ? error.message : String(error)),
   })
 
   // Global URI block mutations
@@ -179,16 +216,23 @@ export function URIBlockManager() {
     mutationFn: async (proxyHostId: string) => {
       return deleteURIBlock(proxyHostId)
     },
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['uri-blocks'] })
       queryClient.invalidateQueries({ queryKey: ['uri-block-history'] })
       closeHostModal()
     },
-    onError: (error) => {
-      console.error('Failed to delete URI block:', error)
-      alert(t('common:error') + ': ' + (error instanceof Error ? error.message : 'Unknown error'))
-    },
+    onError: (error) => setActionError(error instanceof Error ? error.message : String(error)),
   })
+
+  const handleDeleteBlock = async (block: URIBlockWithHost) => {
+    const ok = await confirm({
+      title: t('uriBlock.confirmDeleteHost', { host: block.domain_names[0] }),
+      confirmLabel: t('common:buttons.delete'),
+      tone: 'danger',
+    })
+    if (ok) deleteURIBlockMutation.mutate(block.proxy_host_id)
+  }
 
   const openHostModal = (block: URIBlockWithHost) => {
     setEditingBlock(block)
@@ -223,11 +267,8 @@ export function URIBlockManager() {
     }, {
       onSuccess: () => {
         setShowNewHostModal(false)
+        setOpenWhenListed(selectedNewHostId)
         setSelectedNewHostId('')
-        setTimeout(() => {
-          const newBlock = blocks.find(b => b.proxy_host_id === selectedNewHostId)
-          if (newBlock) openHostModal(newBlock)
-        }, 500)
       }
     })
   }
@@ -254,7 +295,7 @@ export function URIBlockManager() {
       const hostCount = proxyHosts.length
       setGlobalSaveMessage({
         type: 'success',
-        message: t('uriBlock.global.saveSuccess', { count: hostCount }) || `Settings saved and applied to ${hostCount} hosts`,
+        message: t('uriBlock.global.saveSuccess', { count: hostCount }),
       })
       setTimeout(() => setGlobalSaveMessage(null), 5000)
     } catch (err) {
@@ -264,7 +305,7 @@ export function URIBlockManager() {
       const reason = err instanceof Error && err.message ? `: ${err.message}` : ''
       setGlobalSaveMessage({
         type: 'error',
-        message: (t('uriBlock.global.saveFailed') || 'Failed to save settings') + reason,
+        message: t('uriBlock.global.saveFailed') + reason,
       })
       setTimeout(() => setGlobalSaveMessage(null), 5000)
     }
@@ -280,103 +321,65 @@ export function URIBlockManager() {
     setGlobalNameErrors([])
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-      </div>
-    )
+  const closeNewHostModal = () => {
+    setShowNewHostModal(false)
+    setSelectedNewHostId('')
   }
 
-  if (error) {
-    return (
-      <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-lg">
-        {t('common:error')}: {(error as Error).message}
-      </div>
-    )
-  }
+  const activeHosts = blocks.filter(b => b.enabled && b.host_enabled).length
+  const canAddHost = hostsWithoutBlocks.length > 0
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            {t('uriBlock.title')}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {t('uriBlock.subtitle')}
-          </p>
-        </div>
-        <button
-          onClick={() => setShowNewHostModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-medium transition-colors"
-          disabled={hostsWithoutBlocks.length === 0}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          {t('uriBlock.addHost')}
-        </button>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">{totalHosts}</div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">{t('uriBlock.stats.totalHosts')}</div>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-          <div className="text-2xl font-bold text-rose-600 dark:text-rose-400">{totalRules}</div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">{t('uriBlock.stats.totalRules')}</div>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400">{blocks.filter(b => b.enabled && b.host_enabled).length}</div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">{t('uriBlock.stats.activeHosts')}</div>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
-          <div className="text-2xl font-bold text-slate-400 dark:text-slate-500">{blocks.filter(b => !b.enabled || !b.host_enabled).length}</div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">{t('uriBlock.stats.disabledHosts')}</div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-slate-200 dark:border-slate-700">
-        <nav className="flex gap-4">
-          <button
-            onClick={() => setActiveTab('global')}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === 'global'
-                ? 'border-rose-500 text-rose-600 dark:text-rose-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-            }`}
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t('navigation:sidebar.items.uriBlocks')}
+        description={t('uriBlock.subtitle')}
+        actions={
+          <Button
+            variant="primary"
+            leadingIcon={<IconPlus />}
+            onClick={() => setShowNewHostModal(true)}
+            disabled={!canAddHost}
+            title={canAddHost ? undefined : t('uriBlock.newHostModal.noAvailableHosts')}
           >
-            {t('uriBlock.tabs.global', 'Global Rules')}
-          </button>
-          <button
-            onClick={() => setActiveTab('rules')}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === 'rules'
-                ? 'border-rose-500 text-rose-600 dark:text-rose-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-            }`}
-          >
-            {t('uriBlock.tabs.rules')}
-          </button>
-          <button
-            onClick={() => setActiveTab('history')}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === 'history'
-                ? 'border-rose-500 text-rose-600 dark:text-rose-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-            }`}
-          >
-            {t('uriBlock.tabs.history')}
-          </button>
-        </nav>
-      </div>
+            {t('uriBlock.addHost')}
+          </Button>
+        }
+      />
 
-      {/* Tab Content */}
+      {isLoading ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-[100px] rounded-card" />
+          ))}
+        </div>
+      ) : error ? (
+        <ErrorBanner title={t('common:messages.loadingError')} detail={(error as Error).message} onRetry={() => refetch()} />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatCard label={t('uriBlock.stats.totalHosts')} value={totalHosts} />
+          <StatCard label={t('uriBlock.stats.totalRules')} value={totalRules} />
+          <StatCard label={t('uriBlock.stats.activeHosts')} value={activeHosts} />
+          <StatCard label={t('uriBlock.stats.disabledHosts')} value={totalHosts - activeHosts} />
+        </div>
+      )}
+
+      {actionError && (
+        <ErrorBanner title={t('common:messages.saveFailed')} detail={actionError} onDismiss={() => setActionError(null)} />
+      )}
+
+      <Tabs aria-label={t('navigation:sidebar.items.uriBlocks')}>
+        <Tab selected={activeTab === 'global'} onClick={() => setActiveTab('global')}>
+          {t('uriBlock.tabs.global')}
+        </Tab>
+        <Tab selected={activeTab === 'rules'} onClick={() => setActiveTab('rules')}>
+          {t('uriBlock.tabs.rules')}
+        </Tab>
+        <Tab selected={activeTab === 'history'} onClick={() => setActiveTab('history')}>
+          {t('uriBlock.tabs.history')}
+        </Tab>
+      </Tabs>
+
       {activeTab === 'global' && (
         <GlobalTab
           globalLoading={globalLoading}
@@ -395,8 +398,6 @@ export function URIBlockManager() {
           setGlobalMatchType={setGlobalMatchType}
           globalDescription={globalDescription}
           setGlobalDescription={setGlobalDescription}
-          globalExceptionIP={globalExceptionIP}
-          setGlobalExceptionIP={setGlobalExceptionIP}
           setPendingGlobalEnabled={setPendingGlobalEnabled}
           setPendingGlobalAllowPrivate={setPendingGlobalAllowPrivate}
           setPendingGlobalExceptionIPs={setPendingGlobalExceptionIPs}
@@ -415,7 +416,7 @@ export function URIBlockManager() {
         />
       )}
 
-      {activeTab === 'rules' && (
+      {activeTab === 'rules' && !isLoading && !error && (
         <RulesTab
           hostFilter={hostFilter}
           setHostFilter={setHostFilter}
@@ -425,14 +426,21 @@ export function URIBlockManager() {
           deleteIsPending={deleteURIBlockMutation.isPending}
           onToggleEnabled={handleToggleEnabled}
           onOpenHostModal={openHostModal}
-          onDeleteBlock={(proxyHostId) => deleteURIBlockMutation.mutate(proxyHostId)}
+          onDeleteBlock={handleDeleteBlock}
+          onAddHost={canAddHost ? () => setShowNewHostModal(true) : undefined}
         />
       )}
 
       {activeTab === 'history' && (
         <HistoryTab
           historyLoading={historyLoading}
-          historyData={historyData}
+          historyData={historyData?.logs}
+          historyError={historyError as Error | null}
+          onRetry={() => refetchHistory()}
+          page={historyPage}
+          perPage={HISTORY_PER_PAGE}
+          total={historyData?.total ?? 0}
+          onPageChange={setHistoryPage}
         />
       )}
 
@@ -445,56 +453,47 @@ export function URIBlockManager() {
         />
       )}
 
-      {/* New Host Modal */}
-      {showNewHostModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-md">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                {t('uriBlock.newHostModal.title')}
-              </h2>
-            </div>
-            <div className="p-6">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                {t('uriBlock.newHostModal.selectHost')}
-              </label>
-              {hostsWithoutBlocks.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400 italic">
-                  {t('uriBlock.newHostModal.noAvailableHosts')}
-                </p>
-              ) : (
-                <select
-                  value={selectedNewHostId}
-                  onChange={(e) => setSelectedNewHostId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                >
-                  <option value="">{t('uriBlock.modal.selectHostPlaceholder')}</option>
-                  {hostsWithoutBlocks.map((host: ProxyHost) => (
-                    <option key={host.id} value={host.id}>
-                      {host.domain_names[0]} {host.domain_names.length > 1 ? `(+${host.domain_names.length - 1})` : ''}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-3">
-              <button
-                onClick={() => { setShowNewHostModal(false); setSelectedNewHostId(''); }}
-                className="px-4 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-              >
-                {t('common:cancel')}
-              </button>
-              <button
-                onClick={handleCreateNewHost}
-                disabled={!selectedNewHostId || updateMutation.isPending}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors"
-              >
-                {updateMutation.isPending ? t('common:processing') : t('uriBlock.newHostModal.create')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ModalShell
+        isOpen={showNewHostModal}
+        onClose={closeNewHostModal}
+        closeOnBackdrop={false}
+        labelledById={newHostTitleId}
+        panelClassName="max-w-md"
+      >
+        <ModalHeader
+          titleId={newHostTitleId}
+          title={t('uriBlock.newHostModal.title')}
+          onClose={closeNewHostModal}
+          closeLabel={t('common:buttons.close')}
+        />
+        <ModalBody variant="surface">
+          {hostsWithoutBlocks.length === 0 ? (
+            <p className="text-sm text-fg-subtle">{t('uriBlock.newHostModal.noAvailableHosts')}</p>
+          ) : (
+            <Field label={t('uriBlock.newHostModal.selectHost')}>
+              <Select value={selectedNewHostId} onChange={(e) => setSelectedNewHostId(e.target.value)}>
+                <option value="">{t('uriBlock.modal.selectHostPlaceholder')}</option>
+                {hostsWithoutBlocks.map((host: ProxyHost) => (
+                  <option key={host.id} value={host.id}>
+                    {host.domain_names[0]} {host.domain_names.length > 1 ? `(+${host.domain_names.length - 1})` : ''}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          <Button onClick={closeNewHostModal}>{t('common:buttons.cancel')}</Button>
+          <Button
+            variant="primary"
+            onClick={handleCreateNewHost}
+            disabled={!selectedNewHostId}
+            loading={updateMutation.isPending}
+          >
+            {t('uriBlock.newHostModal.create')}
+          </Button>
+        </ModalFooter>
+      </ModalShell>
     </div>
   )
 }

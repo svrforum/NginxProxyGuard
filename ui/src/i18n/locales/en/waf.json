@@ -571,6 +571,7 @@
       "xmlrpc": "Block XML-RPC",
       "wpLogin": "Block WP Login",
       "php": "Block PHP",
+      "git": "Block .git",
       "env": "Block .env"
     },
     "ruleExceptions": {
