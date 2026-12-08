@@ -401,6 +401,8 @@
     "reasonPlaceholder": "예: 정상적인 요청이 차단되어 비활성화",
     "cancel": "취소",
     "confirm": "비활성화",
+    "discardConfirm": "입력한 사유를 버리고 닫을까요?",
+    "discard": "버리기",
     "processing": "처리 중..."
   },
   "tester": {

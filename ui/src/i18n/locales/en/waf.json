@@ -401,6 +401,8 @@
     "reasonPlaceholder": "e.g., False positive for legitimate request",
     "cancel": "Cancel",
     "confirm": "Disable",
+    "discardConfirm": "Discard the reason you typed and close?",
+    "discard": "Discard",
     "processing": "Processing..."
   },
   "tester": {

@@ -222,6 +222,7 @@ export function GlobalWAFSettings() {
         placeholder={t('global.disableModal.reasonPlaceholder')}
         cancelLabel={t('disableModal.cancel')}
         confirmLabel={t('global.disableModal.confirm')}
+        discard={{ title: t('disableModal.discardConfirm'), confirmLabel: t('disableModal.discard') }}
         onConfirm={(reason) =>
           disableModalRule
             ? disableMutation.mutateAsync({

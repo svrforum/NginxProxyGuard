@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Field, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Textarea } from '../ui'
+import { useDiscardGuard } from '../../hooks/useDiscardGuard'
 import { RuleIdBadge } from './RuleParts'
 
 export interface DisableReasonDialogProps {
@@ -17,14 +17,18 @@ export interface DisableReasonDialogProps {
   placeholder: string
   cancelLabel: string
   confirmLabel: string
+  /** Asked on Esc or × once a reason is typed. */
+  discard: { title: string; confirmLabel: string }
   /** Resolves when the rule is off; a rejection keeps the dialog open with the reason. */
   onConfirm: (reason: string | undefined) => Promise<unknown>
   onClose: () => void
 }
 
 /**
- * Asks for an optional reason before a rule is switched off. Portaled to
- * <body>: opened from inside another dialog, whose animated panel would clip it.
+ * Asks for an optional reason before a rule is switched off. Over another
+ * dialog, render it next to that dialog, not inside its animated panel (which
+ * would clip it) and not portaled to <body> (the discard question, rendered at
+ * the app root, would open underneath it).
  */
 export function DisableReasonDialog({
   open,
@@ -38,6 +42,7 @@ export function DisableReasonDialog({
   placeholder,
   cancelLabel,
   confirmLabel,
+  discard,
   onConfirm,
   onClose,
 }: DisableReasonDialogProps) {
@@ -53,6 +58,10 @@ export function DisableReasonDialog({
     setError(null)
     onClose()
   }
+  // Esc and × ask before a typed reason is thrown away; Cancel stays a plain
+  // close. Only this dialog's request asks: the one under it ignores Esc while
+  // this is open.
+  const requestClose = useDiscardGuard(reason.trim(), close, discard, busy)
 
   const submit = async () => {
     setBusy(true)
@@ -68,9 +77,9 @@ export function DisableReasonDialog({
     }
   }
 
-  return createPortal(
-    <ModalShell isOpen={open} onClose={close} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
-      <ModalHeader titleId={titleId} title={title} subtitle={warning} onClose={close} closeLabel={t('buttons.close')} />
+  return (
+    <ModalShell isOpen={open} onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
+      <ModalHeader titleId={titleId} title={title} subtitle={warning} onClose={requestClose} closeLabel={t('buttons.close')} />
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -116,7 +125,6 @@ export function DisableReasonDialog({
           </Button>
         </ModalFooter>
       </form>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   )
 }

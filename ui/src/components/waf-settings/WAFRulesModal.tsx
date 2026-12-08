@@ -184,104 +184,108 @@ export function WAFRulesModal({
   const hostName = host.proxy_host_name || t('policyManager.unnamedHost');
 
   return (
-    <ModalShell
-      isOpen
-      onClose={disableModalRule || asking ? () => {} : onClose}
-      labelledById={titleId}
-      panelClassName="max-w-6xl h-[90dvh]"
-      bodyScroll
-    >
-      <ModalHeader
-        titleId={titleId}
-        title={t('policyManager.title', { name: hostName })}
-        subtitle={t('policyManager.subtitle', { total: rulesQuery.data?.total_rules || 0, disabled: totalDisabledRules })}
-        onClose={onClose}
-        closeLabel={t('common:buttons.close')}
-      />
-      <ModalTabs aria-label={t('policyManager.title', { name: hostName })}>
-        <Tab selected={activeTab === 'rules'} onClick={() => setActiveTab('rules')}>{t('policyManager.tabs.rules')}</Tab>
-        <Tab selected={activeTab === 'history'} onClick={() => setActiveTab('history')}>{t('policyManager.tabs.history')}</Tab>
-      </ModalTabs>
+    <>
+      <ModalShell
+        isOpen
+        onClose={disableModalRule || asking ? () => {} : onClose}
+        labelledById={titleId}
+        panelClassName="max-w-6xl h-[90dvh]"
+        bodyScroll
+      >
+        <ModalHeader
+          titleId={titleId}
+          title={t('policyManager.title', { name: hostName })}
+          subtitle={t('policyManager.subtitle', { total: rulesQuery.data?.total_rules || 0, disabled: totalDisabledRules })}
+          onClose={onClose}
+          closeLabel={t('common:buttons.close')}
+        />
+        <ModalTabs aria-label={t('policyManager.title', { name: hostName })}>
+          <Tab selected={activeTab === 'rules'} onClick={() => setActiveTab('rules')}>{t('policyManager.tabs.rules')}</Tab>
+          <Tab selected={activeTab === 'history'} onClick={() => setActiveTab('history')}>{t('policyManager.tabs.history')}</Tab>
+        </ModalTabs>
 
-      <div className="flex min-h-0 flex-1 flex-col border-t border-subtle">
-        {activeTab === 'rules' ? (
-          <>
-            {toggleError !== null && (
-              <div className="shrink-0 px-5 pt-3">
-                <ErrorBanner title={t('common:messages.updateFailed')} detail={toggleError || undefined} onDismiss={() => setToggleError(null)} />
-              </div>
-            )}
-            <RuleBrowser
-              height="fill"
-              search={searchQuery}
-              onSearch={setSearchQuery}
-              searchPlaceholder={t('policyManager.searchPlaceholder')}
-              disabledOnly={showDisabledOnly}
-              onDisabledOnly={setShowDisabledOnly}
-              disabledOnlyLabel={
-                <span className="inline-flex items-center">
-                  {t('policyManager.showDisabledOnly')}
-                  <HelpTip contentKey="help.policyManager.showDisabledOnly" ns="waf" />
-                </span>
-              }
-              countText={
-                <>
-                  {t('policyManager.showingCount', { count: filteredData.totalRules })}
-                  {filteredData.disabledRules > 0 && (
-                    <span className="ms-1">{t('policyManager.disabledCount', { count: filteredData.disabledRules })}</span>
-                  )}
-                </>
-              }
-              allLabel={t('policyManager.allCategories')}
-              categories={(rulesQuery.data?.categories ?? []).map((cat) => ({
-                id: cat.id,
-                name: cat.name,
-                ruleCount: cat.rule_count,
-                disabledCount: cat.rules?.filter((r) => !r.enabled).length || 0,
-              }))}
-              activeCategory={activeCategory}
-              onCategory={setActiveCategory}
-              ruleCountLabel={(count) => t('policyManager.ruleCount', { count })}
-            >
-              {rulesQuery.isLoading ? (
-                <PaneMessage>
-                  <Spinner size={20} />
-                </PaneMessage>
-              ) : rulesQuery.error ? (
-                <div className="p-5">
-                  <ErrorBanner title={t('policyManager.loadError')} onRetry={() => rulesQuery.refetch()} />
+        <div className="flex min-h-0 flex-1 flex-col border-t border-subtle">
+          {activeTab === 'rules' ? (
+            <>
+              {toggleError !== null && (
+                <div className="shrink-0 px-5 pt-3">
+                  <ErrorBanner title={t('common:messages.updateFailed')} detail={toggleError || undefined} onDismiss={() => setToggleError(null)} />
                 </div>
-              ) : filteredData.categories.length === 0 ? (
-                <PaneMessage>{searchQuery ? t('policyManager.noResults') : t('policyManager.empty')}</PaneMessage>
-              ) : (
-                filteredData.categories.map((category) => (
-                  <CategoryRulesSection
-                    key={category.id}
-                    category={category}
-                    onToggleRule={(rule) => handleToggleRule(rule, category.name)}
-                    onRemoveScope={handleRemoveScope}
-                    onBulkDisable={() => handleBulkDisable(category.id)}
-                    onBulkEnable={() => handleBulkEnable(category.id)}
-                    isPending={isPending}
-                    canWrite={canWrite}
-                    showCategoryHeader={activeCategory === 'all'}
-                  />
-                ))
               )}
-            </RuleBrowser>
-          </>
-        ) : (
-          <PolicyHistoryList
-            height="fill"
-            items={historyQuery.data?.history || []}
-            isLoading={historyQuery.isLoading}
-            error={historyQuery.error}
-            onRetry={() => historyQuery.refetch()}
-            keys="policyManager.history"
-          />
-        )}
-      </div>
+              <RuleBrowser
+                height="fill"
+                search={searchQuery}
+                onSearch={setSearchQuery}
+                searchPlaceholder={t('policyManager.searchPlaceholder')}
+                disabledOnly={showDisabledOnly}
+                onDisabledOnly={setShowDisabledOnly}
+                disabledOnlyLabel={
+                  <span className="inline-flex items-center">
+                    {t('policyManager.showDisabledOnly')}
+                    <HelpTip contentKey="help.policyManager.showDisabledOnly" ns="waf" />
+                  </span>
+                }
+                countText={
+                  <>
+                    {t('policyManager.showingCount', { count: filteredData.totalRules })}
+                    {filteredData.disabledRules > 0 && (
+                      <span className="ms-1">{t('policyManager.disabledCount', { count: filteredData.disabledRules })}</span>
+                    )}
+                  </>
+                }
+                allLabel={t('policyManager.allCategories')}
+                categories={(rulesQuery.data?.categories ?? []).map((cat) => ({
+                  id: cat.id,
+                  name: cat.name,
+                  ruleCount: cat.rule_count,
+                  disabledCount: cat.rules?.filter((r) => !r.enabled).length || 0,
+                }))}
+                activeCategory={activeCategory}
+                onCategory={setActiveCategory}
+                ruleCountLabel={(count) => t('policyManager.ruleCount', { count })}
+              >
+                {rulesQuery.isLoading ? (
+                  <PaneMessage>
+                    <Spinner size={20} />
+                  </PaneMessage>
+                ) : rulesQuery.error ? (
+                  <div className="p-5">
+                    <ErrorBanner title={t('policyManager.loadError')} onRetry={() => rulesQuery.refetch()} />
+                  </div>
+                ) : filteredData.categories.length === 0 ? (
+                  <PaneMessage>{searchQuery ? t('policyManager.noResults') : t('policyManager.empty')}</PaneMessage>
+                ) : (
+                  filteredData.categories.map((category) => (
+                    <CategoryRulesSection
+                      key={category.id}
+                      category={category}
+                      onToggleRule={(rule) => handleToggleRule(rule, category.name)}
+                      onRemoveScope={handleRemoveScope}
+                      onBulkDisable={() => handleBulkDisable(category.id)}
+                      onBulkEnable={() => handleBulkEnable(category.id)}
+                      isPending={isPending}
+                      canWrite={canWrite}
+                      showCategoryHeader={activeCategory === 'all'}
+                    />
+                  ))
+                )}
+              </RuleBrowser>
+            </>
+          ) : (
+            <PolicyHistoryList
+              height="fill"
+              items={historyQuery.data?.history || []}
+              isLoading={historyQuery.isLoading}
+              error={historyQuery.error}
+              onRetry={() => historyQuery.refetch()}
+              keys="policyManager.history"
+            />
+          )}
+        </div>
 
+      </ModalShell>
+
+      {/* Next to the dialog, not inside its panel: see DisableReasonDialog. */}
       <DisableReasonDialog
         open={!!disableModalRule}
         title={t('disableModal.title')}
@@ -293,6 +297,7 @@ export function WAFRulesModal({
         placeholder={t('disableModal.reasonPlaceholder')}
         cancelLabel={t('disableModal.cancel')}
         confirmLabel={t('disableModal.confirm')}
+        discard={{ title: t('disableModal.discardConfirm'), confirmLabel: t('disableModal.discard') }}
         onConfirm={(reason) =>
           disableModalRule
             ? disableMutation.mutateAsync({
@@ -305,7 +310,7 @@ export function WAFRulesModal({
         }
         onClose={() => setDisableModalRule(null)}
       />
-    </ModalShell>
+    </>
   );
 }
 
