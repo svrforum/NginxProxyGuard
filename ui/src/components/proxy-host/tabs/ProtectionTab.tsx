@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { HelpTip } from '../../common/HelpTip'
+import { Badge, IconChevronRight, Section, Spinner } from '../../ui'
 
 // Debounce hook for auto-save
 function useDebouncedSave<T>(
@@ -79,60 +80,35 @@ interface ProtectionTabProps {
 export function ProtectionTabContent({ hostId }: ProtectionTabProps) {
   const { t } = useTranslation(['proxyHost', 'common'])
 
+  const rowLink =
+    'flex min-h-14 items-center justify-between gap-3 rounded-[10px] px-3.5 py-2.5 no-underline transition-[background-color] duration-150 ease-out hover:bg-hover'
+
   return (
-    <div className="space-y-6">
+    <>
       {/* Security Headers Section - Most important, placed at top */}
       <SecurityHeadersSection hostId={hostId} />
 
       {/* Rate Limit Section */}
       <RateLimitSection hostId={hostId} />
 
-      {/* Fail2ban Link - Settings moved to WAF menu */}
-      <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg overflow-hidden transition-colors">
-        <Link
-          to="/waf/fail2ban"
-          className="w-full px-4 py-4 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-              <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-              </svg>
-            </div>
-            <div className="text-left">
-              <div className="font-medium text-slate-900 dark:text-white">{t('form.protection.fail2ban.title')}</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{t('form.protection.fail2ban.linkDescription', 'Manage Fail2ban settings in WAF menu')}</div>
-            </div>
-          </div>
-          <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
+      {/* Fail2ban and banned IPs live in the WAF menu */}
+      <Section variant="rows">
+        <Link to="/waf/fail2ban" className={rowLink}>
+          <span className="min-w-0">
+            <span className="block text-[0.9375rem] font-semibold text-fg">{t('form.protection.fail2ban.title')}</span>
+            <span className="block text-caption text-fg-subtle">{t('form.protection.fail2ban.linkDescription', 'Manage Fail2ban settings in WAF menu')}</span>
+          </span>
+          <IconChevronRight size={18} className="text-fg-subtle" />
         </Link>
-      </div>
-
-      {/* Banned IPs Link */}
-      <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg overflow-hidden transition-colors">
-        <Link
-          to="/waf/banned-ips"
-          className="w-full px-4 py-4 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center">
-              <svg className="w-5 h-5 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-              </svg>
-            </div>
-            <div className="text-left">
-              <div className="font-medium text-slate-900 dark:text-white">{t('form.protection.bannedIPs.title', '차단된 IP 관리')}</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{t('form.protection.bannedIPs.description', '중앙에서 차단된 IP를 관리합니다')}</div>
-            </div>
-          </div>
-          <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
+        <Link to="/waf/banned-ips" className={rowLink}>
+          <span className="min-w-0">
+            <span className="block text-[0.9375rem] font-semibold text-fg">{t('form.protection.bannedIPs.title', '차단된 IP 관리')}</span>
+            <span className="block text-caption text-fg-subtle">{t('form.protection.bannedIPs.description', '중앙에서 차단된 IP를 관리합니다')}</span>
+          </span>
+          <IconChevronRight size={18} className="text-fg-subtle" />
         </Link>
-      </div>
-    </div>
+      </Section>
+    </>
   )
 }
 
@@ -199,7 +175,7 @@ function SecurityHeadersSection({ hostId }: { hostId: string }) {
 
   useDebouncedSave(formData, handleSave, 1000, initialized)
 
-  if (isLoading) return <div className="text-center py-4 text-sm text-slate-500 dark:text-slate-400">{t('common:status.loading')}</div>
+  if (isLoading) return <LoadingSection />
 
   // Tri-state (mirrors GeoIPSettings/BotFilterSettings):
   //   enabled=true       → override (host uses its own headers)
@@ -222,56 +198,46 @@ function SecurityHeadersSection({ hostId }: { hostId: string }) {
   }
 
   return (
-    <div className={`p-4 rounded-lg border-2 transition-colors ${formData.enabled ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}`}>
-      <div className="flex items-center gap-3 mb-3">
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${formData.enabled ? 'bg-blue-100 dark:bg-blue-900/40' : 'bg-slate-200 dark:bg-slate-700'}`}>
-          <svg className={`w-5 h-5 ${formData.enabled ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-          </svg>
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
-              {t('form.protection.securityHeaders.title')}
-              <HelpTip contentKey="help.protection.securityHeaders" />
-            </span>
-            <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 text-xs font-medium rounded-full">{t('common:misc.recommended')}</span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.protection.securityHeaders.description')}</p>
-        </div>
-      </div>
-
-      <InheritOverrideControl value={mode} onChange={handleModeChange} />
-
+    <Section
+      title={
+        <span className="inline-flex flex-wrap items-center gap-x-2">
+          <span className="inline-flex items-center">
+            {t('form.protection.securityHeaders.title')}
+            <HelpTip contentKey="help.protection.securityHeaders" />
+          </span>
+          <Badge>{t('common:misc.recommended')}</Badge>
+        </span>
+      }
+      description={t('form.protection.securityHeaders.description')}
+      action={
+        <InheritOverrideControl
+          block={false}
+          value={mode}
+          onChange={handleModeChange}
+          label={t('form.protection.securityHeaders.title')}
+        />
+      }
+    >
       {mode === 'inherit' && (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('form.protection.securityHeaders.inheritHint')}</p>
+        <p className="text-caption text-fg-subtle">{t('form.protection.securityHeaders.inheritHint')}</p>
       )}
       {mode === 'disable' && (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('form.protection.securityHeaders.disableHint')}</p>
+        <p className="text-caption text-fg-subtle">{t('form.protection.securityHeaders.disableHint')}</p>
       )}
 
       {mode === 'override' && (
-        <div className="mt-4 ml-13 pl-4 border-l-2 border-blue-200 dark:border-blue-800">
+        <>
           <SecurityHeadersFields data={formData} setData={setFormData} />
-
-          {mutation.isPending && (
-            <div className="mt-4 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {t('common:status.saving')}
-            </div>
-          )}
-        </div>
+          {mutation.isPending && <SavingLine />}
+        </>
       )}
       {/* A save now regenerates the host's config, and nginx can refuse it (#416). */}
       {mutation.isError && (
-        <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="text-caption text-danger">
           {mutation.error instanceof Error ? mutation.error.message : t('common:status.error')}
         </p>
       )}
-    </div>
+    </Section>
   )
 }
 
@@ -343,7 +309,7 @@ function RateLimitSection({ hostId }: { hostId: string }) {
     ? dnsNamesErrorsOf(mutation.error, 'whitelist_hostnames', mutation.variables?.whitelist_hostnames)
     : []
 
-  if (isLoading) return <div className="text-center py-4 text-sm text-slate-500">{t('common:status.loading')}</div>
+  if (isLoading) return <LoadingSection />
 
   // Tri-state (mirrors SecurityHeadersSection/BotFilterSettings):
   //   enabled=true       → override (host uses its own rate limit)
@@ -366,35 +332,32 @@ function RateLimitSection({ hostId }: { hostId: string }) {
   }
 
   return (
-    <div className={`p-4 rounded-lg border-2 transition-colors ${formData.enabled ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}`}>
-      <div className="flex items-center gap-3 mb-3">
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${formData.enabled ? 'bg-amber-100 dark:bg-amber-900/40' : 'bg-slate-200 dark:bg-slate-700'}`}>
-          <svg className={`w-5 h-5 ${formData.enabled ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
-              {t('form.protection.rateLimit.title')}
-              <HelpTip contentKey="help.protection.rateLimit" />
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.protection.rateLimit.description')}</p>
-        </div>
-      </div>
-
-      <InheritOverrideControl value={mode} onChange={handleModeChange} />
-
+    <Section
+      title={
+        <span className="inline-flex items-center">
+          {t('form.protection.rateLimit.title')}
+          <HelpTip contentKey="help.protection.rateLimit" />
+        </span>
+      }
+      description={t('form.protection.rateLimit.description')}
+      action={
+        <InheritOverrideControl
+          block={false}
+          value={mode}
+          onChange={handleModeChange}
+          label={t('form.protection.rateLimit.title')}
+        />
+      }
+    >
       {mode === 'inherit' && (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('form.protection.rateLimit.inheritHint')}</p>
+        <p className="text-caption text-fg-subtle">{t('form.protection.rateLimit.inheritHint')}</p>
       )}
       {mode === 'disable' && (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('form.protection.rateLimit.disableHint')}</p>
+        <p className="text-caption text-fg-subtle">{t('form.protection.rateLimit.disableHint')}</p>
       )}
 
       {mode === 'override' && (
-        <div className="mt-4 ml-13 pl-4 border-l-2 border-amber-200 dark:border-amber-800 space-y-4">
+        <>
           <RateLimitFields
             values={{
               requests_per_second: formData.requests_per_second ?? 50,
@@ -414,24 +377,40 @@ function RateLimitSection({ hostId }: { hostId: string }) {
             }}
           />
 
-          {mutation.isPending && (
-            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {t('common:status.saving')}
-            </div>
-          )}
+          {mutation.isPending && <SavingLine />}
           {/* Rejected saves used to vanish into console.error, so a 400 on the
               exception list read as "the toggle silently doesn't work" (#263). */}
           {mutation.isError && nameErrors.length === 0 && (
-            <p className="text-xs text-red-600 dark:text-red-400">
+            <p role="alert" className="text-caption text-danger">
               {mutation.error instanceof Error ? mutation.error.message : t('common:status.error')}
             </p>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </Section>
+  )
+}
+
+/** The section's place while its settings load, so the tab does not jump. */
+function LoadingSection() {
+  const { t } = useTranslation('common')
+  return (
+    <Section>
+      <p className="flex items-center justify-center gap-2 py-2 text-sm text-fg-subtle">
+        <Spinner size={16} />
+        {t('status.loading')}
+      </p>
+    </Section>
+  )
+}
+
+/** An auto-save in flight. */
+function SavingLine() {
+  const { t } = useTranslation('common')
+  return (
+    <p role="status" className="flex items-center gap-1.5 text-caption text-fg-subtle">
+      <Spinner size={14} />
+      {t('status.saving')}
+    </p>
   )
 }
