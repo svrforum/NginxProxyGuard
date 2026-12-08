@@ -14,21 +14,31 @@ interface MatrixProps {
 
 /** The area × verb grid. Rendered from the server's area table (not a hardcoded
  *  list) so a permission added server-side shows up without a UI change. */
+/** Header cells stay at the top of the dialog body while the matrix scrolls, so the
+ *  verb a checkbox stands for is always in view. Sticky stops at the scroll area's
+ *  padding edge, so -top-2.5 cancels ModalBody's surface `pt-2.5`; with top-0 the rows
+ *  show through a 10px strip above the header. The line under them is a shadow: a
+ *  collapsed table border stays behind when the cell sticks. */
+const stickyHead = 'sticky -top-2.5 z-[1] bg-well shadow-[inset_0_-1px_0_var(--border-subtle)]'
+
 function PermissionMatrix({ areas, selected, readOnly, onToggle }: MatrixProps) {
   const { t } = useTranslation('settings')
   const allVerbs = ['read', 'write', 'delete', 'create', 'restore']
   const usedVerbs = allVerbs.filter((v) => areas.some((a) => a.Verbs.includes(v)))
 
   return (
-    <div className="overflow-x-auto rounded-control border border-subtle">
+    // overflow-clip, not overflow-auto: a scrolling wrapper would capture the sticky
+    // header, which has to stick to the dialog body's scroll area instead. All
+    // columns fit at 390, so nothing needs a horizontal scroll.
+    <div className="overflow-clip rounded-control border border-subtle">
       <table className="w-full text-body">
         <thead>
-          <tr className="border-b border-subtle bg-well">
-            <th scope="col" className="ps-3 pe-2 py-2 text-start text-label font-semibold text-fg-muted">
+          <tr>
+            <th scope="col" className={`${stickyHead} ps-3 pe-2 py-2 text-start text-label font-semibold text-fg-muted`}>
               {t('roles.area')}
             </th>
             {usedVerbs.map((v) => (
-              <th key={v} scope="col" className="px-1 py-2 text-center text-caption font-semibold text-fg-muted sm:px-3 sm:text-label">
+              <th key={v} scope="col" className={`${stickyHead} px-1 py-2 text-center text-caption font-semibold text-fg-muted sm:px-3 sm:text-label`}>
                 {t(`roles.verbs.${v}`)}
               </th>
             ))}
