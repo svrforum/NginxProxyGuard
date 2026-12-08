@@ -24,7 +24,7 @@ export type BlockReason =
   | "access_denied"
   | "filter_subscription";
 
-export type BotCategory = "bad_bot" | "ai_bot" | "suspicious" | "search_engine";
+export type BotCategory = "bad_bot" | "ai_bot" | "suspicious" | "search_engine" | "custom";
 
 export interface Log {
   id: string;

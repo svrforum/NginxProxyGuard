@@ -42,6 +42,8 @@ const BOT_CATEGORY_CONFIG: Record<string, { labelKey: string; tone: Tone }> = {
   ai_bot: { labelKey: 'botFilter.categories.aiBot', tone: 'neutral' },
   suspicious: { labelKey: 'botFilter.categories.suspicious', tone: 'warning' },
   search_engine: { labelKey: 'botFilter.categories.searchEngine', tone: 'neutral' },
+  // A user agent from the operator's own block list (nginx tags it "custom").
+  custom: { labelKey: 'botFilter.categories.custom', tone: 'neutral' },
 };
 const CATEGORIES = Object.keys(BOT_CATEGORY_CONFIG) as BotCategory[];
 
@@ -55,8 +57,7 @@ function BotCategoryBadge({ category }: { category?: BotCategory }) {
   const { t } = useTranslation('logs');
   if (!category) return <span className="text-fg-subtle">-</span>;
   const config = BOT_CATEGORY_CONFIG[category];
-  // "custom": a user agent from the operator's own list. It has no filter or
-  // count of its own, only a label.
+  // A category this page does not know (a newer API) shows its raw value.
   const label = config
     ? t(config.labelKey)
     : t(`botFilter.categories.${category}`, { defaultValue: category });
@@ -226,7 +227,7 @@ export function BotFilterLogs() {
       />
 
       <StatStrip
-        gridClassName="grid-cols-2 gap-3 md:grid-cols-5"
+        gridClassName="grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6"
         items={[
           { key: 'total', label: t('botFilter.totalBlocked'), value: (totalData?.total_logs || 0).toLocaleString() },
           ...CATEGORIES.map((key) => ({
