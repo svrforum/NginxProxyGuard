@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { LogStats } from '../../types/log';
@@ -74,6 +74,25 @@ function RulesIcon() {
 }
 
 /** Page header, summary tiles and the search/filter bar of a log screen. */
+/**
+ * A header action that shows its words from 640px up; on a phone it is the icon
+ * alone, named by aria-label and title. Two elements, one shown per width.
+ */
+function WordedIconButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <>
+      <span className="contents sm:hidden">
+        <IconButton icon={icon} onClick={onClick} aria-label={label} title={label} />
+      </span>
+      <span className="hidden sm:contents">
+        <Button leadingIcon={icon} onClick={onClick}>
+          {label}
+        </Button>
+      </span>
+    </>
+  );
+}
+
 export function LogToolbar({
   logType,
   statsQuery,
@@ -98,6 +117,7 @@ export function LogToolbar({
   setShowCollectionRules,
 }: LogToolbarProps) {
   const { t } = useTranslation(['logs', 'navigation']);
+  const autoRefreshId = useId();
   const stats = statsQuery.data;
 
   const searchPlaceholder =
@@ -125,19 +145,13 @@ export function LogToolbar({
               {showVisualization ? t('viewer.hideCharts') : t('viewer.showCharts')}
             </Button>
             {logType === 'access' && (
-              <IconButton
+              <WordedIconButton
                 icon={<RulesIcon />}
+                label={t('collectionRules.button')}
                 onClick={() => setShowCollectionRules(true)}
-                aria-label={t('collectionRules.button')}
-                title={t('collectionRules.button')}
               />
             )}
-            <IconButton
-              icon={<IconSettings />}
-              onClick={() => setShowSettings(true)}
-              aria-label={t('viewer.settings')}
-              title={t('viewer.settings')}
-            />
+            <WordedIconButton icon={<IconSettings />} label={t('viewer.settings')} onClick={() => setShowSettings(true)} />
           </>
         }
       />
@@ -214,15 +228,21 @@ export function LogToolbar({
           <ColumnChooser visible={visibleColumns} onToggle={toggleColumn} onReset={resetColumns} />
         )}
 
+        {/* The label is a <label> for the switch from 640px up (clicking it toggles); below, the
+            switch keeps its name in aria-label and the countdown or "Auto" next to it. */}
         <div className="flex items-center gap-2 ps-1">
           <Switch
+            id={autoRefreshId}
             checked={autoRefresh}
             onChange={setAutoRefresh}
             aria-label={t('viewer.autoRefresh')}
             title={autoRefresh ? t('viewer.autoRefreshOn') : t('viewer.autoRefreshOff')}
           />
+          <label htmlFor={autoRefreshId} className="hidden cursor-pointer whitespace-nowrap text-label text-fg sm:inline">
+            {t('viewer.autoRefresh')}
+          </label>
           <span className="w-9 text-caption tabular-nums text-fg-muted" aria-hidden="true">
-            {autoRefresh ? <span ref={countdownElRef}>{countdownRef.current}s</span> : t('viewer.auto')}
+            {autoRefresh ? <span ref={countdownElRef}>{countdownRef.current}s</span> : <span className="sm:hidden">{t('viewer.auto')}</span>}
           </span>
         </div>
 

@@ -119,6 +119,7 @@ const CountdownDisplay = memo(function CountdownDisplay({ autoRefresh, dataUpdat
 
 export function SystemLogViewer() {
   const { t } = useTranslation('logs');
+  const autoRefreshId = useId();
   const queryClient = useQueryClient();
   const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState<SystemLogFilter>({});
@@ -228,12 +229,20 @@ export function SystemLogViewer() {
 
           <div className="ms-auto flex items-center gap-2">
             <Switch
+              id={autoRefreshId}
               checked={autoRefresh}
               onChange={setAutoRefresh}
               aria-label={t('viewer.autoRefresh')}
             />
-            <span className="min-w-[2.5rem] text-caption text-fg-muted" aria-hidden="true">
-              {autoRefresh ? <CountdownDisplay autoRefresh={autoRefresh} dataUpdatedAt={logsQuery.dataUpdatedAt} /> : t('system.filters.auto')}
+            <label htmlFor={autoRefreshId} className="hidden cursor-pointer whitespace-nowrap text-label text-fg sm:inline">
+              {t('viewer.autoRefresh')}
+            </label>
+            <span className="min-w-[2.5rem] text-caption tabular-nums text-fg-muted" aria-hidden="true">
+              {autoRefresh ? (
+                <CountdownDisplay autoRefresh={autoRefresh} dataUpdatedAt={logsQuery.dataUpdatedAt} />
+              ) : (
+                <span className="sm:hidden">{t('system.filters.auto')}</span>
+              )}
             </span>
             <Button
               leadingIcon={<IconRefresh className={logsQuery.isFetching ? 'animate-spin' : undefined} />}
