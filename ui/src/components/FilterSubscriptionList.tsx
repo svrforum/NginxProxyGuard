@@ -397,7 +397,14 @@ export default function FilterSubscriptionList() {
           isPending={createMutation.isPending}
           error={createMutation.error}
           onSubmit={handleCreate}
-          onClose={() => setShowAddModal(false)}
+          // Closing throws the typed subscription away, so the next open starts empty.
+          onClose={() => {
+            setShowAddModal(false);
+            setAddUrl('');
+            setAddName('');
+            setAddRefreshType('interval');
+            setAddRefreshValue('24h');
+          }}
         />
       )}
 

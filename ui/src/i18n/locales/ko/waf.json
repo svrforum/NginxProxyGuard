@@ -228,6 +228,8 @@
       "unbanAll": "현재 필터의 차단 {{count}}건을 모두 해제하시겠습니까? 되돌릴 수 없습니다."
     },
     "modal": {
+      "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
+      "discard": "버리기",
       "title": "IP 차단 추가",
       "ipLabel": "IP 주소",
       "ipPlaceholder": "192.168.1.100",
@@ -457,6 +459,8 @@
     }
   },
   "uriBlock": {
+    "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
+    "discard": "버리기",
     "title": "URI 경로 차단",
     "subtitle": "모든 프록시 호스트의 URI 차단 규칙을 관리합니다",
     "addRule": "규칙 추가",

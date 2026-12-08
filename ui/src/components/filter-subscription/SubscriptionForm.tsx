@@ -28,6 +28,7 @@ import {
   Select,
   Switch,
 } from '../ui';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 
 export function RefreshSelector({
   refreshType, refreshValue, onTypeChange, onValueChange,
@@ -103,10 +104,17 @@ export function AddSubscriptionModal({
 }: AddSubscriptionModalProps) {
   const { t } = useTranslation(['filterSubscription', 'common']);
   const titleId = useId();
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([addUrl, addName, addRefreshType, addRefreshValue]),
+    onClose,
+    { title: t('form.discardConfirm'), confirmLabel: t('form.discard') },
+    isPending,
+  );
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
-      <ModalHeader titleId={titleId} title={t('list.addUrl')} onClose={onClose} closeLabel={t('common:buttons.close')} />
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
+      <ModalHeader titleId={titleId} title={t('list.addUrl')} onClose={requestClose} closeLabel={t('common:buttons.close')} />
       <form
         className="contents"
         onSubmit={e => {
@@ -205,6 +213,20 @@ export function SettingsModal({ subscription, onClose }: { subscription: FilterS
 
   const hosts = hostsData?.data || [];
 
+  // Esc and × ask before throwing changed settings away; Cancel stays a plain
+  // close. The exclusions count once they load: before that nothing was edited.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([
+      name, enabled, excludePrivateIPs, refreshType, refreshValue,
+      editedExcluded && (editedExcluded.size !== savedExcluded.size || [...editedExcluded].some((id) => !savedExcluded.has(id)))
+        ? [...editedExcluded].sort()
+        : null,
+    ]),
+    onClose,
+    { title: t('form.discardConfirm'), confirmLabel: t('form.discard') },
+    saveMutation.isPending,
+  );
+
   const toggleExclusion = (hostId: string) => {
     const next = new Set(excluded);
     if (next.has(hostId)) next.delete(hostId);
@@ -213,12 +235,12 @@ export function SettingsModal({ subscription, onClose }: { subscription: FilterS
   };
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-lg" bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-lg" bodyScroll>
       <ModalHeader
         titleId={titleId}
         title={t('settings.title')}
         subtitle={<span className="block truncate" title={subscription.name}>{subscription.name}</span>}
-        onClose={onClose}
+        onClose={requestClose}
         closeLabel={t('common:buttons.close')}
       />
       <form

@@ -44,6 +44,8 @@
     "limitedHint": "All subscriptions together apply up to 100,000 entries, so the rest of this list is left out."
   },
   "form": {
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard",
     "url": "Filter List URL",
     "urlPlaceholder": "https://example.com/blocklist.json",
     "name": "Name",

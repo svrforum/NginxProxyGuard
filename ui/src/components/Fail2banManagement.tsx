@@ -37,6 +37,7 @@ import {
 // a manual ban, permanent included. (#252)
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations';
 import { usePermissions } from '../hooks/usePermissions';
+import { useDiscardGuard } from '../hooks/useDiscardGuard';
 
 const PER_PAGE = 20;
 
@@ -389,12 +390,20 @@ function Fail2banEditModal({
     },
   });
 
+  // Esc and × ask before throwing changed settings away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify(formData),
+    onClose,
+    { title: t('editModal.discardConfirm'), confirmLabel: t('editModal.discard') },
+    mutation.isPending,
+  );
+
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-lg" bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-lg" bodyScroll>
       <ModalHeader
         titleId={titleId}
         title={<span className="block truncate">{t('editModal.title', { host: host.domain_names?.[0] || host.id })}</span>}
-        onClose={onClose}
+        onClose={requestClose}
         closeLabel={t('common:buttons.close')}
       />
       <form

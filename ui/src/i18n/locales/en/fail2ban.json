@@ -42,6 +42,8 @@
     "save": "Save"
   },
   "editModal": {
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard",
     "title": "Fail2ban Settings - {{host}}"
   },
   "global": {

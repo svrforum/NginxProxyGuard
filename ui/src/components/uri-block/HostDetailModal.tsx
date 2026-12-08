@@ -13,6 +13,7 @@ import {
 import { isNginxReloadRefusal, type ApiError } from '../../api/client'
 import type { URIBlockRule, URIMatchType, AddURIBlockRuleRequest } from '../../types/security'
 import { usePermissions } from '../../hooks/usePermissions'
+import { useDiscardGuard } from '../../hooks/useDiscardGuard'
 import { RuleExceptionIPs } from './RuleExceptionIPs'
 import { RuleForm, type RuleTemplate } from './RuleForm'
 import { RuleRow } from './RuleRow'
@@ -149,6 +150,15 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
     onError: failed,
   })
 
+  // Closing asks before throwing away a rule typed into the add form, however
+  // the dialog is closed: the footer button is the dialog's close, not a cancel.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([newPattern, newMatchType, newDescription, applyToAllHosts]),
+    onClose,
+    { title: t('uriBlock.discardConfirm'), confirmLabel: t('uriBlock.discard') },
+    addRuleMutation.isPending || bulkAddRuleMutation.isPending,
+  )
+
   const resetAddRuleForm = () => { setNewPattern(''); setNewMatchType('prefix'); setNewDescription(''); setApplyToAllHosts(false) }
 
   const handleAddRule = () => {
@@ -199,12 +209,12 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
   ]
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-2xl" bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-2xl" bodyScroll>
       <ModalHeader
         titleId={titleId}
         title={<span className="block truncate" title={editingBlock.domain_names[0]}>{editingBlock.domain_names[0]}</span>}
         subtitle={t('uriBlock.hostModal.subtitle')}
-        onClose={onClose}
+        onClose={requestClose}
         closeLabel={t('common:buttons.close')}
       />
 
@@ -380,7 +390,7 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
         >
           {t('common:buttons.delete')}
         </Button>
-        <Button onClick={onClose}>{t('common:buttons.close')}</Button>
+        <Button onClick={requestClose}>{t('common:buttons.close')}</Button>
       </ModalFooter>
     </ModalShell>
   )

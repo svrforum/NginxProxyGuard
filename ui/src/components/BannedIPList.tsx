@@ -452,7 +452,8 @@ export function BannedIPList() {
           error={banMutation.error as Error | null}
           isPending={banMutation.isPending}
           onChange={setNewBan}
-          onClose={() => { setShowAddModal(false); banMutation.reset() }}
+          // Closing throws the typed ban away, so the next open starts empty.
+          onClose={() => { setShowAddModal(false); setNewBan(EMPTY_BAN); banMutation.reset() }}
           onSubmit={handleBan}
         />
       )}

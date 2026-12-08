@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BAN_DURATIONS } from './banDurations'
 import { HelpTip } from '../common/HelpTip'
+import { useDiscardGuard } from '../../hooks/useDiscardGuard'
 import { Button, Field, Input, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Select } from '../ui'
 
 interface NewBan {
@@ -30,13 +31,20 @@ interface AddBanModalProps {
 export function AddBanModal({ newBan, proxyHosts, error, isPending, onChange, onClose, onSubmit }: AddBanModalProps) {
   const { t } = useTranslation(['waf', 'common'])
   const titleId = useId()
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify(newBan),
+    onClose,
+    { title: t('bannedIp.modal.discardConfirm'), confirmLabel: t('bannedIp.modal.discard') },
+    isPending,
+  )
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
       <ModalHeader
         titleId={titleId}
         title={t('bannedIp.modal.title')}
-        onClose={onClose}
+        onClose={requestClose}
         closeLabel={t('common:buttons.close')}
       />
       <form onSubmit={onSubmit}>

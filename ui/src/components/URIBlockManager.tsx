@@ -14,6 +14,7 @@ import {
 import { fetchProxyHosts } from '../api/proxy-hosts'
 import { api } from '../api/client'
 import { usePermissions } from '../hooks/usePermissions'
+import { useDiscardGuard } from '../hooks/useDiscardGuard'
 import { dnsNeedsPolling } from './common/dns/dnsName'
 import { DNS_POLL_MS, dnsConfigKey, dnsNamesErrorsOf, type DnsNamesError } from './common/dns/dnsListField'
 import type { URIBlockRule, URIMatchType } from '../types/security'
@@ -326,6 +327,14 @@ export function URIBlockManager() {
     setSelectedNewHostId('')
   }
 
+  // Esc and × ask before dropping a picked host; Cancel stays a plain close.
+  const requestCloseNewHost = useDiscardGuard(
+    selectedNewHostId,
+    closeNewHostModal,
+    { title: t('uriBlock.discardConfirm'), confirmLabel: t('uriBlock.discard') },
+    updateMutation.isPending,
+  )
+
   const activeHosts = blocks.filter(b => b.enabled && b.host_enabled).length
   // Adding a host writes that host's URI block (proxy:write); the history is
   // the audit log (audit:read). A viewer has neither. (#222)
@@ -470,7 +479,7 @@ export function URIBlockManager() {
 
       <ModalShell
         isOpen={showNewHostModal}
-        onClose={closeNewHostModal}
+        onClose={requestCloseNewHost}
         closeOnBackdrop={false}
         labelledById={newHostTitleId}
         panelClassName="max-w-md"
@@ -478,7 +487,7 @@ export function URIBlockManager() {
         <ModalHeader
           titleId={newHostTitleId}
           title={t('uriBlock.newHostModal.title')}
-          onClose={closeNewHostModal}
+          onClose={requestCloseNewHost}
           closeLabel={t('common:buttons.close')}
         />
         <ModalBody variant="surface">

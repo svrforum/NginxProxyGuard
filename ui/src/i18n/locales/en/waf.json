@@ -228,6 +228,8 @@
       "unbanAll": "Unban all {{count}} IPs in the current filter? This cannot be undone."
     },
     "modal": {
+      "discardConfirm": "Discard your unsaved changes and close?",
+      "discard": "Discard",
       "title": "Add IP Ban",
       "ipLabel": "IP Address",
       "ipPlaceholder": "192.168.1.100",
@@ -457,6 +459,8 @@
     }
   },
   "uriBlock": {
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard",
     "title": "URI Path Blocking",
     "subtitle": "Manage URI blocking rules across all proxy hosts",
     "addRule": "Add Rule",
