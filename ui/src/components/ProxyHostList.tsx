@@ -33,7 +33,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const { t } = useTranslation('proxyHost')
   const confirm = useConfirm()
   const queryClient = useQueryClient()
-  const { can } = usePermissions()
+  const { can, isLoading: permissionsLoading } = usePermissions()
 
   // Warm the lazy ProxyHostForm chunk in the background while the list is shown,
   // so the first "edit"/"add" click opens instantly instead of flashing a loader.
@@ -140,12 +140,15 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
 
   // Only used to tell whether the host's DDNS provider supports deleting a
   // record, so the delete dialog never promises something it cannot do. (#219)
+  // The list needs dnsprovider:read; without it the dialog reads the provider
+  // as unknown. Not sent while /auth/me loads (usePermissions allows all then).
   const { data: dnsProvidersData } = useQuery({
     // Params belong in the key: the app-wide ['dns-providers'] entry is the
     // default 20-per-page fetch, and sharing that key with a different page
     // size lets whichever component mounts first decide what the other sees.
     queryKey: ['dns-providers', 1, 100],
     queryFn: () => listDNSProviders(1, 100),
+    enabled: !permissionsLoading && can('dnsprovider:read'),
   })
 
   const deleteMutation = useMutation({
