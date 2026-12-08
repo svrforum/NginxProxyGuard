@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Badge, IconChevronDown, cx } from '../../ui'
+import { Badge, IconChevronDown, cx } from '../ui'
 
 /** A rule id: neutral, monospaced, so a column of ids scans. */
 export function RuleIdBadge({ children }: { children: ReactNode }) {

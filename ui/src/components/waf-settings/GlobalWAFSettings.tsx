@@ -12,10 +12,10 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime } from '../../utils/dateTime';
 import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
 import { Badge, Card, CardHeader, Spinner, Switch, Tab, Tabs } from '../ui';
-import { RuleBrowser } from './rule-browser/RuleBrowser';
-import { CategoryHeader, DetailPanel, PaneMessage, RuleIdBadge, RuleRow, RuleText } from './rule-browser/RuleParts';
-import { DisableReasonDialog } from './rule-browser/DisableReasonDialog';
-import { PolicyHistoryList } from './rule-browser/PolicyHistoryList';
+import { RuleBrowser } from '../rule-browser/RuleBrowser';
+import { CategoryHeader, DetailPanel, PaneMessage, RuleIdBadge, RuleRow, RuleText } from '../rule-browser/RuleParts';
+import { DisableReasonDialog } from '../rule-browser/DisableReasonDialog';
+import { PolicyHistoryList } from '../rule-browser/PolicyHistoryList';
 
 export function GlobalWAFSettings() {
   const { t, i18n } = useTranslation('waf');

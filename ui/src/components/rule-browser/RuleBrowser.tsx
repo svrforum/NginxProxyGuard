@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Checkbox, SearchInput, cx } from '../../ui'
+import { Checkbox, SearchInput, cx } from '../ui'
 
 export interface RuleCategoryNavItem {
   id: string

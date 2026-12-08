@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Button, Field, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Textarea } from '../../ui'
+import { Button, Field, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Textarea } from '../ui'
 import { RuleIdBadge } from './RuleParts'
 
 export interface DisableReasonDialogProps {
