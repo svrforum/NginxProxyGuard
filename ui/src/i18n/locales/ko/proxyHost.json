@@ -233,6 +233,7 @@
       "blockExploitsExceptionsDescription": "RFI/취약점 차단을 우회할 URI 경로 패턴을 입력하세요 (줄바꿈으로 구분). 예: ^/wp-json/은 WordPress REST API를 허용합니다.",
       "accessList": "접근 목록",
       "noAccessList": "접근 제한 없음",
+      "authProvider": "인증 제공자 (SSO)",
       "selectAccessList": "접근 목록 선택",
       "botFilter": {
         "title": "봇 필터",

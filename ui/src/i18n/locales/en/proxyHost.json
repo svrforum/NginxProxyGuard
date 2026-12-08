@@ -233,6 +233,7 @@
       "blockExploitsExceptionsDescription": "URI path patterns that skip RFI/exploit blocking, one per line. Example: ^/wp-json/ allows the WordPress REST API.",
       "accessList": "Access List",
       "noAccessList": "No access restrictions",
+      "authProvider": "Auth Provider (SSO)",
       "selectAccessList": "Select Access List",
       "botFilter": {
         "title": "Bot Filter",
