@@ -1,9 +1,7 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { User } from '../../api/auth';
 import { HeaderVersion } from '../header/InstanceHeader';
-import { LanguageSwitcher } from '../LanguageSwitcher';
-import { Button, IconGlobe, IconLogOut, IconMoon, IconRefresh, Switch } from '../ui';
+import { Button, IconButton, IconMoon, IconRefresh, IconSun } from '../ui';
 
 export interface SidebarFootProps {
   user: User;
@@ -16,10 +14,11 @@ export interface SidebarFootProps {
   onLogout: () => void;
 }
 
-const rowClass = 'flex h-8 max-lg:h-11 items-center gap-2.5 px-2.5 text-sm font-medium text-fg-muted';
-const rowHover = 'cursor-pointer rounded-control-sm transition-[background-color] duration-150 ease-out hover:bg-hover';
-
-/** Sync All, theme, language, the signed-in account, logout and the versions. */
+/**
+ * Three short rows, so the foot can stay pinned without crowding the tree:
+ * Sync All; the account (with the theme toggle at its end); versions and logout.
+ * The language is chosen in Account settings and on the sign-in screens.
+ */
 export function SidebarFoot({
   user,
   version,
@@ -31,11 +30,11 @@ export function SidebarFoot({
   onLogout,
 }: SidebarFootProps) {
   const { t } = useTranslation(['navigation', 'common']);
-  const themeLabelId = useId();
   const syncLabel = t('common:actions.syncAll');
+  const themeAction = isDark ? t('header.lightMode') : t('header.darkMode');
 
   return (
-    <div className="flex flex-col gap-1 border-t border-subtle px-3 pt-3">
+    <div className="flex flex-col gap-1 px-3">
       <Button
         size="sm"
         block
@@ -48,33 +47,13 @@ export function SidebarFoot({
         {syncLabel}
       </Button>
 
-      {/* The whole row toggles; the switch is named by the row's text. */}
-      <label className={`${rowClass} ${rowHover}`}>
-        <IconMoon size={18} className="text-fg-subtle" />
-        <span id={themeLabelId} className="min-w-0 flex-1 truncate">
-          {t('account.darkMode')}
-        </span>
-        <Switch
-          checked={isDark}
-          onChange={onToggleTheme}
-          aria-labelledby={themeLabelId}
-          title={isDark ? t('header.lightMode') : t('header.darkMode')}
-        />
-      </label>
-
-      {/* The select shows the language by name; its accessible name is "Language". */}
-      <div className={rowClass}>
-        <IconGlobe size={18} className="text-fg-subtle" />
-        <LanguageSwitcher variant="dropdown" className="min-w-0 flex-1" />
-      </div>
-
-      <div className="mt-1 flex flex-col gap-1 border-t border-subtle pt-2">
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={onOpenAccount}
           data-testid="account-button"
           title={t('account.myAccount')}
-          className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[10px] px-2 py-1 text-start transition-[background-color] duration-150 ease-out hover:bg-hover"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 py-1 text-start transition-[background-color] duration-150 ease-out hover:bg-hover"
         >
           <span
             aria-hidden="true"
@@ -87,13 +66,26 @@ export function SidebarFoot({
             <span className="block truncate text-micro leading-[1.3] font-normal text-fg-subtle">{user.role}</span>
           </span>
         </button>
-        <button type="button" onClick={onLogout} className={`${rowClass} ${rowHover}`}>
-          <IconLogOut size={18} className="text-fg-subtle" />
-          {t('account.logout')}
-        </button>
+        {/* A toggle keeps one name ("Dark mode") and reports its state with aria-pressed;
+            the tooltip says what a click does. The icon shows the mode a click switches to. */}
+        <IconButton
+          variant="ghost"
+          size="md"
+          icon={isDark ? <IconSun /> : <IconMoon />}
+          aria-label={t('account.darkMode')}
+          aria-pressed={isDark}
+          title={themeAction}
+          onClick={onToggleTheme}
+          className="max-lg:size-11"
+        />
       </div>
 
-      <HeaderVersion version={version} />
+      <div className="flex min-h-8 items-center justify-between gap-2 ps-2.5">
+        <HeaderVersion version={version} />
+        <Button variant="ghost" size="sm" onClick={onLogout} className="shrink-0 max-lg:h-11">
+          {t('account.logout')}
+        </Button>
+      </div>
     </div>
   );
 }

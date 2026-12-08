@@ -28,7 +28,7 @@ export function InstanceNameBadge({ fallback = null }: { fallback?: ReactNode })
 export function HeaderVersion({ version }: { version?: string }) {
   const nginxVersion = useInstanceInfo().data?.nginx_version;
   return (
-    <p className="flex flex-wrap gap-x-2 px-2.5 text-micro leading-[1.4] font-normal text-fg-subtle tabular-nums">
+    <p className="flex min-w-0 flex-wrap gap-x-2 text-micro leading-[1.4] font-normal text-fg-subtle tabular-nums">
       <span>v{version || '...'}</span>
       {nginxVersion && <span data-testid="nginx-version">nginx {nginxVersion}</span>}
     </p>

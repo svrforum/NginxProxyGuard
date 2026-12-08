@@ -59,8 +59,7 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
       {isDesktop ? (
         <aside
           data-testid="app-sidebar"
-          data-sidebar-scroll
-          className="surface sticky top-0 flex h-dvh w-[232px] shrink-0 flex-col gap-5 overflow-y-auto overscroll-contain border-e border-transparent bg-surface py-4"
+          className="surface sticky top-0 flex h-dvh w-[232px] shrink-0 flex-col border-e border-transparent bg-surface py-4"
         >
           <SidebarBody homePath={homePath} foot={foot} />
         </aside>
@@ -79,9 +78,8 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
 }
 
 /**
- * Brand, the section tree and the foot. Shared by the sidebar and the drawer.
- * The whole column scrolls as one (the foot sits at the bottom when there is
- * room), so on a short screen every section stays in reach before the foot does.
+ * Brand at the top, the section tree in the middle (the only part that
+ * scrolls), the foot pinned at the bottom. Shared by the sidebar and the drawer.
  */
 function SidebarBody({ homePath, foot, onNavigate, closeButton }: {
   homePath: string;
@@ -89,13 +87,14 @@ function SidebarBody({ homePath, foot, onNavigate, closeButton }: {
   onNavigate?: () => void;
   closeButton?: ReactNode;
 }) {
-  const navRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ above: false, below: false });
   const { pathname } = useLocation();
 
-  // Bring the current page's link into view inside the column (never scroll the page itself).
+  // Bring the current page's link into view inside the tree (never scroll the page itself).
   useLayoutEffect(() => {
-    const box = navRef.current?.closest<HTMLElement>('[data-sidebar-scroll]');
-    const current = navRef.current?.querySelector('[aria-current="page"]');
+    const box = scrollRef.current;
+    const current = box?.querySelector('[aria-current="page"]');
     if (!box || !(current instanceof HTMLElement)) return;
     const b = box.getBoundingClientRect();
     const c = current.getBoundingClientRect();
@@ -104,16 +103,46 @@ function SidebarBody({ homePath, foot, onNavigate, closeButton }: {
     }
   }, [pathname]);
 
+  // Cue: while items are scrolled out of view, a hairline shows on that edge of the tree
+  // (the foot's top edge for items below, the brand's bottom edge for items above).
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const measure = () => {
+      const above = box.scrollTop > 1;
+      const below = box.scrollTop + box.clientHeight < box.scrollHeight - 1;
+      setEdges((prev) => (prev.above === above && prev.below === below ? prev : { above, below }));
+    };
+    measure();
+    box.addEventListener('scroll', measure, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    if (box.firstElementChild) ro.observe(box.firstElementChild);
+    return () => {
+      box.removeEventListener('scroll', measure);
+      ro.disconnect();
+    };
+  }, []);
+
   return (
     <>
-      <div className="flex items-center gap-2 px-3">
+      <div
+        className={`mx-3 flex shrink-0 items-center gap-2 border-b pb-5 transition-[border-color] duration-150 ease-out ${
+          edges.above ? 'border-control' : 'border-transparent'
+        }`}
+      >
         <Brand homePath={homePath} onClick={onNavigate} />
         {closeButton}
       </div>
-      <div ref={navRef} className="px-3">
+      <div ref={scrollRef} data-testid="sidebar-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
         <SidebarNav onNavigate={onNavigate} />
       </div>
-      <div className="mt-auto">
+      <div
+        data-more-below={edges.below || undefined}
+        className={`shrink-0 border-t pt-3 transition-[border-color] duration-150 ease-out ${
+          edges.below ? 'border-control' : 'border-transparent'
+        }`}
+      >
         <SidebarFoot {...foot} />
       </div>
     </>
@@ -135,7 +164,9 @@ function Brand({ homePath, onClick }: { homePath: string; onClick?: () => void }
         </span>
         <InstanceNameBadge
           fallback={
-            <span className="line-clamp-2 block text-micro leading-[1.3] font-medium text-fg-subtle">{t('header.subtitle')}</span>
+            <span title={t('header.subtitle')} className="block truncate text-micro leading-[1.3] font-medium text-fg-subtle">
+              {t('header.subtitle')}
+            </span>
           }
         />
       </span>
@@ -209,8 +240,7 @@ function Drawer({ homePath, foot, onClose }: { homePath: string; foot: SidebarFo
         tabIndex={-1}
         onKeyDown={onKeyDown}
         data-testid="app-sidebar"
-        data-sidebar-scroll
-        className="surface flex h-full w-[min(304px,88vw)] flex-col gap-5 overflow-y-auto overscroll-contain bg-surface py-4 shadow-modal outline-none"
+        className="surface flex h-full w-[min(304px,88vw)] flex-col bg-surface py-4 shadow-modal outline-none"
       >
         <SidebarBody
           homePath={homePath}
