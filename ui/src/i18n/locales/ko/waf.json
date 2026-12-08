@@ -342,6 +342,7 @@
     "managePolicy": "정책 관리",
     "rulesDisabled": "{{count}}개 규칙 비활성화됨",
     "allRulesEnabled": "모든 규칙 활성화됨",
+    "inactiveHint": "WAF가 꺼진 호스트는 관리할 정책이 없습니다. 프록시 호스트의 보안 탭에서 WAF를 켜면 여기서 규칙을 고를 수 있습니다.",
     "status": {
       "inactive": "비활성",
       "blocking": "차단 모드",
@@ -354,7 +355,7 @@
     "subtitle": "{{total}}개 규칙 중 {{disabled}}개 비활성화됨",
     "loadError": "규칙을 불러오는데 실패했습니다",
     "tabs": {
-      "rules": "정책 설정",
+      "rules": "규칙",
       "history": "변경 이력"
     },
     "searchPlaceholder": "규칙 ID 또는 설명으로 검색...",
@@ -390,6 +391,7 @@
     "scopedExclusions": "부분 제외",
     "scopedExclusionsHint": "아래 범위에서만 규칙이 적용되지 않습니다. 그 밖의 요청에는 규칙이 계속 적용됩니다.",
     "removeScope": "제외 해제",
+    "enableRuleTitle": "{{id}} 규칙을 다시 켤까요?",
     "confirmDropScopes": "이 규칙에는 부분 제외가 {{count}}개 있습니다. 규칙을 다시 켜면 부분 제외도 모두 삭제됩니다. 계속할까요?"
   },
   "disableModal": {

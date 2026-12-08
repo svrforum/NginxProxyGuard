@@ -342,6 +342,7 @@
     "managePolicy": "Manage Policy",
     "rulesDisabled": "{{count}} rules disabled",
     "allRulesEnabled": "All rules enabled",
+    "inactiveHint": "Hosts with WAF off have no policy to manage. Turn WAF on in the host's Security tab to choose its rules here.",
     "status": {
       "inactive": "Inactive",
       "blocking": "Blocking Mode",
@@ -354,7 +355,7 @@
     "subtitle": "{{disabled}} of {{total}} rules disabled",
     "loadError": "Failed to load rules",
     "tabs": {
-      "rules": "Policy Settings",
+      "rules": "Rules",
       "history": "Change History"
     },
     "searchPlaceholder": "Search by Rule ID or description...",
@@ -390,6 +391,7 @@
     "scopedExclusions": "Partial exclusions",
     "scopedExclusionsHint": "The rule is skipped only within these scopes. It keeps applying to every other request.",
     "removeScope": "Remove",
+    "enableRuleTitle": "Turn rule {{id}} back on?",
     "confirmDropScopes": "This rule has {{count}} partial exclusion(s). Re-enabling it removes them too. Continue?"
   },
   "disableModal": {
