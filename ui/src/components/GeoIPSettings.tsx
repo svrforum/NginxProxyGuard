@@ -33,6 +33,7 @@ import {
   Skeleton,
   type BadgeTone,
 } from './ui';
+import { usePermissions } from '../hooks/usePermissions';
 
 const HISTORY_PER_PAGE = 10;
 
@@ -54,6 +55,10 @@ export default function GeoIPSettings() {
   const [showLicenseKey, setShowLicenseKey] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
+  // A role without settings:write reads the page; the controls that would be
+  // refused are disabled with the reason. (#222)
+  const canWrite = usePermissions().can('settings:write');
+  const noPermission = canWrite ? undefined : t('common:noPermission');
 
   const { data: settings, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['systemSettings'],
@@ -193,7 +198,8 @@ export default function GeoIPSettings() {
         action={
           <Button
             onClick={() => geoipUpdateMutation.mutate()}
-            disabled={!settings?.maxmind_license_key}
+            disabled={!settings?.maxmind_license_key || !canWrite}
+            title={noPermission}
             loading={geoipUpdateMutation.isPending}
           >
             {geoipUpdateMutation.isPending ? t('system.buttons.updating') : t('system.buttons.updateNow')}
@@ -213,10 +219,12 @@ export default function GeoIPSettings() {
       </Section>
 
       <Section>
-        <label className="flex cursor-pointer items-start gap-3">
+        <label className={`flex items-start gap-3 ${canWrite ? 'cursor-pointer' : ''}`}>
           <Checkbox
             checked={getValue('geoip_enabled') ?? false}
             onChange={(e) => handleChange('geoip_enabled', e.target.checked)}
+            disabled={!canWrite}
+            title={noPermission}
             className="mt-px"
           />
           <span className="flex flex-col gap-0.5">
@@ -238,6 +246,7 @@ export default function GeoIPSettings() {
               type="text"
               value={(editedSettings.maxmind_account_id ?? settings?.maxmind_account_id) || ''}
               onChange={(e) => handleChange('maxmind_account_id', e.target.value)}
+              disabled={!canWrite}
               placeholder={t('system.geoip.account.idPlaceholder')}
             />
           </Field>
@@ -250,6 +259,7 @@ export default function GeoIPSettings() {
                   className="min-w-0 flex-1 font-mono"
                   value={(editedSettings.maxmind_license_key ?? settings?.maxmind_license_key) || ''}
                   onChange={(e) => handleChange('maxmind_license_key', e.target.value)}
+                  disabled={!canWrite}
                   placeholder={t('system.geoip.account.keyPlaceholder')}
                   autoComplete="off"
                 />
@@ -263,10 +273,12 @@ export default function GeoIPSettings() {
       </Section>
 
       <Section title={t('system.geoip.autoUpdate.title')}>
-        <label className="flex cursor-pointer items-start gap-3">
+        <label className={`flex items-start gap-3 ${canWrite ? 'cursor-pointer' : ''}`}>
           <Checkbox
             checked={getValue('geoip_auto_update') ?? true}
             onChange={(e) => handleChange('geoip_auto_update', e.target.checked)}
+            disabled={!canWrite}
+            title={noPermission}
             className="mt-px"
           />
           <span className="flex flex-col gap-0.5">
@@ -278,6 +290,7 @@ export default function GeoIPSettings() {
           <Select
             value={(editedSettings.geoip_update_interval ?? settings?.geoip_update_interval) || '7d'}
             onChange={(e) => handleChange('geoip_update_interval', e.target.value)}
+            disabled={!canWrite}
           >
             <option value="1d">{t('system.geoip.autoUpdate.intervals.daily')}</option>
             <option value="7d">{t('system.geoip.autoUpdate.intervals.weekly')}</option>
@@ -287,8 +300,15 @@ export default function GeoIPSettings() {
       </Section>
 
       {/* One save for the three sections above, enabled once something changed. */}
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={handleSave} disabled={!isModified} loading={updateMutation.isPending}>
+      <div className="flex items-center justify-end gap-3">
+        {!canWrite && <p className="me-auto text-caption text-fg-subtle">{noPermission}</p>}
+        <Button
+          variant="primary"
+          onClick={handleSave}
+          disabled={!isModified || !canWrite}
+          title={noPermission}
+          loading={updateMutation.isPending}
+        >
           {t('system.buttons.save')}
         </Button>
       </div>

@@ -11,6 +11,7 @@ import { AddBanModal } from './banned-ip/AddBanModal'
 import { BanTable, BanTableSkeleton } from './banned-ip/BanTable'
 import { useUnbanAll } from './banned-ip/useUnbanAll'
 import { ErrorBanner } from './proxy-host-list/ErrorBanner'
+import { usePermissions } from '../hooks/usePermissions'
 import {
   Badge,
   Button,
@@ -40,6 +41,11 @@ type BanTab = 'global' | 'hosts' | 'history'
 
 export function BannedIPList() {
   const { t } = useTranslation(['waf', 'common'])
+  // A role without waf:write (viewer) reads the bans; every control that would
+  // be refused is disabled with the reason. (#222)
+  const { can } = usePermissions()
+  const canWrite = can('waf:write')
+  const noPermission = canWrite ? undefined : t('common:noPermission')
   const confirm = useConfirm()
   const queryClient = useQueryClient()
   const hostFilterId = useId()
@@ -229,7 +235,7 @@ export function BannedIPList() {
         title={t('bannedIp.noBans')}
         action={
           !filtered && (
-            <Button leadingIcon={<IconPlus />} onClick={() => setShowAddModal(true)}>
+            <Button leadingIcon={<IconPlus />} onClick={() => setShowAddModal(true)} disabled={!canWrite} title={noPermission}>
               {t('bannedIp.addBan')}
             </Button>
           )
@@ -248,6 +254,7 @@ export function BannedIPList() {
         onToggleAll={handleToggleAll}
         onView={setSelectedBan}
         onUnban={handleUnban}
+        canWrite={canWrite}
       />
     )
   }
@@ -261,7 +268,13 @@ export function BannedIPList() {
         title={t('navigation:sidebar.items.bannedIps')}
         description={t('bannedIp.subtitle')}
         actions={
-          <Button variant="primary" leadingIcon={<IconPlus />} onClick={() => setShowAddModal(true)}>
+          <Button
+            variant="primary"
+            leadingIcon={<IconPlus />}
+            onClick={() => setShowAddModal(true)}
+            disabled={!canWrite}
+            title={noPermission}
+          >
             {t('bannedIp.addBan')}
           </Button>
         }
@@ -376,8 +389,8 @@ export function BannedIPList() {
                           size="sm"
                           icon={<IconMore />}
                           aria-label={t('bannedIp.bulk.moreActions')}
-                          title={t('bannedIp.bulk.moreActions')}
-                          disabled={total === 0 || !!unbanAllProgress}
+                          title={noPermission ?? t('bannedIp.bulk.moreActions')}
+                          disabled={!canWrite || total === 0 || !!unbanAllProgress}
                         />
                       }
                     >

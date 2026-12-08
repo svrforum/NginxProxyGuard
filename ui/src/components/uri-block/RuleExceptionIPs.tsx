@@ -6,6 +6,8 @@ interface RuleExceptionIPsProps {
   ips: string[] | undefined
   /** Saves the rule's list. A rejection is shown under the field, which stays open. */
   onSave: (ips: string[]) => void | Promise<unknown>
+  /** A role that may not change the rule: the list opens to be read, nothing is applied. */
+  readOnly?: boolean
 }
 
 /**
@@ -14,7 +16,7 @@ interface RuleExceptionIPsProps {
  * list below the row, one address or CIDR range per line. Place it in a
  * flex-wrap row: the open list takes a line of its own at the end of it.
  */
-export function RuleExceptionIPs({ ips, onSave }: RuleExceptionIPsProps) {
+export function RuleExceptionIPs({ ips, onSave, readOnly = false }: RuleExceptionIPsProps) {
   const { t } = useTranslation(['waf', 'common'])
   const fieldId = useId()
   const list = ips ?? []
@@ -49,7 +51,15 @@ export function RuleExceptionIPs({ ips, onSave }: RuleExceptionIPsProps) {
           setDraft(draft === null ? list.join('\n') : null)
           setError(null)
         }}
-        title={list.length > 0 ? list.join(', ') : t('uriBlock.ruleExceptions.title')}
+        // Read-only, an empty list has nothing to open.
+        disabled={readOnly && list.length === 0}
+        title={
+          readOnly && list.length === 0
+            ? t('common:noPermission')
+            : list.length > 0
+              ? list.join(', ')
+              : t('uriBlock.ruleExceptions.title')
+        }
         className={list.length > 0 ? 'text-fg' : 'text-fg-subtle'}
       >
         {list.length > 0
@@ -66,6 +76,7 @@ export function RuleExceptionIPs({ ips, onSave }: RuleExceptionIPsProps) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={3}
+            readOnly={readOnly}
             placeholder={'203.0.113.5\n198.51.100.0/24'}
             className="font-mono"
             invalid={!!error}
@@ -88,7 +99,13 @@ export function RuleExceptionIPs({ ips, onSave }: RuleExceptionIPsProps) {
             >
               {t('common:buttons.cancel')}
             </Button>
-            <Button size="sm" onClick={save} loading={saving}>
+            <Button
+              size="sm"
+              onClick={save}
+              loading={saving}
+              disabled={readOnly}
+              title={readOnly ? t('common:noPermission') : undefined}
+            >
               {t('common:buttons.apply')}
             </Button>
           </div>

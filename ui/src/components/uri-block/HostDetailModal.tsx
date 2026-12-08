@@ -51,6 +51,12 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
   const titleId = useId()
   // The host's URI block PUT and its confirm route need proxy:write (#320).
   const { can } = usePermissions()
+  // The block belongs to the host: proxy:write changes it, proxy:delete removes
+  // a rule or the block, and "apply to all hosts" is waf:write. A viewer reads
+  // the dialog with those controls disabled. (#222)
+  const canWrite = can('proxy:write')
+  const canDelete = can('proxy:delete')
+  const canApplyToAll = can('waf:write')
   const [showAddRuleForm, setShowAddRuleForm] = useState(false)
   const [newPattern, setNewPattern] = useState('')
   const [newMatchType, setNewMatchType] = useState<URIMatchType>('prefix')
@@ -182,6 +188,8 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
     if (ok) deleteURIBlockMutation.mutate(editingBlock.proxy_host_id)
   }
 
+  const noPermission = t('common:noPermission')
+
   const templates: RuleTemplate[] = [
     { pattern: '/wp-admin', matchType: 'prefix', description: t('uriBlock.templates.wpAdmin') },
     { pattern: '/xmlrpc.php', matchType: 'exact', description: t('uriBlock.templates.xmlrpc') },
@@ -210,7 +218,8 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
             <Switch
               checked={editingBlock.enabled}
               onChange={handleToggleEnabled}
-              disabled={updateMutation.isPending}
+              disabled={updateMutation.isPending || !canWrite}
+              title={canWrite ? undefined : noPermission}
               aria-label={t('uriBlock.hostModal.enableBlocking')}
             />
           }
@@ -225,6 +234,8 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
               leadingIcon={<IconPlus />}
               aria-expanded={showAddRuleForm}
               onClick={() => setShowAddRuleForm(!showAddRuleForm)}
+              disabled={!canWrite}
+              title={canWrite ? undefined : noPermission}
             >
               {t('uriBlock.addRule')}
             </Button>
@@ -246,6 +257,8 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
                 <Checkbox
                   checked={applyToAllHosts}
                   onChange={(e) => setApplyToAllHosts(e.target.checked)}
+                  disabled={!canApplyToAll}
+                  title={canApplyToAll ? undefined : noPermission}
                   label={t('uriBlock.bulkAdd.applyToAll')}
                 />
                 {applyToAllHosts && (
@@ -272,12 +285,17 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
                   description={rule.description}
                   enabled={rule.enabled}
                 >
-                  <RuleExceptionIPs ips={rule.exception_ips} onSave={(ips) => saveRuleExceptionIPs(rule.id, ips)} />
+                  <RuleExceptionIPs
+                    ips={rule.exception_ips}
+                    onSave={(ips) => saveRuleExceptionIPs(rule.id, ips)}
+                    readOnly={!canWrite}
+                  />
                   <Button
                     size="sm"
                     variant="danger"
                     leadingIcon={<IconTrash />}
-                    disabled={removeRuleMutation.isPending}
+                    disabled={removeRuleMutation.isPending || !canDelete}
+                    title={canDelete ? undefined : noPermission}
                     onClick={() => handleRemoveRule(rule)}
                   >
                     {t('common:buttons.delete')}
@@ -291,7 +309,7 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
         <Section title={t('uriBlock.exceptionIPs')} description={t('uriBlock.hostModal.exceptionIPsDesc')}>
           <ExceptionIPList
             ips={editingBlock.exception_ips}
-            disabled={updateMutation.isPending}
+            disabled={updateMutation.isPending || !canWrite}
             onAdd={(ip) => updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: current({ exception_ips: [...editingBlock.exception_ips, ip] }) })}
             onRemove={(ip) => updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: current({ exception_ips: editingBlock.exception_ips.filter((i) => i !== ip) }) })}
           />
@@ -303,7 +321,7 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
             names={names}
             onChange={changeNames}
             statuses={editingBlock.exception_hostname_status}
-            canWrite={can('proxy:write')}
+            canWrite={canWrite}
             disabled={namesMutation.isPending}
             errors={nameErrors}
             onConfirm={(req) => confirmProxyHostDNS(editingBlock.proxy_host_id, req)}
@@ -335,7 +353,8 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
             <Switch
               checked={editAllowPrivateIPs}
               aria-label={t('uriBlock.allowPrivateIPs')}
-              disabled={updateMutation.isPending}
+              disabled={updateMutation.isPending || !canWrite}
+              title={canWrite ? undefined : noPermission}
               onChange={(checked) => {
                 setEditAllowPrivateIPs(checked)
                 updateMutation.mutate({ proxyHostId: editingBlock.proxy_host_id, data: current({ allow_private_ips: checked }) })
@@ -350,7 +369,15 @@ export function HostDetailModal({ block: editingBlock, proxyHostsCount, onClose 
       </ModalBody>
 
       <ModalFooter>
-        <Button variant="danger" className="me-auto" leadingIcon={<IconTrash />} loading={deleteURIBlockMutation.isPending} onClick={handleDeleteHost}>
+        <Button
+          variant="danger"
+          className="me-auto"
+          leadingIcon={<IconTrash />}
+          loading={deleteURIBlockMutation.isPending}
+          onClick={handleDeleteHost}
+          disabled={!canDelete}
+          title={canDelete ? undefined : noPermission}
+        >
           {t('common:buttons.delete')}
         </Button>
         <Button onClick={onClose}>{t('common:buttons.close')}</Button>

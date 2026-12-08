@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { updateBanDuration } from '../../api/banned-ips'
 import { BAN_DURATIONS } from './banDurations'
+import { usePermissions } from '../../hooks/usePermissions'
 import { Button, Select } from '../ui'
 
 /**
@@ -20,6 +21,7 @@ export function BanDurationEditor({ banId, isPermanent }: { banId: string; isPer
   const [open, setOpen] = useState(false)
   const [seconds, setSeconds] = useState<number>(86400)
   const [error, setError] = useState('')
+  const canWrite = usePermissions().can('waf:write')
 
   const save = useMutation({
     mutationFn: () => updateBanDuration(banId, seconds),
@@ -38,7 +40,13 @@ export function BanDurationEditor({ banId, isPermanent }: { banId: string; isPer
 
   if (!open) {
     return (
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setOpen(true)}
+        disabled={!canWrite}
+        title={canWrite ? undefined : t('common:noPermission')}
+      >
         {isPermanent ? t('bannedIp.duration.editPermanent') : t('bannedIp.duration.edit')}
       </Button>
     )

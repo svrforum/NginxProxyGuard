@@ -6,6 +6,7 @@ import { HelpTip } from './common/HelpTip'
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations'
 import { ErrorBanner } from './proxy-host-list/ErrorBanner'
 import { Button, Checkbox, Field, Input, Notice, PageHeader, Section, Select, Skeleton, Switch } from './ui'
+import { usePermissions } from '../hooks/usePermissions'
 
 /** The blast-radius text marks its key phrase with **…**; render it bold. */
 function withBold(text: string) {
@@ -39,6 +40,7 @@ function SwitchRow({ title, help, checked, onChange }: { title: string; help: st
 export function GlobalFail2banManager() {
   const { t } = useTranslation(['fail2ban', 'common', 'waf'])
   const queryClient = useQueryClient()
+  const canWrite = usePermissions().can('waf:write')
 
   const { data, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['global-fail2ban'],
@@ -166,151 +168,154 @@ export function GlobalFail2banManager() {
         <p className="text-caption text-fg-subtle">{t('global.excluded')}</p>
       </Section>
 
-      <Section>
-        <div className="flex flex-col divide-y divide-subtle">
-          <div className="flex flex-col gap-3 pb-3.5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-fg">{t('global.enable')}</p>
-                <p className="mt-0.5 text-caption text-fg-subtle">{t('global.enableHelp')}</p>
+      {/* A role without waf:write (viewer) reads the settings; the fieldset disables every control. (#222) */}
+      <fieldset disabled={!canWrite} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        <Section>
+          <div className="flex flex-col divide-y divide-subtle">
+            <div className="flex flex-col gap-3 pb-3.5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-fg">{t('global.enable')}</p>
+                  <p className="mt-0.5 text-caption text-fg-subtle">{t('global.enableHelp')}</p>
+                </div>
+                <Switch checked={enabled} onChange={setEnabled} aria-label={t('global.enable')} />
               </div>
-              <Switch checked={enabled} onChange={setEnabled} aria-label={t('global.enable')} />
+
+              {/* Trusted Proxies is empty: right for a server reached directly, wrong behind a CDN (#400) */}
+              {(needsConfirm || inert) && (
+                <Notice tone="warning">
+                  {inert && <p className="mb-3 font-semibold">{t('global.inert')}</p>}
+                  <div className="flex items-start gap-3">
+                    <Checkbox
+                      ref={confirmRef}
+                      id={confirmId}
+                      checked={confirmNoProxy}
+                      onChange={(e) => {
+                        setConfirmNoProxy(e.target.checked)
+                        if (e.target.checked) setError(null)
+                      }}
+                      aria-invalid={error !== null && confirmMissing}
+                      aria-describedby={error !== null && confirmMissing ? errorId : undefined}
+                      className="mt-px"
+                    />
+                    <div className="min-w-0">
+                      <label htmlFor={confirmId} className="cursor-pointer font-semibold">
+                        {t('global.confirmNoProxy')}
+                      </label>
+                      <p className="mt-1 text-caption">{t('global.confirmNoProxyHelp')}</p>
+                    </div>
+                  </div>
+                </Notice>
+              )}
             </div>
 
-            {/* Trusted Proxies is empty: right for a server reached directly, wrong behind a CDN (#400) */}
-            {(needsConfirm || inert) && (
-              <Notice tone="warning">
-                {inert && <p className="mb-3 font-semibold">{t('global.inert')}</p>}
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    ref={confirmRef}
-                    id={confirmId}
-                    checked={confirmNoProxy}
+            {/* Leave LAN addresses alone — every jail, per-host ones included (#384) */}
+            <SwitchRow title={t('global.ignorePrivate')} help={t('global.ignorePrivateHelp')} checked={ignorePrivate} onChange={setIgnorePrivate} />
+
+            {/* Binary junk logged with no host, such as TLS sent to port 80 (#411) */}
+            <SwitchRow title={t('global.countBinary')} help={t('global.countBinaryHelp')} checked={countBinary} onChange={setCountBinary} />
+          </div>
+        </Section>
+
+        <Section>
+          <p className="text-caption text-fg-subtle">{t('global.hostsFollow')}</p>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.maxRetries')}
+                  <HelpTip content={t('global.maxRetriesHelp')} />
+                </span>
+              }
+            >
+              <Input type="number" min={1} value={maxRetries} onChange={(e) => setMaxRetries(Number(e.target.value))} />
+            </Field>
+
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.findTime')}
+                  <HelpTip content={t('settings.findTimeHelp')} />
+                </span>
+              }
+            >
+              <Input type="number" min={1} value={findTime} onChange={(e) => setFindTime(Number(e.target.value))} />
+            </Field>
+
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.banTime')}
+                  <HelpTip content={t('settings.banTimeHelp')} />
+                </span>
+              }
+            >
+              {(control) => (
+                <div className="flex flex-col gap-2">
+                  <Select
+                    {...control}
+                    value={customBanTime ? CUSTOM_DURATION : banTime}
                     onChange={(e) => {
-                      setConfirmNoProxy(e.target.checked)
-                      if (e.target.checked) setError(null)
+                      const v = Number(e.target.value)
+                      if (v === CUSTOM_DURATION) {
+                        setCustomDuration(true)
+                        return
+                      }
+                      setCustomDuration(false)
+                      setBanTime(v)
                     }}
-                    aria-invalid={error !== null && confirmMissing}
-                    aria-describedby={error !== null && confirmMissing ? errorId : undefined}
-                    className="mt-px"
-                  />
-                  <div className="min-w-0">
-                    <label htmlFor={confirmId} className="cursor-pointer font-semibold">
-                      {t('global.confirmNoProxy')}
-                    </label>
-                    <p className="mt-1 text-caption">{t('global.confirmNoProxyHelp')}</p>
-                  </div>
+                  >
+                    {BAN_DURATIONS.map((d) => (
+                      <option key={d.key} value={d.seconds}>
+                        {t(`bannedIp.durations.${d.key}`, { ns: 'waf' })}
+                      </option>
+                    ))}
+                    <option value={CUSTOM_DURATION}>{t('settings.banTimeCustom')}</option>
+                  </Select>
+                  {customBanTime && (
+                    <Input
+                      type="number"
+                      min={0}
+                      value={banTime}
+                      onChange={(e) => setBanTime(Number(e.target.value))}
+                      placeholder={t('settings.banTimeSecondsPlaceholder')}
+                      aria-label={t('settings.banTimeCustom')}
+                    />
+                  )}
                 </div>
-              </Notice>
-            )}
+              )}
+            </Field>
+
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.action')}
+                  <HelpTip content={t('global.actionHelp')} />
+                </span>
+              }
+            >
+              <Select value={action} onChange={(e) => setAction(e.target.value)}>
+                <option value="log">{t('settings.actionOptions.log')}</option>
+                <option value="notify">{t('settings.actionOptions.notify')}</option>
+                <option value="block">{t('settings.actionOptions.block')}</option>
+              </Select>
+            </Field>
           </div>
 
-          {/* Leave LAN addresses alone — every jail, per-host ones included (#384) */}
-          <SwitchRow title={t('global.ignorePrivate')} help={t('global.ignorePrivateHelp')} checked={ignorePrivate} onChange={setIgnorePrivate} />
-
-          {/* Binary junk logged with no host, such as TLS sent to port 80 (#411) */}
-          <SwitchRow title={t('global.countBinary')} help={t('global.countBinaryHelp')} checked={countBinary} onChange={setCountBinary} />
-        </div>
-      </Section>
-
-      <Section>
-        <p className="text-caption text-fg-subtle">{t('global.hostsFollow')}</p>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field
             label={
               <span className="inline-flex items-center">
-                {t('settings.maxRetries')}
-                <HelpTip content={t('global.maxRetriesHelp')} />
+                {t('settings.failCodes')}
+                <HelpTip content={t('global.failCodesHelp')} />
               </span>
             }
+            hint={t('global.failCodesNote')}
           >
-            <Input type="number" min={1} value={maxRetries} onChange={(e) => setMaxRetries(Number(e.target.value))} />
+            <Input type="text" className="font-mono" value={failCodes} onChange={(e) => setFailCodes(e.target.value)} />
           </Field>
-
-          <Field
-            label={
-              <span className="inline-flex items-center">
-                {t('settings.findTime')}
-                <HelpTip content={t('settings.findTimeHelp')} />
-              </span>
-            }
-          >
-            <Input type="number" min={1} value={findTime} onChange={(e) => setFindTime(Number(e.target.value))} />
-          </Field>
-
-          <Field
-            label={
-              <span className="inline-flex items-center">
-                {t('settings.banTime')}
-                <HelpTip content={t('settings.banTimeHelp')} />
-              </span>
-            }
-          >
-            {(control) => (
-              <div className="flex flex-col gap-2">
-                <Select
-                  {...control}
-                  value={customBanTime ? CUSTOM_DURATION : banTime}
-                  onChange={(e) => {
-                    const v = Number(e.target.value)
-                    if (v === CUSTOM_DURATION) {
-                      setCustomDuration(true)
-                      return
-                    }
-                    setCustomDuration(false)
-                    setBanTime(v)
-                  }}
-                >
-                  {BAN_DURATIONS.map((d) => (
-                    <option key={d.key} value={d.seconds}>
-                      {t(`bannedIp.durations.${d.key}`, { ns: 'waf' })}
-                    </option>
-                  ))}
-                  <option value={CUSTOM_DURATION}>{t('settings.banTimeCustom')}</option>
-                </Select>
-                {customBanTime && (
-                  <Input
-                    type="number"
-                    min={0}
-                    value={banTime}
-                    onChange={(e) => setBanTime(Number(e.target.value))}
-                    placeholder={t('settings.banTimeSecondsPlaceholder')}
-                    aria-label={t('settings.banTimeCustom')}
-                  />
-                )}
-              </div>
-            )}
-          </Field>
-
-          <Field
-            label={
-              <span className="inline-flex items-center">
-                {t('settings.action')}
-                <HelpTip content={t('global.actionHelp')} />
-              </span>
-            }
-          >
-            <Select value={action} onChange={(e) => setAction(e.target.value)}>
-              <option value="log">{t('settings.actionOptions.log')}</option>
-              <option value="notify">{t('settings.actionOptions.notify')}</option>
-              <option value="block">{t('settings.actionOptions.block')}</option>
-            </Select>
-          </Field>
-        </div>
-
-        <Field
-          label={
-            <span className="inline-flex items-center">
-              {t('settings.failCodes')}
-              <HelpTip content={t('global.failCodesHelp')} />
-            </span>
-          }
-          hint={t('global.failCodesNote')}
-        >
-          <Input type="text" className="font-mono" value={failCodes} onChange={(e) => setFailCodes(e.target.value)} />
-        </Field>
-      </Section>
+        </Section>
+      </fieldset>
 
       {error && (
         <Notice tone="danger" role="alert" id={errorId}>
@@ -324,7 +329,14 @@ export function GlobalFail2banManager() {
             {t('global.saved')}
           </span>
         )}
-        <Button variant="primary" onClick={save} disabled={!dirty} loading={mutation.isPending}>
+        {!canWrite && <p className="me-auto text-caption text-fg-subtle">{t('common:noPermission')}</p>}
+        <Button
+          variant="primary"
+          onClick={save}
+          disabled={!dirty || !canWrite}
+          title={canWrite ? undefined : t('common:noPermission')}
+          loading={mutation.isPending}
+        >
           {t('common:buttons.save')}
         </Button>
       </div>

@@ -40,6 +40,7 @@ import {
   Switch,
   useConfirm,
 } from './ui';
+import { usePermissions } from '../hooks/usePermissions';
 
 const PER_PAGE = 50;
 
@@ -47,6 +48,10 @@ export default function FilterSubscriptionList() {
   const { t, i18n } = useTranslation(['filterSubscription', 'proxyHost', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  // A role without waf:write reads the subscriptions and their entries; every
+  // control that would be refused is disabled with the reason. (#222)
+  const canWrite = usePermissions().can('waf:write');
+  const noPermission = canWrite ? undefined : t('common:noPermission');
   const [page, setPage] = useState(1);
   const [showAddModal, setShowAddModal] = useState(false);
   const [settingsTarget, setSettingsTarget] = useState<FilterSubscription | null>(null);
@@ -203,7 +208,7 @@ export default function FilterSubscriptionList() {
           icon={<IconShield />}
           title={t('list.empty')}
           action={
-            <Button leadingIcon={<IconPlus />} onClick={openAddModal}>
+            <Button leadingIcon={<IconPlus />} onClick={openAddModal} disabled={!canWrite} title={noPermission}>
               {t('list.addUrl')}
             </Button>
           }
@@ -224,7 +229,8 @@ export default function FilterSubscriptionList() {
                   <Switch
                     checked={sub.enabled}
                     onChange={(enabled) => toggleMutation.mutate({ id: sub.id, enabled })}
-                    disabled={toggleMutation.isPending}
+                    disabled={toggleMutation.isPending || !canWrite}
+                    title={noPermission}
                     aria-label={`${sub.enabled ? t('actions.disable') : t('actions.enable')}: ${sub.name}`}
                     className="mt-0.5"
                   />
@@ -263,7 +269,13 @@ export default function FilterSubscriptionList() {
                         {isExpanded ? t('list.hideEntries') : t('list.showEntries')}
                       </Button>
                     )}
-                    <Button size="sm" onClick={() => refreshMutation.mutate(sub.id)} loading={refreshing} disabled={refreshMutation.isPending && !refreshing}>
+                    <Button
+                      size="sm"
+                      onClick={() => refreshMutation.mutate(sub.id)}
+                      loading={refreshing}
+                      disabled={!canWrite || (refreshMutation.isPending && !refreshing)}
+                      title={noPermission}
+                    >
                       {refreshing ? t('actions.refreshing') : t('actions.refresh')}
                     </Button>
                     <IconButton
@@ -271,12 +283,20 @@ export default function FilterSubscriptionList() {
                       size="sm"
                       icon={<IconEdit />}
                       aria-label={`${t('actions.settings')}: ${sub.name}`}
-                      title={t('actions.settings')}
+                      title={noPermission ?? t('actions.settings')}
+                      disabled={!canWrite}
                       onClick={() => setSettingsTarget(sub)}
                     />
                     <Menu
                       trigger={
-                        <IconButton variant="ghost" size="sm" icon={<IconMore />} aria-label={t('proxyHost:actions.more')} title={t('proxyHost:actions.more')} />
+                        <IconButton
+                          variant="ghost"
+                          size="sm"
+                          icon={<IconMore />}
+                          aria-label={t('proxyHost:actions.more')}
+                          title={noPermission ?? t('proxyHost:actions.more')}
+                          disabled={!canWrite}
+                        />
                       }
                     >
                       <MenuItem icon={<IconTrash />} danger onSelect={() => handleDelete(sub)}>
@@ -302,10 +322,11 @@ export default function FilterSubscriptionList() {
                       isLoading={detailLoading}
                       searchQuery={entrySearch}
                       entryExclusions={entryExclusionSet}
-                      onToggleExclusion={(value) => {
+                      // Read-only, the entries are listed without the exclude column.
+                      onToggleExclusion={canWrite ? (value) => {
                         const isExcluded = entryExclusionSet.has(value);
                         entryExclusionMutation.mutate({ subscriptionId: expandedSub!, value, excluded: isExcluded });
-                      }}
+                      } : undefined}
                       isTogglingExclusion={entryExclusionMutation.isPending}
                     />
                   </div>
@@ -325,7 +346,7 @@ export default function FilterSubscriptionList() {
         count={total || undefined}
         description={t('subtitle')}
         actions={
-          <Button variant="primary" leadingIcon={<IconPlus />} onClick={openAddModal}>
+          <Button variant="primary" leadingIcon={<IconPlus />} onClick={openAddModal} disabled={!canWrite} title={noPermission}>
             {t('list.addUrl')}
           </Button>
         }
@@ -359,6 +380,7 @@ export default function FilterSubscriptionList() {
         availablePresets={availablePresets}
         pendingUrl={createMutation.isPending && !showAddModal ? createMutation.variables?.url : undefined}
         onAdd={handlePresetAdd}
+        canWrite={canWrite}
       />
 
       {/* Add URL Modal */}

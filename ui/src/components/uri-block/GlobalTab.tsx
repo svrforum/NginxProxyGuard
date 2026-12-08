@@ -68,6 +68,10 @@ export function GlobalTab({
 }: GlobalTabProps) {
   const { t } = useTranslation(['waf', 'dnsEntries', 'common']);
   const confirm = useConfirm();
+  // waf:write, as the domain field already reads it. A viewer reads the tab
+  // with every control that would be refused disabled. (#222)
+  const canWrite = globalDomains.canWrite;
+  const noPermission = canWrite ? undefined : t('common:noPermission');
 
   if (globalLoading) {
     return (
@@ -148,6 +152,8 @@ export function GlobalTab({
           <Switch
             checked={effectiveGlobalEnabled}
             onChange={setPendingGlobalEnabled}
+            disabled={!canWrite}
+            title={noPermission}
             aria-label={t('uriBlock.global.title')}
           />
         }
@@ -163,6 +169,8 @@ export function GlobalTab({
               leadingIcon={<IconPlus />}
               aria-expanded={showGlobalAddForm}
               onClick={() => setShowGlobalAddForm(!showGlobalAddForm)}
+              disabled={!canWrite}
+              title={noPermission}
             >
               {t('uriBlock.addRule')}
             </Button>
@@ -197,11 +205,19 @@ export function GlobalTab({
                   {/* A rule's own exception IPs (#343) join the pending rules, saved with the rest. */}
                   <RuleExceptionIPs
                     ips={rule.exception_ips}
+                    readOnly={!canWrite}
                     onSave={(ips) =>
                       setPendingGlobalRules(effectiveGlobalRules.map((r) => (r.id === rule.id ? { ...r, exception_ips: ips } : r)))
                     }
                   />
-                  <Button size="sm" variant="danger" leadingIcon={<IconTrash />} onClick={() => removeRule(rule)}>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    leadingIcon={<IconTrash />}
+                    onClick={() => removeRule(rule)}
+                    disabled={!canWrite}
+                    title={noPermission}
+                  >
                     {t('common:buttons.delete')}
                   </Button>
                 </RuleRow>
@@ -216,6 +232,7 @@ export function GlobalTab({
           ips={effectiveGlobalExceptionIPs}
           onAdd={(ip) => setPendingGlobalExceptionIPs([...effectiveGlobalExceptionIPs, ip])}
           onRemove={(ip) => setPendingGlobalExceptionIPs(effectiveGlobalExceptionIPs.filter((i) => i !== ip))}
+          disabled={!canWrite}
         />
       </Section>
 
@@ -230,10 +247,12 @@ export function GlobalTab({
       </Section>
 
       <Section>
-        <label className="flex cursor-pointer items-start gap-3">
+        <label className={`flex items-start gap-3 ${canWrite ? 'cursor-pointer' : ''}`}>
           <Checkbox
             checked={effectiveGlobalAllowPrivate}
             onChange={(e) => setPendingGlobalAllowPrivate(e.target.checked)}
+            disabled={!canWrite}
+            title={noPermission}
             className="mt-px"
           />
           <span className="flex flex-col gap-0.5">

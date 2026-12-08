@@ -5,6 +5,7 @@ import { HelpTip } from './common/HelpTip';
 import { getSystemSettings, updateSystemSettings } from '../api/settings';
 import type { UpdateSystemSettingsRequest } from '../types/settings';
 import { ErrorBanner } from './proxy-host-list/ErrorBanner';
+import { usePermissions } from '../hooks/usePermissions';
 import { Badge, Button, Card, IconChevronDown, Notice, PageHeader, Skeleton, Textarea, cx } from './ui';
 
 type ListId = 'bad' | 'ai' | 'search' | 'suspicious';
@@ -22,6 +23,7 @@ function BotListRow({
   value,
   onChange,
   placeholder,
+  readOnly,
 }: {
   label: string;
   help: string;
@@ -33,6 +35,8 @@ function BotListRow({
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
+  /** A role that may not change settings opens the list to read it. */
+  readOnly: boolean;
 }) {
   const panelId = useId();
   return (
@@ -64,6 +68,7 @@ function BotListRow({
             aria-label={label}
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            readOnly={readOnly}
             className="font-mono"
             rows={10}
             placeholder={placeholder}
@@ -77,6 +82,8 @@ function BotListRow({
 export default function BotFilterSettings() {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
+  // A role without settings:write reads the lists; nothing it could save is offered. (#222)
+  const canWrite = usePermissions().can('settings:write');
   const [editedSettings, setEditedSettings] = useState<UpdateSystemSettingsRequest>({});
   const [expandedList, setExpandedList] = useState<ListId | null>(null);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -211,6 +218,7 @@ export default function BotFilterSettings() {
             value={getListValue(list.key)}
             onChange={(v) => handleChange(list.key, v)}
             placeholder={list.placeholder}
+            readOnly={!canWrite}
           />
         ))}
       </Card>
@@ -222,8 +230,15 @@ export default function BotFilterSettings() {
       )}
 
       {/* One save, enabled once a list differs from what is stored. */}
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={handleSave} disabled={!hasChanges} loading={updateMutation.isPending}>
+      <div className="flex items-center justify-end gap-3">
+        {!canWrite && <p className="me-auto text-caption text-fg-subtle">{t('common:noPermission')}</p>}
+        <Button
+          variant="primary"
+          onClick={handleSave}
+          disabled={!hasChanges || !canWrite}
+          title={canWrite ? undefined : t('common:noPermission')}
+          loading={updateMutation.isPending}
+        >
           {t('system.buttons.save')}
         </Button>
       </div>

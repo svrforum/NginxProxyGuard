@@ -18,6 +18,7 @@ import {
   Select,
   Switch,
 } from '../ui';
+import { usePermissions } from '../../hooks/usePermissions';
 
 interface RulesTabProps {
   hostFilter: string;
@@ -47,6 +48,12 @@ export function RulesTab({
 }: RulesTabProps) {
   const { t } = useTranslation(['waf', 'common']);
   const filterId = useId();
+  // A host's URI block belongs to the host: proxy:write changes it, proxy:delete
+  // removes it. A viewer still opens it from the name to read it. (#222)
+  const { can } = usePermissions();
+  const canWrite = can('proxy:write');
+  const canDelete = can('proxy:delete');
+  const noPermission = t('common:noPermission');
 
   return (
     <Card padding="none" className="flex flex-col gap-2 pt-4 pb-2">
@@ -116,9 +123,9 @@ export function RulesTab({
                       <Switch
                         checked={on}
                         onChange={() => onToggleEnabled(block)}
-                        disabled={updateIsPending}
+                        disabled={updateIsPending || !canWrite}
                         aria-label={`${t('uriBlock.hostModal.enableBlocking')}: ${block.domain_names[0]}`}
-                        title={on ? t('common:status.enabled') : t('common:status.disabled')}
+                        title={!canWrite ? noPermission : on ? t('common:status.enabled') : t('common:status.disabled')}
                       />
                     </td>
                     <td className="max-w-0">
@@ -157,7 +164,8 @@ export function RulesTab({
                           size="sm"
                           icon={<IconEdit />}
                           aria-label={t('common:buttons.edit')}
-                          title={t('common:buttons.edit')}
+                          title={canWrite ? t('common:buttons.edit') : noPermission}
+                          disabled={!canWrite}
                           onClick={() => onOpenHostModal(block)}
                         />
                         <Menu
@@ -167,7 +175,8 @@ export function RulesTab({
                               size="sm"
                               icon={<IconMore />}
                               aria-label={t('bannedIp.bulk.moreActions')}
-                              title={t('bannedIp.bulk.moreActions')}
+                              title={canDelete ? t('bannedIp.bulk.moreActions') : noPermission}
+                              disabled={!canDelete}
                             />
                           }
                         >

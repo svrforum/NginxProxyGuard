@@ -45,9 +45,11 @@ interface PresetListProps {
   /** The preset being added, if any. */
   pendingUrl?: string;
   onAdd: (preset: (typeof PRESET_LISTS)[number]) => void;
+  /** False for a role without waf:write: the presets are listed, not offered. */
+  canWrite?: boolean;
 }
 
-export function PresetList({ availablePresets, pendingUrl, onAdd }: PresetListProps) {
+export function PresetList({ availablePresets, pendingUrl, onAdd, canWrite = true }: PresetListProps) {
   const { t } = useTranslation('filterSubscription');
   if (availablePresets.length === 0) return null;
   return (
@@ -77,7 +79,8 @@ export function PresetList({ availablePresets, pendingUrl, onAdd }: PresetListPr
               leadingIcon={<IconPlus />}
               onClick={() => onAdd(preset)}
               loading={pendingUrl === preset.url}
-              disabled={!!pendingUrl && pendingUrl !== preset.url}
+              disabled={!canWrite || (!!pendingUrl && pendingUrl !== preset.url)}
+              title={canWrite ? undefined : t('common:noPermission')}
             >
               {t('presets.add')}
             </Button>

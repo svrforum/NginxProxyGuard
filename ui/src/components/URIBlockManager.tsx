@@ -327,7 +327,11 @@ export function URIBlockManager() {
   }
 
   const activeHosts = blocks.filter(b => b.enabled && b.host_enabled).length
-  const canAddHost = hostsWithoutBlocks.length > 0
+  // Adding a host writes that host's URI block (proxy:write); the history is
+  // the audit log (audit:read). A viewer has neither. (#222)
+  const canHostWrite = can('proxy:write')
+  const canReadHistory = can('audit:read')
+  const canAddHost = hostsWithoutBlocks.length > 0 && canHostWrite
 
   return (
     <div className="flex flex-col gap-4">
@@ -340,7 +344,13 @@ export function URIBlockManager() {
             leadingIcon={<IconPlus />}
             onClick={() => setShowNewHostModal(true)}
             disabled={!canAddHost}
-            title={canAddHost ? undefined : t('uriBlock.newHostModal.noAvailableHosts')}
+            title={
+              !canHostWrite
+                ? t('common:noPermission')
+                : canAddHost
+                  ? undefined
+                  : t('uriBlock.newHostModal.noAvailableHosts')
+            }
           >
             {t('uriBlock.addHost')}
           </Button>
@@ -375,7 +385,12 @@ export function URIBlockManager() {
         <Tab selected={activeTab === 'rules'} onClick={() => setActiveTab('rules')}>
           {t('uriBlock.tabs.rules')}
         </Tab>
-        <Tab selected={activeTab === 'history'} onClick={() => setActiveTab('history')}>
+        <Tab
+          selected={activeTab === 'history'}
+          onClick={() => setActiveTab('history')}
+          disabled={!canReadHistory}
+          title={canReadHistory ? undefined : t('common:noPermission')}
+        >
           {t('uriBlock.tabs.history')}
         </Tab>
       </Tabs>

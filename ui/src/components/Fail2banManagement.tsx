@@ -36,6 +36,7 @@ import {
 // One duration list for every ban screen — Fail2ban offers the same choices as
 // a manual ban, permanent included. (#252)
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations';
+import { usePermissions } from '../hooks/usePermissions';
 
 const PER_PAGE = 20;
 
@@ -208,6 +209,9 @@ function HostFail2banRow({
   const { t } = useTranslation(['fail2ban', 'waf', 'common']);
   const queryClient = useQueryClient();
   const domain = host.domain_names?.[0] || host.id;
+  // A host's jail is part of the host: proxy:write. A viewer reads the row. (#222)
+  const canWrite = usePermissions().can('proxy:write');
+  const noPermission = t('common:noPermission');
 
   const settingsQuery = useQuery({
     queryKey: ['fail2ban', host.id],
@@ -313,9 +317,9 @@ function HostFail2banRow({
         <Switch
           checked={isEnabled}
           onChange={(checked) => toggleMutation.mutate(checked)}
-          disabled={toggleMutation.isPending}
+          disabled={toggleMutation.isPending || !canWrite}
           aria-label={`Fail2ban: ${domain}`}
-          title={isEnabled ? t('status.enabled') : t('status.disabled')}
+          title={!canWrite ? noPermission : isEnabled ? t('status.enabled') : t('status.disabled')}
         />
       </td>
       {name}
@@ -327,7 +331,8 @@ function HostFail2banRow({
           size="sm"
           icon={<IconEdit />}
           aria-label={`${t('actions.configure')}: ${domain}`}
-          title={t('actions.configure')}
+          title={canWrite ? t('actions.configure') : noPermission}
+          disabled={!canWrite}
           onClick={handleEdit}
         />
       </td>

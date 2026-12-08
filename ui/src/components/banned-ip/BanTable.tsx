@@ -50,6 +50,8 @@ interface BanTableProps {
   onToggleAll: () => void
   onView: (ban: BannedIP) => void
   onUnban: (ban: BannedIP) => void
+  /** False for a role without waf:write: selecting and unbanning are disabled. */
+  canWrite?: boolean
 }
 
 // One line per ban, so 40+ of them stay scannable: address, reason, where it
@@ -64,8 +66,10 @@ export function BanTable({
   onToggleAll,
   onView,
   onUnban,
+  canWrite = true,
 }: BanTableProps) {
   const { t, i18n } = useTranslation('waf')
+  const noPermission = canWrite ? undefined : t('common:noPermission')
   const allSelected = bans.length > 0 && selectedIds.size === bans.length
 
   return (
@@ -82,7 +86,14 @@ export function BanTable({
       <thead>
         <tr className="whitespace-nowrap">
           <th className="w-10 align-middle">
-            <Checkbox checked={allSelected} onChange={onToggleAll} aria-label={t('bannedIp.bulk.selectAll')} className="align-middle" />
+            <Checkbox
+              checked={allSelected}
+              onChange={onToggleAll}
+              disabled={!canWrite}
+              title={noPermission}
+              aria-label={t('bannedIp.bulk.selectAll')}
+              className="align-middle"
+            />
           </th>
           <th className="w-full @4xl:w-auto">{t('bannedIp.table.ip')}</th>
           <th className={`w-full ${WIDE}`}>{t('bannedIp.table.reason')}</th>
@@ -124,7 +135,14 @@ export function BanTable({
           return (
             <tr key={ban.id} className={cx(selected && 'bg-accent-subtle')}>
               <td>
-                <Checkbox checked={selected} onChange={() => onToggleSelect(ban.id)} aria-label={ban.ip_address} className="align-middle" />
+                <Checkbox
+                  checked={selected}
+                  onChange={() => onToggleSelect(ban.id)}
+                  disabled={!canWrite}
+                  title={noPermission}
+                  aria-label={ban.ip_address}
+                  className="align-middle"
+                />
               </td>
               {/* Narrow: max-w-0 lets this cell take the free width and truncate inside it. */}
               <td className="max-w-0 @4xl:max-w-none @4xl:whitespace-nowrap">
@@ -169,7 +187,13 @@ export function BanTable({
               <td className={`whitespace-nowrap text-fg-muted tabular-nums ${WIDE}`}>{bannedAt}</td>
               <td className={`whitespace-nowrap ${WIDE}`}>{expiry}</td>
               <td className="text-end">
-                <Button size="sm" loading={unbanningId === ban.id} onClick={() => onUnban(ban)}>
+                <Button
+                  size="sm"
+                  loading={unbanningId === ban.id}
+                  onClick={() => onUnban(ban)}
+                  disabled={!canWrite}
+                  title={noPermission}
+                >
                   {t('bannedIp.actions.unban')}
                 </Button>
               </td>
