@@ -6,6 +6,9 @@ import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
 
 type TFn = TFunction<'waf'>
 
+/** Columns shown only on a wide card; a narrow one lists their values under the address. */
+const WIDE = 'hidden @4xl:table-cell'
+
 /** "3시간 전" for a past time. */
 function formatRelativeTime(dateStr: string, t: TFn): string {
   const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000)
@@ -69,8 +72,10 @@ export function BanTable({
     <DataTable
       // relative: the sr-only header text is absolutely positioned and would
       // otherwise escape the scroll box and widen the page on a phone.
-      wrapperClassName="relative"
-      className={cx('min-w-[760px] transition-opacity duration-150 ease-out', stale && 'opacity-60')}
+      // @container: on a narrow card reason, host, type and times move under
+      // the address instead of off the right edge.
+      wrapperClassName="relative @container"
+      className={cx('transition-opacity duration-150 ease-out', stale && 'opacity-60')}
       aria-busy={stale || undefined}
       aria-label={t('navigation:sidebar.items.bannedIps')}
     >
@@ -79,12 +84,12 @@ export function BanTable({
           <th className="w-10 align-middle">
             <Checkbox checked={allSelected} onChange={onToggleAll} aria-label={t('bannedIp.bulk.selectAll')} className="align-middle" />
           </th>
-          <th>{t('bannedIp.table.ip')}</th>
-          <th className="w-full">{t('bannedIp.table.reason')}</th>
-          <th>{t('bannedIp.table.host')}</th>
-          <th>{t('bannedIp.table.type')}</th>
-          <th>{t('bannedIp.table.banTime')}</th>
-          <th>{t('bannedIp.table.expires')}</th>
+          <th className="w-full @4xl:w-auto">{t('bannedIp.table.ip')}</th>
+          <th className={`w-full ${WIDE}`}>{t('bannedIp.table.reason')}</th>
+          <th className={WIDE}>{t('bannedIp.table.host')}</th>
+          <th className={WIDE}>{t('bannedIp.table.type')}</th>
+          <th className={WIDE}>{t('bannedIp.table.banTime')}</th>
+          <th className={WIDE}>{t('bannedIp.table.expires')}</th>
           <th>
             <span className="sr-only">{t('bannedIp.table.actions')}</span>
           </th>
@@ -95,60 +100,74 @@ export function BanTable({
           const hostName = ban.proxy_host_id ? hostMap[ban.proxy_host_id] || ban.proxy_host_id : null
           const remaining = ban.is_permanent ? null : timeRemaining(ban.expires_at, t)
           const selected = selectedIds.has(ban.id)
+          const hostCell = hostName ? (
+            <span className="block max-w-[14rem] truncate" title={hostName}>
+              {hostName}
+            </span>
+          ) : (
+            <Badge>{t('bannedIp.global')}</Badge>
+          )
+          const typeBadge = <Badge>{ban.is_auto_banned ? t('bannedIp.type.auto') : t('bannedIp.type.manual')}</Badge>
+          const bannedAt = (
+            <span title={formatDateTime(ban.banned_at, DATE_TIME, i18n.language)}>{formatRelativeTime(ban.banned_at, t)}</span>
+          )
+          const expiry = ban.is_permanent ? (
+            <Badge tone="danger">{t('bannedIp.status.permanent')}</Badge>
+          ) : (
+            <span
+              className="text-fg-muted tabular-nums"
+              title={ban.expires_at ? formatDateTime(ban.expires_at, DATE_TIME, i18n.language) : undefined}
+            >
+              {remaining ?? '-'}
+            </span>
+          )
           return (
             <tr key={ban.id} className={cx(selected && 'bg-accent-subtle')}>
               <td>
                 <Checkbox checked={selected} onChange={() => onToggleSelect(ban.id)} aria-label={ban.ip_address} className="align-middle" />
               </td>
-              <td className="whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => onView(ban)}
-                  title={t('bannedIp.history.viewActivity')}
-                  className="font-mono text-[0.8125rem] font-semibold text-accent hover:underline"
-                >
-                  {ban.ip_address}
-                </button>
-                {ban.country_code && (
-                  <span className="ms-2 text-caption text-fg-subtle" title={ban.country}>
-                    {ban.country_code.toUpperCase()}
+              {/* Narrow: max-w-0 lets this cell take the free width and truncate inside it. */}
+              <td className="max-w-0 @4xl:max-w-none @4xl:whitespace-nowrap">
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onView(ban)}
+                    title={t('bannedIp.history.viewActivity')}
+                    className="min-w-0 truncate font-mono text-[0.8125rem] font-semibold text-accent hover:underline"
+                  >
+                    {ban.ip_address}
+                  </button>
+                  {ban.country_code && (
+                    <span className="shrink-0 text-caption text-fg-subtle" title={ban.country}>
+                      {ban.country_code.toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-0.5 flex flex-col gap-1 @4xl:hidden">
+                  <span className="block truncate text-caption text-fg-muted" title={ban.reason}>
+                    {ban.reason || '-'}
                   </span>
-                )}
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted tabular-nums">
+                    <span className="min-w-0 max-w-full">{hostCell}</span>
+                    {typeBadge}
+                    {/* The two times wrap together, so neither is left beside a dangling dot. */}
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      {bannedAt}
+                      <span aria-hidden="true">·</span>
+                      {expiry}
+                    </span>
+                  </div>
+                </div>
               </td>
-              <td className="max-w-0">
+              <td className={`max-w-0 ${WIDE}`}>
                 <span className="block truncate text-fg-muted" title={ban.reason}>
                   {ban.reason || '-'}
                 </span>
               </td>
-              <td>
-                {hostName ? (
-                  <span className="block max-w-[14rem] truncate" title={hostName}>
-                    {hostName}
-                  </span>
-                ) : (
-                  <Badge>{t('bannedIp.global')}</Badge>
-                )}
-              </td>
-              <td>
-                <Badge>{ban.is_auto_banned ? t('bannedIp.type.auto') : t('bannedIp.type.manual')}</Badge>
-              </td>
-              <td className="whitespace-nowrap text-fg-muted tabular-nums">
-                <span title={formatDateTime(ban.banned_at, DATE_TIME, i18n.language)}>
-                  {formatRelativeTime(ban.banned_at, t)}
-                </span>
-              </td>
-              <td className="whitespace-nowrap">
-                {ban.is_permanent ? (
-                  <Badge tone="danger">{t('bannedIp.status.permanent')}</Badge>
-                ) : (
-                  <span
-                    className="text-fg-muted tabular-nums"
-                    title={ban.expires_at ? formatDateTime(ban.expires_at, DATE_TIME, i18n.language) : undefined}
-                  >
-                    {remaining ?? '-'}
-                  </span>
-                )}
-              </td>
+              <td className={WIDE}>{hostCell}</td>
+              <td className={WIDE}>{typeBadge}</td>
+              <td className={`whitespace-nowrap text-fg-muted tabular-nums ${WIDE}`}>{bannedAt}</td>
+              <td className={`whitespace-nowrap ${WIDE}`}>{expiry}</td>
               <td className="text-end">
                 <Button size="sm" loading={unbanningId === ban.id} onClick={() => onUnban(ban)}>
                   {t('bannedIp.actions.unban')}

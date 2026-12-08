@@ -81,19 +81,35 @@ export function RulesTab({
         />
       ) : (
         <div className="px-1">
-          <DataTable className="min-w-[680px]">
+          {/* @container: on a narrow card the rule count and settings move under the name. */}
+          <DataTable wrapperClassName="@container">
             <thead>
               <tr className="whitespace-nowrap">
                 <th>{t('uriBlock.table.status')}</th>
                 <th className="w-full">{t('uriBlock.table.host')}</th>
-                <th>{t('uriBlock.table.rules')}</th>
-                <th>{t('uriBlock.table.settings')}</th>
+                <th className="hidden @2xl:table-cell">{t('uriBlock.table.rules')}</th>
+                <th className="hidden @2xl:table-cell">{t('uriBlock.table.settings')}</th>
                 <th className="text-end">{t('uriBlock.table.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredBlocks.map((block) => {
                 const on = block.enabled && block.host_enabled;
+                const rulesBadge = (
+                  <Badge>
+                    {block.rules.filter((r) => r.enabled).length} {t('uriBlock.rulesCount')}
+                  </Badge>
+                );
+                const settingBadges = (
+                  <>
+                    {block.exception_ips.length > 0 && (
+                      <Badge>
+                        {block.exception_ips.length} {t('uriBlock.exceptions')}
+                      </Badge>
+                    )}
+                    {block.allow_private_ips && <Badge>{t('uriBlock.privateAllowed')}</Badge>}
+                  </>
+                );
                 return (
                   <tr key={block.id} className="cursor-pointer" onClick={() => onOpenHostModal(block)}>
                     <td onClick={(e) => e.stopPropagation()}>
@@ -125,21 +141,14 @@ export function RulesTab({
                           +{block.domain_names.length - 1} {t('uriBlock.moreHosts')}
                         </div>
                       )}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <Badge>
-                        {block.rules.filter((r) => r.enabled).length} {t('uriBlock.rulesCount')}
-                      </Badge>
-                    </td>
-                    <td>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {block.exception_ips.length > 0 && (
-                          <Badge>
-                            {block.exception_ips.length} {t('uriBlock.exceptions')}
-                          </Badge>
-                        )}
-                        {block.allow_private_ips && <Badge>{t('uriBlock.privateAllowed')}</Badge>}
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 @2xl:hidden">
+                        {rulesBadge}
+                        {settingBadges}
                       </div>
+                    </td>
+                    <td className="hidden whitespace-nowrap @2xl:table-cell">{rulesBadge}</td>
+                    <td className="hidden @2xl:table-cell">
+                      <div className="flex flex-wrap items-center gap-1.5">{settingBadges}</div>
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">

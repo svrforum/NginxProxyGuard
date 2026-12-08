@@ -4,6 +4,9 @@ import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
 import { MatchTypeBadge } from './RuleRow';
 import { Badge, Card, DataTable, EmptyState, IconLogs, Pagination, Skeleton, type BadgeTone } from '../ui';
 
+/** Columns shown only on a wide card; a narrow one puts their values in the details cell. */
+const WIDE = 'hidden @3xl:table-cell';
+
 export interface URIBlockHistoryEntry {
   id: string
   action: string
@@ -68,8 +71,9 @@ export function HistoryTab({ historyLoading, historyData, historyError, onRetry,
     body = <EmptyState icon={<IconLogs />} title={t('uriBlock.history.empty')} />;
   } else {
     body = (
-      <DataTable className="min-w-[680px]">
-        <thead>
+      // @container: a narrow card shows one cell per entry with every value in it.
+      <DataTable wrapperClassName="@container">
+        <thead className="hidden @3xl:table-header-group">
           <tr className="whitespace-nowrap">
             <th>{t('uriBlock.history.time')}</th>
             <th>{t('uriBlock.history.action')}</th>
@@ -82,30 +86,45 @@ export function HistoryTab({ historyLoading, historyData, historyError, onRetry,
           {historyData.map((entry) => {
             const action = actionOf(entry);
             const host = entry.details?.host || entry.details?.name;
+            const time = formatDateTime(entry.created_at, DATE_TIME, i18n.language);
+            const user = entry.username || entry.user_email || '-';
+            const pattern = (entry.details?.pattern || entry.details?.match_type) && (
+              <div className="flex min-w-0 items-center gap-2">
+                {entry.details?.pattern && (
+                  <code className="min-w-0 truncate font-mono text-[0.8125rem]" title={entry.details.pattern}>
+                    {entry.details.pattern}
+                  </code>
+                )}
+                {entry.details?.match_type && <MatchTypeBadge matchType={entry.details.match_type} />}
+              </div>
+            );
             return (
               <tr key={entry.id}>
-                <td className="whitespace-nowrap text-fg-muted tabular-nums">
-                  {formatDateTime(entry.created_at, DATE_TIME, i18n.language)}
-                </td>
-                <td>
+                <td className={`whitespace-nowrap text-fg-muted tabular-nums ${WIDE}`}>{time}</td>
+                <td className={WIDE}>
                   <Badge tone={action.tone}>{action.label}</Badge>
                 </td>
-                <td>
+                <td className={WIDE}>
                   <span className="block max-w-[14rem] truncate font-semibold" title={host}>
                     {host || '-'}
                   </span>
                 </td>
                 <td className="max-w-0">
-                  <div className="flex min-w-0 items-center gap-2">
-                    {entry.details?.pattern && (
-                      <code className="min-w-0 truncate font-mono text-[0.8125rem]" title={entry.details.pattern}>
-                        {entry.details.pattern}
-                      </code>
-                    )}
-                    {entry.details?.match_type && <MatchTypeBadge matchType={entry.details.match_type} />}
+                  <div className="flex flex-col gap-1 @3xl:hidden">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Badge tone={action.tone}>{action.label}</Badge>
+                      <span className="min-w-0 truncate font-semibold" title={host}>
+                        {host || '-'}
+                      </span>
+                    </div>
+                    {pattern}
+                    <span className="truncate text-caption text-fg-muted tabular-nums">
+                      {time} · {user}
+                    </span>
                   </div>
+                  <div className="hidden @3xl:block">{pattern}</div>
                 </td>
-                <td className="whitespace-nowrap text-fg-muted">{entry.username || entry.user_email || '-'}</td>
+                <td className={`whitespace-nowrap text-fg-muted ${WIDE}`}>{user}</td>
               </tr>
             );
           })}

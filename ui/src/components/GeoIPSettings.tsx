@@ -295,8 +295,9 @@ export default function GeoIPSettings() {
 
       <Section title={t('system.geoip.history.title')} level={2} className="px-2 pb-2">
         {historyData?.data && historyData.data.length > 0 ? (
-          <DataTable wrapperClassName="relative" className="min-w-[640px]">
-            <thead>
+          // @container: a narrow card shows one cell per update with every value in it.
+          <DataTable wrapperClassName="relative @container">
+            <thead className="hidden @2xl:table-header-group">
               <tr className="whitespace-nowrap">
                 <th>{t('system.geoip.history.date')}</th>
                 <th>{t('system.geoip.history.trigger')}</th>
@@ -306,36 +307,52 @@ export default function GeoIPSettings() {
               </tr>
             </thead>
             <tbody>
-              {historyData.data.map((item: GeoIPUpdateHistory) => (
-                <tr key={item.id}>
-                  <td className="whitespace-nowrap tabular-nums text-fg-muted">{formatDateTime(item.started_at, DATE_TIME, i18n.language)}</td>
-                  <td>
-                    <Badge>{item.trigger_type === 'auto' ? t('system.geoip.history.auto') : t('system.geoip.history.manual')}</Badge>
-                  </td>
-                  <td>
-                    <Badge tone={historyTone(item.status)}>
-                      {item.status === 'success' ? t('system.geoip.history.success')
-                        : item.status === 'failed' ? t('system.geoip.history.failed')
-                          : item.status === 'running' ? t('system.geoip.history.running')
-                            : t('system.geoip.history.pending')}
-                    </Badge>
-                  </td>
-                  <td className="whitespace-nowrap tabular-nums text-fg-muted">
-                    {item.duration_ms ? `${(item.duration_ms / 1000).toFixed(1)}s` : '-'}
-                  </td>
-                  <td className="max-w-0">
-                    {item.status === 'failed' && item.error_message ? (
-                      <span className="block truncate text-danger" title={item.error_message}>
-                        {item.error_message}
-                      </span>
-                    ) : item.country_db_size ? (
-                      <span className="text-fg-muted">DB: {(item.country_db_size / 1024 / 1024).toFixed(1)}MB</span>
-                    ) : (
-                      <span className="text-fg-subtle">-</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {historyData.data.map((item: GeoIPUpdateHistory) => {
+                const started = formatDateTime(item.started_at, DATE_TIME, i18n.language);
+                const trigger = (
+                  <Badge>{item.trigger_type === 'auto' ? t('system.geoip.history.auto') : t('system.geoip.history.manual')}</Badge>
+                );
+                const status = (
+                  <Badge tone={historyTone(item.status)}>
+                    {item.status === 'success' ? t('system.geoip.history.success')
+                      : item.status === 'failed' ? t('system.geoip.history.failed')
+                        : item.status === 'running' ? t('system.geoip.history.running')
+                          : t('system.geoip.history.pending')}
+                  </Badge>
+                );
+                const duration = item.duration_ms ? `${(item.duration_ms / 1000).toFixed(1)}s` : '-';
+                const details = item.status === 'failed' && item.error_message ? (
+                  <span className="block truncate text-danger" title={item.error_message}>
+                    {item.error_message}
+                  </span>
+                ) : item.country_db_size ? (
+                  <span className="text-fg-muted">DB: {(item.country_db_size / 1024 / 1024).toFixed(1)}MB</span>
+                ) : (
+                  <span className="text-fg-subtle">-</span>
+                );
+                return (
+                  <tr key={item.id}>
+                    <td className="hidden whitespace-nowrap tabular-nums text-fg-muted @2xl:table-cell">{started}</td>
+                    <td className="hidden @2xl:table-cell">{trigger}</td>
+                    <td className="hidden @2xl:table-cell">{status}</td>
+                    <td className="hidden whitespace-nowrap tabular-nums text-fg-muted @2xl:table-cell">{duration}</td>
+                    <td className="max-w-0">
+                      <div className="flex flex-col gap-1 @2xl:hidden">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {status}
+                          {trigger}
+                          <span className="text-caption tabular-nums text-fg-muted">{started}</span>
+                        </div>
+                        <div className="flex min-w-0 items-center gap-2 text-caption">
+                          <span className="min-w-0 flex-1">{details}</span>
+                          <span className="shrink-0 tabular-nums text-fg-muted">{duration}</span>
+                        </div>
+                      </div>
+                      <div className="hidden @2xl:block">{details}</div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </DataTable>
         ) : (

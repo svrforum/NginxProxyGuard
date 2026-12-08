@@ -9,6 +9,9 @@ import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { BanTableSkeleton } from './BanTable'
 import { Badge, Card, CardHeader, DataTable, EmptyState, IconLogs, Pagination, Select, StatCard, cx } from '../ui'
 
+/** Columns shown only on a wide card; a narrow one puts their values in the reason cell. */
+const WIDE = 'hidden @4xl:table-cell'
+
 const PER_PAGE = 30
 
 export function BanHistoryTab({ hostMap }: { hostMap: Record<string, string> }) {
@@ -69,10 +72,12 @@ export function BanHistoryTab({ hostMap }: { hostMap: Record<string, string> }) 
   } else {
     body = (
       <DataTable
-        className={cx('min-w-[820px] transition-opacity duration-150 ease-out', isPlaceholderData && 'opacity-60')}
+        // @container: a narrow card shows one cell per event with every value in it.
+        wrapperClassName="@container"
+        className={cx('transition-opacity duration-150 ease-out', isPlaceholderData && 'opacity-60')}
         aria-busy={isPlaceholderData || undefined}
       >
-        <thead>
+        <thead className="hidden @4xl:table-header-group">
           <tr className="whitespace-nowrap">
             <th>{t('bannedIp.history.table.time')}</th>
             <th>{t('bannedIp.history.table.event')}</th>
@@ -86,46 +91,60 @@ export function BanHistoryTab({ hostMap }: { hostMap: Record<string, string> }) 
         <tbody>
           {history.map((item) => {
             const hostName = item.proxy_host_id ? hostMap[item.proxy_host_id] : item.domain_name
+            const time = formatDateTime(item.created_at, DATE_TIME, i18n.language)
+            const user = item.user_email || (item.is_auto ? t('bannedIp.history.system') : '-')
+            const event = (
+              <Badge tone={item.event_type === 'ban' ? 'danger' : 'success'}>
+                {item.event_type === 'ban' ? t('bannedIp.history.event.ban') : t('bannedIp.history.event.unban')}
+              </Badge>
+            )
+            const ipButton = (
+              <button
+                type="button"
+                onClick={() => setSelectedIP(item.ip_address)}
+                className="min-w-0 truncate font-mono text-[0.8125rem] font-semibold text-accent hover:underline"
+                title={t('bannedIp.history.viewActivity')}
+              >
+                {item.ip_address}
+              </button>
+            )
+            const source = <Badge>{getSourceLabel(item.source)}</Badge>
+            const host = hostName ? (
+              <span className="block max-w-[14rem] truncate" title={hostName}>
+                {hostName}
+              </span>
+            ) : (
+              <Badge>{t('bannedIp.global')}</Badge>
+            )
             return (
               <tr key={item.id}>
-                <td className="whitespace-nowrap text-fg-muted tabular-nums">
-                  {formatDateTime(item.created_at, DATE_TIME, i18n.language)}
-                </td>
-                <td>
-                  <Badge tone={item.event_type === 'ban' ? 'danger' : 'success'}>
-                    {item.event_type === 'ban' ? t('bannedIp.history.event.ban') : t('bannedIp.history.event.unban')}
-                  </Badge>
-                </td>
-                <td className="whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedIP(item.ip_address)}
-                    className="font-mono text-[0.8125rem] font-semibold text-accent hover:underline"
-                    title={t('bannedIp.history.viewActivity')}
-                  >
-                    {item.ip_address}
-                  </button>
-                </td>
-                <td>
-                  <Badge>{getSourceLabel(item.source)}</Badge>
-                </td>
-                <td>
-                  {hostName ? (
-                    <span className="block max-w-[14rem] truncate" title={hostName}>
-                      {hostName}
-                    </span>
-                  ) : (
-                    <Badge>{t('bannedIp.global')}</Badge>
-                  )}
-                </td>
+                <td className={`whitespace-nowrap text-fg-muted tabular-nums ${WIDE}`}>{time}</td>
+                <td className={WIDE}>{event}</td>
+                <td className={`whitespace-nowrap ${WIDE}`}>{ipButton}</td>
+                <td className={WIDE}>{source}</td>
+                <td className={WIDE}>{host}</td>
                 <td className="max-w-0">
-                  <span className="block truncate text-fg-muted" title={item.reason}>
+                  <div className="flex flex-col gap-1 @4xl:hidden">
+                    <div className="flex min-w-0 items-center gap-2">
+                      {event}
+                      {ipButton}
+                      {source}
+                    </div>
+                    <div className="flex min-w-0 items-center gap-2 text-caption">
+                      <span className="min-w-0 shrink-0 max-w-[60%]">{host}</span>
+                      <span className="min-w-0 truncate text-fg-muted" title={item.reason}>
+                        {item.reason || '-'}
+                      </span>
+                    </div>
+                    <span className="truncate text-caption text-fg-muted tabular-nums">
+                      {time} · {user}
+                    </span>
+                  </div>
+                  <span className="hidden truncate text-fg-muted @4xl:block" title={item.reason}>
                     {item.reason || '-'}
                   </span>
                 </td>
-                <td className="whitespace-nowrap text-fg-muted">
-                  {item.user_email || (item.is_auto ? t('bannedIp.history.system') : '-')}
-                </td>
+                <td className={`whitespace-nowrap text-fg-muted ${WIDE}`}>{user}</td>
               </tr>
             )
           })}

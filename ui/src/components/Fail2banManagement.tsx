@@ -98,15 +98,16 @@ export function Fail2banManagement() {
     );
   } else {
     body = (
-      <DataTable wrapperClassName="relative" className="min-w-[640px]">
+      // @container: on a narrow card the numbers move under the name (see HostFail2banRow).
+      <DataTable wrapperClassName="relative @container">
         <thead>
           <tr className="whitespace-nowrap">
             <th>
               <span className="sr-only">{t('status.enabled')}</span>
             </th>
             <th className="w-full">{t('hostList.title')}</th>
-            <th>{t('settings.maxRetries')}</th>
-            <th>{t('settings.banTime')}</th>
+            <th className="hidden @xl:table-cell">{t('settings.maxRetries')}</th>
+            <th className="hidden @xl:table-cell">{t('settings.banTime')}</th>
             <th>
               <span className="sr-only">{t('actions.configure')}</span>
             </th>
@@ -246,14 +247,34 @@ function HostFail2banRow({
 
   const muted = isEnabled ? 'text-fg' : 'text-fg-subtle';
 
+  const loaded = !settingsQuery.isLoading && !settingsQuery.isError;
+  // On a narrow card the two number columns are hidden and their values sit
+  // on a second line under the name, so nothing is pushed out of sight.
   const name = (
     <td className="max-w-0">
       <div className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 truncate font-semibold text-fg" title={domain}>
           {domain}
         </span>
-        {global && <Badge>{t('hostList.followsGlobal')}</Badge>}
+        {global && (
+          // A wrapper carries the breakpoint: Badge's own inline-flex would override `hidden`.
+          <span className="hidden shrink-0 @xl:inline-flex">
+            <Badge>{t('hostList.followsGlobal')}</Badge>
+          </span>
+        )}
       </div>
+      {loaded && (
+        <div className={`mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption @xl:hidden ${isEnabled ? 'text-fg-muted' : 'text-fg-subtle'}`}>
+          <span className="tabular-nums">
+            {t('settings.maxRetries')} {maxRetries ?? '-'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {t('settings.banTime')} {banLabel(banTime)}
+          </span>
+          {global && <Badge>{t('hostList.followsGlobal')}</Badge>}
+        </div>
+      )}
     </td>
   );
 
@@ -262,8 +283,8 @@ function HostFail2banRow({
       <tr>
         <td><Skeleton className="h-[26px] w-11 rounded-full" /></td>
         {name}
-        <td><Skeleton className="h-4 w-8" /></td>
-        <td><Skeleton className="h-4 w-16" /></td>
+        <td className="hidden @xl:table-cell"><Skeleton className="h-4 w-8" /></td>
+        <td className="hidden @xl:table-cell"><Skeleton className="h-4 w-16" /></td>
         <td />
       </tr>
     );
@@ -279,8 +300,8 @@ function HostFail2banRow({
           </Button>
         </td>
         {name}
-        <td className="text-fg-subtle">-</td>
-        <td className="text-fg-subtle">-</td>
+        <td className="hidden text-fg-subtle @xl:table-cell">-</td>
+        <td className="hidden text-fg-subtle @xl:table-cell">-</td>
         <td />
       </tr>
     );
@@ -298,8 +319,8 @@ function HostFail2banRow({
         />
       </td>
       {name}
-      <td className={`whitespace-nowrap tabular-nums ${muted}`}>{maxRetries ?? '-'}</td>
-      <td className={`whitespace-nowrap ${muted}`}>{banLabel(banTime)}</td>
+      <td className={`hidden whitespace-nowrap tabular-nums @xl:table-cell ${muted}`}>{maxRetries ?? '-'}</td>
+      <td className={`hidden whitespace-nowrap @xl:table-cell ${muted}`}>{banLabel(banTime)}</td>
       <td>
         <IconButton
           variant="ghost"

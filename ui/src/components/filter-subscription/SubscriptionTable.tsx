@@ -43,14 +43,25 @@ export function EntriesPanel({
         </p>
       )}
       <div className="max-h-72 overflow-y-auto rounded-control bg-well px-1">
-        <DataTable dense>
+        {/* @container: in a narrow panel the reason moves under the entry. */}
+        <DataTable dense wrapperClassName="@container">
           <tbody>
             {filtered.slice(0, SHOWN_ENTRIES).map((entry, i) => {
               const isExcluded = entryExclusions?.has(entry.value) ?? false;
               return (
                 <tr key={i} className={isExcluded ? 'text-fg-subtle' : undefined}>
-                  <td className={`whitespace-nowrap font-mono ${isExcluded ? 'line-through' : ''}`}>{entry.value}</td>
-                  <td className="w-full text-fg-muted">{entry.reason || '-'}</td>
+                  <td className="w-full max-w-0 @lg:w-auto @lg:max-w-none @lg:whitespace-nowrap">
+                    <span
+                      className={`block truncate font-mono ${isExcluded ? 'line-through' : ''}`}
+                      title={entry.value}
+                    >
+                      {entry.value}
+                    </span>
+                    <span className="block truncate text-caption text-fg-muted @lg:hidden" title={entry.reason}>
+                      {entry.reason || '-'}
+                    </span>
+                  </td>
+                  <td className="hidden w-full text-fg-muted @lg:table-cell">{entry.reason || '-'}</td>
                   {onToggleExclusion && (
                     <td className="text-end">
                       <Button
