@@ -32,8 +32,8 @@ interface LogTableProps {
 // whole in the title and the detail dialog. Host takes a share of the width and
 // the path / message column takes what is left; below the sum of the minimums
 // the table scrolls sideways inside its own box (the page never does). The
-// default access columns fit the 1280px layout (about 980px of table) with room
-// for a classic scrollbar.
+// default access columns (see useColumnVisibility) fit with room for a classic
+// scrollbar: nine in the 1280px layout (about 980px of table), eleven from 1536px.
 const FLEX_MIN = 170;
 const HOST_SHARE = '15%';
 const HOST_MIN = 130;
@@ -48,7 +48,7 @@ const accessWidths: Record<AccessColumnKey, number> = {
   block: 88,
   size: 68,
   responseTime: 88,
-  upstream: 128,
+  upstream: 136,
   userAgent: 220,
 };
 
