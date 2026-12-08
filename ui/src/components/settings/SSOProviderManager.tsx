@@ -35,7 +35,7 @@ export function SSOProviderManager() {
   const tr = (k: string, o?: Record<string, unknown>) => String(t(k, o ?? {}))
   const qc = useQueryClient()
   const confirm = useConfirm()
-  const { can } = usePermissions()
+  const { can, isLoading: permissionsLoading } = usePermissions()
   // The user area, not settings: a provider decides who may have an account here
   // and with what role, so it is account administration. (#227 security review)
   const canWrite = can('user:write')
@@ -47,8 +47,11 @@ export function SSOProviderManager() {
   const [formFor, setFormFor] = useState<SSOProvider | null | undefined>(undefined)
 
   const { data, isLoading, error: loadError, refetch } = useQuery({ queryKey: ['sso-providers'], queryFn: listSSOProviders })
-  // The role list is its own permission; without it the role pickers show "no role".
-  const { data: rolesData } = useQuery({ queryKey: ['roles'], queryFn: listRoles, enabled: can('role:read') })
+  // The role list is its own permission. Without it the form says so beside the role
+  // pickers and the request is never sent (usePermissions allows everything while
+  // /auth/me loads, hence the loading guard).
+  const canListRoles = !permissionsLoading && can('role:read')
+  const { data: rolesData } = useQuery({ queryKey: ['roles'], queryFn: listRoles, enabled: canListRoles })
   const providers = data?.data ?? []
   const roles = rolesData?.data ?? []
 
@@ -179,6 +182,7 @@ export function SSOProviderManager() {
           key={formFor?.id ?? 'new'}
           editing={formFor}
           roles={roles}
+          canListRoles={canListRoles}
           canWrite={canWrite}
           onSaved={(name, created) => {
             setFormFor(undefined)

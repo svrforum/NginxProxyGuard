@@ -1695,6 +1695,8 @@
       "defaultRole": "Default role",
       "defaultRoleHint": "Role for newly created accounts and fallback when stated groups match no mapping. Without one, non-JIT sign-in is denied when no mapping matches.",
       "noRole": "None",
+      "storedRole": "Saved role (name not visible)",
+      "rolesUnreadable": "You cannot read the role list (role:read), so no role can be picked here. Saved roles stay as they are.",
       "groupMappings": "Group to role mappings",
       "addMapping": "Add mapping",
       "groupPlaceholder": "Group name at the provider",

@@ -1695,6 +1695,8 @@
       "defaultRole": "기본 역할",
       "defaultRoleHint": "자동 생성 계정에 부여하고, 전달된 그룹이 어떤 매핑에도 일치하지 않을 때 적용할 역할입니다. 비워 둔 non-JIT 공급자는 매핑 불일치 시 로그인을 거부합니다.",
       "noRole": "선택 안 함",
+      "storedRole": "저장된 역할 (이름을 볼 수 없음)",
+      "rolesUnreadable": "역할 목록을 읽을 권한(role:read)이 없어 역할을 고를 수 없습니다. 저장된 역할은 그대로 유지됩니다.",
       "groupMappings": "그룹 → 역할 매핑",
       "addMapping": "매핑 추가",
       "groupPlaceholder": "제공자의 그룹 이름",

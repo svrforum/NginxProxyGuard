@@ -31,6 +31,9 @@ interface SSOProviderFormProps {
   /** The provider being edited; null to add one. */
   editing: SSOProvider | null
   roles: Role[]
+  /** False when the user lacks role:read: the roles were not fetched, so the pickers
+   *  are locked and keep whatever role is saved. */
+  canListRoles: boolean
   canWrite: boolean
   onSaved: (name: string, created: boolean) => void
   onClose: () => void
@@ -46,7 +49,7 @@ interface SSOProviderFormProps {
  * allowlist exists, mirroring the server's refusal — a provider like Google
  * authenticates every account in the world.
  */
-export function SSOProviderForm({ editing, roles, canWrite, onSaved, onClose }: SSOProviderFormProps) {
+export function SSOProviderForm({ editing, roles, canListRoles, canWrite, onSaved, onClose }: SSOProviderFormProps) {
   const { t } = useTranslation(['settings', 'common'])
   const tr = (k: string, o?: Record<string, unknown>) => String(t(k, o ?? {}))
   const qc = useQueryClient()
@@ -462,13 +465,22 @@ export function SSOProviderForm({ editing, roles, canWrite, onSaved, onClose }: 
                 }
               />
 
+              {!canListRoles && (
+                <Notice data-testid="sso-roles-unreadable">
+                  <p className="font-semibold">{tr('common:noPermission')}</p>
+                  <p>{tr('sso.fields.rolesUnreadable')}</p>
+                </Notice>
+              )}
+
               <Field label={tr('sso.fields.defaultRole')} hint={tr('sso.fields.defaultRoleHint')}>
                 <Select
                   data-testid="sso-default-role"
                   value={form.default_role_id ?? ''}
                   onChange={(e) => setForm({ ...form, default_role_id: e.target.value || null })}
+                  disabled={!canListRoles}
                 >
                   <option value="">{tr('sso.fields.noRole')}</option>
+                  {!canListRoles && form.default_role_id && <option value={form.default_role_id}>{tr('sso.fields.storedRole')}</option>}
                   {roles.map((r) => (
                     <option key={r.id} value={r.id}>
                       {roleLabel(r.name, t)}
@@ -485,6 +497,8 @@ export function SSOProviderForm({ editing, roles, canWrite, onSaved, onClose }: 
                     size="sm"
                     variant="ghost"
                     leadingIcon={<IconPlus />}
+                    disabled={!canListRoles}
+                    title={canListRoles ? undefined : tr('common:noPermission')}
                     onClick={() =>
                       setForm({ ...form, group_role_mappings: [...form.group_role_mappings, { group: '', role_id: roles[0]?.id ?? '' }] })
                     }
@@ -515,7 +529,9 @@ export function SSOProviderForm({ editing, roles, canWrite, onSaved, onClose }: 
                         data-testid={`sso-mapping-role-${i}`}
                         value={m.role_id}
                         onChange={(e) => setMapping(i, { role_id: e.target.value })}
+                        disabled={!canListRoles}
                       >
+                        {!canListRoles && <option value={m.role_id}>{tr('sso.fields.storedRole')}</option>}
                         {roles.map((r) => (
                           <option key={r.id} value={r.id}>
                             {roleLabel(r.name, t)}
