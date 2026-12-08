@@ -1,20 +1,32 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cx } from '../ui'
 
 // Long text (an ACME problem document, a multi-line error) clamped to three
-// lines with a toggle. Wraps anywhere, keeps the line breaks it came with.
-const LONG = 180
-
+// lines, with "more" only when the clamp actually hides something. Wraps
+// anywhere and keeps the line breaks it came with.
 export function ClampedText({ text, className }: { text: string; className?: string }) {
   const { t } = useTranslation(['certificates', 'common'])
   const [expanded, setExpanded] = useState(false)
-  const long = text.length > LONG || text.split('\n').length > 3
+  const [clipped, setClipped] = useState(false)
+  const ref = useRef<HTMLParagraphElement>(null)
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || expanded) return
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [text, expanded])
 
   return (
     <div className={className}>
-      <p className={cx('whitespace-pre-wrap break-words', long && !expanded && 'line-clamp-3')}>{text}</p>
-      {long && (
+      <p ref={ref} className={cx('whitespace-pre-wrap break-words', !expanded && 'line-clamp-3')}>
+        {text}
+      </p>
+      {(clipped || expanded) && (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
