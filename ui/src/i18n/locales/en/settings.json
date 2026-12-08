@@ -697,11 +697,15 @@
   "global": {
     "title": "Global Settings",
     "description": "Manage Nginx global settings. Nginx will automatically reload after saving changes.",
+    "loadFailed": "Could not load the global settings",
     "buttons": {
       "reset": "Reset to Defaults",
       "save": "Save Changes",
       "saving": "Saving...",
-      "resetConfirm": "Reset all global settings to defaults?"
+      "resetConfirm": "Reset all global settings to defaults?",
+      "resetConfirmBody": "Every value returns to its default and nginx reloads right away. The current values cannot be restored.",
+      "resetDone": "Global settings were reset to their defaults.",
+      "resetFailed": "Could not reset to defaults"
     },
     "presets": {
       "title": "Quick Presets",
@@ -1061,6 +1065,7 @@
           "title": "Bandwidth Limit",
           "description": "Limit client download speed. 0 = unlimited",
           "rate": "Rate limit (bytes/s)",
+          "ratePlaceholder": "0 (unlimited)",
           "after": "Apply after size"
         },
         "connectionReset": {
@@ -1091,7 +1096,8 @@
       "applyPerformance": "Apply recommended",
       "applying": "Applying...",
       "tooltipPerformance": "Apply recommended nginx tuning values (worker_connections 8192, keepalive 30s/1000req, etc.)",
-      "confirmPerformance": "Apply Performance preset? All current values will be overwritten with recommended defaults and nginx will reload immediately.",
+      "confirmTitle": "Apply the recommended settings?",
+      "confirmBody": "Every current value is replaced by the recommended one and nginx reloads right away.",
       "applied": "Performance preset applied.",
       "failed": "Failed to apply preset"
     }

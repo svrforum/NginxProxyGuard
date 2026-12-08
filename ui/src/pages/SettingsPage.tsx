@@ -105,9 +105,9 @@ export default function SettingsPage({ subTab }: { subTab: SubTab }) {
   // instead. The server is what actually refuses; this is just honest UI.
   if (!visibleKeys.has(subTab)) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-800">
-        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{t('noPermission.title')}</p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('noPermission.hint')}</p>
+      <div className="rounded-card border border-subtle bg-surface p-8 text-center">
+        <p className="text-body font-medium text-fg-muted">{t('noPermission.title')}</p>
+        <p className="mt-1 text-caption text-fg-subtle">{t('noPermission.hint')}</p>
       </div>
     )
   }

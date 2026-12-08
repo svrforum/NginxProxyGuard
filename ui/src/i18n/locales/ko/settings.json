@@ -697,11 +697,15 @@
   "global": {
     "title": "전역 설정",
     "description": "Nginx 전역 설정을 관리합니다. 변경 후 저장하면 Nginx가 자동으로 재로드됩니다.",
+    "loadFailed": "전역 설정을 불러오지 못했습니다",
     "buttons": {
       "reset": "기본값으로 초기화",
       "save": "변경사항 저장",
       "saving": "저장 중...",
-      "resetConfirm": "모든 전역 설정을 기본값으로 초기화할까요?"
+      "resetConfirm": "모든 전역 설정을 기본값으로 초기화할까요?",
+      "resetConfirmBody": "모든 값이 기본값으로 돌아가고 nginx가 바로 다시 로드됩니다. 지금 값은 되돌릴 수 없습니다.",
+      "resetDone": "전역 설정을 기본값으로 초기화했습니다.",
+      "resetFailed": "기본값으로 초기화하지 못했습니다"
     },
     "presets": {
       "title": "Quick Presets",
@@ -1061,6 +1065,7 @@
           "title": "대역폭 제한",
           "description": "클라이언트 다운로드 속도를 제한합니다. 0 = 무제한",
           "rate": "속도 제한 (bytes/s)",
+          "ratePlaceholder": "0 (제한 없음)",
           "after": "적용 시작 크기"
         },
         "connectionReset": {
@@ -1091,7 +1096,8 @@
       "applyPerformance": "권장 설정 적용",
       "applying": "적용 중...",
       "tooltipPerformance": "nginx 권장 튜닝값(worker_connections 8192, keepalive 30s/1000req 등)으로 일괄 적용",
-      "confirmPerformance": "Performance 권장 설정을 적용하시겠습니까? 현재 값이 모두 권장값으로 덮어쓰여지며, nginx가 즉시 reload됩니다.",
+      "confirmTitle": "권장 설정을 적용할까요?",
+      "confirmBody": "지금 값이 모두 권장값으로 바뀌고 nginx가 바로 다시 로드됩니다.",
       "applied": "권장 설정이 적용되었습니다.",
       "failed": "권장 설정 적용 실패"
     }
