@@ -27,6 +27,7 @@ import {
   Button,
   ErrorBanner,
   Field,
+  IconLock,
   IconPlus,
   ModalBody,
   ModalFooter,
@@ -399,6 +400,7 @@ export function URIBlockManager() {
           onClick={() => setActiveTab('history')}
           disabled={!canReadHistory}
           title={canReadHistory ? undefined : t('common:noPermission')}
+          icon={canReadHistory ? undefined : <IconLock />}
         >
           {t('uriBlock.tabs.history')}
         </Tab>

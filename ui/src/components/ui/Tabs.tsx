@@ -139,6 +139,8 @@ export function Tab<E extends ElementType = 'button'>({ as, selected = false, ic
         'inline-flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-[0.9375rem] leading-none font-semibold whitespace-nowrap no-underline',
         'transition-[color,border-color] duration-150 ease-out focus-visible:outline-offset-[-2px]',
         selected ? 'border-accent text-fg' : 'border-transparent text-fg-subtle hover:text-fg-muted',
+        // A disabled tab (no permission) must not look like one that opens.
+        'disabled:cursor-not-allowed disabled:text-fg-disabled',
         className,
       )}
     >
