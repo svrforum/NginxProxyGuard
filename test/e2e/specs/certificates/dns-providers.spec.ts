@@ -3,6 +3,7 @@ import { DnsProviderPage } from '../../pages';
 import { TestDataFactory } from '../../utils/test-data-factory';
 import { APIHelper } from '../../utils/api-helper';
 import { TIMEOUTS } from '../../fixtures/test-data';
+import { cancelConfirm } from '../../utils/confirm-dialog';
 
 test.describe('DNS Provider Management', () => {
   let dnsProviderPage: DnsProviderPage;
@@ -121,6 +122,27 @@ test.describe('DNS Provider Management', () => {
       // Count should remain the same
       const finalCount = await dnsProviderPage.getProviderCount();
       expect(finalCount).toBe(initialCount);
+    });
+
+    test('Esc asks before discarding typed input; Cancel closes at once', async ({ page }) => {
+      await dnsProviderPage.goto();
+      await dnsProviderPage.clickAddProvider();
+
+      // Untouched form: Esc closes without a question.
+      await page.keyboard.press('Escape');
+      await expect(dnsProviderPage.modal).toBeHidden();
+
+      await dnsProviderPage.clickAddProvider();
+      await dnsProviderPage.fillName('should-not-be-saved');
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('confirm-dialog')).toContainText(/discard/i);
+      await cancelConfirm(page);
+      await expect(dnsProviderPage.modal).toBeVisible();
+      await expect(dnsProviderPage.nameInput).toHaveValue('should-not-be-saved');
+
+      // Cancel is a plain close.
+      await dnsProviderPage.cancel();
+      await expect(dnsProviderPage.modal).toBeHidden();
     });
   });
 

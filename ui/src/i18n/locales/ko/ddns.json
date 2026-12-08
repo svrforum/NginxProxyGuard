@@ -27,6 +27,8 @@
   "create": "생성",
   "update": "수정",
   "cancel": "취소",
+  "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
+  "discard": "버리기",
   "emptyState": "등록된 DDNS 레코드가 없습니다. 호스트네임을 추가하면 공인 IP가 바뀔 때마다 A 레코드가 자동으로 갱신됩니다.",
   "providerHint": "DDNS는 현재 Cloudflare, DuckDNS, Dynu, Infomaniak을 지원합니다. 다른 프로바이더는 목록에 표시되지 않습니다.",
   "noProviders": "사용 가능한 Cloudflare/DuckDNS/Dynu/Infomaniak 프로바이더가 없습니다. 인증서 > DNS 프로바이더에서 먼저 추가하세요.",

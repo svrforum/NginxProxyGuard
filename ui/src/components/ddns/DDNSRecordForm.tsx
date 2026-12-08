@@ -4,6 +4,7 @@ import { createDDNSRecord, updateDDNSRecord } from '../../api/ddns'
 import { listAllDNSProviders } from '../../api/dns-providers'
 import { useTranslation } from 'react-i18next'
 import { ModalShell } from '../common/ModalShell'
+import { useDiscardGuard } from '../../hooks/useDiscardGuard'
 import type { DDNSRecord, CreateDDNSRecordRequest, UpdateDDNSRecordRequest } from '../../types/ddns'
 import type { DNSProvider } from '../../types/certificate'
 import { Button, Field, Input, ModalBody, ModalFooter, ModalHeader, Notice, Section, Select, Switch } from '../ui'
@@ -102,15 +103,22 @@ export default function DDNSRecordForm({ record, onClose, onSuccess }: DDNSRecor
   const handleClose = () => {
     if (!isPending) onClose()
   }
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([hostname, dnsProviderId, proxied, ttl, enabled]),
+    onClose,
+    { title: t('discardConfirm'), confirmLabel: t('discard') },
+    isPending,
+  )
 
   return (
-    <ModalShell isOpen onClose={handleClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <ModalHeader
           title={isEditing ? t('editRecord') : t('addRecord')}
           subtitle={isEditing ? record?.hostname : undefined}
           titleId={titleId}
-          onClose={handleClose}
+          onClose={requestClose}
           closeLabel={t('common:buttons.close')}
         />
 

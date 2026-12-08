@@ -27,6 +27,8 @@
   "create": "Create",
   "update": "Update",
   "cancel": "Cancel",
+  "discardConfirm": "Discard your unsaved changes and close?",
+  "discard": "Discard",
   "emptyState": "No DDNS records yet. Add a hostname and its A record will be kept pointed at your public IP automatically.",
   "providerHint": "DDNS currently supports Cloudflare, DuckDNS, Dynu and Infomaniak. Other provider types are not listed.",
   "noProviders": "No Cloudflare/DuckDNS/Dynu/Infomaniak providers available. Add one under Certificates > DNS Providers first.",

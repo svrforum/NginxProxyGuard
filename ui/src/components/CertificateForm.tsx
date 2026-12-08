@@ -7,6 +7,7 @@ import type { CertificateKeyType, CreateCertificateRequest, UploadCertificateReq
 import { HelpTip } from './common/HelpTip'
 import { ModalShell } from './common/ModalShell'
 import { CertificateLogModal } from './CertificateLogModal'
+import { useDiscardGuard } from '../hooks/useDiscardGuard'
 import { KeyTypeSelect } from './certificate/KeyTypeSelect'
 import { PemFields, type PemValues } from './certificate/PemFields'
 import { Button, Checkbox, Field, ModalBody, ModalFooter, ModalHeader, Notice, RadioCard, Section, Select, Textarea } from './ui'
@@ -159,6 +160,15 @@ export default function CertificateForm({ onClose, onSuccess }: CertificateFormP
   const handleClose = () => {
     if (!isPending) onClose()
   }
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  // The provider picked by default is not typed input, so it stays out. While the
+  // issuance log is open, Esc belongs to that dialog alone.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([provider, challengeType, domainNames, autoRenew, keyType, validityDays, pem]),
+    onClose,
+    { title: t('form.discardConfirm'), confirmLabel: t('form.discard') },
+    isPending || showLogModal,
+  )
 
   const providerOptions: { value: ProviderType; title: string; description: string }[] = [
     { value: 'selfsigned', title: t('form.providers.selfSigned'), description: t('form.providers.selfSignedDesc') },
@@ -173,9 +183,9 @@ export default function CertificateForm({ onClose, onSuccess }: CertificateFormP
 
   return (
     <>
-    <ModalShell isOpen onClose={handleClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
-        <ModalHeader title={t('form.title')} titleId={titleId} onClose={handleClose} closeLabel={t('common:buttons.close')} />
+        <ModalHeader title={t('form.title')} titleId={titleId} onClose={requestClose} closeLabel={t('common:buttons.close')} />
 
         <ModalBody>
           {error && (

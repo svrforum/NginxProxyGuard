@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ModalShell } from './common/ModalShell'
 import type { DNSProvider, CreateDNSProviderRequest } from '../types/certificate'
 import { DNSProviderCredentials } from './DNSProviderCredentials'
+import { useDiscardGuard } from '../hooks/useDiscardGuard'
 import { buildCredentials, initialCredentials, type CredentialValues, type DNSProviderType } from './DNSProviderCredentialValues'
 import { Button, Field, Input, ModalBody, ModalFooter, ModalHeader, Notice, Section, Select, Switch } from './ui'
 
@@ -158,16 +159,23 @@ export default function DNSProviderForm({ provider, onClose, onSuccess }: DNSPro
   const handleClose = () => {
     if (!isPending) onClose()
   }
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([name, providerType, isDefault, creds]),
+    onClose,
+    { title: t('form.discardConfirm'), confirmLabel: t('form.discard') },
+    isPending,
+  )
 
   const setDefaultLabel = t('dnsProviders.form.setDefault')
 
   return (
-    <ModalShell isOpen onClose={handleClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
       <form id={formId} onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <ModalHeader
           title={isEditing ? t('dnsProviders.form.editTitle') : t('dnsProviders.form.addTitle')}
           titleId={titleId}
-          onClose={handleClose}
+          onClose={requestClose}
           closeLabel={t('common:buttons.close')}
         />
 

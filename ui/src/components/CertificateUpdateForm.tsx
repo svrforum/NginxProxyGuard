@@ -5,6 +5,7 @@ import { updateCertificate } from '../api/certificates'
 import { ModalShell } from './common/ModalShell'
 import type { UploadCertificateRequest } from '../types/certificate'
 import { PemFields, type PemValues } from './certificate/PemFields'
+import { useDiscardGuard } from '../hooks/useDiscardGuard'
 import { Button, ModalBody, ModalFooter, ModalHeader, Notice, Section } from './ui'
 
 interface CertificateUpdateFormProps {
@@ -60,11 +61,18 @@ export default function CertificateUpdateForm({ certificateId, onClose, onSucces
   const handleClose = () => {
     if (!updateMutation.isPending) onClose()
   }
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify(pem),
+    onClose,
+    { title: t('form.discardConfirm'), confirmLabel: t('form.discard') },
+    updateMutation.isPending,
+  )
 
   return (
-    <ModalShell isOpen onClose={handleClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
-        <ModalHeader title={t('form.updateTitle')} titleId={titleId} onClose={handleClose} closeLabel={t('common:buttons.close')} />
+        <ModalHeader title={t('form.updateTitle')} titleId={titleId} onClose={requestClose} closeLabel={t('common:buttons.close')} />
 
         <ModalBody>
           {error && (

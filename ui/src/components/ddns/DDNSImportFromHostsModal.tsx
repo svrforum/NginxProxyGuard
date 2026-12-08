@@ -5,6 +5,7 @@ import { importDDNSFromHosts } from '../../api/ddns'
 import { fetchProxyHosts } from '../../api/proxy-hosts'
 import { listAllDNSProviders } from '../../api/dns-providers'
 import { ModalShell } from '../common/ModalShell'
+import { useDiscardGuard } from '../../hooks/useDiscardGuard'
 import type { DNSProvider } from '../../types/certificate'
 import { Badge, Button, Checkbox, Field, ModalBody, ModalFooter, ModalHeader, Notice, Pagination, Section, Select, Skeleton } from '../ui'
 
@@ -74,19 +75,26 @@ export default function DDNSImportFromHostsModal({ onClose, onSuccess }: DDNSImp
   const handleClose = () => {
     if (!isPending) onClose()
   }
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([selectedHostIds, dnsProviderId]),
+    onClose,
+    { title: t('discardConfirm'), confirmLabel: t('discard') },
+    isPending,
+  )
 
   const hostsLabelId = `${titleId}-hosts`
   const hostsErrorId = `${titleId}-hosts-error`
   const totalPages = hostsData?.total_pages ?? 1
 
   return (
-    <ModalShell isOpen onClose={handleClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <ModalHeader
           title={t('importFromHosts')}
           subtitle={t('importHint')}
           titleId={titleId}
-          onClose={handleClose}
+          onClose={requestClose}
           closeLabel={t('common:buttons.close')}
         />
 

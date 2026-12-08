@@ -106,6 +106,8 @@
     "issuerPem": "Issuer Certificate (PEM, Optional)",
     "issuerHint": "Include intermediate certificate if a chain is required.",
     "cancel": "Cancel",
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard",
     "create": "Create Certificate",
     "errors": {
       "create": "Failed to create certificate",
