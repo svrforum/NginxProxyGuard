@@ -72,7 +72,8 @@ export class WAFPage extends BasePage {
 
     // URI Blocks
     this.uriBlockList = page.locator('main .space-y-6, main table, main [class*="list"]').first();
-    this.addUriBlockButton = page.locator('button, a').filter({ hasText: /add.*rule|add.*block|block.*uri|규칙.*추가/i }).first();
+    // In the page, not the sidebar: its "Blocked URIs" link matches /block.*uri/ too.
+    this.addUriBlockButton = page.locator('main button, main a').filter({ hasText: /add.*rule|add.*block|block.*uri|규칙.*추가/i }).first();
 
     // Exploit Rules - uses a grid layout or space-y container
     this.exploitRulesList = page.locator('main .space-y-6, main .grid, main [class*="grid"]').first();

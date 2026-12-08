@@ -2,6 +2,53 @@ import { Page, Locator, expect } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 
 /**
+ * The sidebar's sections that have sub-pages, and the routes they list, in
+ * the order of ui/src/navigation.ts. A section may list a page under another
+ * prefix (filter subscriptions and auto-ban are Settings pages).
+ */
+export const SIDEBAR_SUB_PAGES: Record<string, string[]> = {
+  blocking: ['/waf/banned-ips', '/waf/uri-blocks', '/waf/fail2ban', '/waf/global-fail2ban', '/settings/filter-subscriptions'],
+  waf: ['/waf/settings', '/waf/exploit-rules', '/settings/waf-auto-ban', '/waf/tester'],
+  globalDefaults: [
+    '/waf/global-waf',
+    '/waf/global-geo',
+    '/waf/global-bot-filter',
+    '/waf/global-rate-limit',
+    '/waf/global-cloud',
+    '/waf/global-security-headers',
+  ],
+  certificates: ['/certificates/list', '/certificates/history', '/certificates/dns-providers', '/certificates/ddns'],
+  logs: [
+    '/logs/access',
+    '/logs/waf-events',
+    '/logs/bot-filter',
+    '/logs/exploit-blocks',
+    '/logs/stream',
+    '/logs/system',
+    '/logs/audit',
+    '/logs/raw-files',
+  ],
+  settings: [
+    '/settings/global',
+    '/settings/ssl',
+    '/settings/error-pages',
+    '/settings/trusted-proxies',
+    '/settings/dns-entries',
+    '/settings/captcha',
+    '/settings/geoip',
+    '/settings/botfilter',
+    '/settings/users',
+    '/settings/roles',
+    '/settings/sso',
+    '/settings/maintenance',
+    '/settings/backups',
+    '/settings/system-logs',
+    '/settings/cloudflare-tunnel',
+    '/settings/notifications',
+  ],
+};
+
+/**
  * Base page class with common functionality for all pages.
  */
 export abstract class BasePage {
@@ -102,13 +149,15 @@ export abstract class BasePage {
 
   /**
    * Open a sub-page through the sidebar. A folded section is opened through
-   * its own link first, which expands its sub-pages.
+   * its own link first (it goes to the section's first sub-page and expands it).
    */
   async openSubPage(route: string): Promise<void> {
     if (!(await this.subPageLink(route).isVisible())) {
-      const base = `/${route.split('/')[1]}`;
-      await this.sidebar.locator(`a[href^="${base}/"]`).first().click();
-      await this.page.waitForURL((url) => url.pathname.startsWith(`${base}/`));
+      const routes = Object.values(SIDEBAR_SUB_PAGES).find((list) => list.includes(route));
+      if (!routes) throw new Error(`${route} is not listed in SIDEBAR_SUB_PAGES`);
+      const sectionLink = this.sidebar.locator(routes.map((r) => `a[aria-expanded][href="${r}"]`).join(', ')).first();
+      await sectionLink.click();
+      await expect(this.subPageLink(route)).toBeVisible();
     }
     await this.subPageLink(route).click();
     await this.page.waitForURL((url) => url.pathname === route);
