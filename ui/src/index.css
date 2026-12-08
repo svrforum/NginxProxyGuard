@@ -10,16 +10,14 @@
 
 /* ==========================================================================
    Design tokens. Two tiers:
-   1. Primitives — hue-named ramps (neutral, blue, red, green, amber). They
-      also re-skin screens that still use hue classes. Components never use
-      them directly.
+   1. Primitives — hue-named ramps (neutral, blue, red, green, amber).
+      Components never use them directly.
    2. Semantics — role names (bg-surface, text-fg-muted, border-control …).
       CSS variables in :root, repointed under .dark, exposed with
       `@theme inline` so every utility reads the live variable.
-   Values come from docs/superpowers/specs/2026-12-08-ui-redesign-reference.html.
    ========================================================================== */
 
-/* ---- Tier 1: primitives (always emitted: aliases and .dark refer to them) -- */
+/* ---- Tier 1: primitives (always emitted: .dark and the charts refer to them) */
 @theme static {
   --color-neutral-50: #f9fafc;
   --color-neutral-100: #f2f4f6;
@@ -80,159 +78,6 @@
   --color-amber-800: #774a00;
   --color-amber-900: #5d3904;
   --color-amber-950: #372103;
-}
-
-/* ---- TEMPORARY aliases so unmigrated screens share the new look.
-        Removed in the close-out task together with the legacy radius/shadow
-        scale below. slate/gray are repointed again under .dark. ---------- */
-@theme {
-  --color-slate-50: var(--color-neutral-50);
-  --color-slate-100: var(--color-neutral-100);
-  --color-slate-200: var(--color-neutral-200);
-  --color-slate-300: var(--color-neutral-300);
-  --color-slate-400: var(--color-neutral-400);
-  --color-slate-500: var(--color-neutral-500);
-  --color-slate-600: var(--color-neutral-600);
-  --color-slate-700: var(--color-neutral-700);
-  --color-slate-800: var(--color-neutral-800);
-  --color-slate-900: var(--color-neutral-900);
-  --color-slate-950: var(--color-neutral-950);
-
-  --color-gray-50: var(--color-neutral-50);
-  --color-gray-100: var(--color-neutral-100);
-  --color-gray-200: var(--color-neutral-200);
-  --color-gray-300: var(--color-neutral-300);
-  --color-gray-400: var(--color-neutral-400);
-  --color-gray-500: var(--color-neutral-500);
-  --color-gray-600: var(--color-neutral-600);
-  --color-gray-700: var(--color-neutral-700);
-  --color-gray-800: var(--color-neutral-800);
-  --color-gray-900: var(--color-neutral-900);
-  --color-gray-950: var(--color-neutral-950);
-
-  --color-zinc-50: var(--color-neutral-50);
-  --color-zinc-100: var(--color-neutral-100);
-  --color-zinc-200: var(--color-neutral-200);
-  --color-zinc-300: var(--color-neutral-300);
-  --color-zinc-400: var(--color-neutral-400);
-  --color-zinc-500: var(--color-neutral-500);
-  --color-zinc-600: var(--color-neutral-600);
-  --color-zinc-700: var(--color-neutral-700);
-  --color-zinc-800: var(--color-neutral-800);
-  --color-zinc-900: var(--color-neutral-900);
-  --color-zinc-950: var(--color-neutral-950);
-
-  --color-stone-50: var(--color-neutral-50);
-  --color-stone-100: var(--color-neutral-100);
-  --color-stone-200: var(--color-neutral-200);
-  --color-stone-300: var(--color-neutral-300);
-  --color-stone-400: var(--color-neutral-400);
-  --color-stone-500: var(--color-neutral-500);
-  --color-stone-600: var(--color-neutral-600);
-  --color-stone-700: var(--color-neutral-700);
-  --color-stone-800: var(--color-neutral-800);
-  --color-stone-900: var(--color-neutral-900);
-  --color-stone-950: var(--color-neutral-950);
-
-  --color-primary-50: var(--color-blue-50);
-  --color-primary-100: var(--color-blue-100);
-  --color-primary-200: var(--color-blue-200);
-  --color-primary-300: var(--color-blue-300);
-  --color-primary-400: var(--color-blue-400);
-  --color-primary-500: var(--color-blue-500);
-  --color-primary-600: var(--color-blue-600);
-  --color-primary-700: var(--color-blue-700);
-  --color-primary-800: var(--color-blue-800);
-  --color-primary-900: var(--color-blue-900);
-  --color-primary-950: var(--color-blue-950);
-
-  --color-indigo-50: var(--color-blue-50);
-  --color-indigo-100: var(--color-blue-100);
-  --color-indigo-200: var(--color-blue-200);
-  --color-indigo-300: var(--color-blue-300);
-  --color-indigo-400: var(--color-blue-400);
-  --color-indigo-500: var(--color-blue-500);
-  --color-indigo-600: var(--color-blue-600);
-  --color-indigo-700: var(--color-blue-700);
-  --color-indigo-800: var(--color-blue-800);
-  --color-indigo-900: var(--color-blue-900);
-  --color-indigo-950: var(--color-blue-950);
-
-  --color-sky-50: var(--color-blue-50);
-  --color-sky-100: var(--color-blue-100);
-  --color-sky-200: var(--color-blue-200);
-  --color-sky-300: var(--color-blue-300);
-  --color-sky-400: var(--color-blue-400);
-  --color-sky-500: var(--color-blue-500);
-  --color-sky-600: var(--color-blue-600);
-  --color-sky-700: var(--color-blue-700);
-  --color-sky-800: var(--color-blue-800);
-  --color-sky-900: var(--color-blue-900);
-  --color-sky-950: var(--color-blue-950);
-
-  --color-emerald-50: var(--color-green-50);
-  --color-emerald-100: var(--color-green-100);
-  --color-emerald-200: var(--color-green-200);
-  --color-emerald-300: var(--color-green-300);
-  --color-emerald-400: var(--color-green-400);
-  --color-emerald-500: var(--color-green-500);
-  --color-emerald-600: var(--color-green-600);
-  --color-emerald-700: var(--color-green-700);
-  --color-emerald-800: var(--color-green-800);
-  --color-emerald-900: var(--color-green-900);
-  --color-emerald-950: var(--color-green-950);
-
-  --color-yellow-50: var(--color-amber-50);
-  --color-yellow-100: var(--color-amber-100);
-  --color-yellow-200: var(--color-amber-200);
-  --color-yellow-300: var(--color-amber-300);
-  --color-yellow-400: var(--color-amber-400);
-  --color-yellow-500: var(--color-amber-500);
-  --color-yellow-600: var(--color-amber-600);
-  --color-yellow-700: var(--color-amber-700);
-  --color-yellow-800: var(--color-amber-800);
-  --color-yellow-900: var(--color-amber-900);
-  --color-yellow-950: var(--color-amber-950);
-
-  --color-orange-50: var(--color-amber-50);
-  --color-orange-100: var(--color-amber-100);
-  --color-orange-200: var(--color-amber-200);
-  --color-orange-300: var(--color-amber-300);
-  --color-orange-400: var(--color-amber-400);
-  --color-orange-500: var(--color-amber-500);
-  --color-orange-600: var(--color-amber-600);
-  --color-orange-700: var(--color-amber-700);
-  --color-orange-800: var(--color-amber-800);
-  --color-orange-900: var(--color-amber-900);
-  --color-orange-950: var(--color-amber-950);
-
-  --color-rose-50: var(--color-red-50);
-  --color-rose-100: var(--color-red-100);
-  --color-rose-200: var(--color-red-200);
-  --color-rose-300: var(--color-red-300);
-  --color-rose-400: var(--color-red-400);
-  --color-rose-500: var(--color-red-500);
-  --color-rose-600: var(--color-red-600);
-  --color-rose-700: var(--color-red-700);
-  --color-rose-800: var(--color-red-800);
-  --color-rose-900: var(--color-red-900);
-  --color-rose-950: var(--color-red-950);
-
-  /* Legacy radius scale (interim): old rounded-* classes land near the roles. */
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
-  --radius-3xl: 24px;
-
-  /* Legacy shadow scale (interim): cards lose their shadow, popovers and
-     modals get the reference elevation. */
-  --shadow: 0 0 #0000;
-  --shadow-sm: 0 0 #0000;
-  --shadow-md: var(--elevation-raised);
-  --shadow-lg: var(--elevation-raised);
-  --shadow-xl: var(--elevation-raised);
-  --shadow-2xl: var(--elevation-modal);
 }
 
 /* ---- Type, radius (static values) ---------------------------------------- */
@@ -439,19 +284,6 @@
     --elevation-raised: 0 0 0 1px oklch(1 0 0 / 0.08), 0 12px 32px -8px oklch(0 0 0 / 0.6);
     --elevation-modal: 0 0 0 1px oklch(1 0 0 / 0.08), 0 24px 64px -12px oklch(0 0 0 / 0.7);
     --elevation-thumb: 0 0 0 1px oklch(1 0 0 / 0.06);
-
-    /* TEMPORARY: legacy `dark:bg-slate-*` / `dark:bg-gray-*` surfaces land on
-       the new dark surfaces (page, surface, subtle border, control border). */
-    --color-slate-950: #0d1116;
-    --color-slate-900: #0d1116;
-    --color-slate-800: #171c22;
-    --color-slate-700: #262c33;
-    --color-slate-600: #3a424c;
-    --color-gray-950: #0d1116;
-    --color-gray-900: #0d1116;
-    --color-gray-800: #171c22;
-    --color-gray-700: #262c33;
-    --color-gray-600: #3a424c;
   }
 
   /* Tailwind v3 → v4 compatibility: v4 made the default border colour
