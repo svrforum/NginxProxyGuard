@@ -1252,7 +1252,8 @@
       "certs": "인증서",
       "database": "데이터베이스",
       "typeManual": "수동",
-      "typeAuto": "자동"
+      "typeAuto": "자동",
+      "typeUploaded": "업로드"
     },
     "buttons": {
       "download": "다운로드",
@@ -1555,11 +1556,11 @@
       "dashboard": "대시보드",
       "proxy": "프록시 호스트",
       "redirect": "리다이렉트",
-      "waf": "WAF / 차단관리",
+      "waf": "차단 관리 · WAF · 전역 기본값",
       "access": "접근 제어",
-      "authprovider": "인증 공급자",
+      "authprovider": "인증 제공자",
       "certificate": "인증서",
-      "dnsprovider": "DNS 공급자",
+      "dnsprovider": "DNS 프로바이더",
       "ddns": "DDNS 레코드",
       "logs": "로그",
       "audit": "감사 로그",

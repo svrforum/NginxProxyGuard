@@ -1252,7 +1252,8 @@
       "certs": "Certs",
       "database": "Database",
       "typeManual": "Manual",
-      "typeAuto": "Automatic"
+      "typeAuto": "Automatic",
+      "typeUploaded": "Uploaded"
     },
     "buttons": {
       "download": "Download",
@@ -1555,7 +1556,7 @@
       "dashboard": "Dashboard",
       "proxy": "Proxy Hosts",
       "redirect": "Redirects",
-      "waf": "WAF / Blocking",
+      "waf": "Blocking · WAF · Global defaults",
       "access": "Access Control",
       "authprovider": "Auth Providers",
       "certificate": "Certificates",
