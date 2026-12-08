@@ -43,17 +43,15 @@ export class CertificateFormPage {
     // Scope all locators inside the modal to avoid matching background elements
     const modal = this.modal;
 
-    this.closeButton = modal.locator('button:has(svg path[d*="M6 18L18 6"])').first();
+    this.closeButton = modal.getByRole('button', { name: /^close$/i }).first();
     this.saveButton = modal.locator('button[type="submit"]').first();
     this.cancelButton = modal.locator('button').filter({ hasText: /cancel/i }).first();
 
-    // Certificate type selection - provider buttons in the grid
-    this.letsEncryptOption = modal.locator('.grid-cols-3 button').filter({
-      hasText: /let.*encrypt/i,
-    }).first();
-    this.customOption = modal.locator('.grid-cols-3 button').filter({
-      hasText: /custom|upload/i,
-    }).first();
+    // Certificate type selection - the provider radio cards (a label around a
+    // visually hidden radio; clicking the card selects it)
+    const card = (name: RegExp) => modal.locator('label').filter({ has: page.getByRole('radio', { name }) }).first();
+    this.letsEncryptOption = card(/let.*encrypt/i);
+    this.customOption = card(/custom|upload/i);
 
     // Domain field - the form uses a textarea for domain input
     this.domainInput = modal.locator('textarea').first();
@@ -70,9 +68,10 @@ export class CertificateFormPage {
     this.certificateChainInput = modal.locator('textarea').nth(3);
 
     // Status/progress
-    this.progressIndicator = modal.locator('.animate-spin').first();
+    this.progressIndicator = modal.locator('[aria-busy="true"], .animate-spin').first();
     this.successMessage = modal.locator('text=/success|complete|issued/i');
-    this.errorMessage = modal.locator('.text-red-500, .text-red-600, .text-red-700, .bg-red-50');
+    // Form-level failure (role=alert Notice) and field errors (aria-invalid fields' messages)
+    this.errorMessage = modal.locator('[role="alert"], [id$="error"]');
   }
 
   /**
