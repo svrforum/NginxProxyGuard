@@ -209,3 +209,12 @@ export const IconCheckCircle = createIcon(
     <path d="M8.5 12.5l2.5 2.5 4.5-5" />
   </>,
 );
+// Shell: the mobile menu button and the sign-out action.
+export const IconMenu = createIcon('IconMenu', <path d="M4 7h16M4 12h16M4 17h16" />);
+export const IconLogOut = createIcon(
+  'IconLogOut',
+  <>
+    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+    <path d="M10 16l-4-4 4-4M6 12h10" />
+  </>,
+);
