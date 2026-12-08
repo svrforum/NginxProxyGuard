@@ -1,6 +1,6 @@
 {
   "title": "Auth Providers (ForwardAuth)",
-  "actions": { "add": "Add Auth Provider", "edit": "Edit", "delete": "Delete", "cancel": "Cancel", "update": "Update", "create": "Create", "save": "Saving..." },
+  "actions": { "add": "Add Auth Provider", "edit": "Edit", "delete": "Delete", "cancel": "Cancel", "update": "Update", "create": "Create", "save": "Saving...", "more": "More actions", "discard": "Discard" },
   "form": {
     "newTitle": "New Auth Provider", "editTitle": "Edit Auth Provider",
     "name": "Name", "namePlaceholder": "e.g., Home Authelia",
@@ -33,7 +33,7 @@
     "detachError": "Failed to detach host"
   },
   "list": { "title": "Auth Providers", "name": "Name", "type": "Type", "url": "URL", "actions": "Actions", "empty": "No auth providers. Create one to protect hosts with Authelia/Authentik.", "none": "Not used" },
-  "messages": { "deleteConfirm": "Delete this auth provider? Hosts using it will lose protection.", "deleteConfirmWithHosts": "This auth provider protects {{count}} host(s). Deleting it removes their authentication protection. Continue?", "loadError": "Error loading auth providers", "saveError": "Failed to save auth provider" },
+  "messages": { "deleteConfirm": "Delete this auth provider? Hosts using it will lose protection.", "deleteConfirmWithHosts": "This auth provider protects {{count}} host(s). Deleting it removes their authentication protection. Continue?", "loadError": "Error loading auth providers", "saveError": "Failed to save auth provider", "deleteConfirmNamed": "Delete auth provider '{{name}}'?", "deleteWarning": "This cannot be undone.", "deleteHostsWarning_one": "The host it protects loses its sign-in protection. This cannot be undone.", "deleteHostsWarning_other": "The {{count}} hosts it protects lose their sign-in protection. This cannot be undone.", "discardConfirm": "Discard your unsaved changes and close?" },
   "reconcile": { "down": "Container unreachable", "synced": "Synced", "syncedTitle": "Container IP auto-synced" },
   "help": {
     "authelia": "Authelia ≥ 4.37. The session cookie domain must be a parent of every protected host and the portal.",
