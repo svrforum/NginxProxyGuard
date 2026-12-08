@@ -9,6 +9,7 @@ import LogRawReclaimCard from './settings/LogRawReclaimCard';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
 import { Button, Card, Field, Input, Notice, PageHeader, Section, Skeleton } from './ui';
+import { usePermissions } from '../hooks/usePermissions';
 
 type RetentionKey =
   | 'access_log_retention_days'
@@ -107,7 +108,8 @@ function RetentionRow({
 }
 
 export default function MaintenanceSettings() {
-  const { t } = useTranslation(['settings', 'navigation']);
+  const { t } = useTranslation(['settings', 'navigation', 'common']);
+  const canWrite = usePermissions().can('settings:write');
   const queryClient = useQueryClient();
   const [editedSettings, setEditedSettings] = useState<UpdateSystemSettingsRequest>({});
   const [saveMessage, setSaveMessage, clearMessage] = useActionResult();
@@ -172,7 +174,8 @@ export default function MaintenanceSettings() {
     );
   } else {
     body = (
-      <>
+      // Without settings:write every field is shown but locked.
+      <fieldset disabled={!canWrite} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         {/* Log Retention Settings */}
         <Section title={t('system.maintenance.retention.title')} description={t('system.maintenance.retention.description')}>
           <div className="divide-y divide-subtle rounded-control border border-subtle">
@@ -237,7 +240,7 @@ export default function MaintenanceSettings() {
           </Field>
           <Notice tone="info">{t('system.maintenance.other.backupHint')}</Notice>
         </Section>
-      </>
+      </fieldset>
     );
   }
 
@@ -247,7 +250,13 @@ export default function MaintenanceSettings() {
         title={t('navigation:subTabs.settings.maintenance')}
         description={t('system.maintenance.description')}
         actions={
-          <Button variant="primary" onClick={handleSave} disabled={!isModified} loading={updateMutation.isPending}>
+          <Button
+            variant="primary"
+            onClick={handleSave}
+            disabled={!isModified || !canWrite}
+            title={canWrite ? undefined : t('common:noPermission')}
+            loading={updateMutation.isPending}
+          >
             {updateMutation.isPending ? t('system.buttons.saving') : t('system.buttons.save')}
           </Button>
         }

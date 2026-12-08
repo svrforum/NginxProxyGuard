@@ -18,6 +18,7 @@ import TimeoutTab from './global-settings/TimeoutTab';
 import AdvancedTab from './global-settings/AdvancedTab';
 import UpdateCheckCard from './UpdateCheckCard';
 import { ErrorBanner } from './proxy-host-list/ErrorBanner';
+import { usePermissions } from '../hooks/usePermissions';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
 import {
@@ -39,6 +40,8 @@ import {
 
 export default function GlobalSettings() {
   const { t } = useTranslation(['settings', 'navigation', 'common']);
+  const canWrite = usePermissions().can('settings:write');
+  const noPermission = canWrite ? undefined : t('common:noPermission');
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>('worker');
@@ -186,13 +189,16 @@ export default function GlobalSettings() {
           ))}
         </Tabs>
         <div id="global-tabpanel" role="tabpanel" aria-labelledby={`global-tab-${activeTab}`} className="p-5 sm:p-6">
-          {activeTab === 'worker' && <WorkerTab {...tabContentProps} />}
-          {activeTab === 'http' && <HttpTab {...tabContentProps} />}
-          {activeTab === 'performance' && <PerformanceTab {...tabContentProps} />}
-          {activeTab === 'compression' && <CompressionTab {...tabContentProps} />}
-          {activeTab === 'ssl' && <SSLTab {...tabContentProps} />}
-          {activeTab === 'timeout' && <TimeoutTab {...tabContentProps} />}
-          {activeTab === 'advanced' && <AdvancedTab {...tabContentProps} />}
+          {/* Without settings:write every field is shown but locked. */}
+          <fieldset disabled={!canWrite} className="m-0 min-w-0 border-0 p-0">
+            {activeTab === 'worker' && <WorkerTab {...tabContentProps} />}
+            {activeTab === 'http' && <HttpTab {...tabContentProps} />}
+            {activeTab === 'performance' && <PerformanceTab {...tabContentProps} />}
+            {activeTab === 'compression' && <CompressionTab {...tabContentProps} />}
+            {activeTab === 'ssl' && <SSLTab {...tabContentProps} />}
+            {activeTab === 'timeout' && <TimeoutTab {...tabContentProps} />}
+            {activeTab === 'advanced' && <AdvancedTab {...tabContentProps} />}
+          </fieldset>
         </div>
       </Card>
     );
@@ -207,16 +213,27 @@ export default function GlobalSettings() {
           <>
             <Button
               onClick={handleApplyPerformancePreset}
-              disabled={!settings || busy}
+              disabled={!settings || busy || !canWrite}
               loading={presetMutation.isPending}
-              title={t('global.preset.tooltipPerformance')}
+              title={noPermission ?? t('global.preset.tooltipPerformance')}
             >
               {presetMutation.isPending ? t('global.preset.applying') : t('global.preset.applyPerformance')}
             </Button>
-            <Button onClick={handleReset} disabled={!settings || busy} loading={resetMutation.isPending}>
+            <Button
+              onClick={handleReset}
+              disabled={!settings || busy || !canWrite}
+              title={noPermission}
+              loading={resetMutation.isPending}
+            >
               {t('global.buttons.reset')}
             </Button>
-            <Button variant="primary" onClick={handleSave} disabled={!isModified || busy} loading={updateMutation.isPending}>
+            <Button
+              variant="primary"
+              onClick={handleSave}
+              disabled={!isModified || busy || !canWrite}
+              title={noPermission}
+              loading={updateMutation.isPending}
+            >
               {updateMutation.isPending ? t('global.buttons.saving') : t('global.buttons.save')}
             </Button>
           </>

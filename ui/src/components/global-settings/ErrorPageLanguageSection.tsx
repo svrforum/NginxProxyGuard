@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSystemSettings, updateSystemSettings } from '../../api/settings';
@@ -24,6 +25,7 @@ const ERROR_PAGE_LANGUAGE_OPTIONS = [
  */
 export default function ErrorPageLanguageSection() {
   const { t, i18n } = useTranslation(['settings', 'common']);
+  const canWrite = usePermissions().can('settings:write');
   const queryClient = useQueryClient();
   const [editedValue, setEditedValue] = useState<string | null>(null);
   const [saveMessage, setSaveMessage, clearMessage] = useActionResult();
@@ -75,7 +77,7 @@ export default function ErrorPageLanguageSection() {
               className="min-w-0 flex-1"
               value={currentValue}
               onChange={(e) => setEditedValue(e.target.value)}
-              disabled={saveMutation.isPending}
+              disabled={!canWrite || saveMutation.isPending}
             >
               {ERROR_PAGE_LANGUAGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -83,7 +85,12 @@ export default function ErrorPageLanguageSection() {
                 </option>
               ))}
             </Select>
-            <Button onClick={handleSave} disabled={!isModified} loading={saveMutation.isPending}>
+            <Button
+              onClick={handleSave}
+              disabled={!isModified || !canWrite}
+              title={canWrite ? undefined : t('common:noPermission')}
+              loading={saveMutation.isPending}
+            >
               {t('common:buttons.save')}
             </Button>
           </div>

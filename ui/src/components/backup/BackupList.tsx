@@ -48,6 +48,8 @@ interface BackupListProps {
   onDelete: (backup: Backup) => void;
   onDownload: (backup: Backup) => void;
   onCreate: () => void;
+  canCreate: boolean;
+  canRestore: boolean;
   /** The pager, under the rows. */
   footer?: React.ReactNode;
 }
@@ -61,9 +63,12 @@ export function BackupList({
   onDelete,
   onDownload,
   onCreate,
+  canCreate,
+  canRestore,
   footer,
 }: BackupListProps) {
-  const { t, i18n } = useTranslation('settings');
+  const { t, i18n } = useTranslation(['settings', 'common']);
+  const noPermission = t('common:noPermission');
 
   if (isLoading) {
     return (
@@ -80,7 +85,12 @@ export function BackupList({
           icon={<IconBox />}
           title={t('backupManager.history.empty')}
           action={
-            <Button leadingIcon={<IconPlus />} onClick={onCreate}>
+            <Button
+              leadingIcon={<IconPlus />}
+              onClick={onCreate}
+              disabled={!canCreate}
+              title={canCreate ? undefined : noPermission}
+            >
               {t('backupManager.createBackup')}
             </Button>
           }
@@ -128,7 +138,13 @@ export function BackupList({
                   <Button variant="ghost" size="sm" onClick={() => onDownload(backup)}>
                     {t('backupManager.buttons.download')}
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => onRestore(backup)} disabled={restorePending}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onRestore(backup)}
+                    disabled={restorePending || !canRestore}
+                    title={canRestore ? undefined : noPermission}
+                  >
                     {t('backupManager.buttons.restore')}
                   </Button>
                 </>
@@ -140,7 +156,8 @@ export function BackupList({
                     size="sm"
                     icon={<IconMore />}
                     aria-label={t('backupManager.buttons.more')}
-                    title={t('backupManager.buttons.more')}
+                    title={canCreate ? t('backupManager.buttons.more') : noPermission}
+                    disabled={!canCreate}
                   />
                 }
               >

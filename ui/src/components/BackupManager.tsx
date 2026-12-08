@@ -19,6 +19,7 @@ import { BackupProgressModal } from './backup/BackupProgressModal';
 import { CreateBackupModal, UploadRestoreModal } from './backup/BackupActions';
 import { BackupScheduleCard } from './backup/BackupScheduleCard';
 import { usePageVisibility } from '../hooks/usePageVisibility';
+import { usePermissions } from '../hooks/usePermissions';
 import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
@@ -30,6 +31,14 @@ export default function BackupManager() {
   const { t } = useTranslation(['settings', 'navigation', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const { can } = usePermissions();
+  // create covers create and delete, restore covers both restore paths, and the
+  // schedule lives in system settings.
+  const canCreate = can('backup:create');
+  const canRestore = can('backup:restore');
+  const canReadSettings = can('settings:read');
+  const canWriteSettings = can('settings:write');
+  const noPermission = t('common:noPermission');
   const [page, setPage] = useState(1);
   const [createError, setCreateError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -77,6 +86,7 @@ export default function BackupManager() {
   const { data: systemSettings } = useQuery({
     queryKey: ['systemSettings'],
     queryFn: getSystemSettings,
+    enabled: canReadSettings,
   });
 
   const updateSettingsMutation = useMutation({
@@ -248,8 +258,20 @@ export default function BackupManager() {
         count={backups ? total : undefined}
         actions={
           <>
-            <Button onClick={() => setShowUploadModal(true)}>{t('backupManager.uploadRestore')}</Button>
-            <Button variant="primary" leadingIcon={<IconPlus />} onClick={openCreate}>
+            <Button
+              onClick={() => setShowUploadModal(true)}
+              disabled={!canRestore}
+              title={canRestore ? undefined : noPermission}
+            >
+              {t('backupManager.uploadRestore')}
+            </Button>
+            <Button
+              variant="primary"
+              leadingIcon={<IconPlus />}
+              onClick={openCreate}
+              disabled={!canCreate}
+              title={canCreate ? undefined : noPermission}
+            >
               {t('backupManager.createBackup')}
             </Button>
           </>
@@ -283,21 +305,26 @@ export default function BackupManager() {
           onDelete={handleDelete}
           onDownload={handleDownload}
           onCreate={openCreate}
+          canCreate={canCreate}
+          canRestore={canRestore}
           footer={pager}
         />
       )}
 
       {/* Auto Backup Settings */}
-      <BackupScheduleCard
-        systemSettings={systemSettings}
-        editedSettings={editedSettings}
-        onSettingsChange={handleSettingsChange}
-        onSave={handleSettingsSave}
-        isModified={isSettingsModified}
-        isSaving={updateSettingsMutation.isPending}
-        saveMessage={settingsSaveMessage}
-        onDismissMessage={clearSettingsMessage}
-      />
+      {canReadSettings && (
+        <BackupScheduleCard
+          systemSettings={systemSettings}
+          editedSettings={editedSettings}
+          onSettingsChange={handleSettingsChange}
+          onSave={handleSettingsSave}
+          isModified={isSettingsModified}
+          isSaving={updateSettingsMutation.isPending}
+          saveMessage={settingsSaveMessage}
+          onDismissMessage={clearSettingsMessage}
+          canWrite={canWriteSettings}
+        />
+      )}
 
       {/* Create Backup Modal */}
       {showCreateModal && (

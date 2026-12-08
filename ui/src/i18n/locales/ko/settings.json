@@ -729,13 +729,13 @@
       }
     },
     "tabs": {
-      "worker": "Worker",
+      "worker": "워커",
       "http": "HTTP",
-      "performance": "Performance",
-      "compression": "Compression",
+      "performance": "성능",
+      "compression": "압축",
       "ssl": "SSL/TLS",
-      "timeout": "Timeouts",
-      "advanced": "Advanced"
+      "timeout": "타임아웃",
+      "advanced": "고급"
     },
     "performance": {
       "buffer": {

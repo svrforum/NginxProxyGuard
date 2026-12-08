@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { setUserEmail } from '../../api/rbac'
 import { Badge, Button, Input } from '../ui'
+import { usePermissions } from '../../hooks/usePermissions'
 
 /** Addresses NPG makes up for accounts that were never given one. They keep the
  *  column populated but can never match an identity provider, so the row says
@@ -26,6 +27,7 @@ function isPlaceholder(email: string): boolean {
 export function UserEmailRow({ userId, email }: { userId: string; email: string }) {
   const { t } = useTranslation(['settings', 'common'])
   const queryClient = useQueryClient()
+  const canWrite = usePermissions().can('user:write')
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(email)
   const [error, setError] = useState('')
@@ -99,7 +101,13 @@ export function UserEmailRow({ userId, email }: { userId: string; email: string 
             {t('users.emailPlaceholderBadge')}
           </Badge>
         )}
-        <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setEditing(true)}
+          disabled={!canWrite}
+          title={canWrite ? undefined : t('common:noPermission')}
+        >
           {t('common:buttons.edit')}
         </Button>
       </span>

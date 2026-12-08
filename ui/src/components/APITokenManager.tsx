@@ -17,14 +17,19 @@ import { TokenCreateForm } from './api-token/TokenCreateForm';
 import { CreatedTokenPanel, TokenUsageNote } from './api-token/TokenCreatedPanel';
 import { initialFormData, type TokenFormData } from './api-token/types';
 import { ErrorBanner } from './proxy-host-list/ErrorBanner';
+import { usePermissions } from '../hooks/usePermissions';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
-import { Button, IconExternalLink, IconPlus, Spinner, useConfirm } from './ui';
+import { Button, IconExternalLink, IconPlus, Notice, Spinner, useConfirm } from './ui';
 
 export default function APITokenManager() {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const { can } = usePermissions();
+  // The account dialog shows this tab to everyone; the token API needs apitoken:*.
+  const canRead = can('apitoken:read');
+  const canWrite = can('apitoken:write');
   const [result, setResult, clearResult] = useActionResult();
   const [createError, setCreateError] = useState<string | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
@@ -39,11 +44,13 @@ export default function APITokenManager() {
   const { data: tokens = [], isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['api-tokens'],
     queryFn: () => getAPITokens(),
+    enabled: canRead,
   });
 
   const { data: permissionsData } = useQuery({
     queryKey: ['api-permissions'],
     queryFn: getPermissions,
+    enabled: canRead,
   });
 
   const createMutation = useMutation({
@@ -167,6 +174,10 @@ export default function APITokenManager() {
     updateMutation.mutate({ id, data: updateData });
   };
 
+  if (!canRead) {
+    return <Notice>{t('common:noPermission')}</Notice>;
+  }
+
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -199,6 +210,8 @@ export default function APITokenManager() {
               setCreateError(null);
               setShowCreateForm(true);
             }}
+            disabled={!canWrite}
+            title={canWrite ? undefined : t('common:noPermission')}
           >
             {t('apiTokens.createToken')}
           </Button>
@@ -260,6 +273,7 @@ export default function APITokenManager() {
           onUpdate={handleUpdate}
           onRevoke={handleRevoke}
           onDelete={handleDelete}
+          canWrite={canWrite}
         />
       )}
 

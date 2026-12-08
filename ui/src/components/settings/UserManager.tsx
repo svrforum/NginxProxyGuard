@@ -40,7 +40,11 @@ export default function UserManager() {
   const { t } = useTranslation(['settings', 'common', 'navigation'])
   const queryClient = useQueryClient()
   const confirm = useConfirm()
-  const { user: me } = usePermissions()
+  const { user: me, can } = usePermissions()
+  const canWrite = can('user:write')
+  // The role picker lists roles, which is role:read; without it the row shows the name only.
+  const canListRoles = can('role:read')
+  const noPermission = canWrite ? undefined : t('common:noPermission')
 
   const [creating, setCreating] = useState(false)
   const [newUsername, setNewUsername] = useState('')
@@ -53,7 +57,7 @@ export default function UserManager() {
   const [result, setResult, clearResult] = useActionResult()
 
   const { data: usersData, isLoading, error: loadError, refetch } = useQuery({ queryKey: ['users'], queryFn: listUsers })
-  const { data: rolesData } = useQuery({ queryKey: ['roles'], queryFn: listRoles })
+  const { data: rolesData } = useQuery({ queryKey: ['roles'], queryFn: listRoles, enabled: canListRoles })
 
   const roles = rolesData?.data ?? []
   const users = usersData?.data ?? []
@@ -179,7 +183,7 @@ export default function UserManager() {
                       type="button"
                       onClick={() => setDetailUserId(u.id)}
                       className="min-w-0 truncate rounded-badge text-start text-[0.9375rem] font-semibold text-fg hover:text-accent hover:underline"
-                      title={t('users.openDetail')}
+                      title={`${u.username} · ${t('users.openDetail')}`}
                     >
                       {u.username}
                     </button>
@@ -207,29 +211,34 @@ export default function UserManager() {
                 <div className="flex shrink-0 items-center gap-1">
                   {/* Changing your own role is refused server-side, so it is
                       disabled here rather than offering an action that 409s. */}
-                  <div className="w-44">
-                    <Select
-                      size="sm"
-                      aria-label={t('users.roleFor', { username: u.username })}
-                      data-testid={`role-for-${u.username}`}
-                      title={isSelf ? t('users.cannotChangeOwnRole') : undefined}
-                      value={u.role_id ?? ''}
-                      disabled={isSelf || assignMutation.isPending}
-                      onChange={(e) => changeRole(u, e.target.value)}
-                    >
-                      {roles.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {roleLabel(r.name, t)}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
+                  {canListRoles ? (
+                    <div className="w-44">
+                      <Select
+                        size="sm"
+                        aria-label={t('users.roleFor', { username: u.username })}
+                        data-testid={`role-for-${u.username}`}
+                        title={isSelf ? t('users.cannotChangeOwnRole') : noPermission}
+                        value={u.role_id ?? ''}
+                        disabled={isSelf || !canWrite || assignMutation.isPending}
+                        onChange={(e) => changeRole(u, e.target.value)}
+                      >
+                        {roles.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {roleLabel(r.name, t)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  ) : (
+                    <Badge className="me-2">{roleLabel(u.role_name, t)}</Badge>
+                  )}
                   <IconButton
                     variant="ghost"
                     size="sm"
                     icon={<IconLock />}
                     aria-label={`${t('users.resetPassword')}: ${u.username}`}
-                    title={t('users.resetPassword')}
+                    title={noPermission ?? t('users.resetPassword')}
+                    disabled={!canWrite}
                     onClick={() => {
                       setResetting(u)
                       setResetPassword('')
@@ -241,8 +250,8 @@ export default function UserManager() {
                     size="sm"
                     icon={<IconTrash />}
                     aria-label={`${t('common:buttons.delete')}: ${u.username}`}
-                    title={isSelf ? t('users.cannotDeleteSelf') : t('common:buttons.delete')}
-                    disabled={isSelf || deleteMutation.isPending}
+                    title={noPermission ?? (isSelf ? t('users.cannotDeleteSelf') : t('common:buttons.delete'))}
+                    disabled={isSelf || !canWrite || deleteMutation.isPending}
                     onClick={() => remove(u)}
                   />
                 </div>
@@ -261,7 +270,13 @@ export default function UserManager() {
         count={usersData ? users.length : undefined}
         description={t('users.subtitle')}
         actions={
-          <Button variant="primary" leadingIcon={<IconPlus />} onClick={openCreate} disabled={roles.length === 0}>
+          <Button
+            variant="primary"
+            leadingIcon={<IconPlus />}
+            onClick={openCreate}
+            disabled={!canWrite || roles.length === 0}
+            title={noPermission}
+          >
             {t('users.add')}
           </Button>
         }

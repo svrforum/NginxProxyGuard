@@ -21,6 +21,7 @@ interface TokenListProps {
   onUpdate: (id: string) => void;
   onRevoke: (token: APIToken) => void;
   onDelete: (token: APIToken) => void;
+  canWrite: boolean;
 }
 
 function TokenStatus({ token }: { token: APIToken }) {
@@ -45,8 +46,10 @@ export function TokenList({
   onUpdate,
   onRevoke,
   onDelete,
+  canWrite,
 }: TokenListProps) {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'common']);
+  const noPermission = canWrite ? undefined : t('common:noPermission');
 
   if (tokens.length === 0) {
     return (
@@ -106,11 +109,13 @@ export function TokenList({
                   size="sm"
                   aria-expanded={editing}
                   onClick={() => (editing ? onCancelEdit() : onStartEdit(token))}
+                  disabled={!canWrite}
+                  title={noPermission}
                 >
                   {t('apiTokens.buttons.edit')}
                 </Button>
                 {token.is_active && !token.is_expired && (
-                  <Button variant="ghost" size="sm" onClick={() => onRevoke(token)}>
+                  <Button variant="ghost" size="sm" onClick={() => onRevoke(token)} disabled={!canWrite} title={noPermission}>
                     {t('apiTokens.buttons.revoke')}
                   </Button>
                 )}
@@ -121,7 +126,8 @@ export function TokenList({
                       size="sm"
                       icon={<IconMore />}
                       aria-label={t('apiTokens.buttons.moreActions')}
-                      title={t('apiTokens.buttons.moreActions')}
+                      title={noPermission ?? t('apiTokens.buttons.moreActions')}
+                      disabled={!canWrite}
                     />
                   }
                 >
