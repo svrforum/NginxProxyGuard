@@ -111,8 +111,8 @@ const GLOBAL_DEFAULT_SUB_PAGES: NavSubPage[] = [
 const CERTIFICATE_SUB_PAGES: NavSubPage[] = [
   { key: 'certificates', route: '/certificates/list', labelKey: 'subTabs.certificates.list' },
   { key: 'history', route: '/certificates/history', labelKey: 'subTabs.certificates.history' },
-  { key: 'dns-providers', route: '/certificates/dns-providers', labelKey: 'subTabs.certificates.dnsProviders' },
-  { key: 'ddns', route: '/certificates/ddns', labelKey: 'subTabs.certificates.ddns' },
+  { key: 'dns-providers', route: '/certificates/dns-providers', labelKey: 'subTabs.certificates.dnsProviders', visible: area('dnsprovider') },
+  { key: 'ddns', route: '/certificates/ddns', labelKey: 'subTabs.certificates.ddns', visible: area('ddns') },
 ]
 
 const LOG_SUB_PAGES: NavSubPage[] = [
@@ -187,7 +187,9 @@ export const NAV_GROUPS: NavGroup[] = [
         basePath: '/settings',
         labelKey: 'menu.settings',
         icon: IconSettings,
-        visible: (p) => ['settings', 'backup', 'user', 'role', 'apitoken'].some((a) => p.canArea(a)),
+        // Shown when any of its pages is: a hand-kept area list once offered the
+        // section to roles that could open none of them.
+        visible: anyOf(SETTINGS_SUB_PAGES),
         subPages: SETTINGS_SUB_PAGES,
       },
     ],
