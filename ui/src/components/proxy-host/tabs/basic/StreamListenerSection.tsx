@@ -95,11 +95,15 @@ export function StreamListenerSection({
             <option value="udp">UDP</option>
           </Select>
         </Field>
-        <Field label={t('form.basic.streamListenHost')} className="col-span-12 sm:col-span-6">
+        <Field label={t('form.basic.streamListenHost')} error={errors.stream_listen_host} className="col-span-12 sm:col-span-6">
           <Input
             type="text"
             value={formData.stream_listen_host || ''}
-            onChange={(e) => setFormData((prev) => ({ ...prev, stream_listen_host: e.target.value }))}
+            onChange={(e) => {
+              setFormData((prev) => ({ ...prev, stream_listen_host: e.target.value }))
+              // The error (from Next or Save) goes once the address is edited.
+              if (errors.stream_listen_host) setErrors(({ stream_listen_host: _removed, ...rest }) => rest)
+            }}
             placeholder="0.0.0.0"
           />
         </Field>

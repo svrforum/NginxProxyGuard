@@ -12,6 +12,7 @@ import { DDNSRemovalConfirmModal } from './DDNSRemovalConfirmModal'
 import { CertificateLogModal } from '../CertificateLogModal'
 import type { TabType } from './types'
 import { ConfigErrorNotice } from './ConfigErrorNotice'
+import { tabOfError, validateProxyHostForm } from './hooks/proxyHostValidation'
 import { useMemo, useState, useEffect, useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePermissions } from '../../hooks/usePermissions'
@@ -19,6 +20,7 @@ import { isNginxReloadRefusal } from '../../api/client'
 import {
   Button,
   EmptyState,
+  IconAlert,
   IconBan,
   IconCode,
   IconGlobe,
@@ -200,34 +202,56 @@ export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps)
     }
   }, [activeTab, tabs])
 
-  // Auto-switch to tab with error on validation failure
-  useEffect(() => {
-    if (Object.keys(errors).length > 0) {
-      if (errors.domain_names || errors.forward_host || errors.forward_port || errors.stream_listen_port || errors.ddns_provider_id) {
-        setActiveTab('basic')
-      } else if (errors.certificate_id) {
-        // Stream TLS termination has no SSL tab — the cert dropdown lives in
-        // the Basic tab. HTTP certs live in the SSL tab.
-        setActiveTab(isStream ? 'basic' : 'ssl')
-      }
-    }
-  }, [errors, isStream])
+  // Tabs holding a field error, or a domain the geo save refused (#320): each
+  // gets a mark. Clicking a tab still switches freely.
+  const errorTabs = useMemo(() => {
+    const marked = new Set<TabType>()
+    for (const [field, message] of Object.entries(errors)) if (message) marked.add(tabOfError(field, isStream))
+    if (geoNameErrors.length > 0) marked.add('security')
+    return marked
+  }, [errors, geoNameErrors, isStream])
 
-  // After a refused submit, put focus on the first field that needs fixing,
-  // once its tab is the one on screen. Blur validation never moves focus.
-  const focusErrorRef = useRef(false)
+  // After a refused Next or Save, show the tab that holds the error (Next: the
+  // tab it was leaving; Save: the first in order) and put focus on its first
+  // invalid field. Blur validation never moves focus or switches tabs.
+  const pendingFocusRef = useRef<TabType | 'first' | null>(null)
   useEffect(() => {
-    if (!focusErrorRef.current) return
-    if (Object.keys(errors).length === 0) {
-      focusErrorRef.current = false
+    const pending = pendingFocusRef.current
+    if (!pending) return
+    const holdsError = (tab: TabType) =>
+      Object.entries(errors).some(([field, message]) => message && tabOfError(field, isStream) === tab)
+    const target = pending === 'first' ? tabs.find((tab) => holdsError(tab.id))?.id : holdsError(pending) ? pending : undefined
+    if (!target) {
+      pendingFocusRef.current = null
+      return
+    }
+    if (target !== activeTab) {
+      setActiveTab(target)
       return
     }
     const invalid = rootRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
     if (invalid) {
-      focusErrorRef.current = false
+      pendingFocusRef.current = null
       invalid.focus()
     }
-  }, [errors, activeTab])
+  }, [errors, activeTab, tabs, isStream])
+
+  // Next checks the fields of the tab it leaves, as Create would: one that
+  // would refuse the host keeps the wizard here with the error at the field.
+  const goNext = () => {
+    const leaving = activeTab
+    const found = validateProxyHostForm({ formData, portInput, certMode: certState.mode, t: (key) => t(key) })
+    const here = Object.fromEntries(Object.entries(found).filter(([field]) => tabOfError(field, isStream) === leaving))
+    setErrors((prev) => ({
+      ...Object.fromEntries(Object.entries(prev).filter(([field]) => tabOfError(field, isStream) !== leaving)),
+      ...here,
+    }))
+    if (Object.keys(here).length > 0) {
+      pendingFocusRef.current = leaving
+      return
+    }
+    setActiveTab(tabs[tabs.findIndex((tab) => tab.id === leaving) + 1].id)
+  }
 
   const busy = certCreating || mutation.isPending
   const tabIndex = tabs.findIndex((tab) => tab.id === activeTab)
@@ -280,13 +304,19 @@ export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps)
             {tabs.map((tab) => (
               <Tab key={tab.id} selected={activeTab === tab.id} icon={tab.icon} onClick={() => setActiveTab(tab.id)}>
                 {tab.label}
+                {errorTabs.has(tab.id) && (
+                  <>
+                    <IconAlert size={14} className="shrink-0 text-danger" aria-hidden="true" />
+                    <span className="sr-only">{t('form.tabHasErrors')}</span>
+                  </>
+                )}
               </Tab>
             ))}
           </ModalTabs>
 
           <form
             onSubmit={(e) => {
-              focusErrorRef.current = true
+              pendingFocusRef.current = 'first'
               void handleSubmit(e)
             }}
             className="flex min-h-0 flex-1 flex-col"
@@ -424,7 +454,7 @@ export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps)
                 </Button>
               )}
               {!isEditing && !isLastTab && (
-                <Button variant="primary" onClick={() => setActiveTab(tabs[tabIndex + 1].id)} disabled={busy}>
+                <Button variant="primary" onClick={goNext} disabled={busy}>
                   {t('common:buttons.next')}
                 </Button>
               )}
