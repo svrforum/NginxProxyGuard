@@ -157,11 +157,24 @@ export class ProxyHostListPage extends BasePage {
   }
 
   /**
+   * Wait for a host's row. The shared test backend often holds more than one
+   * page (20) of hosts, so a host not on this page is looked up by searching.
+   */
+  private async revealHost(domain: string): Promise<Locator> {
+    const hostRow = this.getHostByDomain(domain);
+    const onPage = await hostRow
+      .waitFor({ state: 'visible', timeout: TIMEOUTS.short })
+      .then(() => true, () => false);
+    if (!onPage) await this.searchHosts(domain);
+    await hostRow.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
+    return hostRow;
+  }
+
+  /**
    * Click on a host to edit (the row's Edit button — an icon button named "Edit" / "수정").
    */
   async clickHost(domain: string): Promise<void> {
-    const hostRow = this.getHostByDomain(domain);
-    await hostRow.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
+    await this.revealHost(domain);
     await this.getEditButton(domain).click();
     // Wait for form/modal
     await this.page.waitForSelector('[class*="modal"], [role="dialog"], .fixed.inset-0', {
@@ -181,8 +194,7 @@ export class ProxyHostListPage extends BasePage {
    * Open the row's "More actions" menu (test configuration, clone, delete).
    */
   async openRowMenu(domain: string): Promise<void> {
-    const hostRow = this.getHostByDomain(domain);
-    await hostRow.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
+    const hostRow = await this.revealHost(domain);
     await hostRow.getByRole('button', { name: /^(More actions|더보기)$/ }).click();
     await expect(this.page.getByRole('menu')).toBeVisible();
   }
