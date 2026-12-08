@@ -1637,6 +1637,15 @@
     "title": "SSO (OpenID Connect)",
     "subtitle": "Sign in to the admin panel with a standard OIDC provider — Google, Authentik, Authelia, Keycloak and others.",
     "add": "Add provider",
+    "loadFailed": "Could not load the SSO providers",
+    "discardConfirm": "Discard what you entered and close?",
+    "removeMapping": "Remove mapping {{n}}",
+    "messages": {
+      "created": "Added the provider '{{name}}'. Its button now shows on the sign-in page.",
+      "saved": "Saved the provider '{{name}}'.",
+      "deleted": "Deleted the provider '{{name}}'.",
+      "deleteFailed": "Could not delete the provider: {{error}}"
+    },
     "addTitle": "Add an SSO provider",
     "editTitle": "Edit SSO provider",
     "empty": "No providers yet. Adding one puts a button on the login screen.",
@@ -1654,8 +1663,9 @@
     "jitNeedsAllowlist": "Set an allowed domain, an allowed email, or a required group first.",
     "mappingsAuthoritative": "With mappings set, the role is recomputed at every sign-in — removing a group at the provider takes effect on the next login.",
     "mappingsNone": "With no mappings, the role is set once when the account is created and NPG owns it from then on.",
-    "deleteTitle": "Delete provider",
-    "deleteBody": "Delete '{{name}}'. Its {{count}} linked account(s) are unlinked, not deleted.",
+    "deleteConfirmTitle": "Delete the provider '{{name}}'?",
+    "deleteConfirmBody": "Its button leaves the sign-in page at once. Its {{count}} linked account(s) are unlinked, not deleted. Accounts this provider created automatically have no password anyone knows, so they cannot sign in until an administrator resets theirs.",
+    "disableWarning": "Once you save, the {{count}} linked account(s) can no longer sign in with this provider. Accounts it created automatically have no password anyone knows and stay locked out until an administrator resets theirs.",
     "fields": {
       "name": "Display name",
       "slug": "Identifier",
@@ -1682,6 +1692,8 @@
       "groupMappings": "Group to role mappings",
       "addMapping": "Add mapping",
       "groupPlaceholder": "Group name at the provider",
+      "mappingGroup": "Mapping {{n}} group",
+      "mappingRole": "Mapping {{n}} role",
       "trustProviderEmail": "Trust this provider's email addresses",
       "trustProviderEmailHint": "Link to an existing account even when the provider does not mark the address as verified. Authentik 2025.10 changed its default to unverified, which blocks linking."
     },
@@ -1710,7 +1722,7 @@
     "linkedIdentities": "Linked sign-in providers",
     "noLinkedIdentities": "No SSO link (password account)",
     "identityLinkedAt": "linked {{when}}",
-    "groupsScopeMissing": "Group rules are set but the requested scopes do not include `groups`. Most providers withhold group information without it, so every sign-in would be refused as not permitted.",
+    "groupsScopeMissing": "Group rules are set but the requested scopes do not include groups. Most providers withhold group information without it, so every sign-in would be refused as not permitted.",
     "addGroupsScope": "Add groups",
     "guides": {
       "google": {
@@ -1740,7 +1752,7 @@
         "steps": [
           "Authelia has no admin interface — open configuration.yml and find or create identity_providers.oidc.",
           "Generate a client ID and a hashed secret with the authelia crypto commands, and keep the plaintext secret for the field below.",
-          "Add the client under identity_providers.oidc.clients and leave `public` unset so it stays confidential.",
+          "Add the client under identity_providers.oidc.clients and leave public unset so it stays confidential.",
           "Keep scopes as openid, profile, email and groups, and add {{callback}} as the redirect URI.",
           "On Authelia 4.39 and newer, add a claims policy that puts email, preferred_username and groups in the ID token — otherwise they are only returned from the UserInfo endpoint.",
           "Restart Authelia; it does not reload its configuration on its own."
@@ -1761,7 +1773,7 @@
     "guideTitle": "At {{provider}}, do this",
     "googleCallbackHttp": "Google will refuse this callback URL: it accepts only https (localhost excepted). Reach this panel on a real domain with a valid certificate before setting Google up.",
     "googleCallbackIP": "Google will refuse this callback URL: it does not accept IP addresses. Reach this panel on a real domain name with a valid certificate before setting Google up.",
-    "existingAccountLinking": "An existing account does not need to be linked by hand. If the provider reports a **verified** email that exactly matches one, signing in links that account automatically — its history, role and password sign-in all stay. The \"create accounts automatically\" option below only applies to people who have no account at all.",
+    "existingAccountLinking": "An existing account does not need to be linked by hand. If the provider reports a verified email that exactly matches one, signing in links that account automatically — its history, role and password sign-in all stay. The \"create accounts automatically\" option below only applies to people who have no account at all.",
     "trustProviderEmailWarning": "Only enable this if you control the provider and how users enrol there. Anyone able to set an arbitrary email address on it can then sign in as the NPG account holding that address."
   },
   "notifications": {
