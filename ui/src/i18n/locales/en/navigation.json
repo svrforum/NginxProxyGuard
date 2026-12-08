@@ -7,7 +7,6 @@
     "redirects": "Redirects",
     "redirectHosts": "Redirect Hosts",
     "waf": "WAF",
-    "wafBanIp": "WAF / Blocking",
     "access": "Access",
     "accessControl": "Access Control",
     "accessLists": "Access Lists",

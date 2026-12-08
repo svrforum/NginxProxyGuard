@@ -41,7 +41,6 @@
     "collapse": "접기",
     "noResults": "검색 조건에 맞는 인증서가 없습니다.",
     "searchClear": "검색어 지우기",
-    "bulkDeleteErrors": "오류 인증서 일괄 삭제",
     "bulkDeleteErrorsCount_other": "오류 인증서 {{count}}개 삭제",
     "moreActions": "더보기",
     "sort": {
@@ -148,7 +147,6 @@
     "downloadError": "인증서 다운로드에 실패했습니다",
     "updateSuccess": "인증서가 교체되었습니다",
     "updateFailed": "인증서 교체에 실패했습니다",
-    "bulkDeleteConfirm": "모든 오류 인증서를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
     "bulkDeleteConfirmCount_other": "오류 상태인 인증서 {{count}}개를 모두 삭제할까요?",
     "bulkDeleteSuccess": "{{count}}개의 오류 인증서가 삭제되었습니다.",
     "bulkDeleteFailed": "오류 인증서 삭제에 실패했습니다",

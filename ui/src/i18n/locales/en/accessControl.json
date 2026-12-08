@@ -55,7 +55,6 @@
     "list": {
         "title": "Access Lists (IP Allow/Deny)",
         "name": "Name",
-        "rules": "Rules",
         "options": "Options",
         "actions": "Actions",
         "empty": "No access lists configured. Create one to manage IP-based access control.",

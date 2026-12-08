@@ -7,7 +7,6 @@
     "redirects": "리다이렉트",
     "redirectHosts": "리다이렉트 호스트",
     "waf": "WAF",
-    "wafBanIp": "WAF / 차단관리",
     "access": "접근",
     "accessControl": "접근 제어",
     "accessLists": "접근 목록",
