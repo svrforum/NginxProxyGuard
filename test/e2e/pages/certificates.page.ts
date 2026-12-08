@@ -26,9 +26,9 @@ export class CertificatesPage extends BasePage {
     super(page);
 
     // Sub-navigation tabs
-    this.listTab = page.locator('button, [role="tab"]').filter({ hasText: /list|certificate/i }).first();
-    this.historyTab = page.locator('button, [role="tab"]').filter({ hasText: /history/i }).first();
-    this.dnsProvidersTab = page.locator('button, [role="tab"]').filter({ hasText: /dns.*provider/i }).first();
+    this.listTab = this.subPageLink('/certificates/list');
+    this.historyTab = this.subPageLink('/certificates/history');
+    this.dnsProvidersTab = this.subPageLink('/certificates/dns-providers');
 
     // Certificate list
     this.certificateList = page.locator('main .space-y-4, main .grid, main > div').first();
@@ -94,23 +94,20 @@ export class CertificatesPage extends BasePage {
    * Switch to list tab.
    */
   async switchToList(): Promise<void> {
-    await this.listTab.click();
-    await this.page.waitForURL(/\/certificates\/list/);
+    await this.openSubPage('/certificates/list');
   }
 
   /**
    * Switch to history tab.
    */
   async switchToHistory(): Promise<void> {
-    await this.historyTab.click();
-    await this.page.waitForURL(/\/certificates\/history/);
+    await this.openSubPage('/certificates/history');
   }
 
   /**
    * Switch to DNS providers tab.
    */
   async switchToDnsProviders(): Promise<void> {
-    await this.dnsProvidersTab.click();
-    await this.page.waitForURL(/\/certificates\/dns-providers/);
+    await this.openSubPage('/certificates/dns-providers');
   }
 }

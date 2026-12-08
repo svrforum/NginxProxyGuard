@@ -41,13 +41,13 @@ export class LogsPage extends BasePage {
     super(page);
 
     // Sub-navigation tabs
-    this.accessTab = page.locator('button, [role="tab"]').filter({ hasText: /^access$/i }).first();
-    this.wafEventsTab = page.locator('button, [role="tab"]').filter({ hasText: /waf.*event/i }).first();
-    this.botFilterTab = page.locator('button, [role="tab"]').filter({ hasText: /bot.*filter/i }).first();
-    this.exploitBlocksTab = page.locator('button, [role="tab"]').filter({ hasText: /exploit.*block/i }).first();
-    this.systemTab = page.locator('button, [role="tab"]').filter({ hasText: /system/i }).first();
-    this.auditTab = page.locator('button, [role="tab"]').filter({ hasText: /audit/i }).first();
-    this.rawFilesTab = page.locator('button, [role="tab"]').filter({ hasText: /raw.*file/i }).first();
+    this.accessTab = this.subPageLink('/logs/access');
+    this.wafEventsTab = this.subPageLink('/logs/waf-events');
+    this.botFilterTab = this.subPageLink('/logs/bot-filter');
+    this.exploitBlocksTab = this.subPageLink('/logs/exploit-blocks');
+    this.systemTab = this.subPageLink('/logs/system');
+    this.auditTab = this.subPageLink('/logs/audit');
+    this.rawFilesTab = this.subPageLink('/logs/raw-files');
 
     // Log list
     this.logList = page.locator('table, [class*="log-list"], [class*="logs"]').first();
@@ -125,32 +125,28 @@ export class LogsPage extends BasePage {
    * Switch to access tab.
    */
   async switchToAccess(): Promise<void> {
-    await this.accessTab.click();
-    await this.page.waitForURL(/\/logs\/access/);
+    await this.openSubPage('/logs/access');
   }
 
   /**
    * Switch to WAF events tab.
    */
   async switchToWafEvents(): Promise<void> {
-    await this.wafEventsTab.click();
-    await this.page.waitForURL(/\/logs\/waf-events/);
+    await this.openSubPage('/logs/waf-events');
   }
 
   /**
    * Switch to system tab.
    */
   async switchToSystem(): Promise<void> {
-    await this.systemTab.click();
-    await this.page.waitForURL(/\/logs\/system/);
+    await this.openSubPage('/logs/system');
   }
 
   /**
    * Switch to audit tab.
    */
   async switchToAudit(): Promise<void> {
-    await this.auditTab.click();
-    await this.page.waitForURL(/\/logs\/audit/);
+    await this.openSubPage('/logs/audit');
   }
 
   /**

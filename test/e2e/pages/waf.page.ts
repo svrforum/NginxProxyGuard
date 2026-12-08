@@ -44,12 +44,12 @@ export class WAFPage extends BasePage {
     super(page);
 
     // Sub-navigation tabs
-    this.settingsTab = page.locator('button, [role="tab"]').filter({ hasText: /setting|rule/i }).first();
-    this.bannedIpsTab = page.locator('button, [role="tab"]').filter({ hasText: /banned.*ip/i }).first();
-    this.uriBlocksTab = page.locator('button, [role="tab"]').filter({ hasText: /uri.*block/i }).first();
-    this.exploitRulesTab = page.locator('button, [role="tab"]').filter({ hasText: /exploit.*rule/i }).first();
-    this.fail2banTab = page.locator('button, [role="tab"]').filter({ hasText: /fail2ban/i }).first();
-    this.testerTab = page.locator('button, [role="tab"]').filter({ hasText: /test/i }).first();
+    this.settingsTab = this.subPageLink('/waf/settings');
+    this.bannedIpsTab = this.subPageLink('/waf/banned-ips');
+    this.uriBlocksTab = this.subPageLink('/waf/uri-blocks');
+    this.exploitRulesTab = this.subPageLink('/waf/exploit-rules');
+    this.fail2banTab = this.subPageLink('/waf/fail2ban');
+    this.testerTab = this.subPageLink('/waf/tester');
 
     // WAF Settings
     this.wafSettingsSection = page.locator('main section, main .space-y-6').first();
@@ -130,24 +130,21 @@ export class WAFPage extends BasePage {
    * Switch to settings tab.
    */
   async switchToSettings(): Promise<void> {
-    await this.settingsTab.click();
-    await this.page.waitForURL(/\/waf\/settings/);
+    await this.openSubPage('/waf/settings');
   }
 
   /**
    * Switch to banned IPs tab.
    */
   async switchToBannedIps(): Promise<void> {
-    await this.bannedIpsTab.click();
-    await this.page.waitForURL(/\/waf\/banned-ips/);
+    await this.openSubPage('/waf/banned-ips');
   }
 
   /**
    * Switch to tester tab.
    */
   async switchToTester(): Promise<void> {
-    await this.testerTab.click();
-    await this.page.waitForURL(/\/waf\/tester/);
+    await this.openSubPage('/waf/tester');
   }
 
   /**

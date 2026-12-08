@@ -49,7 +49,9 @@ export abstract class BasePage {
 
     // Sidebar foot
     this.syncAllButton = this.sidebar.getByRole('button', { name: /sync all|전체 설정 동기화/i });
-    this.darkModeToggle = this.sidebar.getByRole('switch', { name: /dark mode|다크 모드/i });
+    // Icon toggle at the end of the account row. Its tooltip says what a click
+    // does and follows the UI language: "Switch to dark mode" / "다크 모드로 전환".
+    this.darkModeToggle = this.sidebar.locator('button[title*="mode" i], button[title*="모드"]').first();
     this.accountButton = this.sidebar.getByTestId('account-button');
     this.userMenuButton = this.accountButton;
     this.logoutButton = this.sidebar.getByRole('button', { name: /logout|sign.*out|로그아웃/i });
@@ -86,6 +88,30 @@ export abstract class BasePage {
       },
       { timeout: TIMEOUTS.veryLong }
     );
+  }
+
+  /**
+   * The sidebar link of a sub-page, e.g. '/waf/banned-ips'. Pages have no tab
+   * row of their own any more; the sidebar lists the sub-pages of the section
+   * that holds the current route. A section link may point at the same route
+   * as its first sub-page, and the sub-page link comes after it.
+   */
+  subPageLink(route: string): Locator {
+    return this.sidebar.locator(`a[href="${route}"]`).last();
+  }
+
+  /**
+   * Open a sub-page through the sidebar. A folded section is opened through
+   * its own link first, which expands its sub-pages.
+   */
+  async openSubPage(route: string): Promise<void> {
+    if (!(await this.subPageLink(route).isVisible())) {
+      const base = `/${route.split('/')[1]}`;
+      await this.sidebar.locator(`a[href^="${base}/"]`).first().click();
+      await this.page.waitForURL((url) => url.pathname.startsWith(`${base}/`));
+    }
+    await this.subPageLink(route).click();
+    await this.page.waitForURL((url) => url.pathname === route);
   }
 
   /**

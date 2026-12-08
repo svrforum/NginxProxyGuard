@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ProxyHostListPage } from '../../pages/proxy-host-list.page';
 import { ProxyHostFormPage } from '../../pages/proxy-host-form.page';
+import { WAFPage } from '../../pages/waf.page';
 import { TestDataFactory } from '../../utils/test-data-factory';
 import { APIHelper } from '../../utils/api-helper';
 import { ROUTES, TIMEOUTS, WAF_MODES, PARANOIA_LEVELS } from '../../fixtures/test-data';
@@ -136,14 +137,14 @@ test.describe('WAF Global Settings Page', () => {
   test('should display WAF settings interface', async ({ page }) => {
     await page.goto(ROUTES.wafSettings);
 
-    // Should have sub-navigation for WAF sections
-    await expect(page.locator('button, [role="tab"]').filter({ hasText: /settings/i }).first()).toBeVisible();
+    // The sidebar lists the WAF sub-pages
+    await expect(new WAFPage(page).subPageLink(ROUTES.wafSettings)).toBeVisible();
   });
 
   test('should navigate to banned IPs section', async ({ page }) => {
     await page.goto(ROUTES.wafSettings);
 
-    const bannedIpsTab = page.locator('button, [role="tab"]').filter({ hasText: /banned.*ip/i }).first();
+    const bannedIpsTab = new WAFPage(page).subPageLink(ROUTES.wafBannedIps);
     if (await bannedIpsTab.isVisible()) {
       await bannedIpsTab.click();
       await expect(page).toHaveURL(/\/waf\/banned-ips/);
@@ -153,7 +154,7 @@ test.describe('WAF Global Settings Page', () => {
   test('should navigate to URI blocks section', async ({ page }) => {
     await page.goto(ROUTES.wafSettings);
 
-    const uriBlocksTab = page.locator('button, [role="tab"]').filter({ hasText: /uri.*block/i }).first();
+    const uriBlocksTab = new WAFPage(page).subPageLink(ROUTES.wafUriBlocks);
     if (await uriBlocksTab.isVisible()) {
       await uriBlocksTab.click();
       await expect(page).toHaveURL(/\/waf\/uri-blocks/);
@@ -163,7 +164,7 @@ test.describe('WAF Global Settings Page', () => {
   test('should navigate to exploit rules section', async ({ page }) => {
     await page.goto(ROUTES.wafSettings);
 
-    const exploitRulesTab = page.locator('button, [role="tab"]').filter({ hasText: /exploit.*rule/i }).first();
+    const exploitRulesTab = new WAFPage(page).subPageLink(ROUTES.wafExploitRules);
     if (await exploitRulesTab.isVisible()) {
       await exploitRulesTab.click();
       await expect(page).toHaveURL(/\/waf\/exploit-rules/);
@@ -173,7 +174,7 @@ test.describe('WAF Global Settings Page', () => {
   test('should navigate to fail2ban section', async ({ page }) => {
     await page.goto(ROUTES.wafSettings);
 
-    const fail2banTab = page.locator('button, [role="tab"]').filter({ hasText: /fail2ban/i }).first();
+    const fail2banTab = new WAFPage(page).subPageLink(ROUTES.wafFail2ban);
     if (await fail2banTab.isVisible()) {
       await fail2banTab.click();
       await expect(page).toHaveURL(/\/waf\/fail2ban/);
@@ -183,7 +184,7 @@ test.describe('WAF Global Settings Page', () => {
   test('should navigate to WAF tester section', async ({ page }) => {
     await page.goto(ROUTES.wafSettings);
 
-    const testerTab = page.locator('button, [role="tab"]').filter({ hasText: /WAF Tester|WAF 테스터/i }).first();
+    const testerTab = new WAFPage(page).subPageLink(ROUTES.wafTester);
     if (await testerTab.isVisible()) {
       await testerTab.click();
       await expect(page).toHaveURL(/\/waf\/tester/);

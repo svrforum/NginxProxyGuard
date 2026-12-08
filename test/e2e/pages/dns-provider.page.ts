@@ -86,9 +86,8 @@ export class DnsProviderPage extends BasePage {
     try {
       await dnsHeading.waitFor({ state: 'visible', timeout: 5000 });
     } catch {
-      // If heading didn't appear, click the DNS Providers tab manually
-      const dnsProvidersTab = this.page.locator('main button').filter({ hasText: /dns\s*providers/i }).first();
-      await dnsProvidersTab.click();
+      // If heading didn't appear, open the sub-page from the sidebar
+      await this.openSubPage('/certificates/dns-providers');
       await this.page.waitForTimeout(1000);
     }
     await this.waitForLoad();

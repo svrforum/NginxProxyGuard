@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ROUTES, TIMEOUTS } from '../../fixtures/test-data';
+import { LogsPage } from '../../pages/logs.page';
 
 test.describe('Access Logs', () => {
   test('should navigate to access logs page', async ({ page }) => {
@@ -51,8 +52,8 @@ test.describe('Access Logs', () => {
     await page.goto(ROUTES.logsAccess);
     await page.waitForLoadState('domcontentloaded');
 
-    // Click on WAF Events tab - use link/tab within the main content area
-    const wafTab = page.locator('main a, main button, [role="tab"]').filter({ hasText: /waf.*event/i }).first();
+    // Sub-pages are listed in the sidebar
+    const wafTab = new LogsPage(page).subPageLink(ROUTES.logsWafEvents);
     if (await wafTab.isVisible()) {
       await wafTab.click();
       await expect(page).toHaveURL(/\/logs\/waf-events/);
