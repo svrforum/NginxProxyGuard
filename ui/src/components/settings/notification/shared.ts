@@ -57,9 +57,6 @@ export const fmt = (iso?: string) => {
   return Number.isNaN(d.getTime()) ? '—' : formatDateTime(d)
 }
 
-export const inputCls =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white'
-
 /**
  * The server's validation messages are written for API clients: they name JSON
  * fields the form labels differently ("chat_id" vs Chat ID) and are only ever

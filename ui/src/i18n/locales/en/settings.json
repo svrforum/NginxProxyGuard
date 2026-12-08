@@ -1781,6 +1781,18 @@
     "subtitle": "Send security events and a daily summary to Discord, Telegram or a webhook — ntfy, Gotify, Home Assistant and the like.",
     "quietByDesign": "Quiet by design. An ongoing failure is announced when it starts and when it recovers, not in between, and bursts such as IP bans are coalesced into a single message.",
     "add": "Add channel",
+    "loadFailed": "Could not load the notification channels",
+    "discardConfirm": "Discard what you entered and close?",
+    "sections": {
+      "channel": "Channel",
+      "message": "Message format"
+    },
+    "messages": {
+      "created": "Added the channel '{{name}}'.",
+      "saved": "Saved the channel '{{name}}'.",
+      "deleted": "Deleted the channel '{{name}}'.",
+      "deleteFailed": "Could not delete the channel: {{error}}"
+    },
     "addTitle": "Add a notification channel",
     "editTitle": "Edit notification channel",
     "empty": "No channels yet. Add one and its alerts will go to that channel.",
@@ -1795,9 +1807,17 @@
     "history": "Delivery log",
     "historyTitle": "{{name}} delivery log",
     "noHistory": "Nothing delivered yet.",
+    "historyLatest": "Shows the latest {{count}} deliveries.",
+    "historyFailed": "Could not load the delivery history",
+    "deliveryStatus": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "failed": "Failed",
+      "dropped": "Dropped"
+    },
     "attempts": "{{count}} attempts",
-    "deleteTitle": "Delete channel",
-    "deleteBody": "Delete '{{name}}'. Notifications routed here will stop.",
+    "deleteConfirmTitle": "Delete the channel '{{name}}'?",
+    "deleteConfirmBody": "Alerts that went to this channel are no longer sent.",
     "noPermission": "You do not have permission",
     "whatToSend": "What to send",
     "whatToSendHint": "For each alert: off, delivered the moment it happens, or mentioned only in the daily summary. Once the channel is saved you can preview any of them.",

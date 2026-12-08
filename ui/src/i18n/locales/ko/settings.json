@@ -1781,6 +1781,18 @@
     "subtitle": "디스코드·텔레그램·웹훅(ntfy·Gotify·Home Assistant 등)으로 보안 이벤트와 일일 요약을 보냅니다.",
     "quietByDesign": "조용하게 설계돼 있습니다. 고장이 계속돼도 상태가 바뀔 때만 알리고(고장 1건, 복구 1건), IP 차단처럼 몰아치는 이벤트는 묶어서 1건으로 보냅니다.",
     "add": "채널 추가",
+    "loadFailed": "알림 채널을 불러오지 못했습니다",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "sections": {
+      "channel": "채널",
+      "message": "메시지 형식"
+    },
+    "messages": {
+      "created": "'{{name}}' 채널을 추가했습니다.",
+      "saved": "'{{name}}' 채널을 저장했습니다.",
+      "deleted": "'{{name}}' 채널을 삭제했습니다.",
+      "deleteFailed": "채널을 삭제하지 못했습니다: {{error}}"
+    },
     "addTitle": "알림 채널 추가",
     "editTitle": "알림 채널 편집",
     "empty": "등록된 채널이 없습니다. 채널을 추가하면 그 채널로 알림이 갑니다.",
@@ -1795,9 +1807,17 @@
     "history": "전송 이력",
     "historyTitle": "{{name}} 전송 이력",
     "noHistory": "아직 전송 기록이 없습니다.",
+    "historyLatest": "최근 {{count}}건까지 보입니다.",
+    "historyFailed": "전송 이력을 불러오지 못했습니다",
+    "deliveryStatus": {
+      "queued": "대기",
+      "sent": "보냄",
+      "failed": "실패",
+      "dropped": "버림"
+    },
     "attempts": "시도 {{count}}회",
-    "deleteTitle": "채널 삭제",
-    "deleteBody": "'{{name}}'을(를) 삭제합니다. 이 채널로 가던 알림은 더 이상 발송되지 않습니다.",
+    "deleteConfirmTitle": "'{{name}}' 채널을 삭제할까요?",
+    "deleteConfirmBody": "이 채널로 가던 알림은 더 이상 발송되지 않습니다.",
     "noPermission": "권한이 없습니다",
     "whatToSend": "무엇을 보낼까요",
     "whatToSendHint": "각 알림을 끄거나, 생기는 즉시 받거나, 매일 요약에만 담을지 고를 수 있습니다. 채널을 저장한 뒤에는 미리보기로 실제 메시지를 받아볼 수 있습니다.",

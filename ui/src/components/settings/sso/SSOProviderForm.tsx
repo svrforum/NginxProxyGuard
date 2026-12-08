@@ -7,7 +7,8 @@ import { SSO_PRESETS, type GroupRoleMapping, type SSODiscoveryResult, type SSOPr
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard'
 import { roleLabel } from '../roleLabel'
 import { emptyForm, slugify, splitList, toForm } from './ssoForm'
-import { CheckRow, GuideLine, Step } from './SSOFormParts'
+import { CheckRow } from '../CheckRow'
+import { GuideLine, Step } from './SSOFormParts'
 import { useCopy } from './useCopy'
 import {
   Button,
