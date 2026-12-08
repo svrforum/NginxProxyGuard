@@ -248,6 +248,15 @@ test.describe('block_reason regression — security layer to log pipeline', () =
   test('case 8: exploit_block fires on TRACE method (seeded Dangerous Methods rule)', async () => {
     const host = await createIsolatedHost(api, 'exp-trace');
     await api.enableBlockExploits(host.id);
+    // nginx answers TRACE with 405 whether or not this host's exploit rules are
+    // live, so a TRACE cannot tell us the reload has landed. TRACK gets 405 only
+    // from the rule: wait on that first. Its path must not contain "/case8", or
+    // the log lookup below would accept the TRACK row.
+    await triggerUntil({
+      host: host.domain_names[0],
+      path: '/rule-live-probe',
+      method: 'TRACK',
+    }, r => r.status === 405);
     const res = await triggerUntil({
       host: host.domain_names[0],
       path: '/case8',
