@@ -1991,8 +1991,9 @@
   "trustedProxies": {
     "title": "신뢰 프록시",
     "intro": "NPG 앞에 Cloudflare 같은 CDN이나 다른 리버스 프록시가 있으면, 접속자의 실제 IP가 아니라 그 프록시의 IP가 기록됩니다. 여기서 어떤 프록시를 믿을지 지정하면 실제 방문자 IP를 되찾습니다.",
+    "summary": "어떤 프록시를 믿고 방문자의 실제 IP를 읽을지 정합니다.",
     "safetyWarning": "이 목록은 보안 기능 전체의 판단 기준을 바꿉니다. 국가 차단, 접근 목록, IP 차단, fail2ban, 요청 수 제한, WAF가 모두 여기서 정해진 IP를 봅니다. 직접 운영하거나 신뢰할 수 있는 프록시만 넣으세요. 신뢰 범위를 넓게 잡으면 방문자가 자기 IP를 마음대로 위장할 수 있게 되어 위 기능이 한꺼번에 무력화됩니다.",
-    "envVarNote": "이 설정은 **프록시된 트래픽**에 적용됩니다(GeoIP·접근 목록·차단 IP·fail2ban·요청 제한). NPG 관리 화면 자체의 로그인 잠금·API 토큰 IP 제한에 쓰이는 `TRUSTED_PROXY_CIDR` 환경변수와는 별개입니다.",
+    "envVarNote": "이 설정은 프록시된 트래픽에 적용됩니다(GeoIP·접근 목록·차단 IP·fail2ban·요청 제한). NPG 관리 화면 자체의 로그인 잠금·API 토큰 IP 제한에 쓰이는 TRUSTED_PROXY_CIDR 환경변수와는 별개입니다.",
     "preset": "프리셋",
     "presetHelp": "잘 알려진 CDN의 대역을 한 번에 넣습니다. 아래 직접 입력과 함께 사용할 수 있습니다.",
     "presetNone": "사용 안 함",
@@ -2009,6 +2010,12 @@
     "customPlaceholder": "203.0.113.0/24\n198.51.100.7   # 사무실 프록시",
     "builtins": "항상 신뢰하는 대역",
     "builtinsHelp": "사설망과 루프백입니다. 도커 내부 통신과 LAN 프록시가 여기에 의존하므로 제거할 수 없습니다.",
+    "loadFailed": "신뢰 프록시 설정을 불러오지 못했습니다",
+    "saveFailed": "저장하지 못했습니다: {{error}}",
+    "sourcesTitle": "믿을 프록시",
+    "confirmTitle": "신뢰 프록시를 저장하고 적용할까요?",
+    "confirmBody": "저장하면 nginx 설정을 다시 만들어 바로 다시 읽습니다. 국가 차단·접근 목록·IP 차단·fail2ban·요청 수 제한·WAF가 그 순간부터 새 기준으로 방문자 IP를 판단하므로, 범위나 헤더가 틀리면 정상 방문자가 차단되거나 방문자가 IP를 위장할 수 있습니다.",
+    "confirmApply": "저장하고 적용",
     "savedApplying": "저장했습니다. nginx 설정에 반영 중입니다."
   },
   "errorPages": {

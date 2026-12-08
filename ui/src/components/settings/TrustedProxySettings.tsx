@@ -2,7 +2,11 @@ import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getSystemSettings, updateSystemSettings } from '../../api/settings'
-import { HelpTip } from '../common/HelpTip'
+import { usePermissions } from '../../hooks/usePermissions'
+import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
+import { ResultNotice } from './ResultNotice'
+import { useActionResult } from './useActionResult'
+import { Button, Card, Field, Notice, PageHeader, Section, Select, Skeleton, Textarea, useConfirm } from '../ui'
 
 const REAL_IP_HEADERS = ['X-Forwarded-For', 'X-Real-IP', 'CF-Connecting-IP', 'True-Client-IP']
 
@@ -11,13 +15,18 @@ const REAL_IP_HEADERS = ['X-Forwarded-For', 'X-Real-IP', 'CF-Connecting-IP', 'Tr
  * Everything that judges a visitor by address — GeoIP country rules, access
  * lists, banned IPs, fail2ban, rate limiting, the WAF — reads the result, which
  * is why the screen leads with what happens if the list is wrong rather than
- * burying it in a tooltip.
+ * burying it in a tooltip, and asks before a save reloads nginx with it.
  */
 export default function TrustedProxySettings() {
-  const { t } = useTranslation(['settings', 'common'])
+  const { t } = useTranslation(['settings', 'common', 'navigation'])
   const queryClient = useQueryClient()
+  const confirm = useConfirm()
+  const { can } = usePermissions()
+  const canWrite = can('settings:write')
+  const noPermission = canWrite ? undefined : t('common:noPermission')
+  const [result, setResult, clearResult] = useActionResult()
 
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['system-settings'],
     queryFn: getSystemSettings,
   })
@@ -25,8 +34,6 @@ export default function TrustedProxySettings() {
   const [preset, setPreset] = useState('none')
   const [header, setHeader] = useState('X-Forwarded-For')
   const [cidrs, setCidrs] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     if (!settings) return
@@ -42,20 +49,33 @@ export default function TrustedProxySettings() {
         real_ip_header: header,
         trusted_proxy_cidrs: cidrs,
       }),
+    onMutate: clearResult,
     onSuccess: () => {
-      setError(null)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 3000)
+      setResult({ type: 'success', text: t('trustedProxies.savedApplying') })
       queryClient.invalidateQueries({ queryKey: ['system-settings'] })
     },
-    onError: (e: unknown) => {
-      setSaved(false)
-      setError(e instanceof Error ? e.message : String(e))
-    },
+    onError: (e: unknown) =>
+      setResult({ type: 'error', text: t('trustedProxies.saveFailed', { error: e instanceof Error ? e.message : String(e) }) }),
   })
 
-  if (isLoading) {
-    return <div className="text-slate-500 dark:text-slate-400">{t('common:status.loading')}</div>
+  const dirty =
+    !!settings &&
+    (preset !== (settings.trusted_proxy_preset || 'none') ||
+      header !== (settings.real_ip_header || 'X-Forwarded-For') ||
+      cidrs !== (settings.trusted_proxy_cidrs || ''))
+
+  const save = async () => {
+    const ok = await confirm({
+      title: t('trustedProxies.confirmTitle'),
+      description: (
+        <>
+          <p>{t('trustedProxies.confirmBody')}</p>
+          {header !== 'X-Forwarded-For' && <p className="mt-2 text-danger">{t('trustedProxies.headerSwitchWarning')}</p>}
+        </>
+      ),
+      confirmLabel: t('trustedProxies.confirmApply'),
+    })
+    if (ok) mutation.mutate()
   }
 
   const builtins: string[] = settings?.trusted_proxy_builtins || []
@@ -67,127 +87,116 @@ export default function TrustedProxySettings() {
   const savedPresetRanges: string[] = settings?.trusted_proxy_preset_ranges || []
   const presetRangeCount = preset === savedPreset ? savedPresetRanges.length : null
 
-  return (
-    <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
-        <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-1">
-          {t('trustedProxies.title')}
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t('trustedProxies.intro')}</p>
-
-        <div className="mt-4 p-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
-          <p className="text-sm text-amber-800 dark:text-amber-200">{t('trustedProxies.safetyWarning')}</p>
-        </div>
-
-        {/* NPG has a second, unrelated setting with almost the same name — the
-            TRUSTED_PROXY_CIDR env var, which governs the admin panel. Saying so
-            here is cheaper than the support thread. */}
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t('trustedProxies.envVarNote')}</p>
-      </div>
-
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-6 space-y-5">
-        {/* Preset */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-            {t('trustedProxies.preset')}
-            <HelpTip content={t('trustedProxies.presetHelp')} />
-          </label>
-          <select
-            value={preset}
-            onChange={(e) => setPreset(e.target.value)}
-            className="w-full md:w-80 px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="none">{t('trustedProxies.presetNone')}</option>
-            <option value="cloudflare">{t('trustedProxies.presetCloudflare')}</option>
-          </select>
+  let body: React.ReactNode
+  if (isLoading) {
+    body = (
+      <Card className="flex flex-col gap-3">
+        <Skeleton className="h-10" />
+        <Skeleton className="h-10" />
+        <Skeleton className="h-24" />
+      </Card>
+    )
+  } else if (loadError || !settings) {
+    body = (
+      <ErrorBanner
+        title={t('trustedProxies.loadFailed')}
+        detail={loadError instanceof Error ? loadError.message : undefined}
+        onRetry={() => refetch()}
+      />
+    )
+  } else {
+    body = (
+      <fieldset disabled={!canWrite} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        <Section title={t('trustedProxies.sourcesTitle')} description={t('trustedProxies.intro')}>
+          <Field label={t('trustedProxies.preset')} hint={t('trustedProxies.presetHelp')}>
+            {(control) => (
+              <div className="sm:w-80">
+                <Select {...control} value={preset} onChange={(e) => setPreset(e.target.value)}>
+                  <option value="none">{t('trustedProxies.presetNone')}</option>
+                  <option value="cloudflare">{t('trustedProxies.presetCloudflare')}</option>
+                </Select>
+              </div>
+            )}
+          </Field>
           {preset === 'cloudflare' && (
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="-mt-2 text-caption text-fg-muted">
               {presetRangeCount === null
                 ? t('trustedProxies.cloudflareRangesPending', { date: cfUpdated })
                 : t('trustedProxies.cloudflareRanges', { count: presetRangeCount, date: cfUpdated })}
             </p>
           )}
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('trustedProxies.tunnelNote')}</p>
-        </div>
+          <p className="-mt-2 text-caption text-fg-muted">{t('trustedProxies.tunnelNote')}</p>
 
-        {/* Header */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-            {t('trustedProxies.header')}
-            <HelpTip content={t('trustedProxies.headerHelp')} />
-          </label>
-          <select
-            value={header}
-            onChange={(e) => setHeader(e.target.value)}
-            className="w-full md:w-80 px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
-          >
-            {REAL_IP_HEADERS.map((h) => (
-              <option key={h} value={h}>
-                {h}
-                {h === 'X-Forwarded-For' ? ` — ${t('trustedProxies.headerDefaultSuffix')}` : ''}
-              </option>
-            ))}
-          </select>
-          {header !== 'X-Forwarded-For' && (
-            <div className="mt-2 p-3 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20">
-              <p className="text-xs text-red-700 dark:text-red-300">{t('trustedProxies.headerSwitchWarning')}</p>
-            </div>
-          )}
-        </div>
+          <Field label={t('trustedProxies.header')} hint={t('trustedProxies.headerHelp')}>
+            {(control) => (
+              <div className="sm:w-80">
+                <Select {...control} value={header} onChange={(e) => setHeader(e.target.value)}>
+                  {REAL_IP_HEADERS.map((h) => (
+                    <option key={h} value={h}>
+                      {h}
+                      {h === 'X-Forwarded-For' ? ` — ${t('trustedProxies.headerDefaultSuffix')}` : ''}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+          </Field>
+          {header !== 'X-Forwarded-For' && <Notice tone="danger">{t('trustedProxies.headerSwitchWarning')}</Notice>}
 
-        {/* Custom CIDRs */}
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-            {t('trustedProxies.custom')}
-            <HelpTip content={t('trustedProxies.customHelp')} />
-          </label>
-          <textarea
-            value={cidrs}
-            onChange={(e) => setCidrs(e.target.value)}
-            rows={5}
-            spellCheck={false}
-            placeholder={t('trustedProxies.customPlaceholder')}
-            className="w-full px-4 py-2.5 font-mono text-sm border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
-          />
-        </div>
+          <Field label={t('trustedProxies.custom')} hint={t('trustedProxies.customHelp')}>
+            <Textarea
+              value={cidrs}
+              onChange={(e) => setCidrs(e.target.value)}
+              rows={5}
+              spellCheck={false}
+              placeholder={t('trustedProxies.customPlaceholder')}
+              className="font-mono"
+            />
+          </Field>
+        </Section>
 
-        {/* Built-ins, read-only */}
-        <div>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-            {t('trustedProxies.builtins')}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">{t('trustedProxies.builtinsHelp')}</p>
-          <div className="flex flex-wrap gap-1">
+        <Section title={t('trustedProxies.builtins')} description={t('trustedProxies.builtinsHelp')}>
+          <ul className="flex flex-wrap gap-1.5">
             {builtins.map((b) => (
-              <span
-                key={b}
-                className="px-2 py-0.5 rounded text-xs font-mono bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-              >
+              <li key={b} className="rounded-badge bg-chip px-2 py-0.5 font-mono text-caption text-fg-muted">
                 {b}
-              </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </Section>
+      </fieldset>
+    )
+  }
 
-        {error && (
-          <div className="p-3 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20">
-            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-          </div>
-        )}
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => mutation.mutate()}
-            disabled={mutation.isPending}
-            className="px-4 py-2 rounded-lg font-medium bg-primary-600 hover:bg-primary-700 text-white transition-colors disabled:opacity-50"
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t('navigation:subTabs.settings.trustedProxies')}
+        description={t('trustedProxies.summary')}
+        actions={
+          <Button
+            variant="primary"
+            onClick={save}
+            disabled={!dirty || !canWrite}
+            title={noPermission}
+            loading={mutation.isPending}
           >
             {mutation.isPending ? t('common:status.saving') : t('common:buttons.save')}
-          </button>
-          {saved && (
-            <span className="text-sm text-green-600 dark:text-green-400">{t('trustedProxies.savedApplying')}</span>
-          )}
-        </div>
-      </div>
+          </Button>
+        }
+      />
+
+      <ResultNotice result={result} onDismiss={clearResult} />
+
+      <Notice tone="warning">
+        <p>{t('trustedProxies.safetyWarning')}</p>
+        {/* NPG has a second, unrelated setting with almost the same name — the
+            TRUSTED_PROXY_CIDR env var, which governs the admin panel. Saying so
+            here is cheaper than the support thread. */}
+        <p className="mt-1.5 text-caption">{t('trustedProxies.envVarNote')}</p>
+      </Notice>
+
+      {body}
     </div>
   )
 }

@@ -697,7 +697,7 @@
   },
   "global": {
     "title": "Global Settings",
-    "description": "Manage Nginx global settings. Nginx will automatically reload after saving changes.",
+    "description": "Settings for nginx as a whole. Saving reloads nginx.",
     "loadFailed": "Could not load the global settings",
     "buttons": {
       "reset": "Reset to Defaults",
@@ -1778,7 +1778,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "subtitle": "Send security events and a daily summary to Discord, Telegram or a webhook — ntfy, Gotify, Home Assistant and the like.",
+    "subtitle": "Send security alerts and a daily summary to Discord, Telegram or any webhook (ntfy, Gotify, …).",
     "quietByDesign": "Quiet by design. An ongoing failure is announced when it starts and when it recovers, not in between, and bursts such as IP bans are coalesced into a single message.",
     "add": "Add channel",
     "loadFailed": "Could not load the notification channels",
@@ -1991,8 +1991,9 @@
   "trustedProxies": {
     "title": "Trusted Proxies",
     "intro": "When a CDN such as Cloudflare, or another reverse proxy, sits in front of NPG, the address recorded for a request is the proxy's, not the visitor's. Naming the proxies you trust here recovers the real client address.",
+    "summary": "Which proxies to believe when reading a visitor's real IP.",
     "safetyWarning": "This list changes what every security feature judges. Country restriction, access lists, banned IPs, fail2ban, rate limiting and the WAF all read the address decided here. List only proxies you operate or trust: trusting too broadly lets visitors forge their own address and walk through all of them at once.",
-    "envVarNote": "This applies to **proxied traffic** — GeoIP, access lists, banned IPs, fail2ban and rate limiting. It is separate from the `TRUSTED_PROXY_CIDR` environment variable, which governs NPG's own admin panel (login lockout and API-token IP restrictions).",
+    "envVarNote": "This applies to proxied traffic — GeoIP, access lists, banned IPs, fail2ban and rate limiting. It is separate from the TRUSTED_PROXY_CIDR environment variable, which governs NPG's own admin panel (login lockout and API-token IP restrictions).",
     "preset": "Preset",
     "presetHelp": "Adds a well-known CDN's published ranges in one step. Can be combined with your own entries below.",
     "presetNone": "None",
@@ -2009,6 +2010,12 @@
     "customPlaceholder": "203.0.113.0/24\n198.51.100.7   # office proxy",
     "builtins": "Always trusted",
     "builtinsHelp": "Private and loopback networks. Docker's own traffic and LAN proxies depend on these, so they cannot be removed.",
+    "loadFailed": "Could not load the trusted proxy settings",
+    "saveFailed": "Could not save: {{error}}",
+    "sourcesTitle": "Proxies to trust",
+    "confirmTitle": "Save and apply the trusted proxies?",
+    "confirmBody": "Saving rebuilds the nginx configuration and reloads it at once. From that moment country blocking, access lists, banned IPs, fail2ban, rate limiting and the WAF judge visitors by the new rule, so a wrong range or header can block real visitors or let visitors fake their address.",
+    "confirmApply": "Save and apply",
     "savedApplying": "Saved. Applying to the nginx configuration."
   },
   "errorPages": {
