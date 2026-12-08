@@ -655,7 +655,7 @@
       "maxSize": "Max File Size (MB)",
       "maxSizeDesc": "Checked every hour: once the current file is larger than this it is rotated. Files are also rotated every day at midnight.",
       "retention": "Retention Period (days)",
-      "retentionDesc": "Rotated files older than this are deleted at the next rotation.",
+      "retentionDesc": "Rotated files older than this are deleted at the next rotation (every midnight, or earlier when a file passes the size limit). The file being written now is never deleted.",
       "rangeHint": "Enter a whole number between {{min}} and {{max}}.",
       "compress": "Compress Rotated Files",
       "compressDesc": "Compress with gzip to save disk space. The newest rotated file is compressed at the next rotation.",
@@ -669,6 +669,7 @@
       "preview": "Preview",
       "download": "Download",
       "delete": "Delete",
+      "live": "Live",
       "page": "{{from}}–{{to}} of {{total}}",
       "tabs": {
         "local": "Log disk",

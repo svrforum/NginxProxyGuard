@@ -655,12 +655,12 @@
       "maxSize": "최대 파일 크기 (MB)",
       "maxSizeDesc": "매시간 확인해 현재 파일이 이 크기를 넘으면 회전합니다. 크기와 상관없이 매일 자정에도 회전합니다.",
       "retention": "보관 기간 (일)",
-      "retentionDesc": "회전된 파일은 이 기간이 지나면 다음 회전 때 삭제됩니다.",
+      "retentionDesc": "회전된 지 이 기간이 지난 파일은 다음 회전 때(매일 자정, 또는 크기를 넘어 더 일찍) 삭제됩니다. 지금 기록 중인 파일은 삭제하지 않습니다.",
       "rangeHint": "{{min}}~{{max}} 사이의 정수로 입력하세요.",
       "compress": "로테이션된 파일 압축",
       "compressDesc": "gzip으로 압축해 디스크 공간을 아낍니다. 가장 최근에 회전된 파일은 다음 회전 때 압축됩니다.",
       "estimatedSize": "예상 디스크 사용량",
-      "compressed": "압축 시"
+      "compressed": "압축됨"
     },
     "list": {
       "title": "로그 파일 목록",
@@ -669,6 +669,7 @@
       "preview": "미리보기",
       "download": "다운로드",
       "delete": "삭제",
+      "live": "기록 중",
       "page": "{{from}}–{{to}} / 전체 {{total}}개",
       "tabs": {
         "local": "로그 디스크",

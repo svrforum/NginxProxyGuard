@@ -7,6 +7,7 @@ import RawLogFileList from './raw-log-files/RawLogFileList';
 import RawLogArchiveCard from './raw-log-files/RawLogArchiveCard';
 import type { LogFileLocation } from '../types/settings';
 import { RAW_LOG_PAGE_SIZE, type RawLogMessage } from './raw-log-files/shared';
+import { Notice, PageHeader } from './ui';
 
 /** Logs -> Raw log files: rotation settings and the files on disk. */
 export default function RawLogFiles() {
@@ -43,24 +44,13 @@ export default function RawLogFiles() {
   }, [page, total, logFilesData]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800 dark:text-slate-200">{t('rawFiles.title')}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('rawFiles.subtitle')}</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('rawFiles.title')} description={t('rawFiles.subtitle')} />
 
       {message && (
-        <div
-          role="status"
-          className={`px-4 py-3 rounded-lg text-sm font-medium ${message.type === 'success'
-            ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800'
-            : message.type === 'info'
-              ? 'bg-slate-50 dark:bg-slate-700/40 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600'
-              : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
-            }`}
-        >
+        <Notice tone={message.type === 'error' ? 'danger' : message.type} role={message.type === 'error' ? 'alert' : 'status'}>
           {message.text}
-        </div>
+        </Notice>
       )}
 
       <RawLogSettingsCard usage={logFilesData?.usage} onMessage={showMessage} />
