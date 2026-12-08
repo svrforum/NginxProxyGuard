@@ -1,60 +1,538 @@
-@import "react-datepicker/dist/react-datepicker.css";
-
-/* Google Fonts - loaded via Google Fonts API for proper unicode range support */
+/* Fonts the account font selector can switch to. Pretendard is the default and
+   is bundled below; these three still come from Google Fonts. This url import
+   must stay first: the local imports below are inlined, and an @import that
+   ends up after any rule is dropped by the browser. */
 @import url("https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap");
 
-/* Pretendard - Self-hosted from CDN */
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+@import "react-datepicker/dist/react-datepicker.css";
+
+/* Pretendard Variable, bundled. The dynamic subset splits the font by unicode
+   range, so a page only downloads the slices its text uses. */
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tailwind v3 → v4 compatibility shim:
-   v4 changed `border` default color to currentColor and removed
-   `cursor: pointer` from <button>. Restore v3 behavior so existing
-   markup keeps the same appearance. */
+/* ==========================================================================
+   Design tokens. Two tiers:
+   1. Primitives — hue-named ramps (neutral, blue, red, green, amber). They
+      also re-skin screens that still use hue classes. Components never use
+      them directly.
+   2. Semantics — role names (bg-surface, text-fg-muted, border-control …).
+      CSS variables in :root, repointed under .dark, exposed with
+      `@theme inline` so every utility reads the live variable.
+   Values come from docs/superpowers/specs/2026-12-08-ui-redesign-reference.html.
+   ========================================================================== */
+
+/* ---- Tier 1: primitives (always emitted: aliases and .dark refer to them) -- */
+@theme static {
+  --color-neutral-50: #f9fafc;
+  --color-neutral-100: #f2f4f6;
+  --color-neutral-200: #e4e7eb;
+  --color-neutral-300: #d1d5db;
+  --color-neutral-400: #b0b6bf;
+  --color-neutral-500: #8b939e;
+  --color-neutral-600: #646e7b;
+  --color-neutral-700: #4a5563;
+  --color-neutral-800: #2f3a48;
+  --color-neutral-900: #171f28;
+  --color-neutral-950: #0c1117;
+
+  --color-blue-50: #f1f6fe;
+  --color-blue-100: #e2edfe;
+  --color-blue-200: #c7ddfe;
+  --color-blue-300: #9ec5fe;
+  --color-blue-400: #6aa6fe;
+  --color-blue-500: #3789fd;
+  --color-blue-600: #096feb;
+  --color-blue-700: #005cc9;
+  --color-blue-800: #004aa4;
+  --color-blue-900: #073a7d;
+  --color-blue-950: #062653;
+
+  --color-red-50: #fef3f2;
+  --color-red-100: #ffe4e2;
+  --color-red-200: #fecdca;
+  --color-red-300: #fea8a4;
+  --color-red-400: #fa7878;
+  --color-red-500: #f04c55;
+  --color-red-600: #df273c;
+  --color-red-700: #bc162e;
+  --color-red-800: #971927;
+  --color-red-900: #74181f;
+  --color-red-950: #470f12;
+
+  --color-green-50: #eefbf2;
+  --color-green-100: #daf7e3;
+  --color-green-200: #b9efca;
+  --color-green-300: #8ce3ab;
+  --color-green-400: #56d089;
+  --color-green-500: #1ab86c;
+  --color-green-600: #069957;
+  --color-green-700: #007a44;
+  --color-green-800: #036035;
+  --color-green-900: #074a28;
+  --color-green-950: #042c17;
+
+  --color-amber-50: #fff7ef;
+  --color-amber-100: #ffefdd;
+  --color-amber-200: #ffdfbb;
+  --color-amber-300: #fec98b;
+  --color-amber-400: #feb049;
+  --color-amber-500: #f29c0a;
+  --color-amber-600: #c47d04;
+  --color-amber-700: #996000;
+  --color-amber-800: #774a00;
+  --color-amber-900: #5d3904;
+  --color-amber-950: #372103;
+}
+
+/* ---- TEMPORARY aliases so unmigrated screens share the new look.
+        Removed in the close-out task together with the legacy radius/shadow
+        scale below. slate/gray are repointed again under .dark. ---------- */
+@theme {
+  --color-slate-50: var(--color-neutral-50);
+  --color-slate-100: var(--color-neutral-100);
+  --color-slate-200: var(--color-neutral-200);
+  --color-slate-300: var(--color-neutral-300);
+  --color-slate-400: var(--color-neutral-400);
+  --color-slate-500: var(--color-neutral-500);
+  --color-slate-600: var(--color-neutral-600);
+  --color-slate-700: var(--color-neutral-700);
+  --color-slate-800: var(--color-neutral-800);
+  --color-slate-900: var(--color-neutral-900);
+  --color-slate-950: var(--color-neutral-950);
+
+  --color-gray-50: var(--color-neutral-50);
+  --color-gray-100: var(--color-neutral-100);
+  --color-gray-200: var(--color-neutral-200);
+  --color-gray-300: var(--color-neutral-300);
+  --color-gray-400: var(--color-neutral-400);
+  --color-gray-500: var(--color-neutral-500);
+  --color-gray-600: var(--color-neutral-600);
+  --color-gray-700: var(--color-neutral-700);
+  --color-gray-800: var(--color-neutral-800);
+  --color-gray-900: var(--color-neutral-900);
+  --color-gray-950: var(--color-neutral-950);
+
+  --color-zinc-50: var(--color-neutral-50);
+  --color-zinc-100: var(--color-neutral-100);
+  --color-zinc-200: var(--color-neutral-200);
+  --color-zinc-300: var(--color-neutral-300);
+  --color-zinc-400: var(--color-neutral-400);
+  --color-zinc-500: var(--color-neutral-500);
+  --color-zinc-600: var(--color-neutral-600);
+  --color-zinc-700: var(--color-neutral-700);
+  --color-zinc-800: var(--color-neutral-800);
+  --color-zinc-900: var(--color-neutral-900);
+  --color-zinc-950: var(--color-neutral-950);
+
+  --color-stone-50: var(--color-neutral-50);
+  --color-stone-100: var(--color-neutral-100);
+  --color-stone-200: var(--color-neutral-200);
+  --color-stone-300: var(--color-neutral-300);
+  --color-stone-400: var(--color-neutral-400);
+  --color-stone-500: var(--color-neutral-500);
+  --color-stone-600: var(--color-neutral-600);
+  --color-stone-700: var(--color-neutral-700);
+  --color-stone-800: var(--color-neutral-800);
+  --color-stone-900: var(--color-neutral-900);
+  --color-stone-950: var(--color-neutral-950);
+
+  --color-primary-50: var(--color-blue-50);
+  --color-primary-100: var(--color-blue-100);
+  --color-primary-200: var(--color-blue-200);
+  --color-primary-300: var(--color-blue-300);
+  --color-primary-400: var(--color-blue-400);
+  --color-primary-500: var(--color-blue-500);
+  --color-primary-600: var(--color-blue-600);
+  --color-primary-700: var(--color-blue-700);
+  --color-primary-800: var(--color-blue-800);
+  --color-primary-900: var(--color-blue-900);
+  --color-primary-950: var(--color-blue-950);
+
+  --color-indigo-50: var(--color-blue-50);
+  --color-indigo-100: var(--color-blue-100);
+  --color-indigo-200: var(--color-blue-200);
+  --color-indigo-300: var(--color-blue-300);
+  --color-indigo-400: var(--color-blue-400);
+  --color-indigo-500: var(--color-blue-500);
+  --color-indigo-600: var(--color-blue-600);
+  --color-indigo-700: var(--color-blue-700);
+  --color-indigo-800: var(--color-blue-800);
+  --color-indigo-900: var(--color-blue-900);
+  --color-indigo-950: var(--color-blue-950);
+
+  --color-sky-50: var(--color-blue-50);
+  --color-sky-100: var(--color-blue-100);
+  --color-sky-200: var(--color-blue-200);
+  --color-sky-300: var(--color-blue-300);
+  --color-sky-400: var(--color-blue-400);
+  --color-sky-500: var(--color-blue-500);
+  --color-sky-600: var(--color-blue-600);
+  --color-sky-700: var(--color-blue-700);
+  --color-sky-800: var(--color-blue-800);
+  --color-sky-900: var(--color-blue-900);
+  --color-sky-950: var(--color-blue-950);
+
+  --color-emerald-50: var(--color-green-50);
+  --color-emerald-100: var(--color-green-100);
+  --color-emerald-200: var(--color-green-200);
+  --color-emerald-300: var(--color-green-300);
+  --color-emerald-400: var(--color-green-400);
+  --color-emerald-500: var(--color-green-500);
+  --color-emerald-600: var(--color-green-600);
+  --color-emerald-700: var(--color-green-700);
+  --color-emerald-800: var(--color-green-800);
+  --color-emerald-900: var(--color-green-900);
+  --color-emerald-950: var(--color-green-950);
+
+  --color-yellow-50: var(--color-amber-50);
+  --color-yellow-100: var(--color-amber-100);
+  --color-yellow-200: var(--color-amber-200);
+  --color-yellow-300: var(--color-amber-300);
+  --color-yellow-400: var(--color-amber-400);
+  --color-yellow-500: var(--color-amber-500);
+  --color-yellow-600: var(--color-amber-600);
+  --color-yellow-700: var(--color-amber-700);
+  --color-yellow-800: var(--color-amber-800);
+  --color-yellow-900: var(--color-amber-900);
+  --color-yellow-950: var(--color-amber-950);
+
+  --color-orange-50: var(--color-amber-50);
+  --color-orange-100: var(--color-amber-100);
+  --color-orange-200: var(--color-amber-200);
+  --color-orange-300: var(--color-amber-300);
+  --color-orange-400: var(--color-amber-400);
+  --color-orange-500: var(--color-amber-500);
+  --color-orange-600: var(--color-amber-600);
+  --color-orange-700: var(--color-amber-700);
+  --color-orange-800: var(--color-amber-800);
+  --color-orange-900: var(--color-amber-900);
+  --color-orange-950: var(--color-amber-950);
+
+  --color-rose-50: var(--color-red-50);
+  --color-rose-100: var(--color-red-100);
+  --color-rose-200: var(--color-red-200);
+  --color-rose-300: var(--color-red-300);
+  --color-rose-400: var(--color-red-400);
+  --color-rose-500: var(--color-red-500);
+  --color-rose-600: var(--color-red-600);
+  --color-rose-700: var(--color-red-700);
+  --color-rose-800: var(--color-red-800);
+  --color-rose-900: var(--color-red-900);
+  --color-rose-950: var(--color-red-950);
+
+  /* Legacy radius scale (interim): old rounded-* classes land near the roles. */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+
+  /* Legacy shadow scale (interim): cards lose their shadow, popovers and
+     modals get the reference elevation. */
+  --shadow: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: var(--elevation-raised);
+  --shadow-lg: var(--elevation-raised);
+  --shadow-xl: var(--elevation-raised);
+  --shadow-2xl: var(--elevation-modal);
+}
+
+/* ---- Type, radius (static values) ---------------------------------------- */
+@theme {
+  --text-display: 2rem;
+  --text-display--line-height: 1.15;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.02em;
+  --text-title-1: 1.5rem;
+  --text-title-1--line-height: 1.25;
+  --text-title-1--font-weight: 700;
+  --text-title-1--letter-spacing: -0.02em;
+  --text-title-2: 1.125rem;
+  --text-title-2--line-height: 1.35;
+  --text-title-2--font-weight: 700;
+  --text-title-2--letter-spacing: -0.01em;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-body--font-weight: 400;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.4;
+  --text-label--font-weight: 600;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+  --text-caption--font-weight: 400;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1;
+  --text-micro--font-weight: 600;
+
+  --radius-badge: 6px;
+  --radius-control-sm: 8px;
+  --radius-control: 12px;
+  --radius-section: 16px;
+  --radius-card: 20px;
+  --radius-modal: 24px;
+}
+
+/* ---- Tier 2: semantics, read live from the variables below --------------- */
+@theme inline {
+  --background-color-page: var(--bg-page);
+  --background-color-surface: var(--bg-surface);
+  --background-color-raised: var(--bg-raised);
+  --background-color-hover: var(--bg-hover);
+  --background-color-control: var(--bg-control);
+  --background-color-control-hover: var(--bg-control-hover);
+  --background-color-chip: var(--bg-chip);
+  --background-color-well: var(--bg-well);
+  --background-color-inverse: var(--bg-inverse);
+  --background-color-accent: var(--bg-accent);
+  --background-color-accent-hover: var(--bg-accent-hover);
+  --background-color-accent-subtle: var(--bg-accent-subtle);
+  --background-color-danger: var(--bg-danger);
+  --background-color-danger-subtle: var(--bg-danger-subtle);
+  --background-color-success: var(--bg-success);
+  --background-color-success-subtle: var(--bg-success-subtle);
+  --background-color-warning: var(--bg-warning);
+  --background-color-warning-subtle: var(--bg-warning-subtle);
+  --background-color-data-1: var(--bg-data-1);
+  --background-color-data-2: var(--bg-data-2);
+  --background-color-data-3: var(--bg-data-3);
+  --background-color-data-4: var(--bg-data-4);
+  --background-color-scrim: var(--scrim);
+
+  --text-color-fg: var(--text-fg);
+  --text-color-fg-muted: var(--text-fg-muted);
+  --text-color-fg-subtle: var(--text-fg-subtle);
+  --text-color-fg-disabled: var(--text-fg-disabled);
+  --text-color-on-accent: var(--text-on-accent);
+  --text-color-on-inverse: var(--text-on-inverse);
+  --text-color-accent: var(--text-accent);
+  --text-color-danger: var(--text-danger);
+  --text-color-success: var(--text-success);
+  --text-color-warning: var(--text-warning);
+
+  /* border-* also feeds divide-* (divide falls back to --border-color). */
+  --border-color-subtle: var(--border-subtle);
+  --border-color-control: var(--border-control);
+  --border-color-accent: var(--border-accent);
+  --border-color-danger: var(--border-danger);
+
+  --ring-color-accent: var(--focus-ring);
+  --outline-color-accent: var(--focus-ring);
+
+  --shadow-raised: var(--elevation-raised);
+  --shadow-modal: var(--elevation-modal);
+  --shadow-thumb: var(--elevation-thumb);
+}
+
 @layer base {
+  :root {
+    color-scheme: light;
+
+    --bg-page: #f2f4f6;
+    --bg-surface: #ffffff;
+    --bg-raised: #ffffff;
+    --bg-hover: #f2f4f6;
+    /* Context-scoped: on the page vs. inside a .surface (card, modal, menu). */
+    --bg-control-on-page: #ffffff;
+    --bg-control-on-surface: #f2f4f6;
+    --bg-chip-on-page: #e4e7eb;
+    --bg-chip-on-surface: #f2f4f6;
+    --bg-well-on-page: #e4e7eb;
+    --bg-well-on-surface: #f2f4f6;
+    --bg-control: var(--bg-control-on-page);
+    --bg-chip: var(--bg-chip-on-page);
+    --bg-well: var(--bg-well-on-page);
+    --bg-control-hover: #e4e7eb;
+    --bg-inverse: #171f28;
+    --bg-accent: #096feb;
+    --bg-accent-hover: #005cc9;
+    --bg-accent-subtle: #f1f6fe;
+    --bg-danger: #df273c;
+    --bg-danger-subtle: #fef3f2;
+    --bg-success: #069957;
+    --bg-success-subtle: #eefbf2;
+    --bg-warning: #c47d04;
+    --bg-warning-subtle: #fff7ef;
+    --bg-data-1: #005cc9;
+    --bg-data-2: #3789fd;
+    --bg-data-3: #9ec5fe;
+    --bg-data-4: #b0b6bf;
+
+    --text-fg: #171f28;
+    --text-fg-muted: #4a5563;
+    --text-fg-subtle: #646e7b;
+    --text-fg-disabled: #b0b6bf;
+    --text-on-accent: #ffffff;
+    --text-on-inverse: #ffffff;
+    --text-accent: #005cc9;
+    --text-danger: #bc162e;
+    --text-success: #007a44;
+    --text-warning: #996000;
+
+    --border-subtle: #e4e7eb;
+    --border-control: #8b939e;
+    --border-accent: #096feb;
+    --border-danger: #df273c;
+    --focus-ring: #096feb;
+
+    /* Component internals (Switch track, SegmentedControl thumb, overlay). */
+    --switch-off: #b0b6bf;
+    --seg-thumb: #ffffff;
+    --scrim: oklch(0 0 0 / 0.5);
+
+    --elevation-raised: 0 0 0 1px oklch(0 0 0 / 0.06), 0 4px 12px -2px oklch(0 0 0 / 0.08),
+      0 12px 32px -8px oklch(0 0 0 / 0.12);
+    --elevation-modal: 0 0 0 1px oklch(0 0 0 / 0.06), 0 24px 64px -12px oklch(0 0 0 / 0.28);
+    --elevation-thumb: 0 0 0 1px oklch(0 0 0 / 0.04), 0 1px 2px oklch(0 0 0 / 0.1);
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --bg-page: #0d1116;
+    --bg-surface: #171c22;
+    --bg-raised: #21272e;
+    --bg-hover: #1e232a;
+    --bg-control-on-page: #21272e;
+    --bg-control-on-surface: #282e36;
+    --bg-chip-on-page: #21272e;
+    --bg-chip-on-surface: #262c33;
+    --bg-well-on-page: #171c22;
+    --bg-well-on-surface: #0d1116;
+    --bg-control: var(--bg-control-on-page);
+    --bg-chip: var(--bg-chip-on-page);
+    --bg-well: var(--bg-well-on-page);
+    --bg-control-hover: #323941;
+    --bg-inverse: #f2f4f6;
+    --bg-accent: #096feb;
+    --bg-accent-hover: #005cc9;
+    --bg-accent-subtle: #152741;
+    --bg-danger: #df273c;
+    --bg-danger-subtle: #391919;
+    --bg-success: #56d089;
+    --bg-success-subtle: #132a1b;
+    --bg-warning: #feb049;
+    --bg-warning-subtle: #34220b;
+    --bg-data-1: #6aa6fe;
+    --bg-data-2: #096feb;
+    --bg-data-3: #004aa4;
+    --bg-data-4: #646e7b;
+
+    --text-fg: #f2f4f6;
+    --text-fg-muted: #b0b6bf;
+    --text-fg-subtle: #8b939e;
+    --text-fg-disabled: #646e7b;
+    --text-on-accent: #ffffff;
+    --text-on-inverse: #171f28;
+    --text-accent: #6aa6fe;
+    --text-danger: #fa7878;
+    --text-success: #56d089;
+    --text-warning: #feb049;
+
+    --border-subtle: #262c33;
+    --border-control: #646e7b;
+    --border-accent: #096feb;
+    --border-danger: #df273c;
+    --focus-ring: #096feb;
+
+    --switch-off: #4a5563;
+    --seg-thumb: #2b323b;
+    --scrim: oklch(0 0 0 / 0.65);
+
+    --elevation-raised: 0 0 0 1px oklch(1 0 0 / 0.08), 0 12px 32px -8px oklch(0 0 0 / 0.6);
+    --elevation-modal: 0 0 0 1px oklch(1 0 0 / 0.08), 0 24px 64px -12px oklch(0 0 0 / 0.7);
+    --elevation-thumb: 0 0 0 1px oklch(1 0 0 / 0.06);
+
+    /* TEMPORARY: legacy `dark:bg-slate-*` / `dark:bg-gray-*` surfaces land on
+       the new dark surfaces (page, surface, subtle border, control border). */
+    --color-slate-950: #0d1116;
+    --color-slate-900: #0d1116;
+    --color-slate-800: #171c22;
+    --color-slate-700: #262c33;
+    --color-slate-600: #3a424c;
+    --color-gray-950: #0d1116;
+    --color-gray-900: #0d1116;
+    --color-gray-800: #171c22;
+    --color-gray-700: #262c33;
+    --color-gray-600: #3a424c;
+  }
+
+  /* Tailwind v3 → v4 compatibility: v4 made the default border colour
+     currentColor and dropped `cursor: pointer` on <button>. */
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: var(--border-subtle, currentColor);
   }
 
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  html {
+    font-family: var(--current-font);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-page text-body text-fg;
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    font-family: var(--current-font);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
 }
 
-@theme {
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
+/* Scope for anything that sits on a white surface (Card, Section, ModalShell,
+   Menu, sidebar): controls, chips and wells step to the in-surface shade. */
+@utility surface {
+  --bg-control: var(--bg-control-on-surface);
+  --bg-chip: var(--bg-chip-on-surface);
+  --bg-well: var(--bg-well-on-surface);
 }
 
-/* Font family CSS variables */
+/* Resets that scope for a page-coloured area inside a surface (ModalBody). */
+@utility page-scope {
+  --bg-control: var(--bg-control-on-page);
+  --bg-chip: var(--bg-chip-on-page);
+  --bg-well: var(--bg-well-on-page);
+}
+
+/* Chevron for the native <select> in components/ui/Select. */
+@utility select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238B939E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+/* ---- Fonts --------------------------------------------------------------- */
 :root {
   --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --font-gowun-batang: "Gowun Batang", serif;
   --font-noto-sans-kr: "Noto Sans KR", sans-serif;
-  --font-pretendard: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-pretendard: "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
   --font-inter: "Inter", sans-serif;
+  /* Default when nothing was picked in Account → Language & Font. */
+  --current-font: var(--font-pretendard);
 }
 
-/* Font family selectors based on data-font attribute */
-html[data-font="system"],
-html:not([data-font]) {
+html[data-font="system"] {
   --current-font: var(--font-system);
 }
 html[data-font="gowun-batang"] {
@@ -70,110 +548,135 @@ html[data-font="inter"] {
   --current-font: var(--font-inter);
 }
 
-/* React DatePicker Custom Styles - TailwindCSS Integration */
+/* ---- react-datepicker on tokens --------------------------------------------
+   Unlayered and !important because react-datepicker.css is unlayered too and
+   some of its selectors are more specific. */
 .react-datepicker {
-  @apply font-sans! border! border-slate-200! rounded-lg! shadow-lg!;
+  font-family: inherit !important;
+  color: var(--text-fg) !important;
+  background-color: var(--bg-raised) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--elevation-raised) !important;
+}
+
+.react-datepicker__triangle {
+  fill: var(--bg-raised) !important;
+  color: var(--bg-raised) !important;
+  stroke: var(--border-subtle) !important;
 }
 
 .react-datepicker__header {
-  @apply bg-slate-50! border-b! border-slate-200! rounded-t-lg!;
+  background-color: var(--bg-raised) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
 }
 
 .react-datepicker__current-month,
 .react-datepicker-time__header {
-  @apply text-slate-900! font-semibold!;
+  color: var(--text-fg) !important;
+  font-weight: 600 !important;
 }
 
 .react-datepicker__day-name {
-  @apply text-slate-500! text-xs! font-medium!;
+  color: var(--text-fg-subtle) !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
 }
 
 .react-datepicker__day {
-  @apply text-slate-700! hover:bg-primary-100! hover:text-primary-700! rounded-md! transition-colors!;
+  color: var(--text-fg) !important;
+  border-radius: 8px !important;
+  transition: background-color 0.15s ease-out;
+}
+
+.react-datepicker__day:hover,
+.react-datepicker__time-list-item:hover {
+  background-color: var(--bg-accent-subtle) !important;
+  color: var(--text-accent) !important;
 }
 
 .react-datepicker__day--selected,
 .react-datepicker__day--in-selecting-range,
-.react-datepicker__day--in-range {
-  @apply bg-primary-600! text-white! hover:bg-primary-700!;
+.react-datepicker__day--in-range,
+.react-datepicker__time-list-item--selected {
+  background-color: var(--bg-accent) !important;
+  color: var(--text-on-accent) !important;
+}
+
+.react-datepicker__day--selected:hover,
+.react-datepicker__day--in-selecting-range:hover,
+.react-datepicker__day--in-range:hover,
+.react-datepicker__time-list-item--selected:hover {
+  background-color: var(--bg-accent-hover) !important;
+  color: var(--text-on-accent) !important;
 }
 
 .react-datepicker__day--keyboard-selected {
-  @apply bg-primary-100! text-primary-700!;
+  background-color: var(--bg-accent-subtle) !important;
+  color: var(--text-accent) !important;
 }
 
 .react-datepicker__day--today {
-  @apply font-bold!;
+  font-weight: 700 !important;
 }
 
-.react-datepicker__day--outside-month {
-  @apply text-slate-300!;
+.react-datepicker__day--outside-month,
+.react-datepicker__day--disabled {
+  color: var(--text-fg-disabled) !important;
 }
 
 .react-datepicker__time-container {
-  @apply border-l! border-slate-200!;
+  border-left: 1px solid var(--border-subtle) !important;
 }
 
-.react-datepicker__time-list-item {
-  @apply hover:bg-primary-100! hover:text-primary-700!;
-}
-
-.react-datepicker__time-list-item--selected {
-  @apply bg-primary-600! text-white!;
+.react-datepicker__time-container .react-datepicker__time,
+.react-datepicker__time-list {
+  background-color: var(--bg-raised) !important;
 }
 
 .react-datepicker__navigation {
-  @apply top-3!;
+  top: 0.75rem !important;
 }
 
 .react-datepicker__navigation-icon::before {
-  @apply border-slate-400!;
+  border-color: var(--text-fg-subtle) !important;
 }
 
 .react-datepicker__navigation:hover *::before {
-  @apply border-primary-600!;
+  border-color: var(--text-accent) !important;
 }
 
 .react-datepicker__input-container input {
-  @apply w-full! px-3! py-2! border! border-slate-300! rounded-lg! text-sm! focus:ring-2! focus:ring-primary-500! focus:border-primary-500!;
+  width: 100% !important;
+  padding: 0.5rem 0.75rem !important;
+  border: 1px solid var(--border-control) !important;
+  border-radius: 12px !important;
+  background-color: var(--bg-surface) !important;
+  color: var(--text-fg) !important;
+  font-size: 0.875rem !important;
+}
+
+.react-datepicker__input-container input:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px !important;
+  border-color: var(--border-accent) !important;
 }
 
 .react-datepicker__close-icon::after {
-  @apply bg-slate-400! hover:bg-slate-600!;
+  background-color: var(--text-fg-subtle) !important;
+}
+
+.react-datepicker__close-icon:hover::after {
+  background-color: var(--text-fg-muted) !important;
 }
 
 .react-datepicker-popper {
-  @apply z-50!;
+  z-index: 50 !important;
 }
 
-html,
-body {
-  font-family: var(
-    --current-font,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    sans-serif
-  );
-  line-height: 1.5;
-  font-weight: 400;
-  color: #213547;
-  background-color: #f8fafc;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
+/* ---- Animations & scrollbars --------------------------------------------- */
 /* Shimmer animation for progress bars */
 @keyframes shimmer {
   0% {
@@ -205,30 +708,32 @@ body {
   scrollbar-width: none; /* Firefox */
 }
 
-/* Custom styled scrollbar for webkit browsers */
+/* Thin scrollbar for the traffic map's country list. That panel is dark in
+   both themes, so it reads the neutral primitives rather than the semantics. */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(51, 65, 85, 0.3);
+  background: color-mix(in oklab, var(--color-neutral-700) 30%, transparent);
   border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.5);
+  background: color-mix(in oklab, var(--color-neutral-500) 50%, transparent);
   border-radius: 10px;
   transition: background 0.2s;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
+  background: color-mix(in oklab, var(--color-neutral-400) 70%, transparent);
 }
 
 /* Firefox scrollbar */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.5) rgba(51, 65, 85, 0.3);
+  scrollbar-color: color-mix(in oklab, var(--color-neutral-500) 50%, transparent)
+    color-mix(in oklab, var(--color-neutral-700) 30%, transparent);
 }
 
 /* react-simple-maps v5 spreads props straight onto the <path>, so the hover
