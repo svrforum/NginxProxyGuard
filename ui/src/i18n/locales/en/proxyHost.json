@@ -308,6 +308,7 @@
         "asiaPacific": "Asia Pacific",
         "korea": "South Korea",
         "noCountries": "No countries found",
+        "removeConfirm": "Remove this host's GeoIP restriction?",
         "inheritHint": "This host uses the global GeoIP default.",
         "disableHint": "This host has no GeoIP restriction (the global default is ignored)."
       },
