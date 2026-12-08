@@ -118,6 +118,31 @@
       "hosts": "Hosts",
       "security": "Security",
       "operations": "Operations"
+    },
+    "sections": {
+      "blocking": "Blocking",
+      "waf": "WAF",
+      "globalDefaults": "Global defaults"
+    },
+    "items": {
+      "bannedIps": "Banned IPs",
+      "uriBlocks": "Blocked URIs",
+      "fail2ban": "Fail2ban (per host)",
+      "globalFail2ban": "Fail2ban (unmatched requests)",
+      "filterSubscriptions": "Filter subscriptions",
+      "wafPolicy": "Policy",
+      "exploitRules": "Exploit rules",
+      "autoBan": "Auto-ban",
+      "tester": "Tester",
+      "globalWaf": "WAF",
+      "globalGeo": "GeoIP",
+      "globalBotFilter": "Bot filter",
+      "globalRateLimit": "Rate limit",
+      "globalCloud": "Cloud blocking",
+      "globalSecurityHeaders": "Security headers",
+      "geoipDatabase": "GeoIP database",
+      "botLists": "Bot lists",
+      "systemLogCollection": "System log collection"
     }
   }
 }

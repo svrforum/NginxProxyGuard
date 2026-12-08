@@ -45,9 +45,9 @@ export default function SettingsPage({ subTab }: { subTab: SubTab }) {
   // the server refuses the underlying endpoints regardless. (#222)
   const { canArea } = usePermissions()
 
-  // The sub-pages this role may open, in their groups. The sidebar lists them
-  // (navigation.ts, same order and gates); here they only decide whether the
-  // requested one is shown or refused.
+  // The sub-pages this role may open. The sidebar lists them (navigation.ts,
+  // same gates; two sit under Blocking and WAF); here they only decide whether
+  // the requested one is shown or refused.
   const groups: { label: string; items: { key: SubTab; label: string }[] }[] = [
     {
       label: t('subTabs.settings.groups.general'),

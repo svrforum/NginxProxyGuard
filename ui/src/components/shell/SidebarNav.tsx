@@ -5,10 +5,11 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { NAV_GROUPS, isInSection, sectionTarget, subPageRuns, visibleSubPages, type NavSection } from '../../navigation';
 import { cx, IconChevronDown, IconChevronRight } from '../ui';
 
-// Rows are 40px (44px in the touch drawer below lg). Hover and selection only
+// Rows are 36px, so the whole tree fits a 1280x800 screen with nothing
+// expanded (44px in the touch drawer below lg). Hover and selection only
 // change the background, as everywhere else.
 const itemClass =
-  'flex h-10 max-lg:h-11 min-w-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[0.9375rem] leading-none no-underline ' +
+  'flex h-9 max-lg:h-11 min-w-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[0.9375rem] leading-none no-underline ' +
   'transition-[background-color] duration-150 ease-out hover:bg-hover';
 const subClass =
   'flex min-h-8 max-lg:min-h-11 min-w-0 items-center rounded-control-sm px-2.5 py-1 text-sm leading-[1.3] no-underline ' +
@@ -31,7 +32,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
   const baseId = useId();
 
   return (
-    <nav aria-label={t('sidebar.mainMenu')} className="flex flex-col gap-4">
+    <nav aria-label={t('sidebar.mainMenu')} className="flex flex-col gap-3 max-lg:gap-4">
       {NAV_GROUPS.map((group) => {
         const sections = group.sections.filter((s) => s.visible(perms));
         if (sections.length === 0) return null;

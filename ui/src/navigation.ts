@@ -1,6 +1,6 @@
 // The app's sections and their sub-pages, in menu order: the one list the
-// sidebar draws from (and that page titles can read from once the page
-// wrappers stop drawing their own tab rows).
+// sidebar and the mobile top bar's location line draw from. The page wrappers
+// only render the sub-page of their route and do not list the others.
 //
 // Labels are keys in the `navigation` namespace. Permission predicates mirror
 // the gates the page wrappers apply today, plus the server-side permission of
@@ -9,7 +9,9 @@
 import type { ComponentType } from 'react'
 import {
   IconAccess,
+  IconBan,
   IconCert,
+  IconGlobe,
   IconGrid,
   IconLock,
   IconLogs,
@@ -55,8 +57,11 @@ export interface NavSection {
   key: string
   /** Where the section link goes when it has no visible sub-page (the route's default). */
   route: string
-  /** Every route of the section starts with this. */
-  basePath: string
+  /**
+   * Paths under this that no sub-page lists belong to the section (a redirect
+   * like /waf, a detail page). Omitted when the sub-pages' routes are all of it.
+   */
+  basePath?: string
   labelKey: string
   icon: ComponentType<IconProps>
   visible: NavPredicate
@@ -73,20 +78,34 @@ export interface NavGroup {
 const area = (name: string): NavPredicate => (p) => p.canArea(name)
 const perm = (name: string): NavPredicate => (p) => p.can(name)
 
+/** Visible when the caller may open at least one of the sub-pages. */
+const anyOf = (subPages: NavSubPage[]): NavPredicate => (p) => subPages.some((s) => !s.visible || s.visible(p))
+
+// The Security group's three sections list pages of the WAF wrapper (gated by
+// the waf area, as the old single WAF section was) and two Settings pages,
+// which keep the settings gate SettingsPage applies to them.
+const BLOCKING_SUB_PAGES: NavSubPage[] = [
+  { key: 'banned-ips', route: '/waf/banned-ips', labelKey: 'sidebar.items.bannedIps', visible: area('waf') },
+  { key: 'uri-blocks', route: '/waf/uri-blocks', labelKey: 'sidebar.items.uriBlocks', visible: area('waf') },
+  { key: 'fail2ban', route: '/waf/fail2ban', labelKey: 'sidebar.items.fail2ban', visible: area('waf') },
+  { key: 'global-fail2ban', route: '/waf/global-fail2ban', labelKey: 'sidebar.items.globalFail2ban', visible: area('waf') },
+  { key: 'filter-subscriptions', route: '/settings/filter-subscriptions', labelKey: 'sidebar.items.filterSubscriptions', visible: area('settings') },
+]
+
 const WAF_SUB_PAGES: NavSubPage[] = [
-  { key: 'settings', route: '/waf/settings', labelKey: 'subTabs.waf.ruleSettings' },
-  { key: 'banned-ips', route: '/waf/banned-ips', labelKey: 'subTabs.waf.bannedIps' },
-  { key: 'uri-blocks', route: '/waf/uri-blocks', labelKey: 'subTabs.waf.uriBlocks' },
-  { key: 'global-geo', route: '/waf/global-geo', labelKey: 'subTabs.waf.globalGeo' },
-  { key: 'global-bot-filter', route: '/waf/global-bot-filter', labelKey: 'subTabs.waf.globalBotFilter' },
-  { key: 'global-security-headers', route: '/waf/global-security-headers', labelKey: 'subTabs.waf.globalSecurityHeaders' },
-  { key: 'global-cloud', route: '/waf/global-cloud', labelKey: 'subTabs.waf.globalCloud' },
-  { key: 'global-rate-limit', route: '/waf/global-rate-limit', labelKey: 'subTabs.waf.globalRateLimit' },
-  { key: 'global-fail2ban', route: '/waf/global-fail2ban', labelKey: 'subTabs.waf.globalFail2ban' },
-  { key: 'global-waf', route: '/waf/global-waf', labelKey: 'subTabs.waf.globalWAF' },
-  { key: 'exploit-rules', route: '/waf/exploit-rules', labelKey: 'subTabs.waf.exploitRules' },
-  { key: 'fail2ban', route: '/waf/fail2ban', labelKey: 'subTabs.waf.fail2ban' },
-  { key: 'tester', route: '/waf/tester', labelKey: 'subTabs.waf.tester' },
+  { key: 'settings', route: '/waf/settings', labelKey: 'sidebar.items.wafPolicy', visible: area('waf') },
+  { key: 'exploit-rules', route: '/waf/exploit-rules', labelKey: 'sidebar.items.exploitRules', visible: area('waf') },
+  { key: 'waf-auto-ban', route: '/settings/waf-auto-ban', labelKey: 'sidebar.items.autoBan', visible: area('settings') },
+  { key: 'tester', route: '/waf/tester', labelKey: 'sidebar.items.tester', visible: area('waf') },
+]
+
+const GLOBAL_DEFAULT_SUB_PAGES: NavSubPage[] = [
+  { key: 'global-waf', route: '/waf/global-waf', labelKey: 'sidebar.items.globalWaf', visible: area('waf') },
+  { key: 'global-geo', route: '/waf/global-geo', labelKey: 'sidebar.items.globalGeo', visible: area('waf') },
+  { key: 'global-bot-filter', route: '/waf/global-bot-filter', labelKey: 'sidebar.items.globalBotFilter', visible: area('waf') },
+  { key: 'global-rate-limit', route: '/waf/global-rate-limit', labelKey: 'sidebar.items.globalRateLimit', visible: area('waf') },
+  { key: 'global-cloud', route: '/waf/global-cloud', labelKey: 'sidebar.items.globalCloud', visible: area('waf') },
+  { key: 'global-security-headers', route: '/waf/global-security-headers', labelKey: 'sidebar.items.globalSecurityHeaders', visible: area('waf') },
 ]
 
 const CERTIFICATE_SUB_PAGES: NavSubPage[] = [
@@ -108,26 +127,25 @@ const LOG_SUB_PAGES: NavSubPage[] = [
   { key: 'raw-files', route: '/logs/raw-files', labelKey: 'subTabs.logs.rawFiles', visible: perm('settings:read') },
 ]
 
-// Same order, runs and gates as the tab row in pages/SettingsPage.tsx.
+// The gates are the ones pages/SettingsPage.tsx applies. Filter subscriptions
+// and WAF auto-ban are Settings pages listed under Blocking and WAF.
 const SETTINGS_SUB_PAGES: NavSubPage[] = [
-  { key: 'global', route: '/settings/global', labelKey: 'subTabs.settings.global', visible: area('settings'), group: 'general' },
-  { key: 'ssl', route: '/settings/ssl', labelKey: 'subTabs.settings.ssl', visible: area('settings'), group: 'general' },
-  { key: 'error-pages', route: '/settings/error-pages', labelKey: 'subTabs.settings.errorPages', visible: area('settings'), group: 'general' },
-  { key: 'captcha', route: '/settings/captcha', labelKey: 'subTabs.settings.captcha', visible: area('settings'), group: 'security' },
-  { key: 'geoip', route: '/settings/geoip', labelKey: 'subTabs.settings.geoip', visible: area('settings'), group: 'security' },
-  { key: 'botfilter', route: '/settings/botfilter', labelKey: 'subTabs.settings.botfilter', visible: area('settings'), group: 'security' },
-  { key: 'waf-auto-ban', route: '/settings/waf-auto-ban', labelKey: 'subTabs.settings.wafAutoBan', visible: area('settings'), group: 'security' },
-  { key: 'filter-subscriptions', route: '/settings/filter-subscriptions', labelKey: 'subTabs.settings.filterSubscriptions', visible: area('settings'), group: 'security' },
-  { key: 'trusted-proxies', route: '/settings/trusted-proxies', labelKey: 'subTabs.settings.trustedProxies', visible: area('settings'), group: 'security' },
-  { key: 'dns-entries', route: '/settings/dns-entries', labelKey: 'subTabs.settings.dnsEntries', visible: area('settings'), group: 'security' },
-  { key: 'users', route: '/settings/users', labelKey: 'subTabs.settings.users', visible: area('user'), group: 'access' },
-  { key: 'roles', route: '/settings/roles', labelKey: 'subTabs.settings.roles', visible: area('role'), group: 'access' },
-  { key: 'sso', route: '/settings/sso', labelKey: 'subTabs.settings.sso', visible: area('user'), group: 'access' },
-  { key: 'maintenance', route: '/settings/maintenance', labelKey: 'subTabs.settings.maintenance', visible: area('settings'), group: 'operations' },
-  { key: 'backups', route: '/settings/backups', labelKey: 'subTabs.settings.backups', visible: area('backup'), group: 'operations' },
-  { key: 'system-logs', route: '/settings/system-logs', labelKey: 'subTabs.settings.systemLogs', visible: area('settings'), group: 'operations' },
-  { key: 'cloudflare-tunnel', route: '/settings/cloudflare-tunnel', labelKey: 'subTabs.settings.cloudflareTunnel', visible: area('settings'), group: 'operations' },
-  { key: 'notifications', route: '/settings/notifications', labelKey: 'subTabs.settings.notifications', visible: area('settings'), group: 'operations' },
+  { key: 'global', route: '/settings/global', labelKey: 'subTabs.settings.global', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general' },
+  { key: 'ssl', route: '/settings/ssl', labelKey: 'subTabs.settings.ssl', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general' },
+  { key: 'error-pages', route: '/settings/error-pages', labelKey: 'subTabs.settings.errorPages', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general' },
+  { key: 'trusted-proxies', route: '/settings/trusted-proxies', labelKey: 'subTabs.settings.trustedProxies', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general' },
+  { key: 'dns-entries', route: '/settings/dns-entries', labelKey: 'subTabs.settings.dnsEntries', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general' },
+  { key: 'captcha', route: '/settings/captcha', labelKey: 'subTabs.settings.captcha', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.security' },
+  { key: 'geoip', route: '/settings/geoip', labelKey: 'sidebar.items.geoipDatabase', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.security' },
+  { key: 'botfilter', route: '/settings/botfilter', labelKey: 'sidebar.items.botLists', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.security' },
+  { key: 'users', route: '/settings/users', labelKey: 'subTabs.settings.users', visible: area('user'), groupLabelKey: 'subTabs.settings.groups.access' },
+  { key: 'roles', route: '/settings/roles', labelKey: 'subTabs.settings.roles', visible: area('role'), groupLabelKey: 'subTabs.settings.groups.access' },
+  { key: 'sso', route: '/settings/sso', labelKey: 'subTabs.settings.sso', visible: area('user'), groupLabelKey: 'subTabs.settings.groups.access' },
+  { key: 'maintenance', route: '/settings/maintenance', labelKey: 'subTabs.settings.maintenance', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.operations' },
+  { key: 'backups', route: '/settings/backups', labelKey: 'subTabs.settings.backups', visible: area('backup'), groupLabelKey: 'subTabs.settings.groups.operations' },
+  { key: 'system-logs', route: '/settings/system-logs', labelKey: 'sidebar.items.systemLogCollection', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.operations' },
+  { key: 'cloudflare-tunnel', route: '/settings/cloudflare-tunnel', labelKey: 'subTabs.settings.cloudflareTunnel', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.operations' },
+  { key: 'notifications', route: '/settings/notifications', labelKey: 'subTabs.settings.notifications', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.operations' },
 ]
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -150,7 +168,9 @@ export const NAV_GROUPS: NavGroup[] = [
     key: 'security',
     labelKey: 'sidebar.groups.security',
     sections: [
-      { key: 'waf', route: '/waf/settings', basePath: '/waf', labelKey: 'menu.wafBanIp', icon: IconShield, visible: area('waf'), subPages: WAF_SUB_PAGES },
+      { key: 'blocking', route: '/waf/banned-ips', labelKey: 'sidebar.sections.blocking', icon: IconBan, visible: anyOf(BLOCKING_SUB_PAGES), subPages: BLOCKING_SUB_PAGES },
+      { key: 'waf', route: '/waf/settings', basePath: '/waf', labelKey: 'sidebar.sections.waf', icon: IconShield, visible: anyOf(WAF_SUB_PAGES), subPages: WAF_SUB_PAGES },
+      { key: 'global-defaults', route: '/waf/global-waf', labelKey: 'sidebar.sections.globalDefaults', icon: IconGlobe, visible: anyOf(GLOBAL_DEFAULT_SUB_PAGES), subPages: GLOBAL_DEFAULT_SUB_PAGES },
       { key: 'access', route: '/access/lists', basePath: '/access', labelKey: 'menu.accessControl', icon: IconAccess, visible: area('access') },
       { key: 'auth-providers', route: '/auth-providers', basePath: '/auth-providers', labelKey: 'menu.authProviders', icon: IconLock, visible: area('authprovider') },
     ],
@@ -191,7 +211,7 @@ export function findNavLocation(pathname: string): { section?: NavSection; subPa
     const subPage = section.subPages?.find((s) => matchesRoute(s.route, pathname))
     if (subPage) return { section, subPage }
   }
-  return { section: NAV_SECTIONS.find((s) => matchesRoute(s.basePath, pathname)) }
+  return { section: NAV_SECTIONS.find((s) => s.basePath !== undefined && matchesRoute(s.basePath, pathname)) }
 }
 
 /** True when `pathname` belongs to the section (it is the one expanded in the sidebar). */
