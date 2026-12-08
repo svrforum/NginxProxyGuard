@@ -407,20 +407,21 @@
     "warning": "반드시 본인의 시스템에서만 사용하세요.",
     "selectHost": "프록시 호스트 선택",
     "selectHostPlaceholder": "-- 프록시 호스트를 선택하거나 수동 입력 --",
-    "wafEnabledGroup": "🛡️ WAF 활성화됨",
-    "wafDisabledGroup": "⚠️ WAF 비활성화됨",
-    "noWafHosts": "⚠️ WAF가 활성화된 호스트가 없습니다. 테스트하려면 프록시 호스트 설정에서 WAF를 활성화하세요.",
+    "wafEnabledGroup": "WAF 활성화됨",
+    "wafDisabledGroup": "WAF 비활성화됨",
+    "noWafHosts": "WAF가 활성화된 호스트가 없습니다. 테스트하려면 프록시 호스트 설정에서 WAF를 활성화하세요.",
     "targetUrl": "대상 URL",
     "targetUrlHelp": "Docker 내부 통신: https://npg-proxy 사용",
     "hostHeader": "호스트 헤더",
     "hostHeaderHelp": "가상 호스트 라우팅을 위한 도메인 이름",
     "testAll": "모든 패턴 테스트",
     "testingAll": "테스트 중...",
+    "requestFailed": "테스트 요청을 보내지 못했습니다",
     "target": "대상:",
     "status": {
-      "blocking": "🛡️ WAF 차단 중",
-      "detection": "👁️ WAF 탐지 중",
-      "disabled": "⚠️ WAF 비활성화"
+      "blocking": "WAF 차단 중",
+      "detection": "WAF 탐지 중",
+      "disabled": "WAF 비활성화"
     },
     "stats": {
       "total": "총 테스트",

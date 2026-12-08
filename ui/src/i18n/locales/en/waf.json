@@ -407,20 +407,21 @@
     "warning": "Only use this on your own systems.",
     "selectHost": "Select Proxy Host",
     "selectHostPlaceholder": "-- Select a proxy host or enter manually --",
-    "wafEnabledGroup": "🛡️ WAF Enabled",
-    "wafDisabledGroup": "⚠️ WAF Disabled",
-    "noWafHosts": "⚠️ No proxy hosts have WAF enabled. Enable WAF in proxy host settings to test.",
+    "wafEnabledGroup": "WAF Enabled",
+    "wafDisabledGroup": "WAF Disabled",
+    "noWafHosts": "No proxy hosts have WAF enabled. Enable WAF in proxy host settings to test.",
     "targetUrl": "Target URL",
     "targetUrlHelp": "Docker internal: use https://npg-proxy",
     "hostHeader": "Host Header",
     "hostHeaderHelp": "Domain name for virtual host routing",
     "testAll": "Test All Patterns",
     "testingAll": "Testing All...",
+    "requestFailed": "The test request failed",
     "target": "Target:",
     "status": {
-      "blocking": "🛡️ WAF Blocking",
-      "detection": "👁️ WAF Detection",
-      "disabled": "⚠️ WAF Disabled"
+      "blocking": "WAF Blocking",
+      "detection": "WAF Detection",
+      "disabled": "WAF Disabled"
     },
     "stats": {
       "total": "Total Tests",
