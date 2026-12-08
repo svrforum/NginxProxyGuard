@@ -283,7 +283,7 @@
       "geoip": {
         "title": "GeoIP Restriction",
         "notAvailable": "GeoIP Not Available",
-        "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP",
+        "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP database",
         "enabled": "Enable GeoIP Restriction",
         "description": "Allow or block traffic from specific countries",
         "mode": "Mode",
@@ -400,7 +400,7 @@
           "notify": "Notify"
         },
         "failCodes": "Fail Codes",
-        "linkDescription": "Manage Fail2ban settings in WAF menu"
+        "linkDescription": "Manage Fail2ban settings under Blocking"
       },
       "securityHeaders": {
         "title": "Security Headers",

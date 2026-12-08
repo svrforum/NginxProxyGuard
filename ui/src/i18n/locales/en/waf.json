@@ -640,7 +640,7 @@
     "saveFailed": "Failed to save global GeoIP default",
     "unsavedChanges": "You have unsaved changes",
     "notAvailable": "GeoIP Not Available",
-    "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP"
+    "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP database"
   },
   "globalBotFilter": {
     "title": "Global Bot Filter Default",

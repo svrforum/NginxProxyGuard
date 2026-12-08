@@ -373,7 +373,7 @@
       },
       "info": {
         "title": "How it works",
-        "description": "If blocked requests (SQL Injection, XSS, etc.) from WAF exceed the set threshold, the IP will be automatically blocked. Blocked IPs can be managed in the WAF/Ban IP tab."
+        "description": "If blocked requests (SQL Injection, XSS, etc.) from WAF exceed the set threshold, the IP will be automatically blocked. Blocked IPs can be managed in Blocking → Banned IPs."
       },
       "trustedIps": {
         "title": "Global Trusted IPs",
@@ -426,7 +426,7 @@
           "description": "Oldest backups will be deleted when count is exceeded"
         },
         "count": "files",
-        "backupHint": "Automatic backup settings can be managed in the Settings > Backup tab."
+        "backupHint": "Automatic backup settings can be managed in Settings → Backups."
       },
       "backup": {
         "title": "Auto Backup",
@@ -551,7 +551,7 @@
       "status": {
         "title": "Raw Log File Status",
         "active": "Raw log storage is active. Total {{count}} files, {{size}}",
-        "inactive": "Raw log storage is inactive. You can enable it in the Maintenance tab."
+        "inactive": "Raw log storage is inactive. You can enable it in Settings → Maintenance."
       },
       "list": {
         "title": "Log File List",
@@ -1861,7 +1861,7 @@
       },
       "dns_entry.apply_failed": {
         "label": "Domain entry change not applied",
-        "desc": "nginx did not take a change of domain entries. Removed addresses are reported at the first failure, because nginx still allows them; added addresses after 15 minutes. Fix the file the message names, or press Apply now in Settings → Security → Domain entries (DDNS)."
+        "desc": "nginx did not take a change of domain entries. Removed addresses are reported at the first failure, because nginx still allows them; added addresses after 15 minutes. Fix the file the message names, or press Apply now in Settings → Domain entries (DDNS)."
       }
     },
     "modes": {

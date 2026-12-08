@@ -283,7 +283,7 @@
       "geoip": {
         "title": "GeoIP 제한",
         "notAvailable": "GeoIP 사용 불가",
-        "notAvailableDescription": "설정 → GeoIP에서 MaxMind GeoIP를 구성하세요",
+        "notAvailableDescription": "설정 → GeoIP 데이터베이스에서 MaxMind GeoIP를 구성하세요",
         "enabled": "GeoIP 제한 활성화",
         "description": "특정 국가의 트래픽을 허용하거나 차단합니다",
         "mode": "모드",
@@ -400,7 +400,7 @@
           "notify": "알림"
         },
         "failCodes": "실패 코드",
-        "linkDescription": "WAF 메뉴에서 Fail2ban 설정을 관리합니다"
+        "linkDescription": "차단 관리 메뉴에서 Fail2ban 설정을 관리합니다"
       },
       "securityHeaders": {
         "title": "보안 헤더",

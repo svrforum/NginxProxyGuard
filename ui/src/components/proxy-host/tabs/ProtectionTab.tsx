@@ -96,7 +96,7 @@ export function ProtectionTabContent({ hostId }: ProtectionTabProps) {
         <Link to="/waf/fail2ban" className={rowLink}>
           <span className="min-w-0">
             <span className="block text-[0.9375rem] font-semibold text-fg">{t('form.protection.fail2ban.title')}</span>
-            <span className="block text-caption text-fg-subtle">{t('form.protection.fail2ban.linkDescription', 'Manage Fail2ban settings in WAF menu')}</span>
+            <span className="block text-caption text-fg-subtle">{t('form.protection.fail2ban.linkDescription', 'Manage Fail2ban settings under Blocking')}</span>
           </span>
           <IconChevronRight size={18} className="text-fg-subtle" />
         </Link>

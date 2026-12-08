@@ -640,7 +640,7 @@
     "saveFailed": "전역 GeoIP 기본값 저장에 실패했습니다",
     "unsavedChanges": "저장되지 않은 변경사항이 있습니다",
     "notAvailable": "GeoIP 사용 불가",
-    "notAvailableDescription": "설정 → GeoIP에서 MaxMind GeoIP를 구성하세요"
+    "notAvailableDescription": "설정 → GeoIP 데이터베이스에서 MaxMind GeoIP를 구성하세요"
   },
   "globalBotFilter": {
     "title": "전역 봇 필터 기본값",
