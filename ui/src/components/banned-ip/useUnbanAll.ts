@@ -6,6 +6,8 @@ interface UseUnbanAllOptions {
   activeTab: 'global' | 'hosts' | 'history'
   hostFilter: string
   typeFilter: string
+  /** The IP search in force: "unban all" lifts only the bans it lists. */
+  search: string
   total: number
   onAfter?: () => void
 }
@@ -13,7 +15,7 @@ interface UseUnbanAllOptions {
 // useUnbanAll iterates the filtered banned-IP result set across pages and
 // unbans in 100-ID batches (the server's per-request limit). The `total`
 // snapshot bounds the loop so concurrent ban inserts can't cause runaway.
-export function useUnbanAll({ activeTab, hostFilter, typeFilter, total, onAfter }: UseUnbanAllOptions) {
+export function useUnbanAll({ activeTab, hostFilter, typeFilter, search, total, onAfter }: UseUnbanAllOptions) {
   const queryClient = useQueryClient()
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
 
@@ -29,7 +31,7 @@ export function useUnbanAll({ activeTab, hostFilter, typeFilter, total, onAfter 
       let done = 0
       // Re-fetch page=1 each loop because deleting drops the page below.
       while (done < total) {
-        const res = await fetchBannedIPs(1, perPage, proxyHostId, filter, typeFilter)
+        const res = await fetchBannedIPs(1, perPage, proxyHostId, filter, typeFilter, search)
         const pageIds = (res.data || []).map(b => b.id)
         if (pageIds.length === 0) break
         await unbanIPsBulk(pageIds)

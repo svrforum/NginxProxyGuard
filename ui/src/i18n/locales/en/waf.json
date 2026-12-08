@@ -140,6 +140,8 @@
     "filterSubscriptionBanner": "Subscribe to community blocklists (Spamhaus, FireHOL, etc.) to automatically block known malicious IPs.",
     "goToFilterSubscriptions": "Manage Filter Subscriptions",
     "noBans": "No IPs currently banned.",
+    "noSearchResults": "No results found",
+    "noSearchResultsDescription": "No banned IPs match '{{query}}'",
     "fetchError": "Failed to fetch banned IP list.",
     "global": "Global",
     "tabs": {
@@ -183,7 +185,9 @@
       "waf": "WAF Bans",
       "fail2ban": "Fail2ban",
       "rateLimit": "Rate Limit",
-      "showing": "Showing {{count}}"
+      "showing": "Showing {{count}}",
+      "search": "Search IP addresses...",
+      "clearSearch": "Clear search"
     },
     "table": {
       "ip": "IP Address",

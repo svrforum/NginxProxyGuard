@@ -1,8 +1,8 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchBannedIPs, fetchProxyHostsForBan, unbanIP, unbanIPsBulk, banIP } from '../api/banned-ips'
+import { fetchBannedIPs, isUsableBanSearch, unbanIP, unbanIPsBulk, banIP } from '../api/banned-ips'
 import type { BannedIP } from '../api/banned-ips'
 import { IPLogsModal } from './banned-ip/IPLogsModal'
 import { BanHistoryTab } from './banned-ip/BanHistoryTab'
@@ -10,6 +10,7 @@ import { BulkActionBar } from './banned-ip/BulkActionBar'
 import { AddBanModal } from './banned-ip/AddBanModal'
 import { BanTable, BanTableSkeleton } from './banned-ip/BanTable'
 import { useUnbanAll } from './banned-ip/useUnbanAll'
+import { ALL_PROXY_HOSTS_KEY, fetchAllProxyHosts } from './waf-settings/allProxyHosts'
 import { usePermissions } from '../hooks/usePermissions'
 import {
   Badge,
@@ -21,12 +22,14 @@ import {
   IconInfo,
   IconMore,
   IconPlus,
+  IconSearch,
   IconShield,
   IconTrash,
   Menu,
   MenuItem,
   PageHeader,
   Pagination,
+  SearchInput,
   Select,
   StatCard,
   Tab,
@@ -43,7 +46,7 @@ export function BannedIPList() {
   const { t } = useTranslation(['waf', 'common'])
   // A role without waf:write (viewer) reads the bans; every control that would
   // be refused is disabled with the reason. (#222)
-  const { can } = usePermissions()
+  const { can, isLoading: permissionsLoading } = usePermissions()
   const canWrite = can('waf:write')
   const noPermission = canWrite ? undefined : t('common:noPermission')
   const confirm = useConfirm()
@@ -66,14 +69,39 @@ export function BannedIPList() {
   // Filters
   const [hostFilter, setHostFilter] = useState<string>('all')
   const [typeFilter, setTypeFilter] = useState<string>('all')
+  // The IP search: what is typed, and what is asked for once typing pauses.
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = searchInput.trim()
+      if (next !== search) {
+        setSearch(next)
+        setPage(1)
+        setSelectedIds(new Set())
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, search])
+  const clearSearch = () => {
+    setSearchInput('')
+    setSearch('')
+    setPage(1)
+    setSelectedIds(new Set())
+  }
+  // Text no address can hold matches no ban: shown as no results without
+  // asking the server, which would refuse it with 400.
+  const searchUsable = isUsableBanSearch(search)
 
-  // Fetch proxy hosts for filtering and display
+  // Every host, for the host filter and the host names in the table: the API
+  // pages at most 100, and a ban on the 101st host showed its bare id.
   const { data: hostsData } = useQuery({
-    queryKey: ['proxy-hosts-list'],
-    queryFn: fetchProxyHostsForBan,
+    queryKey: ALL_PROXY_HOSTS_KEY,
+    queryFn: fetchAllProxyHosts,
+    enabled: !permissionsLoading && can('proxy:read'),
   })
 
-  const proxyHosts = useMemo(() => hostsData?.data || [], [hostsData?.data])
+  const proxyHosts = useMemo(() => hostsData ?? [], [hostsData])
   const hostMap = useMemo(() => {
     const map: Record<string, string> = {}
     proxyHosts.forEach(h => {
@@ -82,17 +110,19 @@ export function BannedIPList() {
     return map
   }, [proxyHosts])
 
-  const { data, isLoading, error, refetch, isPlaceholderData } = useQuery({
-    queryKey: ['banned-ips', page, activeTab, hostFilter, typeFilter],
+  const { data: fetched, isLoading, error, refetch, isPlaceholderData } = useQuery({
+    queryKey: ['banned-ips', page, activeTab, hostFilter, typeFilter, search],
     queryFn: () => {
       const filter = activeTab === 'global' ? 'global' : activeTab === 'hosts' ? 'host' : undefined
       const proxyHostId = activeTab === 'hosts' && hostFilter !== 'all' ? hostFilter : undefined
-      return fetchBannedIPs(page, PER_PAGE, proxyHostId, filter, typeFilter)
+      return fetchBannedIPs(page, PER_PAGE, proxyHostId, filter, typeFilter, search)
     },
-    enabled: activeTab !== 'history',
+    enabled: activeTab !== 'history' && searchUsable,
     placeholderData: keepPreviousData,
     refetchInterval: 60000,
   })
+  // The page left over from an earlier search is not an answer to this one.
+  const data = searchUsable ? fetched : undefined
 
   // Every filter, the type included, runs on the server (#394): filtering one
   // 50-row page here left the page count describing every type.
@@ -156,6 +186,7 @@ export function BannedIPList() {
     activeTab,
     hostFilter,
     typeFilter,
+    search,
     total,
     onAfter: () => setSelectedIds(new Set()),
   })
@@ -217,10 +248,19 @@ export function BannedIPList() {
     auto: data?.auto_count ?? 0,
     byHost: data?.host_counts ?? {},
   }
-  const filtered = typeFilter !== 'all' || (activeTab === 'hosts' && hostFilter !== 'all')
+  const filtered = typeFilter !== 'all' || (activeTab === 'hosts' && hostFilter !== 'all') || search !== ''
 
   let body
-  if (isLoading) {
+  if (search !== '' && (!searchUsable || (data && bans.length === 0))) {
+    body = (
+      <EmptyState
+        icon={<IconSearch />}
+        title={t('bannedIp.noSearchResults')}
+        description={t('bannedIp.noSearchResultsDescription', { query: search })}
+        action={<Button onClick={clearSearch}>{t('bannedIp.filter.clearSearch')}</Button>}
+      />
+    )
+  } else if (isLoading) {
     body = <BanTableSkeleton />
   } else if (error) {
     body = (
@@ -324,6 +364,19 @@ export function BannedIPList() {
                 </div>
               ) : (
                 <>
+                  <SearchInput
+                    size="sm"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    onClear={clearSearch}
+                    clearLabel={t('bannedIp.filter.clearSearch')}
+                    aria-label={t('bannedIp.filter.search')}
+                    placeholder={t('bannedIp.filter.search')}
+                    maxLength={45}
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="w-full sm:w-56"
+                  />
                   {activeTab === 'hosts' && (
                     <div className="flex min-w-0 items-center gap-2">
                       <label htmlFor={hostFilterId} className="text-label whitespace-nowrap text-fg-muted">

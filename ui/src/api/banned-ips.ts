@@ -30,11 +30,6 @@ interface BannedIPListResponse {
   host_counts: Record<string, number>
 }
 
-interface ProxyHostListResponse {
-  data: { id: string; domain_names: string[]; enabled: boolean }[]
-  total: number
-}
-
 interface LogEntry {
   id: string
   log_type: string
@@ -54,11 +49,11 @@ interface LogListResponse {
   total: number
 }
 
-export type { BannedIP, BannedIPListResponse, ProxyHostListResponse, LogEntry, LogListResponse }
+export type { BannedIP, BannedIPListResponse, LogEntry, LogListResponse }
 
 const API_BASE = '/api/v1'
 
-export async function fetchBannedIPs(page = 1, perPage = 50, proxyHostId?: string, filter?: string, type?: string): Promise<BannedIPListResponse> {
+export async function fetchBannedIPs(page = 1, perPage = 50, proxyHostId?: string, filter?: string, type?: string, search?: string): Promise<BannedIPListResponse> {
   const params = new URLSearchParams({
     page: page.toString(),
     per_page: perPage.toString(),
@@ -68,11 +63,16 @@ export async function fetchBannedIPs(page = 1, perPage = 50, proxyHostId?: strin
   // describe the filtered bans rather than every type.
   if (type && type !== 'all') params.set('type', type)
   if (proxyHostId) params.set('proxy_host_id', proxyHostId)
+  // Part of an address, matched as text; the total follows it too.
+  if (search) params.set('search', search)
   return apiGet<BannedIPListResponse>(`${API_BASE}/banned-ips?${params}`)
 }
 
-export async function fetchProxyHostsForBan(): Promise<ProxyHostListResponse> {
-  return apiGet<ProxyHostListResponse>(`${API_BASE}/proxy-hosts?page=1&per_page=100`)
+/** What GET /banned-ips accepts in ?search=: characters of an IPv4/IPv6
+ *  address or CIDR, at most the 45 the address column holds. Anything else can
+ *  match no ban, and the server answers it with 400. */
+export function isUsableBanSearch(search: string): boolean {
+  return search.length <= 45 && /^[0-9a-fA-F.:/]*$/.test(search)
 }
 
 /** Re-dates an existing ban. Seconds count from NOW, 0 means permanent —

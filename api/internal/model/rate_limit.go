@@ -365,6 +365,28 @@ type BannedIP struct {
 // its reason names. Empty or "all" lists every ban.
 var BannedIPTypes = []string{"auto", "manual", "waf", "fail2ban", "rate_limit", "bot"}
 
+// BannedIPSearchMaxLen is the longest ?search= GET /banned-ips accepts: the
+// ip_address column is varchar(45), so a longer text can never be part of one.
+const BannedIPSearchMaxLen = 45
+
+// ValidateBannedIPSearch checks GET /banned-ips ?search=, which matches any
+// part of the banned address as text ("192.0.2." or a whole address). Only
+// characters an IPv4/IPv6 address or CIDR can hold are accepted; anything
+// else could never match and answers 400 instead of an empty page.
+func ValidateBannedIPSearch(s string) error {
+	if len(s) > BannedIPSearchMaxLen {
+		return fmt.Errorf("%w: search must be at most %d characters", ErrInvalidInput, BannedIPSearchMaxLen)
+	}
+	for _, r := range s {
+		switch {
+		case r >= '0' && r <= '9', r >= 'a' && r <= 'f', r >= 'A' && r <= 'F', r == '.', r == ':', r == '/':
+		default:
+			return fmt.Errorf("%w: search matches IP addresses and may only hold digits, a-f, '.', ':' and '/'", ErrInvalidInput)
+		}
+	}
+	return nil
+}
+
 // IsValidBannedIPType reports whether t is "", "all" or one of BannedIPTypes.
 func IsValidBannedIPType(t string) bool {
 	if t == "" || t == "all" {

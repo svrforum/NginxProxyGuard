@@ -2281,6 +2281,19 @@ paths:
           schema:
             type: string
             enum: [all, auto, manual, waf, fail2ban, rate_limit, bot]
+        - name: search
+          in: query
+          description: |
+            Keeps the bans whose address contains this text, case-insensitively — a whole
+            address or any part such as `192.0.2.`. Combined with every other filter; the
+            total, page count and counts describe the searched list. Surrounding spaces are
+            ignored. Only characters an IPv4/IPv6 address or CIDR holds (digits, `a-f`,
+            `.`, `:`, `/`) and at most 45 of them are accepted; anything else is a 400.
+          schema:
+            type: string
+            maxLength: 45
+            pattern: '^[0-9A-Fa-f.:/]*$'
+            example: 192.0.2.
         - name: page
           in: query
           schema:
@@ -2302,6 +2315,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BannedIPListResponse'
+        '400':
+          description: Unknown `type`, or a `search` longer than 45 characters or holding a character no address contains
 
     post:
       tags: [Security]

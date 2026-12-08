@@ -24,6 +24,10 @@ func (h *SecurityHandler) ListBannedIPs(c echo.Context) error {
 	if !model.IsValidBannedIPType(banType) {
 		return badRequestError(c, "type must be one of: all, "+strings.Join(model.BannedIPTypes, ", "))
 	}
+	search := strings.TrimSpace(c.QueryParam("search"))
+	if err := model.ValidateBannedIPSearch(search); err != nil {
+		return badRequestError(c, trimInvalidInputPrefix(err))
+	}
 	page, _ := strconv.Atoi(c.QueryParam("page"))
 	perPage, _ := strconv.Atoi(c.QueryParam("per_page"))
 
@@ -34,7 +38,7 @@ func (h *SecurityHandler) ListBannedIPs(c echo.Context) error {
 		perPage = 20
 	}
 
-	result, err := h.securityService.ListBannedIPs(c.Request().Context(), proxyHostID, filterType, banType, page, perPage)
+	result, err := h.securityService.ListBannedIPs(c.Request().Context(), proxyHostID, filterType, banType, search, page, perPage)
 	if err != nil {
 		return databaseError(c, "list banned IPs", err)
 	}
