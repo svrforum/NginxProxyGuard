@@ -12,11 +12,13 @@ interface CertificateLogModalProps {
   certificateId: string | null
   onClose: () => void
   onComplete?: (success: boolean) => void
+  /** Which job the log belongs to; picks the default title and the footer wording. */
+  kind?: 'issuance' | 'renewal'
   title?: string
   subtitle?: string
 }
 
-export function CertificateLogModal({ isOpen = true, certificateId, onClose, onComplete, title, subtitle }: CertificateLogModalProps) {
+export function CertificateLogModal({ isOpen = true, certificateId, onClose, onComplete, kind = 'issuance', title, subtitle }: CertificateLogModalProps) {
   const { t } = useTranslation(['common', 'certificates'])
   const titleId = useId()
   const [logs, setLogs] = useState<CertificateLog[]>([])
@@ -85,10 +87,20 @@ export function CertificateLogModal({ isOpen = true, certificateId, onClose, onC
   }, [logs])
 
   const header = {
-    title: title || t('certificates:issuance.title', 'Certificate Issuance'),
-    subtitle: subtitle || t('certificates:issuance.subtitle', 'Real-time progress log'),
+    title: title || t(`certificates:${kind}.title`),
+    subtitle: subtitle || t(`certificates:${kind}.subtitle`),
     titleId,
   }
+
+  // The footer line follows the outcome, never claims success for a failed job.
+  const failed = isComplete && status !== 'issued'
+  const outcome = error
+    ? t('certificates:issuance.logsUnavailable')
+    : !isComplete
+      ? t(`certificates:${kind}.inProgress`)
+      : failed
+        ? t(`certificates:${kind}.failed`)
+        : t(`certificates:${kind}.completed`)
 
   return (
     <ModalShell isOpen={isOpen} onClose={handleClose} closeOnBackdrop={canClose} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
@@ -136,10 +148,8 @@ export function CertificateLogModal({ isOpen = true, certificateId, onClose, onC
       </ModalBody>
 
       <ModalFooter className="justify-between">
-        <p role="status" className="min-w-0 flex-1 text-caption text-fg-subtle">
-          {isComplete
-            ? t('certificates:issuance.completed', 'Certificate issuance completed')
-            : t('certificates:issuance.inProgress', 'Certificate issuance in progress...')}
+        <p role="status" className={`min-w-0 flex-1 text-caption ${failed || error ? 'text-danger' : 'text-fg-subtle'}`}>
+          {outcome}
         </p>
         <Button variant={canClose ? 'primary' : 'secondary'} onClick={onClose} disabled={!canClose}>
           {canClose ? t('common:buttons.close') : t('certificates:issuance.pleaseWait', 'Please wait...')}

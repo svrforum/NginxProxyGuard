@@ -341,13 +341,16 @@
     "processing": "Processing...",
     "completed": "Certificate issuance completed",
     "inProgress": "Certificate issuance in progress...",
+    "failed": "Certificate issuance failed. See the log above or the certificate list for the reason.",
+    "logsUnavailable": "Could not load the log. Check the certificate list for the result.",
     "pleaseWait": "Please wait..."
   },
   "renewal": {
     "title": "Certificate Renewal",
     "subtitle": "Real-time renewal log",
     "completed": "Certificate renewal completed",
-    "inProgress": "Certificate renewal in progress..."
+    "inProgress": "Certificate renewal in progress...",
+    "failed": "Certificate renewal failed. See the log above or the certificate list for the reason."
   },
   "history": {
     "title": "Certificate History",

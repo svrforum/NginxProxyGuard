@@ -385,8 +385,7 @@ export default function CertificateList() {
         <CertificateLogModal
           certificateId={renewingCertId}
           onClose={handleRenewLogModalClose}
-          title={t('renewal.title', '인증서 갱신')}
-          subtitle={t('renewal.subtitle', '실시간 갱신 로그')}
+          kind="renewal"
         />
       )}
     </div>
