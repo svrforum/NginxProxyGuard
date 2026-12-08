@@ -1,9 +1,14 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
+import { fetchProxyHosts } from '../../api/proxy-hosts'
 import { BAN_DURATIONS } from './banDurations'
 import { HelpTip } from '../common/HelpTip'
 import { useDiscardGuard } from '../../hooks/useDiscardGuard'
-import { Button, Field, Input, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Select } from '../ui'
+import { Button, Field, Input, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Radio, SearchInput, Select } from '../ui'
+
+/** Hosts listed at once; the search reaches the rest. */
+const HOST_PICKER_SIZE = 100
 
 interface NewBan {
   ip_address: string
@@ -12,14 +17,8 @@ interface NewBan {
   proxy_host_id: string
 }
 
-interface ProxyHost {
-  id: string
-  domain_names: string[]
-}
-
 interface AddBanModalProps {
   newBan: NewBan
-  proxyHosts: ProxyHost[]
   /** The last attempt's failure, or null. */
   error: Error | null
   isPending: boolean
@@ -28,9 +27,39 @@ interface AddBanModalProps {
   onSubmit: (e: React.FormEvent) => void
 }
 
-export function AddBanModal({ newBan, proxyHosts, error, isPending, onChange, onClose, onSubmit }: AddBanModalProps) {
-  const { t } = useTranslation(['waf', 'common'])
+export function AddBanModal({ newBan, error, isPending, onChange, onClose, onSubmit }: AddBanModalProps) {
+  const { t } = useTranslation(['waf', 'proxyHost', 'common'])
   const titleId = useId()
+  const radioName = useId()
+
+  // Every host can be picked: the list is searched on the server instead of
+  // stopping at the first 100 hosts as the old select did.
+  const [hostSearchInput, setHostSearchInput] = useState('')
+  const [hostSearch, setHostSearch] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setHostSearch(hostSearchInput.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [hostSearchInput])
+  const { data: hostsData, isLoading: hostsLoading } = useQuery({
+    queryKey: ['proxyHostsForBan', hostSearch],
+    queryFn: () => fetchProxyHosts(1, HOST_PICKER_SIZE, hostSearch),
+  })
+  const hosts = hostsData?.data || []
+  // The picked host stays listed while a search that leaves it out is shown.
+  const [picked, setPicked] = useState<{ id: string; name: string } | null>(null)
+  const pickedHidden = !!picked && picked.id === newBan.proxy_host_id && !hosts.some((h) => h.id === picked.id)
+  const pick = (id: string, name: string) => {
+    setPicked(id ? { id, name } : null)
+    onChange({ ...newBan, proxy_host_id: id })
+  }
+  const hostOption = (id: string, name: string) => (
+    <label key={id || 'global'} className="flex cursor-pointer items-center gap-3 rounded-control-sm px-2.5 py-2 hover:bg-hover">
+      <Radio name={radioName} checked={newBan.proxy_host_id === id} onChange={() => pick(id, name)} />
+      <span className="min-w-0 truncate text-sm text-fg" title={name}>
+        {name}
+      </span>
+    </label>
+  )
   // Esc and × ask before throwing typed input away; Cancel stays a plain close.
   const requestClose = useDiscardGuard(
     JSON.stringify(newBan),
@@ -66,18 +95,36 @@ export function AddBanModal({ newBan, proxyHosts, error, isPending, onChange, on
               required
             />
           </Field>
-          <Field label={t('bannedIp.modal.hostLabel')} hint={t('bannedIp.modal.hostHint')}>
-            <Select
-              value={newBan.proxy_host_id}
-              onChange={(e) => onChange({ ...newBan, proxy_host_id: e.target.value })}
-            >
-              <option value="">{t('bannedIp.modal.globalBan')}</option>
-              {proxyHosts.map((host) => (
-                <option key={host.id} value={host.id}>
-                  {host.domain_names[0]}
-                </option>
-              ))}
-            </Select>
+          <Field group label={t('bannedIp.modal.hostLabel')} hint={t('bannedIp.modal.hostHint')}>
+            {(control) => (
+              <div className="flex flex-col gap-2">
+                <SearchInput
+                  value={hostSearchInput}
+                  onChange={(e) => setHostSearchInput(e.target.value)}
+                  onClear={() => setHostSearchInput('')}
+                  clearLabel={t('proxyHost:list.clearSearch')}
+                  aria-label={t('proxyHost:list.search')}
+                  placeholder={t('proxyHost:list.search')}
+                  size="sm"
+                />
+                <div role="radiogroup" {...control} className="max-h-48 overflow-y-auto rounded-control bg-well p-1">
+                  {hostOption('', t('bannedIp.modal.globalBan'))}
+                  {pickedHidden && hostOption(picked.id, picked.name)}
+                  {hostsLoading ? (
+                    <p className="p-2.5 text-caption text-fg-subtle">{t('common:status.loading')}</p>
+                  ) : hosts.length === 0 && hostSearch ? (
+                    <p className="p-2.5 text-caption text-fg-subtle">{t('proxyHost:list.noResults')}</p>
+                  ) : (
+                    hosts.map((host) => hostOption(host.id, host.domain_names[0]))
+                  )}
+                </div>
+                {(hostsData?.total ?? 0) > HOST_PICKER_SIZE && (
+                  <p className="text-caption text-fg-subtle">
+                    {t('common:pagination.showing', { from: 1, to: HOST_PICKER_SIZE, total: hostsData?.total ?? 0 })}
+                  </p>
+                )}
+              </div>
+            )}
           </Field>
           <Field
             label={

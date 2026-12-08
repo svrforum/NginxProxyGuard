@@ -448,7 +448,6 @@ export function BannedIPList() {
       {showAddModal && (
         <AddBanModal
           newBan={newBan}
-          proxyHosts={proxyHosts}
           error={banMutation.error as Error | null}
           isPending={banMutation.isPending}
           onChange={setNewBan}
