@@ -399,7 +399,8 @@
           "log": "Log Only",
           "notify": "Notify"
         },
-        "failCodes": "Fail Codes"
+        "failCodes": "Fail Codes",
+        "linkDescription": "Manage Fail2ban settings in WAF menu"
       },
       "securityHeaders": {
         "title": "Security Headers",

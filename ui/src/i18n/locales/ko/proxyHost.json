@@ -399,7 +399,8 @@
           "log": "로그만",
           "notify": "알림"
         },
-        "failCodes": "실패 코드"
+        "failCodes": "실패 코드",
+        "linkDescription": "WAF 메뉴에서 Fail2ban 설정을 관리합니다"
       },
       "securityHeaders": {
         "title": "보안 헤더",
