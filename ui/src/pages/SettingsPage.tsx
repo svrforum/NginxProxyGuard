@@ -1,6 +1,4 @@
-import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 import GlobalSettings from '../components/GlobalSettings'
 import ChallengeSettings from '../components/ChallengeSettings'
 import GeoIPSettings from '../components/GeoIPSettings'
@@ -43,14 +41,13 @@ type SubTab =
 
 export default function SettingsPage({ subTab }: { subTab: SubTab }) {
   const { t } = useTranslation('navigation')
-  const navigate = useNavigate()
   // Sub-tabs the caller has no permission for are hidden. Convenience only —
   // the server refuses the underlying endpoints regardless. (#222)
   const { canArea } = usePermissions()
 
-  // Horizontal sub-tabs (consistent with the other areas) but reordered into
-  // three logical groups separated by dividers, with a single primary accent
-  // color instead of the previous flat, rainbow-colored row.
+  // The sub-pages this role may open, in their groups. The sidebar lists them
+  // (navigation.ts, same order and gates); here they only decide whether the
+  // requested one is shown or refused.
   const groups: { label: string; items: { key: SubTab; label: string }[] }[] = [
     {
       label: t('subTabs.settings.groups.general'),
@@ -117,37 +114,6 @@ export default function SettingsPage({ subTab }: { subTab: SubTab }) {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-slate-200 dark:border-slate-700">
-        <div className="flex items-stretch gap-1 overflow-x-auto">
-          {visibleGroups.map((group, gi) => (
-            <Fragment key={group.label}>
-              {gi > 0 && (
-                <span aria-hidden className="mx-2 my-2 w-px self-stretch bg-slate-200 dark:bg-slate-700" />
-              )}
-              <div role="group" aria-label={group.label} className="flex items-stretch gap-1">
-                {group.items.map((item) => {
-                  const active = subTab === item.key
-                  return (
-                    <button
-                      key={item.key}
-                      onClick={() => navigate(`/settings/${item.key}`)}
-                      aria-current={active ? 'page' : undefined}
-                      className={`whitespace-nowrap border-b-2 px-3 pb-2 text-[13px] font-semibold transition-colors ${
-                        active
-                          ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400'
-                          : 'border-transparent text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </Fragment>
-          ))}
-        </div>
-      </div>
-
       {subTab === 'global' && <GlobalSettings />}
       {subTab === 'captcha' && <ChallengeSettings />}
       {subTab === 'geoip' && <GeoIPSettings />}

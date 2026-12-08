@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { InstanceNameBadge } from '../header/InstanceHeader';
+import { findNavLocation } from '../../navigation';
 import { BrandMark, Button, IconButton, IconMenu, IconRefresh, IconX } from '../ui';
 import { SidebarFoot, type SidebarFootProps } from './SidebarFoot';
 import { SidebarNav } from './SidebarNav';
@@ -193,9 +194,11 @@ function MobileTopBar({
       >
         {t('sidebar.openMenu')}
       </Button>
-      <div className="flex min-w-0 flex-1">
-        <Brand homePath={homePath} />
-      </div>
+      {/* With the tree in the drawer, the bar says where you are. The mark links home. */}
+      <Link to={homePath} aria-label={t('header.nginxProxyGuard')} className="shrink-0 rounded-control-sm p-1">
+        <BrandMark size={28} alt="" />
+      </Link>
+      <CurrentLocation />
       {/* Sync All stays one tap away, as it was in the old header. */}
       <IconButton
         variant="ghost"
@@ -207,6 +210,28 @@ function MobileTopBar({
         title={t('common:actions.syncAll')}
       />
     </header>
+  );
+}
+
+/** "Section / Sub-page" for the current route, each line truncated; the full path is in the tooltip. */
+function CurrentLocation() {
+  const { t } = useTranslation('navigation');
+  const { pathname } = useLocation();
+  const { section, subPage } = findNavLocation(pathname);
+  const sectionLabel = section ? t(section.labelKey) : t('header.nginxProxyGuard');
+  const subLabel = subPage ? t(subPage.labelKey) : undefined;
+  const full = subLabel ? `${sectionLabel} / ${subLabel}` : sectionLabel;
+  return (
+    <p data-testid="current-location" title={full} className="min-w-0 flex-1 px-1">
+      {subLabel ? (
+        <>
+          <span className="block truncate text-micro leading-[1.3] font-medium text-fg-subtle">{sectionLabel}</span>
+          <span className="block truncate text-sm leading-[1.3] font-semibold text-fg">{subLabel}</span>
+        </>
+      ) : (
+        <span className="block truncate text-[0.9375rem] leading-[1.3] font-semibold text-fg">{sectionLabel}</span>
+      )}
+    </p>
   );
 }
 

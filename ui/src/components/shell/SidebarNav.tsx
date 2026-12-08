@@ -1,8 +1,8 @@
-import { Fragment, useId } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { usePermissions } from '../../hooks/usePermissions';
-import { NAV_GROUPS, isInSection, sectionTarget, visibleSubPages, type NavSection } from '../../navigation';
+import { NAV_GROUPS, isInSection, sectionTarget, subPageRuns, visibleSubPages, type NavSection } from '../../navigation';
 import { cx, IconChevronDown, IconChevronRight } from '../ui';
 
 // Rows are 40px (44px in the touch drawer below lg). Hover and selection only
@@ -93,6 +93,7 @@ function SectionWithSubPages({
   const { t } = useTranslation('navigation');
   const perms = usePermissions();
   const subPages = visibleSubPages(section, perms);
+  const baseId = useId();
   const Chevron = open ? IconChevronDown : IconChevronRight;
 
   return (
@@ -108,22 +109,37 @@ function SectionWithSubPages({
         <Chevron size={16} className="ms-auto text-fg-subtle" />
       </Link>
       {open && subPages.length > 0 && (
-        <div className="ms-[19px] mt-0.5 mb-1.5 flex flex-col gap-px border-s border-subtle ps-[11px]">
-          {subPages.map((sub, i) => (
-            <Fragment key={sub.key}>
-              {/* A new run of Settings sub-pages starts after an 8px gap, as the tab row grouped them. */}
-              {i > 0 && sub.group && sub.group !== subPages[i - 1].group && <span aria-hidden="true" className="h-2 shrink-0" />}
-              <NavLink
-                to={sub.route}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  cx(subClass, isActive ? 'bg-chip font-semibold text-fg' : 'font-medium text-fg-muted')
-                }
+        <div className="ms-[19px] mt-0.5 mb-1.5 flex flex-col border-s border-subtle ps-[11px]">
+          {subPageRuns(subPages).map((run, ri) => {
+            const labelId = `${baseId}run${ri}`;
+            return (
+              // Runs are 8px apart (the groups the Settings tab row had); a run may carry a caption.
+              <div
+                key={run.items[0].key}
+                role={run.labelKey ? 'group' : undefined}
+                aria-labelledby={run.labelKey ? labelId : undefined}
+                className={cx('flex flex-col gap-px', ri > 0 && 'mt-2')}
               >
-                {t(sub.labelKey)}
-              </NavLink>
-            </Fragment>
-          ))}
+                {run.labelKey && (
+                  <p id={labelId} className="px-2.5 pt-1 pb-1 text-micro leading-[1.3] text-fg-subtle">
+                    {t(run.labelKey)}
+                  </p>
+                )}
+                {run.items.map((sub) => (
+                  <NavLink
+                    key={sub.key}
+                    to={sub.route}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      cx(subClass, isActive ? 'bg-chip font-semibold text-fg' : 'font-medium text-fg-muted')
+                    }
+                  >
+                    {t(sub.labelKey)}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
         </div>
       )}
     </>

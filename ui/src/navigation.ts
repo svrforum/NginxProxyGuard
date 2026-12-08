@@ -32,6 +32,11 @@ export type NavPredicate = (perms: NavPermissions) => boolean
 export interface NavSubPage {
   /** The page wrapper's `subTab` value. */
   key: string
+  /**
+   * The sub-page's own route. It need not start with the section's basePath:
+   * a section may list a page that lives under another prefix, and the
+   * section still expands for it (matching is by these routes first).
+   */
   route: string
   /** Key in the `navigation` namespace. */
   labelKey: string
@@ -39,6 +44,11 @@ export interface NavSubPage {
   visible?: NavPredicate
   /** Sub-pages are drawn in runs; a new value starts a run with a small gap (Settings). */
   group?: string
+  /**
+   * Optional caption above the run this sub-page starts (a `navigation` key).
+   * A run also starts wherever this changes.
+   */
+  groupLabelKey?: string
 }
 
 export interface NavSection {
@@ -166,13 +176,50 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export const NAV_SECTIONS: NavSection[] = NAV_GROUPS.flatMap((g) => g.sections)
 
-/** True when `pathname` is the section's base path or below it. */
+/** `pathname` is `route` or a page below it. */
+function matchesRoute(route: string, pathname: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`)
+}
+
+/**
+ * The section and sub-page that `pathname` belongs to. Sub-page routes are
+ * matched first (a section may list a page under another prefix); a path no
+ * sub-page claims falls back to the section whose basePath it is under.
+ */
+export function findNavLocation(pathname: string): { section?: NavSection; subPage?: NavSubPage } {
+  for (const section of NAV_SECTIONS) {
+    const subPage = section.subPages?.find((s) => matchesRoute(s.route, pathname))
+    if (subPage) return { section, subPage }
+  }
+  return { section: NAV_SECTIONS.find((s) => matchesRoute(s.basePath, pathname)) }
+}
+
+/** True when `pathname` belongs to the section (it is the one expanded in the sidebar). */
 export function isInSection(section: NavSection, pathname: string): boolean {
-  return pathname === section.basePath || pathname.startsWith(`${section.basePath}/`)
+  return findNavLocation(pathname).section === section
 }
 
 export function visibleSubPages(section: NavSection, perms: NavPermissions): NavSubPage[] {
   return (section.subPages ?? []).filter((s) => !s.visible || s.visible(perms))
+}
+
+/** Consecutive sub-pages drawn together; a run starts where `group` or `groupLabelKey` changes. */
+export interface NavSubPageRun {
+  labelKey?: string
+  items: NavSubPage[]
+}
+
+export function subPageRuns(subPages: NavSubPage[]): NavSubPageRun[] {
+  const runs: NavSubPageRun[] = []
+  subPages.forEach((sub, i) => {
+    const prev = subPages[i - 1]
+    if (!prev || prev.group !== sub.group || prev.groupLabelKey !== sub.groupLabelKey) {
+      runs.push({ labelKey: sub.groupLabelKey, items: [sub] })
+    } else {
+      runs[runs.length - 1].items.push(sub)
+    }
+  })
+  return runs
 }
 
 /**
@@ -181,11 +228,4 @@ export function visibleSubPages(section: NavSection, perms: NavPermissions): Nav
  */
 export function sectionTarget(section: NavSection, perms: NavPermissions): string {
   return visibleSubPages(section, perms)[0]?.route ?? section.route
-}
-
-/** The section and sub-page that `pathname` belongs to, for page titles. */
-export function findNavLocation(pathname: string): { section?: NavSection; subPage?: NavSubPage } {
-  const section = NAV_SECTIONS.find((s) => isInSection(s, pathname))
-  const subPage = section?.subPages?.find((s) => pathname === s.route || pathname.startsWith(`${s.route}/`))
-  return { section, subPage }
 }
