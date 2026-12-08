@@ -1,4 +1,4 @@
-import { useMemo, memo, useState, type ComponentProps } from "react";
+import { useEffect, useMemo, memo, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ComposableMap,
@@ -20,6 +20,10 @@ import { Spinner } from "./ui";
 // react-simple-maps v5 re-exports `Geography` as a component only, so the
 // feature type is taken from the component's own props rather than imported.
 type GeographyType = ComponentProps<typeof Geography>["geography"];
+// The types list only GeoJSON for `geography`, but at runtime react-simple-maps
+// converts a TopoJSON topology with topojson-client, as it did when it fetched
+// the same file from a URL.
+type MapSource = ComponentProps<typeof Geographies>["geography"];
 
 interface GeoData {
   country_code: string;
@@ -35,9 +39,23 @@ interface WorldMapVisualizationProps {
   isLoading?: boolean;
 }
 
-// World map TopoJSON; feature ids are zero-padded ISO 3166-1 numeric codes
-const GEO_URL =
-  "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
+// World map TopoJSON from the bundled world-atlas package (pinned to the
+// 2.0.2 that the old jsdelivr URL served); feature ids are zero-padded ISO
+// 3166-1 numeric codes. It used to be fetched from a CDN at runtime, which left
+// the map empty on offline or filtered networks. Loaded on demand so its
+// ~108 KB stays out of the main chunk; every mount shares one load, and a
+// failed load is retried on the next mount.
+let worldAtlas: Promise<MapSource> | undefined;
+function loadWorldAtlas() {
+  worldAtlas ??= import("world-atlas/countries-110m.json").then(
+    (module) => module.default as unknown as MapSource,
+    (error: unknown) => {
+      worldAtlas = undefined;
+      throw error;
+    },
+  );
+  return worldAtlas;
+}
 
 // Region ids (from worldMapCountries) to their dashboard.json label keys.
 const REGION_LABEL_KEYS: Record<string, string> = {
@@ -164,7 +182,23 @@ function WorldMapVisualization({
   const { t } = useTranslation("dashboard");
   const colors = useChartColors();
   const countryName = useCountryName();
+  const [topology, setTopology] = useState<MapSource | null>(null);
   const [tooltipContent, setTooltipContent] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    // On failure the map keeps its frame and dots; the region list beside it
+    // and the country list still carry every figure.
+    loadWorldAtlas().then(
+      (loaded) => {
+        if (active) setTopology(loaded);
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
 
   // Create a map of country data by ISO2 code (directly from API)
@@ -268,40 +302,42 @@ function WorldMapVisualization({
             style={{ width: "100%", height: "auto", display: "block" }}
           >
             <ZoomableGroup>
-              <Geographies geography={GEO_URL}>
-                {({ geographies }: { geographies: GeographyType[] }) =>
-                  geographies.map((geo: GeographyType) => {
-                    const iso2 = featureToISO2(geo.id, geo.properties?.name);
-                    const countryData = iso2 ? countryDataMap[iso2] : undefined;
-                    const hasData = countryData && countryData.count > 0;
-                    const color = hasData
-                      ? intensityColor(countryData.percentage, maxPercentage, colors)
-                      : colors.grid;
+              {topology && (
+                <Geographies geography={topology}>
+                  {({ geographies }: { geographies: GeographyType[] }) =>
+                    geographies.map((geo: GeographyType) => {
+                      const iso2 = featureToISO2(geo.id, geo.properties?.name);
+                      const countryData = iso2 ? countryDataMap[iso2] : undefined;
+                      const hasData = countryData && countryData.count > 0;
+                      const color = hasData
+                        ? intensityColor(countryData.percentage, maxPercentage, colors)
+                        : colors.grid;
 
-                    return (
-                      <Geography
-                        key={geo.rsmKey}
-                        geography={geo}
-                        tabIndex={-1}
-                        fill={color}
-                        stroke={colors.surface}
-                        strokeWidth={0.5}
-                        onMouseEnter={(evt) => {
-                          if (hasData && countryData) {
-                            showTooltip(countryData, evt);
+                      return (
+                        <Geography
+                          key={geo.rsmKey}
+                          geography={geo}
+                          tabIndex={-1}
+                          fill={color}
+                          stroke={colors.surface}
+                          strokeWidth={0.5}
+                          onMouseEnter={(evt) => {
+                            if (hasData && countryData) {
+                              showTooltip(countryData, evt);
+                            }
+                          }}
+                          onMouseLeave={hideTooltip}
+                          className={
+                            hasData
+                              ? "cursor-pointer outline-none hover:[stroke:var(--text-fg)]"
+                              : "outline-none"
                           }
-                        }}
-                        onMouseLeave={hideTooltip}
-                        className={
-                          hasData
-                            ? "cursor-pointer outline-none hover:[stroke:var(--text-fg)]"
-                            : "outline-none"
-                        }
-                      />
-                    );
-                  })
-                }
-              </Geographies>
+                        />
+                      );
+                    })
+                  }
+                </Geographies>
+              )}
               <CountryDots
                 countries={dotCountries}
                 maxPercentage={maxPercentage}
