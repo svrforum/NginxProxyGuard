@@ -21,7 +21,8 @@ export function RadioCard({ title, description, checked, disabled, className, ..
         'transition-[background-color,border-color] duration-150 ease-out',
         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
         checked ? 'border-accent bg-accent-subtle' : 'border-subtle bg-surface',
-        disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+        // :disabled, not the prop alone: a disabled fieldset around the cards greys them too.
+        'cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
         className,
       )}
     >
