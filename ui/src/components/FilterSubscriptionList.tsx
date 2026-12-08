@@ -19,12 +19,12 @@ import { TypeBadge, StatusBadge, EntriesPanel } from './filter-subscription/Subs
 import { PRESET_LISTS, getRelativeTime } from './filter-subscription/presets';
 import { AddSubscriptionModal, SettingsModal } from './filter-subscription/SubscriptionForm';
 import { HowItWorks, PresetList } from './filter-subscription/SubscriptionActions';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { DATE_TIME, formatDateTime } from '../utils/dateTime';
 import {
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconEdit,
   IconMore,

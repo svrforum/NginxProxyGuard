@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Button, IconButton, IconX, Notice } from '../ui';
+import { Button } from './Button';
+import { IconButton } from './IconButton';
+import { IconX } from './icons';
+import { Notice } from './Notice';
 
 interface ErrorBannerProps {
   title: string;
@@ -42,7 +45,7 @@ export function ErrorBanner({ title, detail, onRetry, onDismiss, className }: Er
       }
     >
       <p className="font-semibold">{title}</p>
-      {detail && <p className="mt-0.5 text-caption break-all">{detail}</p>}
+      {detail && <p className="mt-0.5 text-caption [overflow-wrap:anywhere]">{detail}</p>}
     </Notice>
   );
 }

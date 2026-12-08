@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime';
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
 import { MatchTypeBadge } from './RuleRow';
-import { Badge, Card, DataTable, EmptyState, IconLogs, Pagination, Skeleton, type BadgeTone } from '../ui';
+import { Badge, Card, DataTable, EmptyState, ErrorBanner, IconLogs, Pagination, Skeleton, type BadgeTone } from '../ui';
 
 /** Columns shown only on a wide card; a narrow one puts their values in the details cell. */
 const WIDE = 'hidden @3xl:table-cell';

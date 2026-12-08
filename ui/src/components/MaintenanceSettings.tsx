@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { getSystemSettings, updateSystemSettings } from '../api/settings';
 import type { SystemSettings, UpdateSystemSettingsRequest } from '../types/settings';
 import { HelpTip } from './common/HelpTip';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import LogRawReclaimCard from './settings/LogRawReclaimCard';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
-import { Button, Card, Field, Input, Notice, PageHeader, Section, Skeleton } from './ui';
+import { Button, Card, ErrorBanner, Field, Input, Notice, PageHeader, Section, Skeleton } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
 
 type RetentionKey =

@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDateTime } from '../../utils/dateTime'
-import { Badge, SearchInput, Spinner } from '../ui'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
+import { Badge, ErrorBanner, SearchInput, Spinner } from '../ui'
 import { PaneMessage, RuleIdBadge } from './RuleParts'
 
 export interface PolicyHistoryItem {

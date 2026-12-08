@@ -8,11 +8,11 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 import { DnsConfirmDialog } from '../common/dns/DnsConfirmDialog';
 import { dnsNeedsPolling } from '../common/dns/dnsName';
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
 import {
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconAccess,
   IconButton,
   IconPlus,

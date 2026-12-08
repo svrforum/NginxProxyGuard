@@ -8,9 +8,8 @@ import {
 } from '../api/settings';
 import type { SystemSettings, UpdateSystemSettingsRequest } from '../types/settings';
 import { HelpTip } from './common/HelpTip';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { usePermissions } from '../hooks/usePermissions';
-import { Button, Field, IconAlert, IconCheck, Input, Notice, PageHeader, Section, Skeleton, Switch, cx } from './ui';
+import { Button, ErrorBanner, Field, IconAlert, IconCheck, Input, Notice, PageHeader, Section, Skeleton, Switch, cx } from './ui';
 
 /** An on/off setting: label and description on the left, the switch on the right. */
 function ToggleRow({

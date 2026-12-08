@@ -9,7 +9,6 @@ import DDNSImportFromHostsModal from './DDNSImportFromHostsModal'
 import { DDNSIntervalCard } from './DDNSIntervalCard'
 import { DDNSRecordRow } from './DDNSRecordRow'
 import CertificatePagination from '../certificate/CertificatePagination'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { ModalShell } from '../common/ModalShell'
 import { usePermissions } from '../../hooks/usePermissions'
 import {
@@ -17,6 +16,7 @@ import {
   Card,
   Checkbox,
   EmptyState,
+  ErrorBanner,
   IconGlobe,
   IconPlus,
   List,

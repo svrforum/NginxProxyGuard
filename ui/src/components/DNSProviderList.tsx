@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import type { DNSProvider } from '../types/certificate';
 import DNSProviderForm from './DNSProviderForm';
 import CertificatePagination from './certificate/CertificatePagination';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { usePermissions } from '../hooks/usePermissions';
 import { useConfirm } from './ui/useConfirm';
 import {
@@ -13,6 +12,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconEdit,
   IconGlobe,

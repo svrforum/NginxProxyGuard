@@ -6,11 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { usePermissions } from '../hooks/usePermissions';
 import { HelpTip } from './common/HelpTip';
 import { formatHostPort } from './common/hostPort';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { ALL_PROXY_HOSTS_KEY, fetchAllProxyHosts } from './waf-settings/allProxyHosts';
 import {
   Badge,
   Button,
+  ErrorBanner,
   Field,
   Input,
   List,

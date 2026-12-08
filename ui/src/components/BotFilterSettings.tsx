@@ -4,9 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { HelpTip } from './common/HelpTip';
 import { getSystemSettings, updateSystemSettings } from '../api/settings';
 import type { UpdateSystemSettingsRequest } from '../types/settings';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { usePermissions } from '../hooks/usePermissions';
-import { Badge, Button, Card, IconChevronDown, Notice, PageHeader, Skeleton, Textarea, cx } from './ui';
+import { Badge, Button, Card, ErrorBanner, IconChevronDown, Notice, PageHeader, Skeleton, Textarea, cx } from './ui';
 
 type ListId = 'bad' | 'ai' | 'search' | 'suspicious';
 type ListKey = 'bot_list_bad_bots' | 'bot_list_ai_bots' | 'bot_list_search_engines' | 'bot_list_suspicious_clients';

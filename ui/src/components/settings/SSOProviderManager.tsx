@@ -5,7 +5,6 @@ import { deleteSSOProvider, listSSOProviders } from '../../api/sso'
 import { listRoles } from '../../api/rbac'
 import type { SSOProvider } from '../../types/sso'
 import { usePermissions } from '../../hooks/usePermissions'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { ResultNotice } from './ResultNotice'
 import { useActionResult } from './useActionResult'
 import { SSOProviderForm } from './sso/SSOProviderForm'
@@ -15,6 +14,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconPlus,
   IconTrash,

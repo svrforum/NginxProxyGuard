@@ -5,7 +5,6 @@ import { HelpTip } from '../common/HelpTip'
 import { fetchCloudflareTunnel, updateCloudflareTunnel, fetchTunnelStatus } from '../../api/cloudflare-tunnel'
 import type { CatchallState, TunnelStatus, UpdateCloudflareTunnelRequest } from '../../types/cloudflare-tunnel'
 import { usePermissions } from '../../hooks/usePermissions'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { CheckRow } from './CheckRow'
 import { ResultNotice } from './ResultNotice'
 import { TunnelGuide } from './TunnelGuide'
@@ -15,6 +14,7 @@ import {
   Badge,
   Button,
   Card,
+  ErrorBanner,
   Field,
   Input,
   Notice,

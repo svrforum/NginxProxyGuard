@@ -10,13 +10,13 @@ import { BulkActionBar } from './banned-ip/BulkActionBar'
 import { AddBanModal } from './banned-ip/AddBanModal'
 import { BanTable, BanTableSkeleton } from './banned-ip/BanTable'
 import { useUnbanAll } from './banned-ip/useUnbanAll'
-import { ErrorBanner } from './proxy-host-list/ErrorBanner'
 import { usePermissions } from '../hooks/usePermissions'
 import {
   Badge,
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconInfo,
   IconMore,

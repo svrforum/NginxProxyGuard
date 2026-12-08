@@ -10,8 +10,7 @@ import {
 } from '../api/challenge';
 import { HelpTip } from './common/HelpTip';
 import { usePageVisibility } from '../hooks/usePageVisibility';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
-import { Button, Checkbox, Field, Input, Notice, PageHeader, Section, Select, Skeleton, StatCard, Textarea } from './ui';
+import { Button, Checkbox, ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Skeleton, StatCard, Textarea } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
 
 /** A label with its help tip, for a Field. */

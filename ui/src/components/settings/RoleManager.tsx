@@ -8,12 +8,12 @@ import { RoleFormDialog } from './RoleFormDialog'
 import { roleDescription, roleLabel } from './roleLabel'
 import { ResultNotice } from './ResultNotice'
 import { useActionResult } from './useActionResult'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import {
   Badge,
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconCopy,
   IconPlus,

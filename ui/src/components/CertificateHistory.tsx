@@ -9,8 +9,7 @@ import { ProviderBadge } from './certificate/CertificateBadges'
 import CertificatePagination from './certificate/CertificatePagination'
 import { ClampedText } from './certificate/ClampedText'
 import { LogLines } from './certificate/LogLines'
-import { ErrorBanner } from './proxy-host-list/ErrorBanner'
-import { Badge, Button, Card, EmptyState, IconEye, IconRefresh, List, ListRow, ModalBody, ModalFooter, ModalHeader, PageHeader, Skeleton, cx, type BadgeTone } from './ui'
+import { Badge, Button, Card, EmptyState, ErrorBanner, IconEye, IconRefresh, List, ListRow, ModalBody, ModalFooter, ModalHeader, PageHeader, Skeleton, cx, type BadgeTone } from './ui'
 
 interface CertificateHistoryLogModalProps {
   isOpen: boolean

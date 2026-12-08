@@ -5,9 +5,8 @@ import { getIPBanHistory, getIPBanHistoryStats } from '../../api/security'
 import { IPLogsModal } from './IPLogsModal'
 import type { BanEventType, BanSource } from '../../types/security'
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { BanTableSkeleton } from './BanTable'
-import { Badge, Card, CardHeader, DataTable, EmptyState, IconLogs, Pagination, Select, StatCard, cx } from '../ui'
+import { Badge, Card, CardHeader, DataTable, EmptyState, ErrorBanner, IconLogs, Pagination, Select, StatCard, cx } from '../ui'
 
 /** Columns shown only on a wide card; a narrow one puts their values in the reason cell. */
 const WIDE = 'hidden @4xl:table-cell'

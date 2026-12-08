@@ -4,8 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getGlobalFail2ban, updateGlobalFail2ban } from '../api/global-fail2ban'
 import { HelpTip } from './common/HelpTip'
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations'
-import { ErrorBanner } from './proxy-host-list/ErrorBanner'
-import { Button, Checkbox, Field, Input, Notice, PageHeader, Section, Select, Skeleton, Switch } from './ui'
+import { Button, Checkbox, ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Skeleton, Switch } from './ui'
 import { usePermissions } from '../hooks/usePermissions'
 
 /** The blast-radius text marks its key phrase with **…**; render it bold. */

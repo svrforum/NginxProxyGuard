@@ -10,8 +10,7 @@ import {
 import type { GlobalWAFRule, GlobalWAFRuleCategory } from '../../types/waf';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime } from '../../utils/dateTime';
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
-import { Badge, Card, CardHeader, Spinner, Switch, Tab, Tabs } from '../ui';
+import { Badge, Card, CardHeader, ErrorBanner, Spinner, Switch, Tab, Tabs } from '../ui';
 import { RuleBrowser } from '../rule-browser/RuleBrowser';
 import { CategoryHeader, DetailPanel, PaneMessage, RuleIdBadge, RuleRow, RuleText } from '../rule-browser/RuleParts';
 import { DisableReasonDialog } from '../rule-browser/DisableReasonDialog';

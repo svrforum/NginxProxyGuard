@@ -12,12 +12,12 @@ import DnsEntryApplyBar from './DnsEntryApplyBar';
 import DnsEntryOverviewTable from './DnsEntryOverviewTable';
 import DnsEntryTunablesCard, { DNS_TUNABLES_FORM_ID } from './DnsEntryTunablesCard';
 import { useDnsEntryTunables } from './useDnsEntryTunables';
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
 import {
   Badge,
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconX,
   Notice,

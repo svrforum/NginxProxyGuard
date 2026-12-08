@@ -17,13 +17,13 @@ import SSLTab from './global-settings/SSLTab';
 import TimeoutTab from './global-settings/TimeoutTab';
 import AdvancedTab from './global-settings/AdvancedTab';
 import UpdateCheckCard from './UpdateCheckCard';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { usePermissions } from '../hooks/usePermissions';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
 import {
   Button,
   Card,
+  ErrorBanner,
   IconBox,
   IconCpu,
   IconGlobe,

@@ -5,11 +5,10 @@ import { useSearchParams } from 'react-router-dom';
 import { getRedirectHosts, deleteRedirectHost, updateRedirectHost } from '../api/access';
 import type { RedirectHost } from '../types/access';
 import { usePermissions } from '../hooks/usePermissions';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { RedirectHostForm } from './redirect-host/RedirectHostForm';
 import { RedirectHostPager } from './redirect-host/RedirectHostPager';
 import { RedirectHostListSkeleton, RedirectHostRow } from './redirect-host/RedirectHostRow';
-import { Button, Card, EmptyState, IconPlus, IconRedirect, List, PageHeader, cx, useConfirm } from './ui';
+import { Button, Card, EmptyState, ErrorBanner, IconPlus, IconRedirect, List, PageHeader, cx, useConfirm } from './ui';
 
 const DEFAULT_PER_PAGE = 20;
 // The API's ceiling (handler.MaxPerPage); a larger number in the URL means it.

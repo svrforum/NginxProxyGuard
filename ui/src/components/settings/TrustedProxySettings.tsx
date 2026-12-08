@@ -3,10 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getSystemSettings, updateSystemSettings } from '../../api/settings'
 import { usePermissions } from '../../hooks/usePermissions'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { ResultNotice } from './ResultNotice'
 import { useActionResult } from './useActionResult'
-import { Button, Card, Field, Notice, PageHeader, Section, Select, Skeleton, Textarea, useConfirm } from '../ui'
+import { Button, Card, ErrorBanner, Field, Notice, PageHeader, Section, Select, Skeleton, Textarea, useConfirm } from '../ui'
 
 const REAL_IP_HEADERS = ['X-Forwarded-For', 'X-Real-IP', 'CF-Connecting-IP', 'True-Client-IP']
 

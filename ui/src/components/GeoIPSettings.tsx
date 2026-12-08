@@ -13,13 +13,13 @@ import {
 import type { SystemSettings, UpdateSystemSettingsRequest } from '../types/settings';
 import { usePageVisibility } from '../hooks/usePageVisibility';
 import { DATE, DATE_TIME, formatDateTime } from '../utils/dateTime';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import {
   Badge,
   Button,
   Checkbox,
   DataTable,
   EmptyState,
+  ErrorBanner,
   Field,
   IconCheck,
   IconLogs,

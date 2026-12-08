@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, PageHeader, Section, Spinner, Switch, cx } from '../ui'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
+import { ErrorBanner, Notice, PageHeader, Section, Spinner, Switch, cx } from '../ui'
 import { SaveBar, type SaveBarProps } from './SaveBar'
 
 export interface GlobalDefaultLayoutProps {

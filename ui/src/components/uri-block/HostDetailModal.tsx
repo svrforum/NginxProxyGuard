@@ -21,10 +21,10 @@ import { ExceptionIPList } from './ExceptionIPList'
 import { DnsHostnamesField } from '../common/dns/DnsHostnamesField'
 import { dnsNamesErrorsOf, type DnsNamesError } from '../common/dns/dnsListField'
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import {
   Button,
   Checkbox,
+  ErrorBanner,
   IconPlus,
   IconTrash,
   ModalBody,

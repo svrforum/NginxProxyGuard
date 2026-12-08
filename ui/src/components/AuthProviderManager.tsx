@@ -8,8 +8,7 @@ import type { ProxyHost } from '../types/proxy-host';
 import { usePermissions } from '../hooks/usePermissions';
 import { AuthProviderForm } from './auth-provider/AuthProviderForm';
 import { AuthProviderRow, AuthProviderSkeleton } from './auth-provider/AuthProviderRow';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
-import { Button, Card, EmptyState, IconLock, IconPlus, List, Notice, PageHeader, useConfirm } from './ui';
+import { Button, Card, EmptyState, ErrorBanner, IconLock, IconPlus, List, Notice, PageHeader, useConfirm } from './ui';
 
 export default function AuthProviderManager() {
   const { t } = useTranslation(['authProvider', 'common']);

@@ -11,10 +11,9 @@ import { CertificateLogModal } from './CertificateLogModal';
 import CertificateFilters from './certificate/CertificateFilters';
 import CertificatePagination from './certificate/CertificatePagination';
 import { CertificateRow } from './certificate/CertificateRow';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { usePermissions } from '../hooks/usePermissions';
 import { useConfirm } from './ui/useConfirm';
-import { Button, Card, EmptyState, IconCert, IconPlus, IconSearch, IconTrash, List, ListRow, Notice, PageHeader, Skeleton, cx } from './ui';
+import { Button, Card, EmptyState, ErrorBanner, IconCert, IconPlus, IconSearch, IconTrash, List, ListRow, Notice, PageHeader, Skeleton, cx } from './ui';
 import { DATE, formatDateTime } from '../utils/dateTime';
 
 type SortOption = 'created-desc' | 'created-asc' | 'expires-asc' | 'expires-desc' | 'domain-asc' | 'domain-desc';

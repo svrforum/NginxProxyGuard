@@ -16,11 +16,10 @@ import { TokenList } from './api-token/TokenList';
 import { TokenCreateForm } from './api-token/TokenCreateForm';
 import { CreatedTokenPanel, TokenUsageNote } from './api-token/TokenCreatedPanel';
 import { initialFormData, type TokenFormData } from './api-token/types';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { usePermissions } from '../hooks/usePermissions';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
-import { Button, IconExternalLink, IconPlus, Notice, Spinner, useConfirm } from './ui';
+import { Button, ErrorBanner, IconExternalLink, IconPlus, Notice, Spinner, useConfirm } from './ui';
 
 export default function APITokenManager() {
   const { t } = useTranslation(['settings', 'common']);

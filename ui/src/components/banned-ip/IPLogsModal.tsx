@@ -6,8 +6,7 @@ import type { BannedIP } from '../../api/banned-ips'
 import { IPStatsBand } from './IPStatsBand'
 import { BanDurationEditor } from './BanDurationEditor'
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
-import { Badge, Button, ModalBody, ModalFooter, ModalHeader, ModalShell, Section, Skeleton, type BadgeTone } from '../ui'
+import { Badge, Button, ErrorBanner, ModalBody, ModalFooter, ModalHeader, ModalShell, Section, Skeleton, type BadgeTone } from '../ui'
 
 /** Status code keeps a tone because it is state: 2xx success, 3xx neutral, 4xx warning, 5xx danger. */
 function statusTone(statusCode: number): BadgeTone {

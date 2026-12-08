@@ -7,7 +7,6 @@ import { getFail2ban, updateFail2ban } from '../api/security';
 import { getGlobalFail2ban } from '../api/global-fail2ban';
 import type { ProxyHost } from '../types/proxy-host';
 import type { CreateFail2banRequest } from '../types/security';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import {
   Badge,
   Button,
@@ -15,6 +14,7 @@ import {
   Checkbox,
   DataTable,
   EmptyState,
+  ErrorBanner,
   Field,
   IconBan,
   IconButton,

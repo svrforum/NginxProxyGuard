@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMaintenancePage, resetMaintenancePage, saveMaintenancePage } from '../../../api/maintenance';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { ErrorBanner } from '../../proxy-host-list/ErrorBanner';
+import { ErrorBanner } from '../../ui';
 import { useActionResult } from '../useActionResult';
 import { HtmlPageCard } from './HtmlPageCard';
 

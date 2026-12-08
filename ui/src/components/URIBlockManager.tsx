@@ -23,9 +23,9 @@ import { HostDetailModal } from './uri-block/HostDetailModal'
 import { GlobalTab } from './uri-block/GlobalTab'
 import { RulesTab } from './uri-block/RulesTab'
 import { HistoryTab, type URIBlockHistoryEntry } from './uri-block/HistoryTab'
-import { ErrorBanner } from './proxy-host-list/ErrorBanner'
 import {
   Button,
+  ErrorBanner,
   Field,
   IconPlus,
   ModalBody,

@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchWAFHostConfigs } from '../api/waf';
 import type { WAFHostConfig } from '../types/waf';
 import { HelpTip } from './common/HelpTip';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { GlobalWAFSettings } from './waf-settings/GlobalWAFSettings';
 import { WAFRulesModal } from './waf-settings/WAFRulesModal';
 import {
@@ -12,6 +11,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   Notice,
   IconShield,
   List,

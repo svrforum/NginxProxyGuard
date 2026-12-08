@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { deleteNotificationChannel, listNotificationChannels, testNotificationChannel } from '../../api/notification'
 import { type NotificationChannel, type NotificationChannelType } from '../../types/notification'
 import { usePermissions } from '../../hooks/usePermissions'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { ResultNotice } from './ResultNotice'
 import { useActionResult } from './useActionResult'
 import { NotificationChannelForm } from './notification/NotificationChannelForm'
@@ -15,6 +14,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconPlus,
   IconTrash,

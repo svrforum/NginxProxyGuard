@@ -17,8 +17,7 @@ import type {
 import { usePermissions } from '../../hooks/usePermissions';
 import { HelpTip } from '../common/HelpTip';
 import { formatDateTime } from '../../utils/dateTime';
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
-import { Badge, Button, ModalHeader, ModalShell, ModalTabs, Spinner, Switch, Tab, useConfirm } from '../ui';
+import { Badge, Button, ErrorBanner, ModalHeader, ModalShell, ModalTabs, Spinner, Switch, Tab, useConfirm } from '../ui';
 import { RuleBrowser } from '../rule-browser/RuleBrowser';
 import { CategoryHeader, DetailPanel, PaneMessage, RuleIdBadge, RuleRow, RuleText, SeverityBadge } from '../rule-browser/RuleParts';
 import { DisableReasonDialog } from '../rule-browser/DisableReasonDialog';

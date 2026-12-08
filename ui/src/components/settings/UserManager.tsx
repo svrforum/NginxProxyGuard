@@ -16,13 +16,13 @@ import { UserCreateDialog, UserPasswordDialog } from './UserDialogs'
 import { roleLabel } from './roleLabel'
 import { ResultNotice } from './ResultNotice'
 import { useActionResult } from './useActionResult'
-import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
 import { formatDateTime } from '../../utils/dateTime'
 import {
   Badge,
   Button,
   Card,
   EmptyState,
+  ErrorBanner,
   IconButton,
   IconLock,
   IconPlus,

@@ -19,10 +19,9 @@ import {
 } from './common/dns/dnsListField';
 import { isIPOrCIDR } from './proxy-host/tabs/security/priorityAllowEntries';
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { SaveBar } from './global-defaults/SaveBar';
 import { useSaveFeedback } from './global-defaults/useSaveFeedback';
-import { Field, Input, Notice, PageHeader, Section, Select, Spinner, Switch, Textarea, cx } from './ui';
+import { ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Spinner, Switch, Textarea, cx } from './ui';
 
 export default function WAFAutoBanSettings() {
   // The duration labels live in the waf namespace beside the ban list they

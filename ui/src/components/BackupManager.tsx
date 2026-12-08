@@ -20,10 +20,9 @@ import { CreateBackupModal, UploadRestoreModal } from './backup/BackupActions';
 import { BackupScheduleCard } from './backup/BackupScheduleCard';
 import { usePageVisibility } from '../hooks/usePageVisibility';
 import { usePermissions } from '../hooks/usePermissions';
-import { ErrorBanner } from './proxy-host-list/ErrorBanner';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
-import { Button, IconPlus, PageHeader, Pagination, useConfirm } from './ui';
+import { Button, ErrorBanner, IconPlus, PageHeader, Pagination, useConfirm } from './ui';
 
 const PER_PAGE = 50;
 

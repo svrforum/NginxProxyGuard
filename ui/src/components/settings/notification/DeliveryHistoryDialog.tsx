@@ -3,8 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { listNotificationDeliveries } from '../../../api/notification'
 import type { NotificationChannel, NotificationDelivery } from '../../../types/notification'
-import { Badge, Button, ModalBody, ModalFooter, ModalHeader, ModalShell, Skeleton, type BadgeTone } from '../../ui'
-import { ErrorBanner } from '../../proxy-host-list/ErrorBanner'
+import { Badge, Button, ErrorBanner, ModalBody, ModalFooter, ModalHeader, ModalShell, Skeleton, type BadgeTone } from '../../ui'
 import { fmt } from './shared'
 
 const statusTone: Record<NotificationDelivery['status'], BadgeTone> = {
