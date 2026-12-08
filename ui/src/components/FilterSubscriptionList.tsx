@@ -1,7 +1,6 @@
-import { useState, useCallback, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   fetchFilterSubscriptions,
   fetchFilterSubscription,
@@ -16,24 +15,47 @@ import type {
   FilterSubscription,
   CreateFilterSubscriptionRequest,
 } from '../types/filter-subscription';
-import {
-  PRESET_LISTS,
-  TypeBadge,
-  StatusDot,
-  EntriesPanel,
-  getRelativeTime,
-} from './filter-subscription/SubscriptionTable';
+import { TypeBadge, StatusBadge, EntriesPanel } from './filter-subscription/SubscriptionTable';
+import { PRESET_LISTS, getRelativeTime } from './filter-subscription/presets';
 import { AddSubscriptionModal, SettingsModal } from './filter-subscription/SubscriptionForm';
 import { HowItWorks, PresetList } from './filter-subscription/SubscriptionActions';
+import { ErrorBanner } from './proxy-host-list/ErrorBanner';
+import { DATE_TIME, formatDateTime } from '../utils/dateTime';
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  IconEdit,
+  IconMore,
+  IconPlus,
+  IconShield,
+  IconTrash,
+  Menu,
+  MenuItem,
+  PageHeader,
+  Pagination,
+  SearchInput,
+  Skeleton,
+  Switch,
+  useConfirm,
+} from './ui';
+
+const PER_PAGE = 50;
 
 export default function FilterSubscriptionList() {
-  const { t } = useTranslation('filterSubscription');
+  const { t, i18n } = useTranslation(['filterSubscription', 'proxyHost', 'common']);
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const [page, setPage] = useState(1);
   const [showAddModal, setShowAddModal] = useState(false);
   const [settingsTarget, setSettingsTarget] = useState<FilterSubscription | null>(null);
   const [expandedSub, setExpandedSub] = useState<string | null>(null);
   const [entrySearch, setEntrySearch] = useState('');
   const [showHowItWorks, setShowHowItWorks] = useState(false);
+  // Failures of the row actions used to vanish without a word.
+  const [actionError, setActionError] = useState<string | null>(null);
+  const failed = (err: unknown) => setActionError(err instanceof Error ? err.message : String(err));
 
   // Add URL form state
   const [addUrl, setAddUrl] = useState('');
@@ -41,9 +63,11 @@ export default function FilterSubscriptionList() {
   const [addRefreshType, setAddRefreshType] = useState('interval');
   const [addRefreshValue, setAddRefreshValue] = useState('24h');
 
-  const { data: subsData, isLoading: subsLoading } = useQuery({
-    queryKey: ['filterSubscriptions'],
-    queryFn: () => fetchFilterSubscriptions(),
+  // Every subscription, a page at a time (the screen used to show the first 50 only).
+  const { data: subsData, isLoading: subsLoading, error: subsError, refetch } = useQuery({
+    queryKey: ['filterSubscriptions', page],
+    queryFn: () => fetchFilterSubscriptions(page, PER_PAGE),
+    placeholderData: keepPreviousData,
   });
 
   const { data: expandedSubDetail, isLoading: detailLoading } = useQuery({
@@ -54,43 +78,56 @@ export default function FilterSubscriptionList() {
 
   const createMutation = useMutation({
     mutationFn: createFilterSubscription,
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['filterSubscriptions'] });
       setShowAddModal(false);
       setAddUrl('');
       setAddName('');
     },
+    // From the dialog the error shows inside it; from a preset, here.
+    onError: (err) => {
+      if (!showAddModal) failed(err);
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteFilterSubscription,
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['filterSubscriptions'] });
     },
+    onError: failed,
   });
 
   const refreshMutation = useMutation({
     mutationFn: refreshFilterSubscription,
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['filterSubscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['filterSubscriptionDetail'] });
     },
+    onError: failed,
   });
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
       updateFilterSubscription(id, { enabled }),
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['filterSubscriptions'] });
     },
+    onError: failed,
   });
 
   const entryExclusionMutation = useMutation({
     mutationFn: ({ subscriptionId, value, excluded }: { subscriptionId: string; value: string; excluded: boolean }) =>
       excluded ? removeEntryExclusion(subscriptionId, value) : addEntryExclusion(subscriptionId, value),
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['filterSubscriptionDetail'] });
     },
+    onError: failed,
   });
 
   const entryExclusionSet = useMemo(() => {
@@ -98,7 +135,9 @@ export default function FilterSubscriptionList() {
     return new Set(expandedSubDetail.entry_exclusions.map(e => e.value));
   }, [expandedSubDetail]);
 
-  const subs = subsData?.data || [];
+  const subs = useMemo(() => subsData?.data || [], [subsData]);
+  const total = subsData?.total ?? 0;
+  const totalPages = Math.max(1, subsData?.total_pages ?? Math.ceil(total / PER_PAGE));
   const subscribedUrls = useMemo(() => new Set(subs.map(s => s.url)), [subs]);
 
   // Available presets (not yet subscribed)
@@ -121,130 +160,142 @@ export default function FilterSubscriptionList() {
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm(t('actions.deleteConfirm'))) {
-      deleteMutation.mutate(id);
-    }
+  const handleDelete = async (sub: FilterSubscription) => {
+    const ok = await confirm({
+      title: t('actions.deleteConfirmTitle', { name: sub.name }),
+      description: t('actions.deleteConfirmDescription'),
+      confirmLabel: t('common:buttons.delete'),
+      tone: 'danger',
+    });
+    if (ok) deleteMutation.mutate(sub.id);
   };
 
   const toggleSubExpand = (id: string) => {
-    if (expandedSub === id) {
-      setExpandedSub(null);
-      setEntrySearch('');
-    } else {
-      setExpandedSub(id);
-      setEntrySearch('');
-    }
+    setExpandedSub(expandedSub === id ? null : id);
+    setEntrySearch('');
   };
 
-  useEscapeKey(useCallback(() => {
-    if (settingsTarget) setSettingsTarget(null);
-    else if (showAddModal) setShowAddModal(false);
-  }, [settingsTarget, showAddModal]), showAddModal || !!settingsTarget);
+  const openAddModal = () => {
+    createMutation.reset();
+    setShowAddModal(true);
+  };
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t('title')}</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('subtitle')}</p>
-        </div>
-        <button onClick={() => setShowAddModal(true)}
-          className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-white text-sm">
-          {t('list.addUrl')}
-        </button>
-      </div>
+  const refreshLabel = (sub: FilterSubscription) => {
+    if (sub.refresh_type === 'interval') return t(`form.intervals.${sub.refresh_value}`, { defaultValue: sub.refresh_value });
+    return `${t(`form.refreshTypes.${sub.refresh_type}`, { defaultValue: sub.refresh_type })} ${sub.refresh_value}`;
+  };
 
-      {/* How it works */}
-      <HowItWorks open={showHowItWorks} onToggle={() => setShowHowItWorks(!showHowItWorks)} />
-
-      {/* Presets */}
-      <PresetList availablePresets={availablePresets} isPending={createMutation.isPending} onAdd={handlePresetAdd} />
-
-      {/* Subscription List */}
-      {subsLoading ? (
-        <div className="flex justify-center py-8">
-          <svg className="animate-spin w-8 h-8 text-primary-600" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-          </svg>
-        </div>
-      ) : subs.length === 0 ? (
-        <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-8 text-center">
-          <p className="text-sm text-slate-400">{t('list.empty')}</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
+  let list;
+  if (subsLoading) {
+    list = (
+      <Card padding="none" className="flex flex-col gap-3 p-5" aria-hidden="true">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </Card>
+    );
+  } else if (subsError) {
+    list = <ErrorBanner title={t('common:messages.loadingError')} detail={(subsError as Error).message} onRetry={() => refetch()} />;
+  } else if (subs.length === 0) {
+    list = (
+      <Card padding="none">
+        <EmptyState
+          icon={<IconShield />}
+          title={t('list.empty')}
+          action={
+            <Button leadingIcon={<IconPlus />} onClick={openAddModal}>
+              {t('list.addUrl')}
+            </Button>
+          }
+        />
+      </Card>
+    );
+  } else {
+    list = (
+      <Card padding="none" className="p-2">
+        <ul className="flex flex-col divide-y divide-subtle">
           {subs.map(sub => {
             const isExpanded = expandedSub === sub.id;
+            const limited = (sub.source_entry_count ?? 0) > sub.entry_count;
+            const refreshing = refreshMutation.isPending && refreshMutation.variables === sub.id;
             return (
-              <div key={sub.id} className="bg-white dark:bg-slate-800 rounded-lg shadow">
-                <div className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-1 h-10 rounded-full shrink-0 ${sub.enabled ? 'bg-cyan-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-medium text-sm text-slate-900 dark:text-white truncate">{sub.name}</span>
-                          <TypeBadge type={sub.type} />
-                          <StatusDot sub={sub} />
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5 flex-wrap">
-                          {(sub.source_entry_count ?? 0) > sub.entry_count ? (
-                            <span className="text-amber-600 dark:text-amber-400" title={t('list.limitedHint')}>
-                              {t('list.limited', { applied: sub.entry_count.toLocaleString(), listed: (sub.source_entry_count ?? 0).toLocaleString() })}
-                            </span>
-                          ) : (
-                            <span>{t('catalog.entries', { count: sub.entry_count })}</span>
-                          )}
-                          <span>{sub.refresh_type}: {sub.refresh_value}</span>
-                          {sub.last_fetched_at && <span>{t('list.lastFetch')}: {getRelativeTime(sub.last_fetched_at)}</span>}
-                        </div>
-                        {sub.last_error && <p className="text-xs text-red-500 mt-1 truncate max-w-md" title={sub.last_error}>{sub.last_error}</p>}
-                        {sub.entry_count > 0 && (
-                          <button onClick={() => toggleSubExpand(sub.id)}
-                            className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline mt-1">
-                            {isExpanded ? t('list.hideEntries') : t('list.showEntries')}
-                          </button>
-                        )}
-                      </div>
+              <li key={sub.id} className="flex flex-col gap-3 px-3 py-3.5">
+                <div className="flex flex-wrap items-start gap-x-3.5 gap-y-2">
+                  <Switch
+                    checked={sub.enabled}
+                    onChange={(enabled) => toggleMutation.mutate({ id: sub.id, enabled })}
+                    disabled={toggleMutation.isPending}
+                    aria-label={`${sub.enabled ? t('actions.disable') : t('actions.enable')}: ${sub.name}`}
+                    className="mt-0.5"
+                  />
+                  <div className="min-w-0 flex-1 basis-56">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-0 truncate text-sm font-semibold text-fg" title={sub.url}>
+                        {sub.name}
+                      </span>
+                      <TypeBadge type={sub.type} />
+                      <StatusBadge sub={sub} />
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <button
-                        onClick={() => toggleMutation.mutate({ id: sub.id, enabled: !sub.enabled })}
-                        disabled={toggleMutation.isPending}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${sub.enabled ? 'bg-cyan-600' : 'bg-slate-300 dark:bg-slate-600'}`}
-                        title={sub.enabled ? t('actions.disable') : t('actions.enable')}>
-                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${sub.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
-                      </button>
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => refreshMutation.mutate(sub.id)}
-                          disabled={refreshMutation.isPending && refreshMutation.variables === sub.id}
-                          className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 disabled:opacity-50">
-                          {refreshMutation.isPending && refreshMutation.variables === sub.id ? t('actions.refreshing') : t('actions.refresh')}
-                        </button>
-                        <button onClick={() => setSettingsTarget(sub)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600">
-                          {t('actions.settings')}
-                        </button>
-                        <button onClick={() => handleDelete(sub.id)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20">
-                          {t('actions.delete')}
-                        </button>
-                      </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-fg-subtle">
+                      {limited ? (
+                        <span className="text-warning" title={t('list.limitedHint')}>
+                          {t('list.limited', { applied: sub.entry_count.toLocaleString(), listed: (sub.source_entry_count ?? 0).toLocaleString() })}
+                        </span>
+                      ) : (
+                        <span className="tabular-nums">{t('catalog.entries', { count: sub.entry_count })}</span>
+                      )}
+                      <span>{refreshLabel(sub)}</span>
+                      {sub.last_fetched_at && (
+                        <span title={formatDateTime(sub.last_fetched_at, DATE_TIME, i18n.language)}>
+                          {t('list.lastFetch')}: {getRelativeTime(sub.last_fetched_at)}
+                        </span>
+                      )}
                     </div>
+                    {sub.last_error && (
+                      <p className="mt-1 truncate text-caption text-danger" title={sub.last_error}>
+                        {sub.last_error}
+                      </p>
+                    )}
+                  </div>
+                  <div className="ms-auto flex shrink-0 items-center gap-1">
+                    {sub.entry_count > 0 && (
+                      <Button size="sm" variant="ghost" aria-expanded={isExpanded} onClick={() => toggleSubExpand(sub.id)}>
+                        {isExpanded ? t('list.hideEntries') : t('list.showEntries')}
+                      </Button>
+                    )}
+                    <Button size="sm" onClick={() => refreshMutation.mutate(sub.id)} loading={refreshing} disabled={refreshMutation.isPending && !refreshing}>
+                      {refreshing ? t('actions.refreshing') : t('actions.refresh')}
+                    </Button>
+                    <IconButton
+                      variant="ghost"
+                      size="sm"
+                      icon={<IconEdit />}
+                      aria-label={`${t('actions.settings')}: ${sub.name}`}
+                      title={t('actions.settings')}
+                      onClick={() => setSettingsTarget(sub)}
+                    />
+                    <Menu
+                      trigger={
+                        <IconButton variant="ghost" size="sm" icon={<IconMore />} aria-label={t('proxyHost:actions.more')} title={t('proxyHost:actions.more')} />
+                      }
+                    >
+                      <MenuItem icon={<IconTrash />} danger onSelect={() => handleDelete(sub)}>
+                        {t('actions.delete')}
+                      </MenuItem>
+                    </Menu>
                   </div>
                 </div>
                 {isExpanded && (
-                  <div className="px-4 pb-4">
-                    {/* Search within entries */}
-                    <input
-                      type="text"
+                  <div className="flex flex-col gap-2 sm:ps-[58px]">
+                    <SearchInput
+                      size="sm"
                       value={entrySearch}
                       onChange={e => setEntrySearch(e.target.value)}
+                      onClear={() => setEntrySearch('')}
+                      clearLabel={t('common:buttons.clear')}
+                      aria-label={t('list.searchPlaceholder')}
                       placeholder={t('list.searchPlaceholder')}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-xs bg-white dark:bg-slate-700 text-slate-900 dark:text-white mb-2"
+                      className="w-full sm:w-72"
                     />
                     <EntriesPanel
                       entries={expandedSubDetail?.entries || []}
@@ -259,11 +310,56 @@ export default function FilterSubscriptionList() {
                     />
                   </div>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t('navigation:sidebar.items.filterSubscriptions')}
+        count={total || undefined}
+        description={t('subtitle')}
+        actions={
+          <Button variant="primary" leadingIcon={<IconPlus />} onClick={openAddModal}>
+            {t('list.addUrl')}
+          </Button>
+        }
+      />
+
+      <HowItWorks open={showHowItWorks} onToggle={() => setShowHowItWorks(!showHowItWorks)} />
+
+      {actionError && <ErrorBanner title={t('common:messages.saveFailed')} detail={actionError} onDismiss={() => setActionError(null)} />}
+
+      {list}
+
+      {!subsLoading && !subsError && totalPages > 1 && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          labels={{
+            nav: t('common:pagination.page'),
+            previous: t('common:buttons.previous'),
+            next: t('common:buttons.next'),
+          }}
+          summary={t('common:pagination.showing', {
+            from: (page - 1) * PER_PAGE + 1,
+            to: Math.min(page * PER_PAGE, total),
+            total,
+          })}
+        />
       )}
+
+      <PresetList
+        availablePresets={availablePresets}
+        pendingUrl={createMutation.isPending && !showAddModal ? createMutation.variables?.url : undefined}
+        onAdd={handlePresetAdd}
+      />
 
       {/* Add URL Modal */}
       {showAddModal && (
@@ -277,6 +373,7 @@ export default function FilterSubscriptionList() {
           addRefreshValue={addRefreshValue}
           setAddRefreshValue={setAddRefreshValue}
           isPending={createMutation.isPending}
+          error={createMutation.error}
           onSubmit={handleCreate}
           onClose={() => setShowAddModal(false)}
         />
