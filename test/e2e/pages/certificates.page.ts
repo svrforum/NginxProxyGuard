@@ -31,17 +31,17 @@ export class CertificatesPage extends BasePage {
     this.dnsProvidersTab = this.subPageLink('/certificates/dns-providers');
 
     // Certificate list
-    this.certificateList = page.locator('main .space-y-4, main .grid, main > div').first();
-    this.certificateItems = page.locator('[class*="card"], .bg-white.rounded').filter({
-      has: page.locator('text=/\\.(com|local|net|org|io)|certificate|ssl/i'),
-    });
+    // One list, one row per certificate (CertificateRow).
+    this.certificateList = page.locator('main ul').filter({ has: page.getByTestId('certificate-row') }).first();
+    this.certificateItems = page.getByTestId('certificate-row');
     this.addCertificateButton = page.locator('button').filter({ hasText: /new certificate|add.*certificate/i }).first();
     this.emptyState = page.locator('text=/no.*certificate|empty|no.*data/i');
 
     // Certificate details
-    this.certificateDomain = page.locator('[class*="domain"], .font-medium');
-    this.certificateExpiry = page.locator('text=/expire|valid.*until/i');
-    this.certificateStatus = page.locator('[class*="status"], .badge');
+    // Line one of a row is the domain; line two the status, expiry and provider badges.
+    this.certificateDomain = this.certificateItems.locator('span.font-semibold');
+    this.certificateExpiry = this.certificateItems.getByText(/^Expires\b/);
+    this.certificateStatus = this.certificateItems.getByText(/^(Issued|Pending|Expired|Error|Renewing)$/);
   }
 
   /**

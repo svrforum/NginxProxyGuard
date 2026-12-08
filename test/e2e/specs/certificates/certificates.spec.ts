@@ -137,7 +137,7 @@ test.describe('Certificate Management', () => {
 
       if (await certificatesPage.certificateItems.first().isVisible()) {
         // Expiry info should be visible
-        const hasExpiry = await certificatesPage.certificateExpiry.isVisible();
+        const hasExpiry = await certificatesPage.certificateExpiry.first().isVisible();
         // It's optional, so we just check it doesn't error
         expect(typeof hasExpiry).toBe('boolean');
       }

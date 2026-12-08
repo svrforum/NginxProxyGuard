@@ -42,7 +42,9 @@
     "noResults": "No certificates match your search criteria.",
     "searchClear": "Clear search",
     "bulkDeleteErrors": "Delete All Error Certificates",
+    "moreActions": "More actions",
     "sort": {
+      "label": "Sort",
       "createdDesc": "Newest first",
       "createdAsc": "Oldest first",
       "expiresAsc": "Expiring soon",
@@ -146,7 +148,9 @@
     "bulkDeleteConfirm": "Are you sure you want to delete all error certificates? This action cannot be undone.",
     "bulkDeleteSuccess": "{{count}} error certificate(s) deleted.",
     "bulkDeleteFailed": "Failed to delete error certificates",
-    "deleteInUse": "This certificate is still in use. Unassign it from the hosts listed under \"Linked hosts\" first — redirect hosts count too."
+    "deleteInUse": "This certificate is still in use. Unassign it from the hosts listed under \"Linked hosts\" first — redirect hosts count too.",
+    "deleteConfirmNamed": "Delete the certificate '{{name}}'?",
+    "deleteWarning": "The certificate and its private key are deleted. This cannot be undone."
   },
   "dnsProviders": {
     "title": "DNS Providers",
@@ -177,6 +181,9 @@
     "edit": "Edit",
     "delete": "Delete",
     "confirmDelete": "Are you sure you want to delete this DNS provider?",
+    "deleteConfirmNamed": "Delete the DNS provider '{{name}}'?",
+    "deleteWarning": "Its stored credentials are deleted too. This cannot be undone.",
+    "deleteFailed": "Could not delete the DNS provider",
     "form": {
       "addTitle": "Add DNS Provider",
       "editTitle": "Edit DNS Provider",
