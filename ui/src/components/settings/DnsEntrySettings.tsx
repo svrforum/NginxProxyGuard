@@ -8,23 +8,32 @@ import { getSystemSettings } from '../../api/settings';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 import { usePermissions } from '../../hooks/usePermissions';
 import { DnsConfirmDialog } from '../common/dns/DnsConfirmDialog';
-import { XIcon } from '../common/listui';
 import DnsEntryApplyBar from './DnsEntryApplyBar';
 import DnsEntryOverviewTable from './DnsEntryOverviewTable';
-import DnsEntryTunablesCard from './DnsEntryTunablesCard';
+import DnsEntryTunablesCard, { DNS_TUNABLES_FORM_ID } from './DnsEntryTunablesCard';
+import { useDnsEntryTunables } from './useDnsEntryTunables';
+import { ErrorBanner } from '../proxy-host-list/ErrorBanner';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  IconX,
+  Notice,
+  PageHeader,
+  Section,
+  Skeleton,
+  type NoticeTone,
+} from '../ui';
 import { dnsOverviewNeedsPolling, type DnsNotice, type DnsNoticeTone } from './dnsEntryOverview';
 
-const NOTICE_STYLES: Record<DnsNoticeTone, string> = {
-  success:
-    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/20 dark:text-emerald-200',
-  info: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-900/20 dark:text-blue-200',
-  warning: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200',
-  error: 'border-red-200 bg-red-50 text-red-800 dark:border-red-800/60 dark:bg-red-900/20 dark:text-red-200',
+const NOTICE_TONES: Record<DnsNoticeTone, NoticeTone> = {
+  success: 'success',
+  info: 'info',
+  warning: 'warning',
+  error: 'danger',
 };
-
-const card =
-  'rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-800';
-const skeleton = 'h-24 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700/50';
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -69,16 +78,8 @@ export default function DnsEntrySettings() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  if (!permissionsLoading && !can('settings:read')) {
-    return (
-      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-800">
-        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{t('navigation:noPermission.title')}</p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('navigation:noPermission.hint')}</p>
-      </div>
-    );
-  }
-
   const stored = settingsQuery.data?.dns_entry_settings;
+  const tunables = useDnsEntryTunables(stored, canWrite, setNotice);
   const overview = overviewQuery.data;
   const entries = overview?.entries ?? [];
   const reviewCount = entries.filter((entry) => entry.status === 'needs_review').length;
@@ -96,105 +97,128 @@ export default function DnsEntrySettings() {
     );
   };
 
+  if (!permissionsLoading && !can('settings:read')) {
+    return (
+      <Card padding="none">
+        <EmptyState title={t('navigation:noPermission.title')} description={t('navigation:noPermission.hint')} />
+      </Card>
+    );
+  }
+
   return (
-    <div className="space-y-6" data-testid="dns-entry-settings">
-      <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-800/60 dark:bg-blue-900/20">
-        <h2 className="text-base font-semibold text-blue-900 dark:text-blue-100">{t('settings.title')}</h2>
-        <p className="mt-1 text-sm text-blue-900 dark:text-blue-100">{t('settings.description')}</p>
-        <p className="mt-2 text-xs text-blue-800 dark:text-blue-200">{t('guide.common')}</p>
-        <p className="mt-1 text-xs text-blue-800 dark:text-blue-200">{t('guide.ipv6')}</p>
-      </div>
+    <div className="flex flex-col gap-4" data-testid="dns-entry-settings">
+      <PageHeader
+        title={t('navigation:subTabs.settings.dnsEntries')}
+        description={t('settings.summary')}
+        actions={
+          <>
+            {tunables.modified && (
+              <Button onClick={() => tunables.setDraft({})} disabled={tunables.isSaving}>
+                {t('common:buttons.reset')}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              form={DNS_TUNABLES_FORM_ID}
+              variant="primary"
+              data-testid="dns-entry-settings-save"
+              disabled={!tunables.canSave}
+              title={canWrite ? undefined : t('common:noPermission')}
+              loading={tunables.isSaving}
+            >
+              {tunables.isSaving ? t('common:status.saving') : t('common:buttons.save')}
+            </Button>
+          </>
+        }
+      />
 
       {notice && (
-        <div
-          role="status"
+        <Notice
+          role={notice.tone === 'error' ? 'alert' : 'status'}
           data-testid="dns-entry-notice"
-          className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${NOTICE_STYLES[notice.tone]}`}
+          tone={NOTICE_TONES[notice.tone]}
+          action={
+            <IconButton
+              variant="ghost"
+              size="sm"
+              icon={<IconX />}
+              aria-label={t('common:buttons.close')}
+              title={t('common:buttons.close')}
+              onClick={() => setNotice(null)}
+            />
+          }
         >
-          <div className="min-w-0">
-            <p>{notice.text}</p>
-            {notice.details && (
-              <p className="mt-1 whitespace-pre-wrap break-all font-mono text-xs">{notice.details}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label={t('common:buttons.close')}
-            className="shrink-0 rounded p-1 hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
-        </div>
+          <p>{notice.text}</p>
+          {notice.details && <p className="mt-1 font-mono text-caption whitespace-pre-wrap [overflow-wrap:anywhere]">{notice.details}</p>}
+        </Notice>
       )}
 
       {overview && !overview.settings.enabled && (
-        <div
-          role="alert"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200"
-        >
+        <Notice role="alert" tone="warning">
           {overview.env_disabled ? t('settings.envDisabledBanner') : t('settings.disabledBanner')}
-        </div>
+        </Notice>
       )}
 
-      {stored ? (
+      <Notice>
+        <p>{t('settings.description')}</p>
+        <p className="mt-1.5 text-caption">{t('guide.common')}</p>
+        <p className="mt-1 text-caption">{t('guide.ipv6')}</p>
+      </Notice>
+
+      {stored && tunables.values ? (
         <DnsEntryTunablesCard
-          stored={stored}
+          tunables={{ ...tunables, values: tunables.values }}
           envDisabled={overview?.env_disabled}
           envIntervalSeconds={overview?.env_interval_seconds}
           totalNames={overview?.total_names}
           canWrite={canWrite}
-          onMessage={setNotice}
+        />
+      ) : settingsQuery.error ? (
+        <ErrorBanner
+          title={t('settings.loadError', { error: errorText(settingsQuery.error) })}
+          onRetry={() => settingsQuery.refetch()}
         />
       ) : (
-        <div className={card}>
-          {settingsQuery.error ? (
-            <p className="text-sm text-red-700 dark:text-red-300">
-              {t('settings.loadError', { error: errorText(settingsQuery.error) })}
-            </p>
-          ) : (
-            <div className={skeleton} />
-          )}
-        </div>
+        <Card className="flex flex-col gap-3">
+          <Skeleton className="h-10" />
+          <Skeleton className="h-24" />
+        </Card>
       )}
 
-      <section className={card}>
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-base font-semibold text-slate-800 dark:text-white">{t('overview.title')}</h3>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('overview.description')}</p>
-          </div>
-          {overview && (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {reviewCount > 0 && (
-                <span className="rounded-md bg-orange-50 px-2 py-0.5 font-semibold text-orange-700 dark:bg-orange-900/20 dark:text-orange-300">
-                  {t('overview.needsReview', { count: reviewCount })}
-                </span>
-              )}
-              <span className="text-slate-500 dark:text-slate-400">
+      <Section
+        title={t('overview.title')}
+        description={t('overview.description')}
+        action={
+          overview && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {reviewCount > 0 && <Badge tone="warning">{t('overview.needsReview', { count: reviewCount })}</Badge>}
+              <span className="text-fg-muted">
                 {t('overview.total', { count: overview.total_names, max: overview.settings.max_total })}
               </span>
             </div>
-          )}
-        </div>
+          )
+        }
+      >
         {!overview ? (
           overviewQuery.error ? (
-            <p className="text-sm text-red-700 dark:text-red-300">
-              {t('overview.loadError', { error: errorText(overviewQuery.error) })}
-            </p>
+            <ErrorBanner
+              title={t('overview.loadError', { error: errorText(overviewQuery.error) })}
+              onRetry={() => overviewQuery.refetch()}
+            />
           ) : (
-            <div className={skeleton} />
+            <Skeleton className="h-24" />
           )
         ) : (
-          <div className="space-y-4">
+          <>
             {overviewQuery.error && (
-              <p className="text-sm text-red-700 dark:text-red-300">
-                {t('overview.loadError', { error: errorText(overviewQuery.error) })}
-              </p>
+              <ErrorBanner
+                title={t('overview.loadError', { error: errorText(overviewQuery.error) })}
+                onRetry={() => overviewQuery.refetch()}
+              />
             )}
             <DnsEntryApplyBar apply={overview.apply} canWrite={canWrite} onMessage={setNotice} />
             {entries.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">{t('overview.empty')}</p>
+              <p className="text-body text-fg-muted">{t('overview.empty')}</p>
             ) : (
               <DnsEntryOverviewTable
                 entries={entries}
@@ -202,9 +226,9 @@ export default function DnsEntrySettings() {
                 onConfirm={(hostname, listId) => setConfirming({ hostname, listId })}
               />
             )}
-          </div>
+          </>
         )}
-      </section>
+      </Section>
 
       {confirming && confirmEntry && (
         <DnsConfirmDialog

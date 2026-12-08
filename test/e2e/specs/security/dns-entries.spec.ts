@@ -640,7 +640,8 @@ test.describe('Domain entries in access lists (#320)', () => {
       // NPG_DNS_ENTRIES_INTERVAL is set for this stack, so the interval cannot be edited here.
       await expect(page.locator('input[name="check_interval_seconds"]')).toBeDisabled();
       await perDay.fill(String(target));
-      await page.locator('form', { has: perDay }).locator('button[type="submit"]').click();
+      // Save sits in the page header and submits the tunables form.
+      await page.getByTestId('dns-entry-settings-save').click();
       await eventually(async () => (await read()).max_changes_per_day === target, 'the setting is stored', 10_000);
       await page.reload();
       await expect(page.locator('input[name="max_changes_per_day"]')).toHaveValue(String(target));
