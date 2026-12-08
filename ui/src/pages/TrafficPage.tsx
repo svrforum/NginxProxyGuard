@@ -31,6 +31,20 @@ function formatCount(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 })
 }
 
+const TICK_BYTE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']
+
+// Axis ticks keep at most 3 significant digits ("234 KiB", "58.6 KiB", "12.3K")
+// so they stay on one line in the axis; tooltips keep the exact value.
+function formatBytesTick(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0 B'
+  const index = value < 1 ? 0 : Math.min(Math.floor(Math.log(value) / Math.log(1024)), TICK_BYTE_UNITS.length - 1)
+  return `${(value / 1024 ** index).toLocaleString(undefined, { maximumSignificantDigits: 3 })} ${TICK_BYTE_UNITS[index]}`
+}
+
+function formatCountTick(value: number): string {
+  return value.toLocaleString(undefined, { notation: 'compact', maximumSignificantDigits: 3 })
+}
+
 /** "214.95 KiB" → ["214.95", "KiB"] for a StatCard. */
 function splitUnit(text: string): [string, string] {
   const at = text.lastIndexOf(' ')
@@ -164,7 +178,7 @@ export default function TrafficPage() {
       <AreaChart data={data} margin={{ top: 12, right: 10, left: 6, bottom: 0 }}>
         <CartesianGrid stroke={colors.grid} vertical={false} />
         <XAxis dataKey="time" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={v => timeLabel(Number(v), dates)} tick={axisTick} stroke={colors.grid} tickLine={false} minTickGap={30} />
-        <YAxis width={64} tick={axisTick} axisLine={false} tickLine={false} tickFormatter={v => key === 'bytes' ? formatBytes(v) : formatCount(v)} />
+        <YAxis width={64} tick={axisTick} axisLine={false} tickLine={false} tickFormatter={v => key === 'bytes' ? formatBytesTick(Number(v)) : formatCountTick(Number(v))} />
         <Tooltip {...chartTooltipStyle} cursor={{ stroke: colors.axis, strokeWidth: 1, strokeDasharray: '3 3' }} labelFormatter={v => timeLabel(Number(v), true)} formatter={value => [key === 'bytes' ? formatBytes(Number(value)) : formatCount(Number(value)), t(key)]} />
         <Area type="monotone" dataKey={key} name={t(key)} stroke={colors.data[0]} fill={colors.data[0]} fillOpacity={0.12} strokeWidth={2} isAnimationActive={false} />
       </AreaChart>
@@ -282,7 +296,7 @@ export default function TrafficPage() {
           <ResponsiveContainer width="100%" height={Math.max(180, Math.min(12, hostOptions.length) * 35)}>
             <BarChart data={hostOptions.slice(0, 12).map(h => ({ ...h, label: labelFor(h.domain) }))} layout="vertical" margin={{ left: 4, right: 12 }}>
               <CartesianGrid stroke={colors.grid} horizontal={false} />
-              <XAxis type="number" tickFormatter={v => formatBytes(Number(v))} tick={axisTick} stroke={colors.grid} tickLine={false} />
+              <XAxis type="number" tickFormatter={v => formatBytesTick(Number(v))} tick={axisTick} stroke={colors.grid} tickLine={false} />
               <YAxis
                 dataKey="label"
                 type="category"
