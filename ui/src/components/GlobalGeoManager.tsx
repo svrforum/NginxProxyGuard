@@ -31,10 +31,11 @@ export function GlobalGeoManager() {
   const { t: tHost } = useTranslation('proxyHost')
   const queryClient = useQueryClient()
   // The global default's PUT and its confirm route need waf:write (#320).
-  const { can, canArea } = usePermissions()
+  const { can, canArea, isLoading: permissionsLoading } = usePermissions()
   // Whether GeoIP is set up is a settings read; a role without it (the
   // built-in viewer and operator) got a 403 here. It is not asked: the stored
   // default is shown read-only, since nobody can tell it would take effect.
+  // Nor while /auth/me loads, when usePermissions allows everything.
   const canReadGeoIPStatus = can('settings:read')
   const readOnly = !can('waf:write') || !canReadGeoIPStatus
 
@@ -56,7 +57,7 @@ export function GlobalGeoManager() {
   const { data: geoipStatus, isLoading: geoipLoading } = useQuery({
     queryKey: ['geoipStatus'],
     queryFn: getGeoIPStatus,
-    enabled: canReadGeoIPStatus,
+    enabled: !permissionsLoading && canReadGeoIPStatus,
   })
 
   const isGeoIPAvailable =
@@ -156,7 +157,7 @@ export function GlobalGeoManager() {
     <GlobalDefaultLayout
       title={t('navigation:sidebar.items.globalGeo')}
       description={t('globalGeo.subtitle')}
-      loading={isLoading || (canReadGeoIPStatus && geoipLoading)}
+      loading={isLoading || permissionsLoading || (canReadGeoIPStatus && geoipLoading)}
       loadFailed={isError && !global}
       onRetry={() => refetch()}
       readOnly={readOnly}
