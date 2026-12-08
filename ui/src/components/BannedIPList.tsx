@@ -1,172 +1,61 @@
-import { useState, useMemo } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
-import { useNavigate } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchBannedIPs, fetchProxyHostsForBan, unbanIP, unbanIPsBulk, banIP } from '../api/banned-ips'
 import type { BannedIP } from '../api/banned-ips'
 import { IPLogsModal } from './banned-ip/IPLogsModal'
 import { BanHistoryTab } from './banned-ip/BanHistoryTab'
 import { BulkActionBar } from './banned-ip/BulkActionBar'
 import { AddBanModal } from './banned-ip/AddBanModal'
+import { BanTable, BanTableSkeleton } from './banned-ip/BanTable'
 import { useUnbanAll } from './banned-ip/useUnbanAll'
-import { IconButton, AddButton, EmptyState, EntityCard, TrashIcon, EyeIcon } from './common/listui'
-import { DATE_TIME, formatDateTime } from '../utils/dateTime'
+import { ErrorBanner } from './proxy-host-list/ErrorBanner'
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  IconInfo,
+  IconMore,
+  IconPlus,
+  IconShield,
+  IconTrash,
+  Menu,
+  MenuItem,
+  PageHeader,
+  Pagination,
+  Select,
+  StatCard,
+  Tab,
+  Tabs,
+  useConfirm,
+} from './ui'
 
-function formatDate(dateStr: string, locale?: string): string {
-  return formatDateTime(dateStr, DATE_TIME, locale)
-}
+const PER_PAGE = 50
+const EMPTY_BAN = { ip_address: '', reason: '', ban_time: 3600, proxy_host_id: '' }
 
-function formatRelativeTime(dateStr: string, t: TFn): string {
-  const date = new Date(dateStr)
-  const now = new Date()
-  const diffMs = now.getTime() - date.getTime()
-  const diffSec = Math.floor(diffMs / 1000)
-  const diffMin = Math.floor(diffSec / 60)
-  const diffHour = Math.floor(diffMin / 60)
-  const diffDay = Math.floor(diffHour / 24)
-
-  if (diffSec < 0) {
-    // Future date (expires_at)
-    const futureSec = Math.abs(diffSec)
-    const futureMin = Math.floor(futureSec / 60)
-    const futureHour = Math.floor(futureMin / 60)
-    const futureDay = Math.floor(futureHour / 24)
-
-    if (futureDay > 0) return t('bannedIp.time.futureDays', { count: futureDay })
-    if (futureHour > 0) return t('bannedIp.time.futureHours', { count: futureHour })
-    if (futureMin > 0) return t('bannedIp.time.futureMinutes', { count: futureMin })
-    return t('bannedIp.time.soon')
-  }
-
-  if (diffSec < 60) return t('bannedIp.time.justNow')
-  if (diffMin < 60) return t('bannedIp.time.minutesAgo', { count: diffMin })
-  if (diffHour < 24) return t('bannedIp.time.hoursAgo', { count: diffHour })
-  return t('bannedIp.time.daysAgo', { count: diffDay })
-}
-
-function getTimeRemaining(expiresAt: string | undefined, t: TFn): { text: string; color: string } | null {
-  if (!expiresAt) return null
-
-  const expires = new Date(expiresAt)
-  const now = new Date()
-  const diffMs = expires.getTime() - now.getTime()
-
-  // Expired bans are filtered out by the API, but just in case
-  if (diffMs <= 0) {
-    return null
-  }
-
-  const diffMin = Math.floor(diffMs / 60000)
-  const diffHour = Math.floor(diffMin / 60)
-  const diffDay = Math.floor(diffHour / 24)
-
-  if (diffDay > 0) return { text: t('bannedIp.status.daysRemaining', { count: diffDay }), color: 'text-amber-600' }
-  if (diffHour > 0) return { text: t('bannedIp.status.hoursRemaining', { count: diffHour }), color: 'text-amber-600' }
-  if (diffMin > 0) return { text: t('bannedIp.status.minutesRemaining', { count: diffMin }), color: 'text-red-600' }
-  return { text: t('bannedIp.status.expiringSoon'), color: 'text-red-600' }
-}
-
-type TFn = TFunction<'waf'>
-
-interface BanCardProps {
-  ban: BannedIP
-  hostName: string | null
-  selected: boolean
-  isUnbanning: boolean
-  locale: string
-  t: TFn
-  onToggleSelect: () => void
-  onView: () => void
-  onUnban: () => void
-}
-
-function BanCard({ ban, hostName, selected, isUnbanning, locale, t, onToggleSelect, onView, onUnban }: BanCardProps) {
-  const timeRemaining = ban.is_permanent ? null : getTimeRemaining(ban.expires_at, t)
-
-  return (
-    <EntityCard active={selected}>
-      <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggleSelect}
-          aria-label={ban.ip_address}
-          className="w-4 h-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-        />
-
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300">
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-          </svg>
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={onView}
-              className="min-w-0 max-w-full break-all text-left font-mono text-sm font-semibold leading-snug text-primary-600 hover:text-primary-700 hover:underline dark:text-primary-400 dark:hover:text-primary-300"
-            >
-              {ban.ip_address}
-            </button>
-            {ban.country_code && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300" title={ban.country}>
-                <span aria-hidden="true">{[...ban.country_code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('')}</span>
-                {ban.country_code}
-              </span>
-            )}
-            <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${hostName ? 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300' : 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'}`}>
-              {hostName || t('bannedIp.global', { defaultValue: '전역' })}
-            </span>
-            <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${ban.is_auto_banned ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>
-              {ban.is_auto_banned ? t('bannedIp.type.auto', { defaultValue: '자동' }) : t('bannedIp.type.manual', { defaultValue: '수동' })}
-            </span>
-          </div>
-          <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400" title={ban.reason}>
-            {ban.reason || '-'}
-          </p>
-        </div>
-
-        <div className="hidden shrink-0 text-right sm:block">
-          <p className="text-xs text-slate-500 dark:text-slate-400" title={formatDate(ban.banned_at, locale)}>
-            {formatRelativeTime(ban.banned_at, t)}
-          </p>
-          {ban.is_permanent ? (
-            <span className="mt-1 inline-flex items-center rounded-full bg-red-100 dark:bg-red-900/30 px-2 py-0.5 text-[11px] font-medium text-red-700 dark:text-red-300">
-              {t('bannedIp.status.permanent')}
-            </span>
-          ) : timeRemaining ? (
-            <p className={`mt-0.5 text-xs ${timeRemaining.color}`}>{timeRemaining.text}</p>
-          ) : (
-            <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-600">-</p>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-0.5">
-          <IconButton onClick={onView} title={t('bannedIp.logs.title')}>
-            <EyeIcon />
-          </IconButton>
-          <IconButton onClick={onUnban} disabled={isUnbanning} variant="danger" title={t('bannedIp.actions.unban')}>
-            <TrashIcon />
-          </IconButton>
-        </div>
-      </div>
-    </EntityCard>
-  )
-}
+type BanTab = 'global' | 'hosts' | 'history'
 
 export function BannedIPList() {
-  const { t, i18n } = useTranslation('waf')
-  const navigate = useNavigate()
+  const { t } = useTranslation(['waf', 'common'])
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
+  const hostFilterId = useId()
+  const typeFilterId = useId()
   const [page, setPage] = useState(1)
-  const [selectedIP, setSelectedIP] = useState<BannedIP | null>(null)
+  // The open detail follows the list, so a duration change shows up in it.
+  const [selectedBan, setSelectedBan] = useState<BannedIP | null>(null)
   const [showAddModal, setShowAddModal] = useState(false)
-  const [newBan, setNewBan] = useState({ ip_address: '', reason: '', ban_time: 3600, proxy_host_id: '' })
+  const [newBan, setNewBan] = useState(EMPTY_BAN)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [unbanningId, setUnbanningId] = useState<string | null>(null)
+  // Unban failures used to leave the list unchanged with no word of why.
+  const [actionError, setActionError] = useState<{ title: string; detail?: string } | null>(null)
 
   // Tab state - global first, then per-host, then history
-  const [activeTab, setActiveTab] = useState<'global' | 'hosts' | 'history'>('global')
+  const [activeTab, setActiveTab] = useState<BanTab>('global')
 
   // Filters
   const [hostFilter, setHostFilter] = useState<string>('all')
@@ -187,25 +76,34 @@ export function BannedIPList() {
     return map
   }, [proxyHosts])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['banned-ips', page, activeTab, hostFilter, typeFilter],
     queryFn: () => {
       const filter = activeTab === 'global' ? 'global' : activeTab === 'hosts' ? 'host' : undefined
       const proxyHostId = activeTab === 'hosts' && hostFilter !== 'all' ? hostFilter : undefined
-      return fetchBannedIPs(page, 50, proxyHostId, filter, typeFilter)
+      return fetchBannedIPs(page, PER_PAGE, proxyHostId, filter, typeFilter)
     },
+    enabled: activeTab !== 'history',
+    placeholderData: keepPreviousData,
     refetchInterval: 60000,
   })
 
   // Every filter, the type included, runs on the server (#394): filtering one
   // 50-row page here left the page count describing every type.
-  const filteredBannedIPs = useMemo(() => data?.data ?? [], [data?.data])
+  const bans = useMemo(() => data?.data ?? [], [data?.data])
+  const openBan = selectedBan ? bans.find(b => b.id === selectedBan.id) ?? selectedBan : null
+
+  const failed = (title: string) => (err: unknown) =>
+    setActionError({ title, detail: err instanceof Error ? err.message : undefined })
 
   const unbanMutation = useMutation({
     mutationFn: unbanIP,
+    onMutate: (id) => setUnbanningId(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['banned-ips'] })
     },
+    onError: failed(t('bannedIp.actions.unban')),
+    onSettled: () => setUnbanningId(null),
   })
 
   const bulkUnbanMutation = useMutation({
@@ -214,6 +112,7 @@ export function BannedIPList() {
       queryClient.invalidateQueries({ queryKey: ['banned-ips'] })
       setSelectedIds(new Set())
     },
+    onError: failed(t('bannedIp.bulk.unban')),
   })
 
   const handleToggleSelect = (id: string) => {
@@ -226,34 +125,44 @@ export function BannedIPList() {
   }
 
   const handleToggleAll = () => {
-    if (selectedIds.size === filteredBannedIPs.length && filteredBannedIPs.length > 0) {
+    if (selectedIds.size === bans.length && bans.length > 0) {
       setSelectedIds(new Set())
     } else {
-      setSelectedIds(new Set(filteredBannedIPs.map(b => b.id)))
+      setSelectedIds(new Set(bans.map(b => b.id)))
     }
   }
 
-  const handleBulkUnban = () => {
+  const handleBulkUnban = async () => {
     const ids = Array.from(selectedIds)
     if (ids.length === 0) return
-    if (confirm(t('bannedIp.confirm.bulkUnban', { count: ids.length }))) {
-      bulkUnbanMutation.mutate(ids)
-    }
+    const ok = await confirm({
+      title: t('bannedIp.confirm.bulkUnban', { count: ids.length }),
+      confirmLabel: t('bannedIp.bulk.unban'),
+      tone: 'danger',
+    })
+    if (ok) bulkUnbanMutation.mutate(ids)
   }
+
+  const total = data?.total || 0
+  const totalPages = data?.total_pages || 1
 
   const { progress: unbanAllProgress, run: runUnbanAll } = useUnbanAll({
     activeTab,
     hostFilter,
     typeFilter,
-    total: data?.total || 0,
+    total,
     onAfter: () => setSelectedIds(new Set()),
   })
 
-  const handleUnbanAll = () => {
-    const total = data?.total || 0
+  const handleUnbanAll = async () => {
     if (total === 0 || unbanAllProgress) return
-    if (!confirm(t('bannedIp.confirm.unbanAll', { count: total }))) return
-    runUnbanAll()
+    const ok = await confirm({
+      title: t('bannedIp.confirm.unbanAll', { count: total }),
+      confirmLabel: t('bannedIp.bulk.unbanAll', { count: total }),
+      tone: 'danger',
+    })
+    if (!ok) return
+    runUnbanAll().catch(failed(t('bannedIp.bulk.unbanAll', { count: total })))
   }
 
   const banMutation = useMutation({
@@ -261,14 +170,17 @@ export function BannedIPList() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['banned-ips'] })
       setShowAddModal(false)
-      setNewBan({ ip_address: '', reason: '', ban_time: 3600, proxy_host_id: '' })
+      setNewBan(EMPTY_BAN)
     },
   })
 
-  const handleUnban = (id: string, ip: string) => {
-    if (confirm(t('bannedIp.confirm.unban', { ip }))) {
-      unbanMutation.mutate(id)
-    }
+  const handleUnban = async (ban: BannedIP) => {
+    const ok = await confirm({
+      title: t('bannedIp.confirm.unban', { ip: ban.ip_address }),
+      confirmLabel: t('bannedIp.actions.unban'),
+      tone: 'danger',
+    })
+    if (ok) unbanMutation.mutate(ban.id)
   }
 
   const handleBan = (e: React.FormEvent) => {
@@ -285,8 +197,11 @@ export function BannedIPList() {
     banMutation.mutate(payload)
   }
 
-  const total = data?.total || 0
-  const totalPages = data?.total_pages || 1
+  const switchTab = (tab: BanTab) => {
+    setActiveTab(tab)
+    setPage(1)
+    setSelectedIds(new Set())
+  }
 
   // Statistics — counted by the server over every ban the tab matches. The
   // page holds at most 50 of them, so counting it made the cards read the
@@ -296,280 +211,238 @@ export function BannedIPList() {
     auto: data?.auto_count ?? 0,
     byHost: data?.host_counts ?? {},
   }
+  const filtered = typeFilter !== 'all' || (activeTab === 'hosts' && hostFilter !== 'all')
+
+  let body
+  if (isLoading) {
+    body = <BanTableSkeleton />
+  } else if (error) {
+    body = (
+      <div className="px-3 pb-3">
+        <ErrorBanner title={t('bannedIp.fetchError')} detail={(error as Error).message} onRetry={() => refetch()} />
+      </div>
+    )
+  } else if (bans.length === 0) {
+    body = (
+      <EmptyState
+        icon={<IconShield />}
+        title={t('bannedIp.noBans')}
+        action={
+          !filtered && (
+            <Button leadingIcon={<IconPlus />} onClick={() => setShowAddModal(true)}>
+              {t('bannedIp.addBan')}
+            </Button>
+          )
+        }
+      />
+    )
+  } else {
+    body = (
+      <BanTable
+        bans={bans}
+        hostMap={hostMap}
+        selectedIds={selectedIds}
+        unbanningId={unbanningId}
+        stale={isPlaceholderData}
+        onToggleSelect={handleToggleSelect}
+        onToggleAll={handleToggleAll}
+        onView={setSelectedBan}
+        onUnban={handleUnban}
+      />
+    )
+  }
+
+  const tabCount = (tab: BanTab) =>
+    activeTab === tab && data ? <Badge className="tabular-nums">{total}</Badge> : null
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('bannedIp.title')}</h2>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            {t('bannedIp.subtitle')}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <AddButton onClick={() => setShowAddModal(true)}>{t('bannedIp.addBan')}</AddButton>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t('navigation:sidebar.items.bannedIps')}
+        description={t('bannedIp.subtitle')}
+        actions={
+          <Button variant="primary" leadingIcon={<IconPlus />} onClick={() => setShowAddModal(true)}>
+            {t('bannedIp.addBan')}
+          </Button>
+        }
+      />
 
-      {/* Filter Subscription Banner */}
-      <div className="flex items-center gap-3 p-3 rounded-lg bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800">
-        <svg className="w-5 h-5 text-cyan-600 dark:text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <p className="text-sm text-cyan-700 dark:text-cyan-300 flex-1">
-          {t('bannedIp.filterSubscriptionBanner')}
-        </p>
-        <button
-          onClick={() => navigate('/settings/filter-subscriptions')}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-cyan-600 hover:bg-cyan-700 text-white shrink-0"
-        >
-          {t('bannedIp.goToFilterSubscriptions')}
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-slate-200 dark:border-slate-700">
-        <nav className="flex gap-4" aria-label="Tabs">
-          <button
-            onClick={() => { setActiveTab('global'); setPage(1); }}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'global'
-                ? 'border-primary-600 text-primary-600 dark:text-primary-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-            }`}
-          >
-            {t('bannedIp.tabs.global', { defaultValue: '전역 차단' })}
-            {activeTab === 'global' && (
-              <span className="ml-2 px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-700 rounded-full">
-                {total}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => { setActiveTab('hosts'); setPage(1); }}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'hosts'
-                ? 'border-primary-600 text-primary-600 dark:text-primary-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-            }`}
-          >
-            {t('bannedIp.tabs.perHost', { defaultValue: '호스트별 차단' })}
-            {activeTab === 'hosts' && (
-              <span className="ml-2 px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-700 rounded-full">
-                {total}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => { setActiveTab('history'); setPage(1); }}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'history'
-                ? 'border-primary-600 text-primary-600 dark:text-primary-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-            }`}
-          >
-            {t('bannedIp.tabs.history', { defaultValue: '차단 이력' })}
-          </button>
-        </nav>
-      </div>
+      <Tabs aria-label={t('navigation:sidebar.items.bannedIps')}>
+        <Tab selected={activeTab === 'global'} onClick={() => switchTab('global')}>
+          {t('bannedIp.tabs.global')}
+          {tabCount('global')}
+        </Tab>
+        <Tab selected={activeTab === 'hosts'} onClick={() => switchTab('hosts')}>
+          {t('bannedIp.tabs.perHost')}
+          {tabCount('hosts')}
+        </Tab>
+        <Tab selected={activeTab === 'history'} onClick={() => switchTab('history')}>
+          {t('bannedIp.tabs.history')}
+        </Tab>
+      </Tabs>
 
       {activeTab === 'history' ? (
         <BanHistoryTab hostMap={hostMap} />
       ) : (
         <>
-
-      {/* Statistics Cards - only show for global/hosts tabs */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4">
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">{total}</div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">
-            {activeTab === 'global' ? t('bannedIp.stats.global', { defaultValue: '전역 차단' }) : t('bannedIp.stats.total', { defaultValue: '호스트별 차단' })}
+          <div className="grid grid-cols-3 gap-3">
+            <StatCard
+              label={activeTab === 'global' ? t('bannedIp.stats.global') : t('bannedIp.stats.perHostTotal')}
+              value={data ? total.toLocaleString() : '-'}
+            />
+            <StatCard label={t('bannedIp.stats.permanent')} value={data ? stats.permanent.toLocaleString() : '-'} />
+            <StatCard label={t('bannedIp.stats.auto')} value={data ? stats.auto.toLocaleString() : '-'} />
           </div>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4">
-          <div className="text-2xl font-bold text-red-600 dark:text-red-400">{stats.permanent}</div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">{t('bannedIp.stats.permanent', { defaultValue: '영구 차단' })}</div>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4">
-          <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">{stats.auto}</div>
-          <div className="text-sm text-slate-500 dark:text-slate-400">{t('bannedIp.stats.auto', { defaultValue: '자동 차단' })}</div>
-        </div>
-      </div>
 
-      {/* Filters */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-        <div className="flex flex-wrap gap-4">
-          {/* Host Filter - only show on hosts tab */}
-          {activeTab === 'hosts' && (
-            <div className="flex-1 min-w-[200px]">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                {t('bannedIp.filter.host', { defaultValue: '호스트' })}
-              </label>
-              <select
-                value={hostFilter}
-                onChange={(e) => { setHostFilter(e.target.value); setPage(1); }}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-white"
-              >
-                <option value="all">{t('bannedIp.filter.allHosts', { defaultValue: '모든 호스트' })}</option>
-                {proxyHosts.map(host => (
-                  <option key={host.id} value={host.id}>
-                    {host.domain_names[0]} {stats.byHost[host.id] ? `(${stats.byHost[host.id]})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {actionError && (
+            <ErrorBanner title={actionError.title} detail={actionError.detail} onDismiss={() => setActionError(null)} />
           )}
 
-          {/* Type Filter */}
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              {t('bannedIp.filter.type', { defaultValue: '차단 유형' })}
-            </label>
-            <select
-              value={typeFilter}
-              onChange={(e) => {
-                setTypeFilter(e.target.value)
-                setPage(1)
-                setSelectedIds(new Set())
+          <Card padding="none" className="flex flex-col gap-2 pt-4 pb-2">
+            <div className="flex min-h-8 flex-wrap items-center gap-x-5 gap-y-3 px-4">
+              {selectedIds.size > 0 ? (
+                <div className="flex-1">
+                  <BulkActionBar
+                    selectedCount={selectedIds.size}
+                    isPending={bulkUnbanMutation.isPending}
+                    onClear={() => setSelectedIds(new Set())}
+                    onUnban={handleBulkUnban}
+                  />
+                </div>
+              ) : (
+                <>
+                  {activeTab === 'hosts' && (
+                    <div className="flex min-w-0 items-center gap-2">
+                      <label htmlFor={hostFilterId} className="text-label whitespace-nowrap text-fg-muted">
+                        {t('bannedIp.filter.host')}
+                      </label>
+                      <span className="inline-block w-56 max-w-full">
+                        <Select
+                          id={hostFilterId}
+                          size="sm"
+                          value={hostFilter}
+                          onChange={(e) => { setHostFilter(e.target.value); setPage(1) }}
+                        >
+                          <option value="all">{t('bannedIp.filter.allHosts')}</option>
+                          {proxyHosts.map(host => (
+                            <option key={host.id} value={host.id}>
+                              {host.domain_names[0]} {stats.byHost[host.id] ? `(${stats.byHost[host.id]})` : ''}
+                            </option>
+                          ))}
+                        </Select>
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <label htmlFor={typeFilterId} className="text-label whitespace-nowrap text-fg-muted">
+                      {t('bannedIp.filter.type')}
+                    </label>
+                    <span className="inline-block w-40">
+                      <Select
+                        id={typeFilterId}
+                        size="sm"
+                        value={typeFilter}
+                        onChange={(e) => {
+                          setTypeFilter(e.target.value)
+                          setPage(1)
+                          setSelectedIds(new Set())
+                        }}
+                      >
+                        <option value="all">{t('bannedIp.filter.allTypes')}</option>
+                        <option value="auto">{t('bannedIp.filter.autoOnly')}</option>
+                        <option value="manual">{t('bannedIp.filter.manualOnly')}</option>
+                        <option value="waf">{t('bannedIp.filter.waf')}</option>
+                        <option value="fail2ban">{t('bannedIp.filter.fail2ban')}</option>
+                        <option value="rate_limit">{t('bannedIp.filter.rateLimit')}</option>
+                      </Select>
+                    </span>
+                  </div>
+                  <div className="ms-auto flex items-center gap-2">
+                    {unbanAllProgress ? (
+                      <span role="status" className="text-sm text-fg-muted tabular-nums">
+                        {t('bannedIp.bulk.unbanAllProgress', { done: unbanAllProgress.done, total: unbanAllProgress.total })}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-fg-subtle tabular-nums">
+                        {t('bannedIp.filter.showing', { count: bans.length })}
+                      </span>
+                    )}
+                    {/* Lifting every matching ban is rare and cannot be undone, so it
+                        sits behind "more" instead of next to the filters. */}
+                    <Menu
+                      trigger={
+                        <IconButton
+                          variant="ghost"
+                          size="sm"
+                          icon={<IconMore />}
+                          aria-label={t('bannedIp.bulk.moreActions')}
+                          title={t('bannedIp.bulk.moreActions')}
+                          disabled={total === 0 || !!unbanAllProgress}
+                        />
+                      }
+                    >
+                      <MenuItem icon={<IconTrash />} danger title={t('bannedIp.bulk.unbanAllHint')} onSelect={handleUnbanAll}>
+                        {t('bannedIp.bulk.unbanAll', { count: total })}
+                      </MenuItem>
+                    </Menu>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="px-1">{body}</div>
+          </Card>
+
+          {!isLoading && !error && total > 0 && (
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={(p) => { setPage(p); setSelectedIds(new Set()) }}
+              labels={{
+                nav: t('common:pagination.page'),
+                previous: t('common:buttons.previous'),
+                next: t('common:buttons.next'),
               }}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm bg-white dark:bg-slate-700 dark:text-white"
-            >
-              <option value="all">{t('bannedIp.filter.allTypes', { defaultValue: '모든 유형' })}</option>
-              <option value="auto">{t('bannedIp.filter.autoOnly', { defaultValue: '자동 차단' })}</option>
-              <option value="manual">{t('bannedIp.filter.manualOnly', { defaultValue: '수동 차단' })}</option>
-              <option value="waf">{t('bannedIp.filter.waf', { defaultValue: 'WAF 차단' })}</option>
-              <option value="fail2ban">{t('bannedIp.filter.fail2ban', { defaultValue: 'Fail2ban' })}</option>
-              <option value="rate_limit">{t('bannedIp.filter.rateLimit', { defaultValue: 'Rate Limit' })}</option>
-            </select>
-          </div>
-
-          {/* Results count + unban all in current filter */}
-          <div className="flex items-end justify-between gap-3 md:col-span-2 lg:col-span-1">
-            <span className="text-sm text-slate-500 dark:text-slate-400 pb-2">
-              {t('bannedIp.filter.showing', { defaultValue: '표시: {{count}}건', count: filteredBannedIPs.length })}
-            </span>
-            {(data?.total || 0) > 0 && (
-              <button
-                type="button"
-                onClick={handleUnbanAll}
-                disabled={!!unbanAllProgress}
-                className="text-sm px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
-                title={t('bannedIp.bulk.unbanAllHint', { defaultValue: '현재 필터에 매칭되는 모든 IP를 해제합니다' })}
-              >
-                {unbanAllProgress
-                  ? t('bannedIp.bulk.unbanAllProgress', { done: unbanAllProgress.done, total: unbanAllProgress.total, defaultValue: '{{done}}/{{total}} 해제 중...' })
-                  : t('bannedIp.bulk.unbanAll', { count: data?.total || 0, defaultValue: '전체 해제 ({{count}}건)' })}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Content */}
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <svg className="animate-spin w-8 h-8 text-primary-600" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-        </div>
-      ) : error ? (
-        <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-lg p-4 text-red-700 dark:text-red-400">
-          {t('bannedIp.fetchError')}
-        </div>
-      ) : filteredBannedIPs.length === 0 ? (
-        <EmptyState
-          icon={
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-          }
-        >
-          {t('bannedIp.noBans')}
-        </EmptyState>
-      ) : (
-        <div className="space-y-3">
-          <BulkActionBar
-            selectedCount={selectedIds.size}
-            isPending={bulkUnbanMutation.isPending}
-            onClear={() => setSelectedIds(new Set())}
-            onUnban={handleBulkUnban}
-          />
-          <div className="flex items-center gap-2 px-1">
-            <input
-              type="checkbox"
-              checked={filteredBannedIPs.length > 0 && selectedIds.size === filteredBannedIPs.length}
-              onChange={handleToggleAll}
-              aria-label={t('bannedIp.bulk.selectAll', { defaultValue: '모두 선택' })}
-              className="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+              summary={t('common:pagination.showing', {
+                from: (page - 1) * PER_PAGE + 1,
+                to: Math.min(page * PER_PAGE, total),
+                total,
+              })}
             />
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {t('bannedIp.bulk.selectAll', { defaultValue: '모두 선택' })}
-            </span>
-          </div>
-          <div className="space-y-3">
-            {filteredBannedIPs.map((ban) => (
-              <BanCard
-                key={ban.id}
-                ban={ban}
-                hostName={ban.proxy_host_id ? hostMap[ban.proxy_host_id] : null}
-                selected={selectedIds.has(ban.id)}
-                isUnbanning={unbanMutation.isPending}
-                locale={i18n.language}
-                t={t}
-                onToggleSelect={() => handleToggleSelect(ban.id)}
-                onView={() => setSelectedIP(ban)}
-                onUnban={() => handleUnban(ban.id, ban.ip_address)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm disabled:opacity-50 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-          >
-            {t('pagination.prev', { defaultValue: '이전' })}
-          </button>
-          <span className="px-4 py-1.5 text-sm text-slate-600 dark:text-slate-400">
-            {page} / {totalPages}
-          </span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm disabled:opacity-50 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-          >
-            {t('pagination.next', { defaultValue: '다음' })}
-          </button>
-        </div>
-      )}
-
-      {/* IP Details Modal */}
-      {selectedIP && (
-        <IPLogsModal ipAddress={selectedIP.ip_address} ban={selectedIP} hostName={selectedIP.proxy_host_id ? hostMap[selectedIP.proxy_host_id] : undefined} onClose={() => setSelectedIP(null)} />
-      )}
+          )}
         </>
       )}
 
-      {/* Add Ban Modal */}
+      {/* A hint, not a call to action: it stays quieter than the list it sits under. */}
+      <p className="flex items-start gap-1.5 text-caption text-fg-subtle">
+        <IconInfo size={14} className="mt-px shrink-0" aria-hidden="true" />
+        <span>
+          {t('bannedIp.filterSubscriptionBanner')}{' '}
+          <Link to="/settings/filter-subscriptions" className="font-semibold whitespace-nowrap text-accent hover:underline">
+            {t('bannedIp.goToFilterSubscriptions')}
+          </Link>
+        </span>
+      </p>
+
+      {openBan && (
+        <IPLogsModal
+          ipAddress={openBan.ip_address}
+          ban={openBan}
+          hostName={openBan.proxy_host_id ? hostMap[openBan.proxy_host_id] : undefined}
+          onClose={() => setSelectedBan(null)}
+        />
+      )}
+
       {showAddModal && (
         <AddBanModal
           newBan={newBan}
           proxyHosts={proxyHosts}
-          isError={banMutation.isError}
+          error={banMutation.error as Error | null}
           isPending={banMutation.isPending}
           onChange={setNewBan}
-          onClose={() => setShowAddModal(false)}
+          onClose={() => { setShowAddModal(false); banMutation.reset() }}
           onSubmit={handleBan}
         />
       )}
     </div>
   )
 }
-

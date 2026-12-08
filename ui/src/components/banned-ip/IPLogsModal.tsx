@@ -1,22 +1,35 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { ModalShell } from '../common/ModalShell'
 import { fetchIPLogs } from '../../api/banned-ips'
 import type { BannedIP } from '../../api/banned-ips'
 import { IPStatsBand } from './IPStatsBand'
 import { BanDurationEditor } from './BanDurationEditor'
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
+import { ErrorBanner } from '../proxy-host-list/ErrorBanner'
+import { Badge, Button, ModalBody, ModalFooter, ModalHeader, ModalShell, Section, Skeleton, type BadgeTone } from '../ui'
 
-function formatDate(dateStr: string, locale?: string): string {
-  return formatDateTime(dateStr, DATE_TIME, locale)
+/** Status code keeps a tone because it is state: 2xx success, 3xx neutral, 4xx warning, 5xx danger. */
+function statusTone(statusCode: number): BadgeTone {
+  if (statusCode >= 500) return 'danger'
+  if (statusCode >= 400) return 'warning'
+  if (statusCode >= 300) return 'neutral'
+  return 'success'
 }
 
-function getStatusColor(statusCode?: number): string {
-  if (!statusCode) return 'text-slate-500'
-  if (statusCode >= 500) return 'text-red-600 bg-red-50'
-  if (statusCode >= 400) return 'text-amber-600 bg-amber-50'
-  if (statusCode >= 300) return 'text-blue-600 bg-blue-50'
-  return 'text-green-600 bg-green-50'
+function severityTone(severity: string): BadgeTone {
+  if (severity === 'CRITICAL') return 'danger'
+  if (severity === 'WARNING') return 'warning'
+  return 'neutral'
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <dt className="text-fg-subtle">{label}</dt>
+      <dd className="flex min-w-0 flex-wrap items-center gap-2 text-fg">{children}</dd>
+    </div>
+  )
 }
 
 /**
@@ -29,112 +42,126 @@ function getStatusColor(statusCode?: number): string {
  */
 export function IPLogsModal({ ipAddress, ban, hostName, onClose }: { ipAddress: string; ban?: BannedIP; hostName?: string; onClose: () => void }) {
   const { t, i18n } = useTranslation(['waf', 'common'])
-  const { data, isLoading, error } = useQuery({
+  const titleId = useId()
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ip-logs', ipAddress],
     queryFn: () => fetchIPLogs(ipAddress),
   })
 
   const logs = data?.data || []
+  const when = (iso: string) => formatDateTime(iso, DATE_TIME, i18n.language)
 
   return (
-    <ModalShell isOpen onClose={onClose} panelClassName="max-w-4xl">
-      <div className="flex flex-col max-h-[90vh]">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="font-mono bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-2 py-0.5 rounded">{ipAddress}</span>
-              {t('bannedIp.logs.title')}
-            </h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              {ban?.reason ? `${t('bannedIp.logs.reasonPrefix')}${ban.reason}` : t('bannedIp.logs.subtitle')}
-            </p>
-          </div>
-          <button onClick={onClose} aria-label={t('common:buttons.close')} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-        </div>
+    <ModalShell isOpen onClose={onClose} labelledById={titleId} panelClassName="max-w-4xl" bodyScroll>
+      <ModalHeader
+        titleId={titleId}
+        title={
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-mono">{ipAddress}</span>
+            <span>{t('bannedIp.logs.title')}</span>
+          </span>
+        }
+        subtitle={ban?.reason ? `${t('bannedIp.logs.reasonPrefix')}${ban.reason}` : t('bannedIp.logs.subtitle')}
+        onClose={onClose}
+        closeLabel={t('common:buttons.close')}
+      />
 
+      <ModalBody>
         {/* The ban in force. Absent from the history tab, where a row is a past
             event and there is no expiry or fail count to report. (#250) */}
         {ban && (
-          <div className="px-6 py-3 bg-red-50 dark:bg-red-900/10 border-b border-red-100 dark:border-red-900/30 flex flex-wrap items-center gap-4 text-sm">
-            <div>
-              <span className="text-red-600 dark:text-red-400 font-medium">{t('bannedIp.logs.banTime')}</span>
-              <span className="ml-2 text-red-700 dark:text-red-300">{formatDate(ban.banned_at, i18n.language)}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-red-600 dark:text-red-400 font-medium">{t('bannedIp.logs.expires')}</span>
-              <span className="text-red-700 dark:text-red-300">
-                {ban.is_permanent ? t('bannedIp.status.permanent') : ban.expires_at ? formatDate(ban.expires_at, i18n.language) : '-'}
-              </span>
-              <BanDurationEditor banId={ban.id} isPermanent={ban.is_permanent} />
-            </div>
-            <div>
-              <span className="text-red-600 dark:text-red-400 font-medium">{t('bannedIp.logs.failCount')}</span>
-              <span className="ml-2 text-red-700 dark:text-red-300">{ban.fail_count}</span>
-            </div>
-            {hostName && (
-              <div>
-                <span className="text-red-600 dark:text-red-400 font-medium">{t('bannedIp.logs.host', { defaultValue: '호스트:' })}</span>
-                <span className="ml-2 text-red-700 dark:text-red-300">{hostName}</span>
+          <Section>
+            <dl className="flex flex-col gap-2.5 text-sm">
+              <div className="flex flex-wrap gap-x-6 gap-y-2.5">
+                <Fact label={t('bannedIp.logs.banTime')}>
+                  <span className="tabular-nums">{when(ban.banned_at)}</span>
+                </Fact>
+                <Fact label={t('bannedIp.logs.failCount')}>
+                  <span className="tabular-nums">{ban.fail_count}</span>
+                </Fact>
+                {hostName && (
+                  <Fact label={t('bannedIp.logs.host')}>
+                    <span className="truncate" title={hostName}>
+                      {hostName}
+                    </span>
+                  </Fact>
+                )}
+                {ban.is_auto_banned && <Badge>{t('bannedIp.type.auto')}</Badge>}
               </div>
-            )}
-            {ban.is_auto_banned && (
-              <span className="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 text-xs font-medium rounded">
-                {t('bannedIp.type.auto', { defaultValue: '자동 차단' })}
-              </span>
-            )}
-          </div>
+              <Fact label={t('bannedIp.logs.expires')}>
+                {ban.is_permanent ? (
+                  <Badge tone="danger">{t('bannedIp.status.permanent')}</Badge>
+                ) : (
+                  <span className="tabular-nums">{ban.expires_at ? when(ban.expires_at) : '-'}</span>
+                )}
+                <BanDurationEditor banId={ban.id} isPermanent={ban.is_permanent} />
+              </Fact>
+            </dl>
+          </Section>
         )}
 
-        <IPStatsBand ip={ipAddress} />
+        <Section>
+          <IPStatsBand ip={ipAddress} />
+        </Section>
 
-        {/* Logs Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <Section>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <svg className="animate-spin w-8 h-8 text-primary-600" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            </div>
-          ) : error ? (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 text-red-700 dark:text-red-400">
-              {t('bannedIp.logs.fetchError')}
-            </div>
-          ) : logs.length === 0 ? (
-            <div className="text-center py-12 text-slate-500 dark:text-slate-400"><p>{t('bannedIp.logs.noLogs')}</p></div>
-          ) : (
-            <div className="space-y-2">
-              {logs.map((log) => (
-                <div key={log.id} className="p-3 bg-slate-50 dark:bg-slate-700/30 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-colors">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 text-xs font-medium rounded ${log.log_type === 'modsec' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400' : log.log_type === 'error' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'}`}>
-                        {log.log_type === 'modsec' ? 'WAF' : log.log_type?.toUpperCase()}
-                      </span>
-                      {log.status_code && (<span className={`px-2 py-0.5 text-xs font-medium rounded ${getStatusColor(log.status_code)}`}>{log.status_code}</span>)}
-                      {log.severity && (
-                        <span className={`px-2 py-0.5 text-xs font-medium rounded ${log.severity === 'CRITICAL' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : log.severity === 'WARNING' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>{log.severity}</span>
-                      )}
-                    </div>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">{formatDate(log.timestamp, i18n.language)}</span>
-                  </div>
-                  {log.request_uri && (<div className="font-mono text-sm text-slate-700 dark:text-slate-300 mb-1"><span className="text-slate-500">{log.request_method}</span> {log.request_uri}</div>)}
-                  {log.rule_message && (<div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded px-2 py-1 mt-1"><span className="font-medium">Rule {log.rule_id}:</span> {log.rule_message}</div>)}
-                  {log.host && (<div className="text-xs text-slate-500 mt-1">{t('bannedIp.logs.host')} {log.host}</div>)}
+            <div className="flex flex-col gap-3" aria-busy="true">
+              {Array.from({ length: 3 }, (_, i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <Skeleton className="h-[22px] w-40" />
+                  <Skeleton className="h-4 w-3/4" />
                 </div>
               ))}
             </div>
+          ) : error ? (
+            <ErrorBanner title={t('bannedIp.logs.fetchError')} detail={(error as Error).message} onRetry={() => refetch()} />
+          ) : logs.length === 0 ? (
+            <p className="py-6 text-center text-sm text-fg-subtle">{t('bannedIp.logs.noLogs')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-subtle">
+              {logs.map((log) => (
+                <li key={log.id} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge>{log.log_type === 'modsec' ? 'WAF' : log.log_type?.toUpperCase()}</Badge>
+                      {log.status_code && (
+                        <Badge tone={statusTone(log.status_code)} className="tabular-nums">
+                          {log.status_code}
+                        </Badge>
+                      )}
+                      {log.severity && <Badge tone={severityTone(log.severity)}>{log.severity}</Badge>}
+                    </div>
+                    <span className="text-caption text-fg-subtle tabular-nums">{when(log.timestamp)}</span>
+                  </div>
+                  {log.request_uri && (
+                    <div className="font-mono text-[0.8125rem] break-all text-fg">
+                      <span className="text-fg-subtle">{log.request_method}</span> {log.request_uri}
+                    </div>
+                  )}
+                  {log.rule_message && (
+                    <div className="text-sm text-danger">
+                      <span className="font-semibold">
+                        {t('events.columns.rule')} {log.rule_id}:
+                      </span>{' '}
+                      {log.rule_message}
+                    </div>
+                  )}
+                  {log.host && (
+                    <div className="text-caption text-fg-subtle">
+                      {t('bannedIp.logs.host')} {log.host}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </Section>
+      </ModalBody>
 
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 flex justify-end">
-          <button onClick={onClose} className="px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700">{t('bannedIp.logs.close')}</button>
-        </div>
-      </div>
+      <ModalFooter>
+        <Button onClick={onClose}>{t('bannedIp.logs.close')}</Button>
+      </ModalFooter>
     </ModalShell>
   )
 }

@@ -158,6 +158,7 @@
     },
     "ipStats": {
       "window": "{{days}}d",
+      "windowLabel": "Time window",
       "unknownCountry": "Country unknown",
       "totalRequests": "Total requests",
       "blockedRequests": "Blocked",
@@ -326,6 +327,7 @@
       "clear": "Clear selection",
       "unbanAll": "Unban all ({{count}})",
       "unbanAllProgress": "Unbanning {{done}}/{{total}}...",
+      "moreActions": "More actions",
       "unbanAllHint": "Unbans every IP matching the current filter"
     },
     "duration": {

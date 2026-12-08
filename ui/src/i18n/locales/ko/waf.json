@@ -158,6 +158,7 @@
     },
     "ipStats": {
       "window": "{{days}}일",
+      "windowLabel": "조회 기간",
       "unknownCountry": "국가 정보 없음",
       "totalRequests": "총 요청",
       "blockedRequests": "차단된 요청",
@@ -326,6 +327,7 @@
       "clear": "선택 해제",
       "unbanAll": "전체 해제 ({{count}}건)",
       "unbanAllProgress": "{{done}}/{{total}} 해제 중...",
+      "moreActions": "더 보기",
       "unbanAllHint": "현재 필터에 매칭되는 모든 IP를 해제합니다"
     },
     "duration": {
