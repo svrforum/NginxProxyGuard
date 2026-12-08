@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { User } from '../../api/auth';
 import { HeaderVersion } from '../header/InstanceHeader';
+import { accountRoleLabel } from '../settings/roleLabel';
 import { Button, IconButton, IconMoon, IconRefresh, IconSun } from '../ui';
 
 export interface SidebarFootProps {
@@ -33,6 +34,12 @@ export function SidebarFoot({
   onLogout,
 }: SidebarFootProps) {
   const { t } = useTranslation(['navigation', 'common']);
+  // Built-in role names are translated in the settings namespace, as on the
+  // Roles page. Until it has loaded the line stays blank rather than showing
+  // the untranslated key.
+  const { t: tRoles, ready: rolesReady } = useTranslation('settings');
+  const roleText =
+    user.role_name?.startsWith('builtin.') && !rolesReady ? '\u00a0' : accountRoleLabel(user, tRoles);
   const syncLabel = t('common:actions.syncAll');
   const themeAction = isDark ? t('header.lightMode') : t('header.darkMode');
 
@@ -67,7 +74,9 @@ export function SidebarFoot({
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm leading-[1.2] font-semibold text-fg">{user.username}</span>
-            <span className="block truncate text-micro leading-[1.3] font-normal text-fg-subtle">{user.role}</span>
+            <span className="block truncate text-micro leading-[1.3] font-normal text-fg-subtle" title={roleText}>
+              {roleText}
+            </span>
           </span>
         </button>
         {/* A toggle keeps one name ("Dark mode") and reports its state with aria-pressed;

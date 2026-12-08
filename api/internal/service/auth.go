@@ -285,11 +285,29 @@ func (s *AuthService) createSession(ctx context.Context, user *model.User, ip, u
 	s.repo.RecordLoginAttempt(ctx, ip, user.Username, true)
 	s.repo.UpdateUserLogin(ctx, user.ID, ip)
 
+	s.AttachRole(ctx, user)
 	return &model.LoginResponse{
 		Token:          token,
 		User:           user,
 		IsInitialSetup: user.IsInitialSetup,
 	}, nil
+}
+
+// AttachRole fills in the name of the account's role and whether it is
+// built-in, so the account area can show "Viewer" rather than the legacy
+// "user". Best effort: with no role, a deleted role or no RBAC tables the
+// fields stay empty and the UI falls back to the legacy value — identifying
+// the caller must never fail over a label.
+func (s *AuthService) AttachRole(ctx context.Context, user *model.User) {
+	if user == nil || user.RoleID == nil || *user.RoleID == "" {
+		return
+	}
+	name, builtin, err := s.repo.GetRoleLabel(ctx, *user.RoleID)
+	if err != nil {
+		return
+	}
+	user.RoleName = name
+	user.RoleIsBuiltin = builtin
 }
 
 // CreateSessionForUser issues an ordinary session for an account whose identity
@@ -615,6 +633,7 @@ func (s *AuthService) GetAuthStatus(ctx context.Context, token string) (*model.A
 		}, nil
 	}
 
+	s.AttachRole(ctx, user)
 	return &model.AuthStatus{
 		Authenticated:  true,
 		IsInitialSetup: user.IsInitialSetup,
@@ -651,10 +670,13 @@ func (s *AuthService) GetAccountInfo(ctx context.Context, userID string) (*model
 		fontFamily = "system" // Default font
 	}
 
+	s.AttachRole(ctx, user)
 	return &model.AccountInfo{
-		ID:          user.ID,
-		Username:    user.Username,
-		Role:        user.Role,
+		ID:            user.ID,
+		Username:      user.Username,
+		Role:          user.Role,
+		RoleName:      user.RoleName,
+		RoleIsBuiltin: user.RoleIsBuiltin,
 		Language:    language,
 		FontFamily:  fontFamily,
 		TOTPEnabled: user.TOTPEnabled,

@@ -12293,6 +12293,12 @@ components:
           format: uuid
           nullable: true
           description: Points at the roles table and is the authoritative permission source. Omitted when the account predates RBAC and has no role row.
+        role_name:
+          type: string
+          description: Name of the account's role as Settings › Roles stores it — for a built-in role its key (`builtin.administrator`, `builtin.operator`, `builtin.viewer`), which clients translate; for a custom role the name an administrator typed. Absent when the account has no role or the RBAC tables are missing; clients then fall back to `role`.
+        role_is_builtin:
+          type: boolean
+          description: True when the role is one of the built-in roles. False when `role_name` is absent.
         must_change_password:
           type: boolean
           description: Set on accounts created by an administrator, and set again by an admin password reset (PUT /users/{id}/password). While true every RESOURCE endpoint returns 403 with code `must_change_password`; the self-service /auth/* endpoints are not gated by it. POST /auth/change-password clears the flag.
@@ -15222,6 +15228,12 @@ components:
           type: string
           format: uuid
           nullable: true
+        role_name:
+          type: string
+          description: Name of the account's role as Settings › Roles stores it — for a built-in role its key (`builtin.administrator`, `builtin.operator`, `builtin.viewer`), which clients translate; for a custom role the name an administrator typed. Absent when the account has no role or the RBAC tables are missing; clients then fall back to `role`.
+        role_is_builtin:
+          type: boolean
+          description: True when the role is one of the built-in roles. False when `role_name` is absent.
         language:
           type: string
         font_family:
@@ -15290,6 +15302,12 @@ components:
           type: string
         role:
           type: string
+        role_name:
+          type: string
+          description: Name of the account's role as Settings › Roles stores it — for a built-in role its key (`builtin.administrator`, `builtin.operator`, `builtin.viewer`), which clients translate; for a custom role the name an administrator typed. Absent when the account has no role or the RBAC tables are missing; clients then fall back to `role`.
+        role_is_builtin:
+          type: boolean
+          description: True when the role is one of the built-in roles. False when `role_name` is absent.
         language:
           type: string
         font_family:
