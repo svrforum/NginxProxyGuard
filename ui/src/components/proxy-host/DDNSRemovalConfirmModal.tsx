@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ModalShell } from '../common/ModalShell'
+import { Button, ModalBody, ModalFooter, ModalHeader, Notice } from '../ui'
+import { OptionCheckbox } from './OptionCheckbox'
 
 interface DDNSRemovalConfirmModalProps {
   isOpen: boolean
@@ -55,64 +57,41 @@ export function DDNSRemovalConfirmModal({
       panelClassName="max-w-md"
       labelledById="ddns-removal-title"
     >
-      <div className="p-6">
-        <h3 id="ddns-removal-title" className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h3>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{message}</p>
+      <ModalHeader title={title} titleId="ddns-removal-title" />
+      <ModalBody variant="surface">
+        <p className="text-[0.9375rem] text-fg-muted">{message}</p>
 
         {hostnames.length > 0 && (
-          <ul className="mt-3 max-h-32 overflow-y-auto rounded-lg bg-slate-50 px-3 py-2 text-xs font-mono text-slate-600 dark:bg-slate-700/50 dark:text-slate-300">
+          <ul className="max-h-32 overflow-y-auto rounded-control bg-well px-3.5 py-2.5 font-mono text-caption text-fg-muted">
             {hostnames.map((h) => (
-              <li key={h} className="truncate">{h}</li>
+              <li key={h} className="truncate" title={h}>{h}</li>
             ))}
           </ul>
         )}
 
         {providerCanDelete === undefined ? (
-          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-            {t('ddnsRemoval.providerUnknown')}
-          </p>
+          <p className="text-caption text-fg-subtle">{t('ddnsRemoval.providerUnknown')}</p>
         ) : providerCanDelete ? (
-          <label className="mt-4 flex cursor-pointer items-start gap-2.5">
-            <input
-              type="checkbox"
-              checked={removeProvider}
-              onChange={(e) => setRemoveProvider(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600"
-            />
-            <span className="text-sm text-slate-700 dark:text-slate-200">
-              {t('ddnsRemoval.removeProvider')}
-              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                {t('ddnsRemoval.removeProviderHint')}
-              </span>
-            </span>
-          </label>
+          <OptionCheckbox
+            id="ddns-removal-provider"
+            checked={removeProvider}
+            onChange={setRemoveProvider}
+            title={t('ddnsRemoval.removeProvider')}
+            description={t('ddnsRemoval.removeProviderHint')}
+          />
         ) : (
-          <p className="mt-4 text-xs text-amber-600 dark:text-amber-400">
-            {t('ddnsRemoval.providerCannotDelete')}
-          </p>
+          <Notice tone="warning">{t('ddnsRemoval.providerCannotDelete')}</Notice>
         )}
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            {t('common:buttons.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onConfirm(!!providerCanDelete && removeProvider)}
-            className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors ${
-              providerCanDelete && removeProvider
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-indigo-600 hover:bg-indigo-700'
-            }`}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
+      </ModalBody>
+      <ModalFooter className="border-t-0 pt-0 pb-5">
+        <Button onClick={onCancel}>{t('common:buttons.cancel')}</Button>
+        <Button
+          variant={providerCanDelete && removeProvider ? 'dangerSolid' : 'primary'}
+          onClick={() => onConfirm(!!providerCanDelete && removeProvider)}
+        >
+          {confirmLabel}
+        </Button>
+      </ModalFooter>
     </ModalShell>
   )
 }

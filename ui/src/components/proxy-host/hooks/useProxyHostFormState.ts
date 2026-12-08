@@ -6,6 +6,7 @@ import { getAllAccessLists, getCountryCodes, getGeoRestriction } from '../../../
 import { getAuthProviders } from '../../../api/auth-provider'
 import { getBotFilter } from '../../../api/security'
 import { getGeoIPStatus } from '../../../api/settings'
+import { usePermissions } from '../../../hooks/usePermissions'
 import { api } from '../../../api/client'
 import type { ProxyHost, CreateProxyHostRequest } from '../../../types/proxy-host'
 import type { CreateCertificateRequest } from '../../../types/certificate'
@@ -152,9 +153,13 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
     enabled: !!host?.id,
   })
 
+  // The status sits under system settings: a role without settings:read got a
+  // 403 on every form open. Without it GeoIP reads as not available.
+  const { can } = usePermissions()
   const { data: geoipStatus } = useQuery({
     queryKey: ['geoipStatus'],
     queryFn: getGeoIPStatus,
+    enabled: can('settings:read'),
   })
 
   const isGeoIPAvailable =
