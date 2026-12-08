@@ -1500,6 +1500,15 @@
     "title": "Roles",
     "subtitle": "Grant read/write permissions per menu area and assign roles to users.",
     "add": "Add role",
+    "loadFailed": "Could not load the roles",
+    "affectsUsers": "Everyone with this role ({{count}}) gets the changed permissions as soon as you save, from their next request, even while signed in.",
+    "ownRoleWarning": "This is your own account's role. A permission you remove here is gone for you too as soon as you save, and without the role permissions you cannot open this page again.",
+    "discardConfirm": "Discard what you entered and close?",
+    "messages": {
+      "created": "Created the role '{{name}}'.",
+      "updated": "Saved the role '{{name}}'.",
+      "deleted": "Deleted the role '{{name}}'."
+    },
     "empty": "No roles",
     "area": "Menu area",
     "superuser": "Full access",
@@ -1517,8 +1526,8 @@
     "viewTitle": "Role details",
     "builtinHint": "Built-in roles cannot be edited. Duplicate one if you need something similar.",
     "superuserHint": "The administrator role reaches every area, including areas added in future releases.",
-    "deleteTitle": "Delete role",
-    "deleteMessage": "Delete the role '{{name}}'.",
+    "deleteConfirmTitle": "Delete the role '{{name}}'?",
+    "deleteConfirmBody": "A deleted role cannot be recovered.",
     "deleteBlocked": "{{count}} user(s) still hold this role. Move them to another role first.",
     "verbs": {
       "read": "Read",
@@ -1531,6 +1540,11 @@
       "administrator": "Administrator",
       "operator": "Operator",
       "viewer": "Viewer"
+    },
+    "builtinDescription": {
+      "administrator": "Full access to every area",
+      "operator": "Day-to-day operation without settings or account administration",
+      "viewer": "Read-only across the operational areas"
     },
     "areas": {
       "dashboard": "Dashboard",

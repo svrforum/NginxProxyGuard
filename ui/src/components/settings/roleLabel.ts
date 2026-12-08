@@ -7,3 +7,12 @@ export function roleLabel(name: string, t: TFunction<['settings', 'common']> | T
   }
   return name || '—'
 }
+
+/** Built-in roles ship an English description in the database; show the translated one. */
+export function roleDescription(role: { name: string; description: string }, t: TFunction<['settings', 'common']> | TFunction): string {
+  if (role.name.startsWith('builtin.')) {
+    const slug = role.name.slice('builtin.'.length)
+    return String((t as TFunction)(`roles.builtinDescription.${slug}`, { defaultValue: role.description }))
+  }
+  return role.description
+}
