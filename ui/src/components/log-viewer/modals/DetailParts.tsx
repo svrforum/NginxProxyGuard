@@ -21,13 +21,13 @@ interface DetailItemProps {
   className?: string;
 }
 
-/** One field: a caption label over its value. Machine strings may break anywhere; prose keeps words whole. */
+/** One field: a caption label over its value. Long values wrap where they must (wrap-anywhere), not at every character. */
 export function DetailItem({ label, children, mono = false, copy, className }: DetailItemProps) {
   return (
     <div className={cx('min-w-0', className)}>
       <dt className="text-caption text-fg-subtle">{label}</dt>
       <dd className="mt-0.5 flex min-w-0 items-start gap-1">
-        <span className={cx('min-w-0 pt-0.5 text-sm text-fg', mono && 'break-all font-mono')}>{children}</span>
+        <span className={cx('min-w-0 pt-0.5 text-sm text-fg', mono && 'wrap-anywhere font-mono')}>{children}</span>
         {copy && copy !== '-' && <CopyButton value={copy} />}
       </dd>
     </div>

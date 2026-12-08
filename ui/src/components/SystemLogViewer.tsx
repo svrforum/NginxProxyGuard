@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, memo } from 'react';
+import { useState, useEffect, useCallback, useId, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,48 +8,44 @@ import {
   type SystemLog,
   type SystemLogFilter,
 } from '../api/system-logs';
-import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDebounce } from './log-viewer/utils';
+import { DetailGrid, DetailItem } from './log-viewer/modals/DetailParts';
+import { CopyButton } from './log-viewer/modals/CopyButton';
+import { ModalShell } from './common/ModalShell';
 import { formatDateTime } from '../utils/dateTime';
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  IconLogs,
+  IconRefresh,
+  IconSearch,
+  IconX,
+  ModalBody,
+  ModalHeader,
+  PageHeader,
+  SearchInput,
+  Section,
+  Select,
+  Spinner,
+  StatCard,
+  Switch,
+} from './ui';
 
-function formatTime(timestamp: string): string {
-  return formatDateTime(timestamp);
-}
+const LEVELS = ['debug', 'info', 'warn', 'error', 'fatal'] as const;
 
+// One tone per level; the word says which.
 function LevelBadge({ level }: { level: string }) {
-  const colors: Record<string, string> = {
-    debug: 'bg-slate-100 text-slate-600',
-    info: 'bg-blue-100 text-blue-800',
-    warn: 'bg-yellow-100 text-yellow-800',
-    error: 'bg-red-100 text-red-800',
-    fatal: 'bg-purple-100 text-purple-800',
-  };
-  return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${colors[level] || colors.info}`}>
-      {level}
-    </span>
-  );
+  const { t } = useTranslation('logs');
+  const tone = level === 'error' || level === 'fatal' ? 'danger' : level === 'warn' ? 'warning' : 'neutral';
+  return <Badge tone={tone}>{t(`system.levels.${level}`, { defaultValue: level })}</Badge>;
 }
 
 function SourceBadge({ source }: { source: string }) {
   const { t } = useTranslation('logs');
-  const colors: Record<string, string> = {
-    docker_api: 'bg-green-100 text-green-800',
-    docker_nginx: 'bg-blue-100 text-blue-800',
-    docker_db: 'bg-purple-100 text-purple-800',
-    docker_ui: 'bg-pink-100 text-pink-800',
-    health_check: 'bg-slate-100 text-slate-600',
-    internal: 'bg-indigo-100 text-indigo-800',
-    scheduler: 'bg-orange-100 text-orange-800',
-    backup: 'bg-teal-100 text-teal-800',
-    certificate: 'bg-cyan-100 text-cyan-800',
-  };
-
-  return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${colors[source] || 'bg-slate-100 text-slate-600'}`}>
-      {t(`system.sources.${source}`) || source}
-    </span>
-  );
+  return <Badge>{t(`system.sources.${source}`, { defaultValue: source })}</Badge>;
 }
 
 interface LogDetailModalProps {
@@ -59,67 +55,47 @@ interface LogDetailModalProps {
 
 function LogDetailModal({ log, onClose }: LogDetailModalProps) {
   const { t } = useTranslation('logs');
-  useEscapeKey(onClose);
+  const titleId = useId();
+  const details = log.details && Object.keys(log.details).length > 0 ? JSON.stringify(log.details, null, 2) : null;
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden transition-colors">
-        <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-3">
-            <SourceBadge source={log.source} />
-            <LevelBadge level={log.level} />
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t('system.detail.title')}</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-          >
-            <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="p-4 overflow-y-auto max-h-[calc(90vh-120px)]">
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.detail.timestamp')}</label>
-              <p className="text-sm text-slate-900 dark:text-white">{formatTime(log.created_at)}</p>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.detail.container')}</label>
-              <p className="text-sm text-slate-900 dark:text-white font-mono">{log.container_name || '-'}</p>
-            </div>
-          </div>
-
-          {log.component && (
-            <div className="mb-4">
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.detail.component')}</label>
-              <p className="text-sm text-slate-900 dark:text-white">{log.component}</p>
-            </div>
-          )}
-
-          <div className="mb-4">
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.detail.message')}</label>
-            <pre className="text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-700/50 p-3 rounded font-mono whitespace-pre-wrap break-all">
-              {log.message}
-            </pre>
-          </div>
-
-          {log.details && Object.keys(log.details).length > 0 && (
-            <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.detail.details')}</label>
-              <pre className="text-xs text-slate-600 dark:text-slate-300 bg-slate-800 dark:bg-slate-900 text-slate-200 dark:text-slate-200 p-3 rounded mt-1 overflow-x-auto">
-                {JSON.stringify(log.details, null, 2)}
-              </pre>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <ModalShell isOpen onClose={onClose} panelClassName="max-w-3xl" bodyScroll labelledById={titleId}>
+      <ModalHeader title={t('system.detail.title')} titleId={titleId} onClose={onClose} closeLabel={t('common:buttons.close')}>
+        <SourceBadge source={log.source} />
+        <LevelBadge level={log.level} />
+      </ModalHeader>
+      <ModalBody>
+        <Section>
+          <DetailGrid columns="sm:grid-cols-3">
+            <DetailItem label={t('system.detail.timestamp')} className="tabular-nums">
+              {formatDateTime(log.created_at)}
+            </DetailItem>
+            <DetailItem label={t('system.detail.container')} mono copy={log.container_name || undefined}>
+              {log.container_name || '-'}
+            </DetailItem>
+            {log.component && <DetailItem label={t('system.detail.component')}>{log.component}</DetailItem>}
+          </DetailGrid>
+        </Section>
+        <Section level={4} title={t('system.detail.message')} action={<CopyButton value={log.message} />}>
+          <pre className="whitespace-pre-wrap wrap-anywhere rounded-control bg-well p-3 font-mono text-sm text-fg">{log.message}</pre>
+        </Section>
+        {details && (
+          <Section level={4} title={t('system.detail.details')} action={<CopyButton value={details} />}>
+            <pre className="overflow-x-auto rounded-control bg-well p-3 font-mono text-caption text-fg">{details}</pre>
+          </Section>
+        )}
+      </ModalBody>
+    </ModalShell>
   );
 }
 
 const AUTO_REFRESH_INTERVAL = 15000;
+
+// Column widths in px; the message takes what is left (at least 260).
+const W = { time: 168, source: 104, level: 96 };
+const MIN_WIDTH = W.time + W.source + W.level + 260;
+const headCell = 'sticky top-0 z-[1] whitespace-nowrap bg-surface pt-3 shadow-[inset_0_-1px_0_var(--border-subtle)]';
+const timeCell =
+  'sticky start-0 z-[1] whitespace-nowrap bg-surface text-caption tabular-nums text-fg-muted group-hover:bg-hover group-focus-visible:bg-hover';
 
 // Isolated countdown component to prevent full SystemLogViewer re-render every second
 const CountdownDisplay = memo(function CountdownDisplay({ autoRefresh, dataUpdatedAt }: { autoRefresh: boolean; dataUpdatedAt: number }) {
@@ -138,7 +114,7 @@ const CountdownDisplay = memo(function CountdownDisplay({ autoRefresh, dataUpdat
   }, [autoRefresh]);
 
   if (!autoRefresh) return null;
-  return <span className="font-medium">{countdown}s</span>;
+  return <span className="tabular-nums">{countdown}s</span>;
 });
 
 export function SystemLogViewer() {
@@ -191,197 +167,164 @@ export function SystemLogViewer() {
 
   const totalPages = Math.ceil((logsQuery.data?.total || 0) / limit);
   const currentPage = Math.floor(offset / limit) + 1;
+  const isFiltered = !!filter.source || !!filter.level || !!searchInput;
+  const resetFilters = () => {
+    setSearchInput('');
+    setFilter({});
+    setOffset(0);
+  };
+  const logs = logsQuery.data?.logs ?? [];
+  const errors = statsQuery.data?.by_level?.error ?? 0;
+  const warnings = statsQuery.data?.by_level?.warn ?? 0;
 
   return (
-    <div className="space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.totalLogs')}</p>
-          <p className="text-2xl font-bold text-slate-700 dark:text-white mt-1">
-            {statsQuery.data?.total?.toLocaleString() || '0'}
-          </p>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
-          <p className="text-xs font-medium text-blue-500 uppercase">{t('system.last24h')}</p>
-          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            {statsQuery.data?.last_24h?.toLocaleString() || '0'}
-          </p>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
-          <p className="text-xs font-medium text-red-500 uppercase">{t('system.errors')}</p>
-          <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
-            {statsQuery.data?.by_level?.error?.toLocaleString() || '0'}
-          </p>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4">
-          <p className="text-xs font-medium text-yellow-500 uppercase">{t('system.warnings')}</p>
-          <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
-            {statsQuery.data?.by_level?.warn?.toLocaleString() || '0'}
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('system.title')} />
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard label={t('system.totalLogs')} value={(statsQuery.data?.total ?? 0).toLocaleString()} />
+        <StatCard label={t('system.last24h')} value={(statsQuery.data?.last_24h ?? 0).toLocaleString()} />
+        <StatCard label={t('system.errors')} value={errors.toLocaleString()} tone={errors > 0 ? 'danger' : 'default'} />
+        <StatCard label={t('system.warnings')} value={warnings.toLocaleString()} tone={warnings > 0 ? 'warning' : 'default'} />
       </div>
 
-      {/* Filters */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 transition-colors">
-        <div className="flex flex-wrap items-center gap-4">
-          <select
-            value={filter.source || ''}
-            onChange={(e) => handleFilterChange('source', e.target.value)}
-            className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-          >
-            <option value="">{t('system.filters.allSources')}</option>
-            {sourcesQuery.data?.map((src) => (
-              <option key={src.value} value={src.value}>
-                {t(`system.sources.${src.value}`) || src.label}
-              </option>
-            ))}
-          </select>
+      <Card padding="sm" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:grid-cols-[repeat(2,10rem)]">
+            <Select
+              value={filter.source || ''}
+              onChange={(e) => handleFilterChange('source', e.target.value)}
+              aria-label={t('system.table.source')}
+            >
+              <option value="">{t('system.filters.allSources')}</option>
+              {sourcesQuery.data?.map((src) => (
+                <option key={src.value} value={src.value}>
+                  {t(`system.sources.${src.value}`, { defaultValue: src.label })}
+                </option>
+              ))}
+            </Select>
 
-          <select
-            value={filter.level || ''}
-            onChange={(e) => handleFilterChange('level', e.target.value)}
-            className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-          >
-            <option value="">{t('system.filters.allLevels')}</option>
-            <option value="debug">Debug</option>
-            <option value="info">Info</option>
-            <option value="warn">Warning</option>
-            <option value="error">Error</option>
-            <option value="fatal">Fatal</option>
-          </select>
+            <Select
+              value={filter.level || ''}
+              onChange={(e) => handleFilterChange('level', e.target.value)}
+              aria-label={t('system.table.level')}
+            >
+              <option value="">{t('system.filters.allLevels')}</option>
+              {LEVELS.map((level) => (
+                <option key={level} value={level}>{t(`system.levels.${level}`)}</option>
+              ))}
+            </Select>
+          </div>
 
-          <input
-            type="text"
+          <SearchInput
             placeholder={t('system.filters.searchPlaceholder')}
+            aria-label={t('system.filters.searchPlaceholder')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 flex-1 min-w-[200px] bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder-slate-400"
+            onClear={() => setSearchInput('')}
+            clearLabel={t('common:buttons.clear')}
+            className="min-w-[200px] flex-1"
           />
 
-          <div className="flex items-center gap-2 ml-auto">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-700/50 rounded-lg">
-              <button
-                onClick={() => setAutoRefresh(!autoRefresh)}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${autoRefresh ? 'bg-primary-600' : 'bg-slate-300'
-                  }`}
-              >
-                <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${autoRefresh ? 'translate-x-4' : 'translate-x-1'
-                    }`}
-                />
-              </button>
-              <span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                {autoRefresh ? <CountdownDisplay autoRefresh={autoRefresh} dataUpdatedAt={logsQuery.dataUpdatedAt} /> : t('system.filters.auto')}
-              </span>
-            </div>
-
-            <button
+          <div className="ms-auto flex items-center gap-2">
+            <Switch
+              checked={autoRefresh}
+              onChange={setAutoRefresh}
+              aria-label={t('viewer.autoRefresh')}
+            />
+            <span className="min-w-[2.5rem] text-caption text-fg-muted" aria-hidden="true">
+              {autoRefresh ? <CountdownDisplay autoRefresh={autoRefresh} dataUpdatedAt={logsQuery.dataUpdatedAt} /> : t('system.filters.auto')}
+            </span>
+            <Button
+              leadingIcon={<IconRefresh className={logsQuery.isFetching ? 'animate-spin' : undefined} />}
               onClick={handleManualRefresh}
               disabled={logsQuery.isFetching}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${logsQuery.isFetching
-                ? 'bg-slate-100 dark:bg-slate-700 text-slate-400'
-                : 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 hover:bg-primary-100 dark:hover:bg-primary-900/50'
-                }`}
             >
-              <svg
-                className={`w-4 h-4 ${logsQuery.isFetching ? 'animate-spin' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
               {logsQuery.isFetching ? t('system.filters.refreshing') : t('system.filters.refresh')}
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
+        {isFiltered && (
+          <div>
+            <Button size="sm" variant="ghost" leadingIcon={<IconX />} onClick={resetFilters}>
+              {t('filters.reset')}
+            </Button>
+          </div>
+        )}
+      </Card>
 
-      {/* Log Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
+      <Card padding="none">
+        {logsQuery.isLoading ? (
+          <EmptyState icon={<Spinner />} title={t('system.table.loading')} />
+        ) : logs.length === 0 ? (
+          isFiltered ? (
+            <EmptyState
+              icon={<IconSearch />}
+              title={t('system.table.empty')}
+              description={t('common:table.emptyFilter')}
+              action={<Button size="sm" onClick={resetFilters}>{t('filters.reset')}</Button>}
+            />
+          ) : (
+            <EmptyState icon={<IconLogs />} title={t('system.table.empty')} />
+          )
+        ) : (
+          <DataTable
+            dense
+            className="table-fixed [&_tbody_tr:first-child]:border-t-0"
+            style={{ minWidth: MIN_WIDTH }}
+            wrapperClassName="max-h-[max(24rem,calc(100dvh-9rem))] overflow-y-auto overscroll-contain"
+          >
+            <thead>
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.table.time')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.table.source')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.table.level')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('system.table.message')}</th>
+                <th className={`${headCell} start-0 z-[2]`} style={{ width: W.time }}>{t('system.table.time')}</th>
+                <th className={headCell} style={{ width: W.source }}>{t('system.table.source')}</th>
+                <th className={headCell} style={{ width: W.level }}>{t('system.table.level')}</th>
+                <th className={headCell}>{t('system.table.message')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-              {logsQuery.isLoading ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
-                    {t('system.table.loading')}
+            <tbody>
+              {logs.map((log) => (
+                <tr
+                  key={log.id}
+                  tabIndex={0}
+                  className="group cursor-pointer outline-none hover:bg-hover focus-visible:bg-hover"
+                  onClick={() => setSelectedLog(log)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      setSelectedLog(log);
+                    }
+                  }}
+                >
+                  <td className={timeCell}>{formatDateTime(log.created_at)}</td>
+                  <td><SourceBadge source={log.source} /></td>
+                  <td><LevelBadge level={log.level} /></td>
+                  <td className="truncate font-mono text-caption" title={log.message.slice(0, 1000)}>
+                    {log.message.substring(0, 200)}
                   </td>
                 </tr>
-              ) : logsQuery.data?.logs?.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
-                    {t('system.table.empty')}
-                  </td>
-                </tr>
-              ) : (
-                logsQuery.data?.logs?.map((log) => (
-                  <tr
-                    key={log.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors"
-                    onClick={() => setSelectedLog(log)}
-                  >
-                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                      {formatTime(log.created_at)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <SourceBadge source={log.source} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <LevelBadge level={log.level} />
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300 max-w-2xl truncate font-mono">
-                      {log.message.substring(0, 100)}
-                      {log.message.length > 100 && '...'}
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
-          </table>
-        </div>
+          </DataTable>
+        )}
 
-        {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-700">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle px-5 py-3">
+            <span className="text-caption tabular-nums text-fg-muted">
               {t('system.pagination', { current: currentPage, total: totalPages, count: logsQuery.data?.total })}
-            </p>
+            </span>
             <div className="flex gap-2">
-              <button
-                onClick={() => setOffset((o) => Math.max(0, o - limit))}
-                disabled={offset === 0}
-                className="px-3 py-1 text-sm border border-slate-300 dark:border-slate-600 rounded-lg disabled:opacity-50 hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300"
-              >
+              <Button size="sm" onClick={() => setOffset((o) => Math.max(0, o - limit))} disabled={offset === 0}>
                 {t('system.previous')}
-              </button>
-              <button
-                onClick={() => setOffset((o) => o + limit)}
-                disabled={currentPage >= totalPages}
-                className="px-3 py-1 text-sm border border-slate-300 dark:border-slate-600 rounded-lg disabled:opacity-50 hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-300"
-              >
+              </Button>
+              <Button size="sm" onClick={() => setOffset((o) => o + limit)} disabled={currentPage >= totalPages}>
                 {t('system.next')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Detail Modal */}
       {selectedLog && <LogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}
     </div>
   );

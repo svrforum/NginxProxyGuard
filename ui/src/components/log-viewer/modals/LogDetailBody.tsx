@@ -305,7 +305,7 @@ function BlockReasonSummary({ log }: { log: Log }) {
           {exploitRule && (
             <DetailItem label={t('detail.exploitRule', { defaultValue: 'Exploit 규칙' })} className="col-span-2">
               {exploitRuleName && <span className="block">{exploitRuleName}</span>}
-              <span className={exploitRuleName ? 'block break-all font-mono text-caption text-fg-muted' : 'block break-all font-mono'}>
+              <span className={exploitRuleName ? 'block wrap-anywhere font-mono text-caption text-fg-muted' : 'block wrap-anywhere font-mono'}>
                 {exploitRule}
               </span>
             </DetailItem>
@@ -378,7 +378,7 @@ export function AccessLogBody({ log }: { log: Log }) {
                 {attempts.map((attempt, idx) => (
                   <li key={idx} className="flex items-center gap-2">
                     <span className="min-w-[1.5rem] text-fg-subtle">{idx + 1}.</span>
-                    <span className="break-all">{attempt.addr}</span>
+                    <span className="wrap-anywhere">{attempt.addr}</span>
                     <span className="text-fg-subtle">→</span>
                     <span>{attempt.status}</span>
                   </li>

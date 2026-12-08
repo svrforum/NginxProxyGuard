@@ -7,7 +7,7 @@ export function LogRawBlock({ rawLog }: { rawLog?: string }) {
   if (!rawLog) return null;
   return (
     <Section level={4} title={t('detail.rawLog')} action={<CopyButton value={rawLog} />}>
-      <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-control bg-well p-3 font-mono text-caption text-fg">
+      <pre className="max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-control bg-well p-3 font-mono text-caption text-fg">
         {rawLog}
       </pre>
     </Section>
@@ -18,7 +18,7 @@ export function ErrorMessageBlock({ errorMessage }: { errorMessage?: string }) {
   const { t } = useTranslation('logs');
   return (
     <Section level={4} title={t('detail.errorMessage')} action={errorMessage ? <CopyButton value={errorMessage} /> : undefined}>
-      <p className="break-all rounded-control bg-well p-3 font-mono text-sm text-danger">{errorMessage || '-'}</p>
+      <p className="wrap-anywhere rounded-control bg-well p-3 font-mono text-sm text-danger">{errorMessage || '-'}</p>
     </Section>
   );
 }

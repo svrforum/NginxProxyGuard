@@ -18,7 +18,7 @@ export function RequestURIBlock({ uri, action }: { uri?: string; action?: ReactN
         {action}
       </div>
       <div className="mt-1 flex items-start gap-1 rounded-control bg-well px-3 py-2">
-        <p className="min-w-0 flex-1 break-all font-mono text-sm text-fg">
+        <p className="min-w-0 flex-1 wrap-anywhere font-mono text-sm text-fg">
           {!uri ? '-' : long && !open ? `${uri.slice(0, FOLD_AT)}…` : uri}
           {long && (
             <button

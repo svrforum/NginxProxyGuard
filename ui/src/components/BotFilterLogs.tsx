@@ -89,7 +89,7 @@ function BotLogDetailModal({ log, onClose }: { log: Log; onClose: () => void }) 
             <DetailItem label={t('botFilter.modal.statusCode')}>
               {log.status_code ? <StatusCodeBadge code={log.status_code} /> : '-'}
             </DetailItem>
-            <DetailItem label={t('botFilter.modal.host')} copy={log.host || undefined} className="break-all">
+            <DetailItem label={t('botFilter.modal.host')} copy={log.host || undefined} className="wrap-anywhere">
               {log.host || '-'}
             </DetailItem>
             <DetailItem label={t('botFilter.modal.method')} mono>

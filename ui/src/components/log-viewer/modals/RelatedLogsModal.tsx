@@ -132,7 +132,7 @@ export function RelatedLogsModal({ clientIp, requestUri, timestamp, host, userAg
                           {log.raw_log ? (
                             <div>
                               <div className="mb-1.5 text-caption text-fg-subtle">{t('detail.rawLog')}</div>
-                              <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-control bg-well p-3 font-mono text-caption text-fg">
+                              <pre className="overflow-x-auto whitespace-pre-wrap wrap-anywhere rounded-control bg-well p-3 font-mono text-caption text-fg">
                                 {log.raw_log}
                               </pre>
                             </div>

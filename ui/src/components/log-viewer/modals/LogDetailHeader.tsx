@@ -29,7 +29,7 @@ export function LogDetailSummary({ log, onBanClick, canBan, banTitle, banOpen, c
         <DetailItem label={t('detail.clientIP')} mono copy={log.client_ip || undefined}>
           {log.client_ip || '-'}
         </DetailItem>
-        <DetailItem label={t('detail.host')} copy={log.host || undefined} className="col-span-2 break-all sm:col-span-1">
+        <DetailItem label={t('detail.host')} copy={log.host || undefined} className="col-span-2 wrap-anywhere sm:col-span-1">
           {log.host || '-'}
         </DetailItem>
         {(log.log_type === 'access' || log.log_type === 'stream') && (

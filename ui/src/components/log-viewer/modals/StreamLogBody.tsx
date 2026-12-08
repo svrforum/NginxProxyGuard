@@ -47,7 +47,7 @@ export function StreamLogBody({ log }: { log: Log }) {
             {upstreams.map((addr, idx) => (
               <li key={idx} className="flex items-center gap-2">
                 <span className="min-w-[1.5rem] text-fg-subtle">{idx + 1}.</span>
-                <span className="break-all">{addr}</span>
+                <span className="wrap-anywhere">{addr}</span>
               </li>
             ))}
           </ol>
