@@ -13,6 +13,38 @@ import {
 import type { SystemSettings, UpdateSystemSettingsRequest } from '../types/settings';
 import { usePageVisibility } from '../hooks/usePageVisibility';
 import { DATE, DATE_TIME, formatDateTime } from '../utils/dateTime';
+import { ErrorBanner } from './proxy-host-list/ErrorBanner';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  DataTable,
+  EmptyState,
+  Field,
+  IconCheck,
+  IconLogs,
+  IconX,
+  Input,
+  Notice,
+  PageHeader,
+  Pagination,
+  Section,
+  Select,
+  Skeleton,
+  type BadgeTone,
+} from './ui';
+
+const HISTORY_PER_PAGE = 10;
+
+/** A label with its help tip, for a Field. */
+function Label({ text, help }: { text: string; help: string }) {
+  return (
+    <span className="inline-flex items-center">
+      {text}
+      <HelpTip contentKey={help} ns="settings" />
+    </span>
+  );
+}
 
 export default function GeoIPSettings() {
   const { t, i18n } = useTranslation('settings');
@@ -21,8 +53,9 @@ export default function GeoIPSettings() {
   const [editedSettings, setEditedSettings] = useState<UpdateSystemSettingsRequest>({});
   const [showLicenseKey, setShowLicenseKey] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
 
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['systemSettings'],
     queryFn: getSystemSettings,
   });
@@ -36,9 +69,10 @@ export default function GeoIPSettings() {
   // Drop background polling to 5min on visible tabs (was 60s) and pause
   // entirely when the tab is hidden. The Update button triggers an explicit
   // refetch so admins still see fresh status after manual actions.
+  // Every run is reachable now, ten at a time; it used to stop at the last ten.
   const { data: historyData, refetch: refetchHistory } = useQuery({
-    queryKey: ['geoipHistory'],
-    queryFn: () => getGeoIPHistory(1, 10),
+    queryKey: ['geoipHistory', historyPage],
+    queryFn: () => getGeoIPHistory(historyPage, HISTORY_PER_PAGE),
     refetchInterval: isVisible ? 5 * 60 * 1000 : false,
   });
 
@@ -93,289 +127,239 @@ export default function GeoIPSettings() {
 
   const isModified = Object.keys(editedSettings).length > 0;
 
+  const title = t('navigation:sidebar.items.geoipDatabase');
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="flex flex-col gap-4" aria-busy="true">
+        <PageHeader title={title} description={t('system.geoip.enable.description')} />
+        <Skeleton className="h-28 rounded-section" />
+        <Skeleton className="h-72 rounded-section" />
       </div>
     );
   }
 
-  const inputClass = "mt-1 w-full px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors";
+  if (loadError) {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader title={title} description={t('system.geoip.enable.description')} />
+        <ErrorBanner title={t('common:messages.loadingError')} detail={(loadError as Error).message} onRetry={() => refetch()} />
+      </div>
+    );
+  }
+
+  const status = geoipStatus?.status;
+  const statusTone: BadgeTone = status === 'active' ? 'success' : status === 'error' ? 'danger' : status === 'updating' ? 'accent' : 'neutral';
+  // A short state in the badge, the sentence beside it.
+  const statusLabel =
+    status === 'active' ? t('common:status.active')
+      : status === 'error' ? t('common:status.error')
+        : status === 'updating' ? t('common:status.processing')
+          : t('common:status.inactive');
+  const statusText =
+    status === 'active' ? t('system.geoip.status.active') + (geoipStatus?.last_updated
+      ? t('system.geoip.status.lastUpdated', { date: formatDateTime(geoipStatus.last_updated, DATE, i18n.language) })
+      : '')
+      : status === 'error' ? geoipStatus?.error_message || t('system.geoip.status.error')
+        : status === 'updating' ? t('system.geoip.status.updating')
+          : t('system.geoip.status.inactive');
+
+  const historyTone = (s: GeoIPUpdateHistory['status']): BadgeTone =>
+    s === 'success' ? 'success' : s === 'failed' ? 'danger' : s === 'running' ? 'warning' : 'neutral';
+  const historyTotal = historyData?.total ?? 0;
+  const historyPages = Math.max(1, historyData?.total_pages ?? Math.ceil(historyTotal / HISTORY_PER_PAGE));
+
+  const dbState = (present: boolean | undefined, label: string) => (
+    <span className={`inline-flex items-center gap-1.5 text-sm ${present ? 'text-fg' : 'text-fg-subtle'}`}>
+      {present ? <IconCheck size={16} className="text-success" /> : <IconX size={16} />}
+      {label}
+    </span>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 dark:text-white">{t('system.tabs.geoip')}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {t('system.geoip.enable.description')}
-          </p>
-        </div>
-        <button
-          onClick={handleSave}
-          disabled={!isModified || updateMutation.isPending}
-          className="px-4 py-2 text-[13px] font-semibold bg-blue-600 text-white hover:bg-blue-700 rounded-lg disabled:opacity-50 disabled:bg-slate-300 transition-colors"
-        >
-          {updateMutation.isPending ? t('system.buttons.saving') : t('system.buttons.save')}
-        </button>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={title} description={t('system.geoip.enable.description')} />
 
-      {/* Save Message */}
       {saveMessage && (
-        <div className={`px-4 py-3 rounded-lg text-sm font-medium ${saveMessage.type === 'success'
-          ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800'
-          : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800'
-          }`}>
+        <Notice tone={saveMessage.type === 'success' ? 'success' : 'danger'} role={saveMessage.type === 'success' ? 'status' : 'alert'}>
           {saveMessage.text}
-        </div>
+        </Notice>
       )}
 
-      {/* Status Card */}
-      <div className={`rounded-xl shadow-sm border p-5 transition-colors ${geoipStatus?.status === 'active' ? 'border-emerald-200 bg-emerald-50 dark:bg-emerald-900/10 dark:border-emerald-800' :
-        geoipStatus?.status === 'error' ? 'border-red-200 bg-red-50 dark:bg-red-900/10 dark:border-red-800' :
-          'border-slate-200 bg-white dark:bg-slate-800 dark:border-slate-700'
-        }`}>
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-semibold text-slate-800 dark:text-white">{t('system.geoip.status.title')}</h3>
-            <p className="text-sm mt-1.5">
-              {geoipStatus?.status === 'active' && (
-                <span className="text-emerald-700 dark:text-emerald-400">
-                  {t('system.geoip.status.active')}
-                  {geoipStatus.last_updated && t('system.geoip.status.lastUpdated', { date: formatDateTime(geoipStatus.last_updated, DATE, i18n.language) })}
-                </span>
-              )}
-              {geoipStatus?.status === 'inactive' && (
-                <span className="text-slate-600 dark:text-slate-400">{t('system.geoip.status.inactive')}</span>
-              )}
-              {geoipStatus?.status === 'error' && (
-                <span className="text-red-700 dark:text-red-400">{geoipStatus.error_message || t('system.geoip.status.error')}</span>
-              )}
-              {geoipStatus?.status === 'updating' && (
-                <span className="text-blue-700 dark:text-blue-400">{t('system.geoip.status.updating')}</span>
-              )}
-            </p>
-          </div>
-          <button
+      {/* Status: what is loaded now, and the one action that fetches it again. */}
+      <Section
+        title={t('system.geoip.status.title')}
+        level={2}
+        action={
+          <Button
             onClick={() => geoipUpdateMutation.mutate()}
-            disabled={geoipUpdateMutation.isPending || !settings?.maxmind_license_key}
-            className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:bg-slate-300 transition-colors"
+            disabled={!settings?.maxmind_license_key}
+            loading={geoipUpdateMutation.isPending}
           >
             {geoipUpdateMutation.isPending ? t('system.buttons.updating') : t('system.buttons.updateNow')}
-          </button>
+          </Button>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <Badge tone={statusTone}>{statusLabel}</Badge>
+          <span className={`min-w-0 text-sm break-words ${status === 'error' ? 'text-danger' : 'text-fg-muted'}`}>{statusText}</span>
         </div>
         {geoipStatus && (
-          <div className="mt-4 flex gap-4 text-sm">
-            <span className={`flex items-center gap-1.5 ${geoipStatus.country_db ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}`}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {geoipStatus.country_db ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /> : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />}
-              </svg>
-              {t('system.geoip.status.countryDb')}
-            </span>
-            <span className={`flex items-center gap-1.5 ${geoipStatus.asn_db ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}`}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {geoipStatus.asn_db ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /> : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />}
-              </svg>
-              {t('system.geoip.status.asnDb')}
-            </span>
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            {dbState(geoipStatus.country_db, t('system.geoip.status.countryDb'))}
+            {dbState(geoipStatus.asn_db, t('system.geoip.status.asnDb'))}
           </div>
         )}
-      </div>
+      </Section>
 
-      {/* Configuration */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 space-y-6 transition-colors">
-        {/* Enable/Disable */}
-        <div className="py-3 px-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-200 dark:border-slate-600 transition-colors">
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={getValue('geoip_enabled') ?? false}
-              onChange={(e) => handleChange('geoip_enabled', e.target.checked)}
-              className="mt-0.5 w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0 dark:bg-slate-700"
-            />
-            <div>
-              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t('system.geoip.enable.label')}</span>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {t('system.geoip.enable.description')}
-              </p>
-            </div>
-          </label>
-        </div>
+      <Section>
+        <label className="flex cursor-pointer items-start gap-3">
+          <Checkbox
+            checked={getValue('geoip_enabled') ?? false}
+            onChange={(e) => handleChange('geoip_enabled', e.target.checked)}
+            className="mt-px"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold text-fg">{t('system.geoip.enable.label')}</span>
+            <span className="text-caption text-fg-subtle">{t('system.geoip.enable.description')}</span>
+          </span>
+        </label>
 
-        {/* MaxMind Credentials */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-              {t('system.geoip.account.idLabel')}
-              <HelpTip contentKey="help.geoip.accountId" ns="settings" />
-            </label>
-            <input
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field
+            label={<Label text={t('system.geoip.account.idLabel')} help="help.geoip.accountId" />}
+            hint={
+              <a href="https://www.maxmind.com/en/geolite2/signup" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">
+                {t('system.geoip.account.createAccount')}
+              </a>
+            }
+          >
+            <Input
               type="text"
               value={(editedSettings.maxmind_account_id ?? settings?.maxmind_account_id) || ''}
               onChange={(e) => handleChange('maxmind_account_id', e.target.value)}
-              className={inputClass}
               placeholder={t('system.geoip.account.idPlaceholder')}
             />
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              <a href="https://www.maxmind.com/en/geolite2/signup" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:underline font-medium">
-                {t('system.geoip.account.createAccount')}
-              </a>
-            </p>
-          </div>
-          <div>
-            <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-              {t('system.geoip.account.keyLabel')}
-              <HelpTip contentKey="help.geoip.licenseKey" ns="settings" />
-            </label>
-            <div className="relative mt-1">
-              <input
-                type={showLicenseKey ? 'text' : 'password'}
-                value={(editedSettings.maxmind_license_key ?? settings?.maxmind_license_key) || ''}
-                onChange={(e) => handleChange('maxmind_license_key', e.target.value)}
-                className="w-full px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors pr-20"
-                placeholder={t('system.geoip.account.keyPlaceholder')}
-              />
-              <button
-                type="button"
-                onClick={() => setShowLicenseKey(!showLicenseKey)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-600 hover:bg-slate-200 dark:hover:bg-slate-500 rounded transition-colors"
-              >
-                {showLicenseKey ? t('system.buttons.hide') : t('system.buttons.view')}
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              {t('system.geoip.account.keyHelp')}
-            </p>
-          </div>
-        </div>
-
-        {/* Auto Update */}
-        <div className="space-y-5 border-t border-slate-200 dark:border-slate-700 pt-6">
-          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <svg className="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            {t('system.geoip.autoUpdate.title')}
-          </h3>
-
-          <div className="py-3 px-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-200 dark:border-slate-600 transition-colors">
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={getValue('geoip_auto_update') ?? true}
-                onChange={(e) => handleChange('geoip_auto_update', e.target.checked)}
-                className="mt-0.5 w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0 dark:bg-slate-700"
-              />
-              <div>
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t('system.geoip.autoUpdate.enableLabel')}</span>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {t('system.geoip.autoUpdate.enableDescription')}
-                </p>
+          </Field>
+          <Field label={<Label text={t('system.geoip.account.keyLabel')} help="help.geoip.licenseKey" />} hint={t('system.geoip.account.keyHelp')}>
+            {(control) => (
+              <div className="flex items-center gap-2">
+                <Input
+                  {...control}
+                  type={showLicenseKey ? 'text' : 'password'}
+                  className="min-w-0 flex-1 font-mono"
+                  value={(editedSettings.maxmind_license_key ?? settings?.maxmind_license_key) || ''}
+                  onChange={(e) => handleChange('maxmind_license_key', e.target.value)}
+                  placeholder={t('system.geoip.account.keyPlaceholder')}
+                  autoComplete="off"
+                />
+                <Button variant="ghost" aria-pressed={showLicenseKey} onClick={() => setShowLicenseKey(!showLicenseKey)}>
+                  {showLicenseKey ? t('system.buttons.hide') : t('system.buttons.view')}
+                </Button>
               </div>
-            </label>
-          </div>
-
-          <div>
-            <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-1">
-              {t('system.geoip.autoUpdate.intervalLabel')}
-              <HelpTip contentKey="help.geoip.updateInterval" ns="settings" />
-            </label>
-            <select
-              value={(editedSettings.geoip_update_interval ?? settings?.geoip_update_interval) || '7d'}
-              onChange={(e) => handleChange('geoip_update_interval', e.target.value)}
-              className={`${inputClass} md:w-48`}
-            >
-              <option value="1d">{t('system.geoip.autoUpdate.intervals.daily')}</option>
-              <option value="7d">{t('system.geoip.autoUpdate.intervals.weekly')}</option>
-              <option value="30d">{t('system.geoip.autoUpdate.intervals.monthly')}</option>
-            </select>
-          </div>
+            )}
+          </Field>
         </div>
+      </Section>
+
+      <Section title={t('system.geoip.autoUpdate.title')}>
+        <label className="flex cursor-pointer items-start gap-3">
+          <Checkbox
+            checked={getValue('geoip_auto_update') ?? true}
+            onChange={(e) => handleChange('geoip_auto_update', e.target.checked)}
+            className="mt-px"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold text-fg">{t('system.geoip.autoUpdate.enableLabel')}</span>
+            <span className="text-caption text-fg-subtle">{t('system.geoip.autoUpdate.enableDescription')}</span>
+          </span>
+        </label>
+        <Field label={<Label text={t('system.geoip.autoUpdate.intervalLabel')} help="help.geoip.updateInterval" />} className="md:w-60">
+          <Select
+            value={(editedSettings.geoip_update_interval ?? settings?.geoip_update_interval) || '7d'}
+            onChange={(e) => handleChange('geoip_update_interval', e.target.value)}
+          >
+            <option value="1d">{t('system.geoip.autoUpdate.intervals.daily')}</option>
+            <option value="7d">{t('system.geoip.autoUpdate.intervals.weekly')}</option>
+            <option value="30d">{t('system.geoip.autoUpdate.intervals.monthly')}</option>
+          </Select>
+        </Field>
+      </Section>
+
+      {/* One save for the three sections above, enabled once something changed. */}
+      <div className="flex justify-end">
+        <Button variant="primary" onClick={handleSave} disabled={!isModified} loading={updateMutation.isPending}>
+          {t('system.buttons.save')}
+        </Button>
       </div>
 
-      {/* Update History */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 transition-colors">
-        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-4">
-          <svg className="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          {t('system.geoip.history.title', 'Update History')}
-        </h3>
-
+      <Section title={t('system.geoip.history.title')} level={2} className="px-2 pb-2">
         {historyData?.data && historyData.data.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-700">
-                  <th className="text-left py-2 px-3 font-medium text-slate-600 dark:text-slate-400">{t('system.geoip.history.date', 'Date')}</th>
-                  <th className="text-left py-2 px-3 font-medium text-slate-600 dark:text-slate-400">{t('system.geoip.history.trigger', 'Trigger')}</th>
-                  <th className="text-left py-2 px-3 font-medium text-slate-600 dark:text-slate-400">{t('system.geoip.history.status', 'Status')}</th>
-                  <th className="text-left py-2 px-3 font-medium text-slate-600 dark:text-slate-400">{t('system.geoip.history.duration', 'Duration')}</th>
-                  <th className="text-left py-2 px-3 font-medium text-slate-600 dark:text-slate-400">{t('system.geoip.history.details', 'Details')}</th>
+          <DataTable wrapperClassName="relative" className="min-w-[640px]">
+            <thead>
+              <tr className="whitespace-nowrap">
+                <th>{t('system.geoip.history.date')}</th>
+                <th>{t('system.geoip.history.trigger')}</th>
+                <th>{t('system.geoip.history.status')}</th>
+                <th>{t('system.geoip.history.duration')}</th>
+                <th className="w-full">{t('system.geoip.history.details')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {historyData.data.map((item: GeoIPUpdateHistory) => (
+                <tr key={item.id}>
+                  <td className="whitespace-nowrap tabular-nums text-fg-muted">{formatDateTime(item.started_at, DATE_TIME, i18n.language)}</td>
+                  <td>
+                    <Badge>{item.trigger_type === 'auto' ? t('system.geoip.history.auto') : t('system.geoip.history.manual')}</Badge>
+                  </td>
+                  <td>
+                    <Badge tone={historyTone(item.status)}>
+                      {item.status === 'success' ? t('system.geoip.history.success')
+                        : item.status === 'failed' ? t('system.geoip.history.failed')
+                          : item.status === 'running' ? t('system.geoip.history.running')
+                            : t('system.geoip.history.pending')}
+                    </Badge>
+                  </td>
+                  <td className="whitespace-nowrap tabular-nums text-fg-muted">
+                    {item.duration_ms ? `${(item.duration_ms / 1000).toFixed(1)}s` : '-'}
+                  </td>
+                  <td className="max-w-0">
+                    {item.status === 'failed' && item.error_message ? (
+                      <span className="block truncate text-danger" title={item.error_message}>
+                        {item.error_message}
+                      </span>
+                    ) : item.country_db_size ? (
+                      <span className="text-fg-muted">DB: {(item.country_db_size / 1024 / 1024).toFixed(1)}MB</span>
+                    ) : (
+                      <span className="text-fg-subtle">-</span>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {historyData.data.map((item: GeoIPUpdateHistory) => (
-                  <tr key={item.id} className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                    <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">
-                      {formatDateTime(item.started_at, DATE_TIME, i18n.language)}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                        item.trigger_type === 'auto'
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-                      }`}>
-                        {item.trigger_type === 'auto' ? t('system.geoip.history.auto', 'Auto') : t('system.geoip.history.manual', 'Manual')}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
-                        item.status === 'success' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                        item.status === 'failed' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
-                        item.status === 'running' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' :
-                        'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-                      }`}>
-                        {item.status === 'running' && (
-                          <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                        )}
-                        {item.status === 'success' ? t('system.geoip.history.success', 'Success') :
-                         item.status === 'failed' ? t('system.geoip.history.failed', 'Failed') :
-                         item.status === 'running' ? t('system.geoip.history.running', 'Running') :
-                         t('system.geoip.history.pending', 'Pending')}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
-                      {item.duration_ms ? `${(item.duration_ms / 1000).toFixed(1)}s` : '-'}
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 max-w-xs truncate">
-                      {item.status === 'failed' && item.error_message ? (
-                        <span className="text-red-600 dark:text-red-400" title={item.error_message}>
-                          {item.error_message.substring(0, 50)}...
-                        </span>
-                      ) : item.country_db_size ? (
-                        <span>DB: {(item.country_db_size / 1024 / 1024).toFixed(1)}MB</span>
-                      ) : '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </DataTable>
         ) : (
-          <div className="text-center py-8 text-slate-500 dark:text-slate-400">
-            <svg className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <p className="text-sm">{t('system.geoip.history.empty', 'No update history yet')}</p>
-          </div>
+          <EmptyState icon={<IconLogs />} title={t('system.geoip.history.empty')} />
         )}
-      </div>
+      </Section>
+
+      {historyPages > 1 && (
+        <Pagination
+          page={historyPage}
+          totalPages={historyPages}
+          onPageChange={setHistoryPage}
+          labels={{
+            nav: t('common:pagination.page'),
+            previous: t('common:buttons.previous'),
+            next: t('common:buttons.next'),
+          }}
+          summary={t('common:pagination.showing', {
+            from: (historyPage - 1) * HISTORY_PER_PAGE + 1,
+            to: Math.min(historyPage * HISTORY_PER_PAGE, historyTotal),
+            total: historyTotal,
+          })}
+        />
+      )}
     </div>
   );
 }
