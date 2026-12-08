@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useChartColors, type ChartColors } from '../utils/chartColors';
+import { Spinner } from './ui';
 
 interface GeoData {
   country_code: string;
@@ -90,10 +93,11 @@ const COUNTRY_COORDS: Record<string, [number, number]> = {
   'BY': [53.7098, 27.9534],
 };
 
-// Get color based on request count (blue gradient)
-function getColor(percentage: number): string {
-  const intensity = Math.min(255, Math.floor(100 + percentage * 1.5));
-  return `rgb(59, ${Math.floor(130 + (1 - percentage / 100) * 60)}, ${intensity})`;
+// Dot colour on the data ramp: the bigger the share, the stronger the shade.
+function getColor(percentage: number, colors: ChartColors): string {
+  if (percentage >= 30) return colors.data[0];
+  if (percentage >= 10) return colors.data[1];
+  return colors.data[2];
 }
 
 // Convert lat/lng to 3D coordinates for globe projection
@@ -132,7 +136,11 @@ function project3Dto2D(
   return [screenX, screenY, z2 > 0]; // isVisible: point is on front side
 }
 
+// Not mounted anywhere at the moment (the dashboard uses WorldMapVisualization);
+// kept on the tokens so it matches if it comes back.
 export default function GlobeVisualization({ data, isLoading }: GlobeVisualizationProps) {
+  const { t } = useTranslation('dashboard');
+  const colors = useChartColors();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [rotation, setRotation] = useState({ x: 0.3, y: 0 });
@@ -169,30 +177,22 @@ export default function GlobeVisualization({ data, isLoading }: GlobeVisualizati
     const centerY = height / 2;
 
     // Clear canvas
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = colors.surface;
     ctx.fillRect(0, 0, width, height);
 
-    // Draw globe gradient (sphere effect)
-    const gradient = ctx.createRadialGradient(
-      centerX - radius * 0.3, centerY - radius * 0.3, 0,
-      centerX, centerY, radius
-    );
-    gradient.addColorStop(0, '#1e3a5f');
-    gradient.addColorStop(0.5, '#1e293b');
-    gradient.addColorStop(1, '#0f172a');
-
+    // Globe: flat fill, no gradient
     ctx.beginPath();
     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = colors.grid;
     ctx.fill();
 
     // Draw globe outline
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = colors.axis;
+    ctx.lineWidth = 1;
     ctx.stroke();
 
     // Draw latitude lines
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.3)';
+    ctx.strokeStyle = colors.surface;
     ctx.lineWidth = 0.5;
     for (let lat = -60; lat <= 60; lat += 30) {
       ctx.beginPath();
@@ -231,25 +231,14 @@ export default function GlobeVisualization({ data, isLoading }: GlobeVisualizati
       .filter(item => item.visible)
       .sort((a, b) => a.z - b.z); // Sort by depth
 
-    // Draw data points (arcs and dots)
+    // Draw data points (no glow)
     sortedData.forEach(item => {
       const size = Math.max(4, Math.min(20, 4 + item.percentage * 0.3));
-
-      // Draw glow
-      const glowGradient = ctx.createRadialGradient(item.sx, item.sy, 0, item.sx, item.sy, size * 2);
-      glowGradient.addColorStop(0, getColor(item.percentage) + '80');
-      glowGradient.addColorStop(1, 'transparent');
-      ctx.beginPath();
-      ctx.arc(item.sx, item.sy, size * 2, 0, Math.PI * 2);
-      ctx.fillStyle = glowGradient;
-      ctx.fill();
-
-      // Draw dot
       ctx.beginPath();
       ctx.arc(item.sx, item.sy, size, 0, Math.PI * 2);
-      ctx.fillStyle = getColor(item.percentage);
+      ctx.fillStyle = getColor(item.percentage, colors);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff40';
+      ctx.strokeStyle = colors.surface;
       ctx.lineWidth = 1;
       ctx.stroke();
     });
@@ -267,12 +256,14 @@ export default function GlobeVisualization({ data, isLoading }: GlobeVisualizati
       const midY = (centerY + item.sy) / 2 - 30;
       ctx.quadraticCurveTo(midX, midY, item.sx, item.sy);
 
-      ctx.strokeStyle = getColor(item.percentage) + '60';
+      ctx.strokeStyle = getColor(item.percentage, colors);
+      ctx.globalAlpha = 0.4;
       ctx.lineWidth = 1 + item.percentage * 0.03;
       ctx.stroke();
+      ctx.globalAlpha = 1;
     });
 
-  }, [rotation, processedData]);
+  }, [rotation, processedData, colors]);
 
   // Animation loop for auto-rotation
   useEffect(() => {
@@ -350,8 +341,8 @@ export default function GlobeVisualization({ data, isLoading }: GlobeVisualizati
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      <div className="grid h-full place-items-center text-fg-subtle">
+        <Spinner size={24} label={t('common:status.loading')} />
       </div>
     );
   }
@@ -370,35 +361,29 @@ export default function GlobeVisualization({ data, isLoading }: GlobeVisualizati
       {/* Tooltip */}
       {hoveredCountry && (
         <div
-          className="absolute bg-gray-800 text-white px-3 py-2 rounded-lg shadow-lg text-sm pointer-events-none z-10"
+          className="pointer-events-none absolute z-10 rounded-control-sm bg-inverse px-3 py-2 text-sm text-on-inverse shadow-raised"
           style={{
             left: mousePos.x - (containerRef.current?.getBoundingClientRect().left || 0) + 10,
             top: mousePos.y - (containerRef.current?.getBoundingClientRect().top || 0) + 10
           }}
         >
-          <div className="font-semibold flex items-center gap-2">
-            <span className="text-lg">
-              {hoveredCountry.country_code
-                .toUpperCase()
-                .split('')
-                .map(char => String.fromCodePoint(127397 + char.charCodeAt(0)))
-                .join('')}
-            </span>
+          <div className="flex items-center gap-2 font-semibold">
+            <span className="font-mono text-caption opacity-70">{hoveredCountry.country_code.toUpperCase()}</span>
             {hoveredCountry.country}
           </div>
-          <div className="text-blue-300">{hoveredCountry.count.toLocaleString()} requests</div>
-          <div className="text-gray-400">{hoveredCountry.percentage.toFixed(1)}% of total</div>
+          <div className="tabular-nums">{hoveredCountry.count.toLocaleString()} requests</div>
+          <div className="tabular-nums opacity-70">{hoveredCountry.percentage.toFixed(1)}% of total</div>
         </div>
       )}
 
       {/* Legend */}
-      <div className="absolute bottom-2 right-2 bg-gray-800/80 rounded-lg p-2 text-xs text-white">
-        <div className="font-medium mb-1">Traffic by Country</div>
+      <div className="absolute right-2 bottom-2 rounded-control-sm bg-raised p-2 text-caption text-fg shadow-raised">
+        <div className="mb-1 font-medium">Traffic by Country</div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-blue-400"></div>
-          <span>Low</span>
-          <div className="w-3 h-3 rounded-full bg-blue-600"></div>
-          <span>High</span>
+          <span className="size-3 rounded-full bg-data-3"></span>
+          <span>{t('geo.low')}</span>
+          <span className="size-3 rounded-full bg-data-1"></span>
+          <span>{t('geo.high')}</span>
         </div>
       </div>
     </div>
