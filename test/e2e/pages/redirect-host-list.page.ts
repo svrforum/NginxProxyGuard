@@ -1,6 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * Redirect Host List page object model.
@@ -28,15 +29,14 @@ export class RedirectHostListPage extends BasePage {
 
     // Page header
     this.pageTitle = page.locator('h1, h2').filter({ hasText: /redirect.*host/i }).first();
-    this.addHostButton = page.locator('button').filter({ hasText: /add|new|create/i }).first();
+    // The header's button; an empty list repeats it further down.
+    this.addHostButton = page.getByRole('button', { name: /add redirect|리다이렉트 추가/i }).first();
     this.searchInput = page.locator('input[type="search"], input[placeholder*="search"], input[placeholder*="Search"]');
     this.filterButton = page.locator('button').filter({ hasText: /filter/i });
 
-    // Host list — redesigned to EntityCard-based cards (div.group.rounded-xl.border),
-    // no longer a table. The empty-state box also uses rounded-xl/border but lacks the
-    // `group` class, so `.group` excludes it.
-    this.hostList = page.locator('main .space-y-4, main .grid, main > div').first();
-    this.hostItems = page.locator('main div.group.rounded-xl.border');
+    // One row per redirect inside a single list card.
+    this.hostList = page.getByRole('list', { name: /redirect hosts|리다이렉트 호스트/i });
+    this.hostItems = page.locator('[data-testid="redirect-host-row"]');
     this.emptyState = page.locator('text=/no.*redirect|empty|no.*data/i');
     this.loadingState = page.locator('.animate-spin, .animate-pulse');
 
@@ -71,10 +71,7 @@ export class RedirectHostListPage extends BasePage {
    */
   async clickAddHost(): Promise<void> {
     await this.addHostButton.click();
-    await this.page.waitForSelector('[class*="modal"], [role="dialog"], .fixed.inset-0', {
-      state: 'visible',
-      timeout: TIMEOUTS.medium,
-    });
+    await this.page.getByRole('dialog').waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
   }
 
   /**
@@ -109,29 +106,16 @@ export class RedirectHostListPage extends BasePage {
    * Get host card by domain name.
    */
   getHostByDomain(domain: string): Locator {
-    return this.page.locator('main div.group.rounded-xl.border').filter({
-      hasText: domain,
-    }).first();
+    return this.hostItems.filter({ hasText: domain }).first();
   }
 
   /**
-   * Click on a host to edit.
-   * The redirect host cards expose an icon-only edit button (aria-label / title = "Edit").
+   * Open a host's edit form with the row's Edit button (icon + word on a wide
+   * row, the named icon alone on a narrow one; only one of them is shown).
    */
   async clickHost(domain: string): Promise<void> {
-    const hostCard = this.getHostByDomain(domain);
-    // Click the icon-only edit button within the host card (matched by accessible name)
-    const editBtn = hostCard.getByRole('button', { name: /edit/i }).first();
-    if (await editBtn.isVisible()) {
-      await editBtn.click();
-    } else {
-      // Fallback to clicking the row itself
-      await hostCard.click();
-    }
-    await this.page.waitForSelector('.fixed.inset-0, [role="dialog"], [class*="modal"]', {
-      state: 'visible',
-      timeout: TIMEOUTS.medium,
-    });
+    await this.getHostByDomain(domain).getByRole('button', { name: /^(edit|편집)$/i }).click();
+    await this.page.getByRole('dialog').waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
   }
 
   /**
@@ -153,29 +137,13 @@ export class RedirectHostListPage extends BasePage {
   }
 
   /**
-   * Delete a host by domain name.
-   * The redirect host component uses a browser confirm() dialog.
+   * Delete a host by domain name: row menu → Delete → the app's confirm dialog.
    */
   async deleteHost(domain: string): Promise<void> {
     const hostCard = this.getHostByDomain(domain);
-    const deleteBtn = hostCard.getByRole('button', { name: /delete/i }).first();
-
-    // Set up dialog handler for the browser confirm() dialog
-    this.page.once('dialog', async dialog => {
-      await dialog.accept();
-    });
-
-    if (await deleteBtn.isVisible()) {
-      await deleteBtn.click();
-    } else {
-      const menuBtn = hostCard.locator('button[title*="menu"], button:has(svg[class*="dots"])').first();
-      if (await menuBtn.isVisible()) {
-        await menuBtn.click();
-        await this.page.locator('button, [role="menuitem"]').filter({ hasText: /delete/i }).click();
-      }
-    }
-
-    await this.page.waitForTimeout(500);
+    await hostCard.getByRole('button', { name: /more actions|더보기/i }).click();
+    await this.page.getByRole('menuitem', { name: /^(delete|삭제)$/i }).click();
+    await acceptConfirm(this.page);
     await this.waitForHostsLoad();
   }
 
@@ -188,14 +156,12 @@ export class RedirectHostListPage extends BasePage {
   }
 
   /**
-   * Get host enabled/disabled status.
-   * The UI uses StatusBadge with bg-green-100 class for enabled hosts.
+   * Get host enabled/disabled status: the row's state label carries data-status.
    */
   async isHostEnabled(domain: string): Promise<boolean> {
-    const hostCard = this.getHostByDomain(domain);
-    // Enabled hosts show a StatusPill with emerald tint; disabled ones use slate.
-    const enabledIndicator = hostCard.locator('[class*="emerald"]').first();
-    return await enabledIndicator.isVisible();
+    const state = this.getHostByDomain(domain).locator('[data-status]');
+    await state.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
+    return (await state.getAttribute('data-status')) === 'enabled';
   }
 
   /**

@@ -35,20 +35,20 @@ export class RedirectHostFormPage {
   constructor(page: Page) {
     this.page = page;
 
-    // Modal container
-    this.modal = page.locator('.fixed.inset-0, [role="dialog"], [class*="modal"]').first();
-    this.closeButton = page.locator('button').filter({ has: page.locator('svg path[d*="M6 18L18 6"]') }).first();
-    this.saveButton = page.locator('button').filter({ hasText: /save|submit|create|update/i }).first();
-    this.cancelButton = page.locator('button').filter({ hasText: /cancel|close/i }).first();
+    // Modal container: the dialog holding the form (the confirm dialog has none).
+    this.modal = page.getByRole('dialog').filter({ has: page.locator('form') });
+    this.closeButton = this.modal.getByRole('button', { name: /^(close|닫기)$/i });
+    this.saveButton = this.modal.locator('button[type="submit"]');
+    this.cancelButton = this.modal.getByRole('button', { name: /^(cancel|취소)$/i });
 
     // Domain fields - RedirectHostManager uses a textarea for domain input, not an input
-    this.domainInput = page.locator('textarea, input[placeholder*="domain"], input[name*="domain"]').first();
+    this.domainInput = this.modal.locator('textarea, input[placeholder*="domain"], input[name*="domain"]').first();
     this.addDomainButton = page.locator('button').filter({ hasText: /add|\+/ }).first();
     this.domainChips = page.locator('[class*="chip"], [class*="tag"], .bg-slate-100');
 
     // Redirect configuration
-    this.forwardDomainInput = page.locator('input[placeholder*="target"], input[placeholder*="redirect"], input[name*="forward"], input[placeholder*="example.com"]').first();
-    this.redirectCodeSelect = page.locator('select').filter({
+    this.forwardDomainInput = this.modal.locator('input[placeholder*="target"], input[placeholder*="redirect"], input[name*="forward"], input[placeholder*="example.com"]').first();
+    this.redirectCodeSelect = this.modal.locator('select').filter({
       has: page.locator('option:has-text("301")'),
     }).first();
     this.preservePathToggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({
@@ -70,7 +70,7 @@ export class RedirectHostFormPage {
 
     // Status messages
     this.successMessage = page.locator('text=/success|saved|created/i');
-    this.errorMessage = page.locator('.text-red-500, .text-red-600, .text-red-700, [class*="error"], .bg-red-50');
+    this.errorMessage = this.modal.locator('[role="alert"]');
   }
 
   /**
