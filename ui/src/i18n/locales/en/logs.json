@@ -417,7 +417,8 @@
       "badBot": "Bad Bot",
       "aiBot": "AI Bot",
       "suspicious": "Suspicious",
-      "searchEngine": "Search Engine"
+      "searchEngine": "Search Engine",
+      "custom": "Custom"
     },
     "filters": {
       "start": "Start",

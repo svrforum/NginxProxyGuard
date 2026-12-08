@@ -1,137 +1,136 @@
-import { useState, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import DatePicker from 'react-datepicker';
 import { ko, enUS } from 'date-fns/locale';
 import { fetchLogs, fetchLogStats } from '../api/logs';
 import type { Log, LogFilter, BotCategory } from '../types/log';
-import { HelpTip } from './common/HelpTip';
-import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDebounce } from './log-viewer/utils';
+import { FilterField } from './log-viewer/filters';
+import { StatusCodeBadge } from './log-viewer/badges';
+import { DetailGrid, DetailItem } from './log-viewer/modals/DetailParts';
+import { RequestURIBlock } from './log-viewer/modals/RequestURIBlock';
+import { LogRawBlock } from './log-viewer/modals/LogRawBlock';
+import { ModalShell } from './common/ModalShell';
 import { formatLogTime } from '../utils/logTime';
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  IconLogs,
+  IconRefresh,
+  IconSearch,
+  IconX,
+  ModalBody,
+  ModalHeader,
+  Notice,
+  PageHeader,
+  SearchInput,
+  Section,
+  Select,
+  Spinner,
+  StatCard,
+} from './ui';
 
-// Bot category display config (keys for translation)
-const BOT_CATEGORY_CONFIG: Record<string, { labelKey: string; color: string; icon: string }> = {
-  bad_bot: { labelKey: 'logs:botFilter.categories.badBot', color: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300', icon: '🚫' },
-  ai_bot: { labelKey: 'logs:botFilter.categories.aiBot', color: 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300', icon: '🤖' },
-  suspicious: { labelKey: 'logs:botFilter.categories.suspicious', color: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300', icon: '⚠️' },
-  search_engine: { labelKey: 'logs:botFilter.categories.searchEngine', color: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300', icon: '🔍' },
+type Tone = 'neutral' | 'warning' | 'danger';
+
+// One tone per category; the word says which.
+const BOT_CATEGORY_CONFIG: Record<string, { labelKey: string; tone: Tone }> = {
+  bad_bot: { labelKey: 'botFilter.categories.badBot', tone: 'danger' },
+  ai_bot: { labelKey: 'botFilter.categories.aiBot', tone: 'neutral' },
+  suspicious: { labelKey: 'botFilter.categories.suspicious', tone: 'warning' },
+  search_engine: { labelKey: 'botFilter.categories.searchEngine', tone: 'neutral' },
 };
+const CATEGORIES = Object.keys(BOT_CATEGORY_CONFIG) as BotCategory[];
 
-function formatTime(timestamp: string, language: string = 'ko'): string {
-  return formatLogTime(timestamp, language);
+/** Yesterday 00:00 to today 23:59 — the window the page opens with. */
+function defaultRange() {
+  const start = new Date();
+  start.setDate(start.getDate() - 1);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date();
+  end.setHours(23, 59, 59, 999);
+  return { start, end };
 }
-
 
 function BotCategoryBadge({ category }: { category?: BotCategory }) {
   const { t } = useTranslation('logs');
-  if (!category) return <span className="text-slate-400">-</span>;
-  const config = BOT_CATEGORY_CONFIG[category] || { labelKey: category, color: 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200', icon: '❓' };
-  const label = config.labelKey.startsWith('logs:') ? t(config.labelKey.replace('logs:', '')) : config.labelKey;
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${config.color}`}>
-      <span>{config.icon}</span>
-      {label}
-    </span>
-  );
+  if (!category) return <span className="text-fg-subtle">-</span>;
+  const config = BOT_CATEGORY_CONFIG[category];
+  // "custom": a user agent from the operator's own list. It has no filter or
+  // count of its own, only a label.
+  const label = config
+    ? t(config.labelKey)
+    : t(`botFilter.categories.${category}`, { defaultValue: category });
+  return <Badge tone={config?.tone ?? 'neutral'}>{label}</Badge>;
 }
 
-function StatusCodeBadge({ code }: { code: number }) {
-  let color = 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200';
-  if (code >= 200 && code < 300) color = 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300';
-  else if (code >= 300 && code < 400) color = 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300';
-  else if (code >= 400 && code < 500) color = 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300';
-  else if (code >= 500) color = 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300';
-  return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${color}`}>
-      {code}
-    </span>
-  );
-}
-
-interface LogDetailModalProps {
-  log: Log;
-  onClose: () => void;
-}
-
-function LogDetailModal({ log, onClose }: LogDetailModalProps) {
+function BotLogDetailModal({ log, onClose }: { log: Log; onClose: () => void }) {
   const { t, i18n } = useTranslation('logs');
-  useEscapeKey(onClose);
+  const titleId = useId();
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-purple-50 dark:bg-purple-900/20">
-          <h3 className="text-lg font-semibold text-purple-900 dark:text-purple-100">{t('botFilter.modal.title')}</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-400">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)] space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.timestamp')}</label>
-              <p className="text-sm text-slate-900 dark:text-white">{formatLogTime(log.timestamp, i18n.language)}</p>
-            </div>
-            <div>
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.botCategory')}</label>
-              <p className="mt-1"><BotCategoryBadge category={log.bot_category} /></p>
-            </div>
-            <div>
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.clientIp')}</label>
-              <p className="text-sm text-slate-900 dark:text-white font-mono">{log.client_ip || '-'}</p>
-            </div>
-            <div>
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.statusCode')}</label>
-              <p className="mt-1">{log.status_code && <StatusCodeBadge code={log.status_code} />}</p>
-            </div>
-            <div>
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.host')}</label>
-              <p className="text-sm text-slate-900 dark:text-white">{log.host || '-'}</p>
-            </div>
-            <div>
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.method')}</label>
-              <p className="text-sm text-slate-900 dark:text-white font-mono">{log.request_method || '-'}</p>
-            </div>
-          </div>
-          <div>
-            <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.requestUri')}</label>
-            <p className="text-sm text-slate-900 dark:text-white font-mono break-all bg-slate-50 dark:bg-slate-700 p-2 rounded">{log.request_uri || '-'}</p>
-          </div>
-          <div>
-            <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.userAgent')}</label>
-            <p className="text-sm text-slate-900 dark:text-white font-mono break-all bg-red-50 dark:bg-red-900/20 p-2 rounded border border-red-200 dark:border-red-800">{log.http_user_agent || '-'}</p>
-          </div>
-          {log.raw_log && (
-            <div>
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('botFilter.modal.rawLog')}</label>
-              <pre className="text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 p-3 rounded overflow-x-auto whitespace-pre-wrap break-all">{log.raw_log}</pre>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <ModalShell isOpen onClose={onClose} panelClassName="max-w-3xl" bodyScroll labelledById={titleId}>
+      <ModalHeader
+        title={t('botFilter.modal.title')}
+        titleId={titleId}
+        onClose={onClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <ModalBody>
+        <Section>
+          <DetailGrid columns="sm:grid-cols-3">
+            <DetailItem label={t('botFilter.modal.timestamp')} className="tabular-nums">
+              {formatLogTime(log.timestamp, i18n.language)}
+            </DetailItem>
+            <DetailItem label={t('botFilter.modal.botCategory')}>
+              <BotCategoryBadge category={log.bot_category} />
+            </DetailItem>
+            <DetailItem label={t('botFilter.modal.clientIp')} mono copy={log.client_ip || undefined}>
+              {log.client_ip || '-'}
+            </DetailItem>
+            <DetailItem label={t('botFilter.modal.statusCode')}>
+              {log.status_code ? <StatusCodeBadge code={log.status_code} /> : '-'}
+            </DetailItem>
+            <DetailItem label={t('botFilter.modal.host')} copy={log.host || undefined} className="break-all">
+              {log.host || '-'}
+            </DetailItem>
+            <DetailItem label={t('botFilter.modal.method')} mono>
+              {log.request_method || '-'}
+            </DetailItem>
+          </DetailGrid>
+          <RequestURIBlock uri={log.request_uri} />
+          <dl>
+            <DetailItem label={t('botFilter.modal.userAgent')} mono copy={log.http_user_agent || undefined}>
+              {log.http_user_agent || '-'}
+            </DetailItem>
+          </dl>
+        </Section>
+        <LogRawBlock rawLog={log.raw_log} />
+      </ModalBody>
+    </ModalShell>
   );
 }
+
+// Column widths in px; the user agent takes what is left (at least UA_MIN).
+const W = { time: 168, category: 104, ip: 144, host: 160, uri: 180, status: 76 };
+const UA_MIN = 140;
+const MIN_WIDTH = W.time + W.category + W.ip + W.host + W.uri + W.status + UA_MIN;
+const headCell = 'sticky top-0 z-[1] whitespace-nowrap bg-surface pt-3 shadow-[inset_0_-1px_0_var(--border-subtle)]';
+const timeCell =
+  'sticky start-0 z-[1] whitespace-nowrap bg-surface text-caption tabular-nums text-fg-muted group-hover:bg-hover group-focus-visible:bg-hover';
 
 export function BotFilterLogs() {
   const { t, i18n } = useTranslation('logs');
+  const id = useId();
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(50);
   const [selectedLog, setSelectedLog] = useState<Log | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<BotCategory | ''>('');
-  const [startDate, setStartDate] = useState<Date | null>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
-  const [endDate, setEndDate] = useState<Date | null>(() => {
-    const d = new Date();
-    d.setHours(23, 59, 59, 999);
-    return d;
-  });
+  const [initialRange] = useState(defaultRange);
+  const [startDate, setStartDate] = useState<Date | null>(initialRange.start);
+  const [endDate, setEndDate] = useState<Date | null>(initialRange.end);
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, 300);
   const dateLocale = i18n.language === 'ko' ? ko : enUS;
@@ -145,7 +144,7 @@ export function BotFilterLogs() {
     search: debouncedSearch || undefined,
   }), [categoryFilter, startDate, endDate, debouncedSearch]);
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['bot-filter-logs', filter, page, perPage],
     queryFn: () => fetchLogs(page, perPage, filter),
     refetchInterval: 60000,
@@ -161,9 +160,9 @@ export function BotFilterLogs() {
 
   // Fetch stats for each category in parallel using stats API (accurate COUNT)
   const categoryQueries = useQueries({
-    queries: ['bad_bot', 'ai_bot', 'suspicious', 'search_engine'].map(cat => ({
+    queries: CATEGORIES.map(cat => ({
       queryKey: ['bot-filter-stats', cat, baseStatsFilter],
-      queryFn: () => fetchLogStats({ ...baseStatsFilter, bot_category: cat as BotCategory }),
+      queryFn: () => fetchLogStats({ ...baseStatsFilter, bot_category: cat }),
       refetchInterval: 60000,
     })),
   });
@@ -177,244 +176,206 @@ export function BotFilterLogs() {
 
   // Build stats from queries
   const categoryStats = useMemo(() => {
-    const categories = ['bad_bot', 'ai_bot', 'suspicious', 'search_engine'];
     const stats: Record<string, number> = {};
     categoryQueries.forEach((query, idx) => {
-      stats[categories[idx]] = query.data?.total_logs || 0;
+      stats[CATEGORIES[idx]] = query.data?.total_logs || 0;
     });
     return stats;
   }, [categoryQueries]);
 
+  const sameTime = (a: Date | null, b: Date) => !!a && a.getTime() === b.getTime();
+  const isFiltered =
+    !!categoryFilter || !!searchInput || !sameTime(startDate, initialRange.start) || !sameTime(endDate, initialRange.end);
+
+  const resetFilters = () => {
+    const range = defaultRange();
+    setCategoryFilter('');
+    setSearchInput('');
+    setStartDate(range.start);
+    setEndDate(range.end);
+    setPage(1);
+  };
+
+  const datePicker = (key: 'start' | 'end', selected: Date | null, onChange: (d: Date | null) => void) => (
+    <DatePicker
+      id={`${id}${key}`}
+      selected={selected}
+      onChange={onChange}
+      showTimeSelect
+      timeFormat="HH:mm"
+      timeIntervals={30}
+      dateFormat="MM-dd HH:mm"
+      locale={dateLocale}
+      wrapperClassName="block w-full"
+    />
+  );
+
+  const rows = data?.data ?? [];
+
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
-            <span className="text-xl">🤖</span>
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t('botFilter.title')}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">{t('botFilter.subtitle')}</p>
-          </div>
-        </div>
-        <button
-          onClick={() => refetch()}
-          className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          {t('botFilter.refresh')}
-          <HelpTip content={t('botFilter.refreshHelp')} />
-        </button>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t('navigation:subTabs.logs.botFilter')}
+        count={totalData ? totalData.total_logs.toLocaleString() : undefined}
+        description={t('botFilter.subtitle')}
+        actions={
+          <Button
+            leadingIcon={<IconRefresh className={isFetching ? 'animate-spin' : undefined} />}
+            onClick={() => refetch()}
+            title={t('botFilter.refreshHelp')}
+          >
+            {t('botFilter.refresh')}
+          </Button>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatCard label={t('botFilter.totalBlocked')} value={(totalData?.total_logs || 0).toLocaleString()} />
+        {CATEGORIES.map((key) => (
+          <StatCard key={key} label={t(BOT_CATEGORY_CONFIG[key].labelKey)} value={(categoryStats[key] || 0).toLocaleString()} />
+        ))}
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4">
-          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">{totalData?.total_logs || 0}</div>
-          <div className="text-xs text-slate-500 dark:text-slate-400">{t('botFilter.totalBlocked')}</div>
-        </div>
-        {Object.entries(BOT_CATEGORY_CONFIG).map(([key, config]) => {
-          const label = config.labelKey.startsWith('logs:') ? t(config.labelKey.replace('logs:', '')) : config.labelKey;
-          return (
-            <div key={key} className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4">
-              <div className="text-2xl font-bold text-slate-700 dark:text-white">{categoryStats[key] || 0}</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                <span>{config.icon}</span> {label}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4">
-        <div className="flex flex-wrap gap-4 items-end">
-          {/* Date Range */}
-          <div className="flex gap-2 items-center">
-            <div>
-              <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('botFilter.filters.start')}
-                <HelpTip content={t('botFilter.filters.startHelp')} />
-              </label>
-              <DatePicker
-                selected={startDate}
-                onChange={setStartDate}
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={30}
-                dateFormat="MM-dd HH:mm"
-                locale={dateLocale}
-                className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm w-36"
-              />
-            </div>
-            <span className="text-slate-400 mt-5">~</span>
-            <div>
-              <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('botFilter.filters.end')}
-                <HelpTip content={t('botFilter.filters.endHelp')} />
-              </label>
-              <DatePicker
-                selected={endDate}
-                onChange={setEndDate}
-                showTimeSelect
-                timeFormat="HH:mm"
-                timeIntervals={30}
-                dateFormat="MM-dd HH:mm"
-                locale={dateLocale}
-                className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm w-36"
-              />
-            </div>
-          </div>
-
-          {/* Category Filter */}
-          <div>
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('botFilter.filters.botCategory')}
-              <HelpTip content={t('botFilter.filters.botCategoryHelp')} />
-            </label>
-            <select
+      <Card padding="sm" className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(2,minmax(0,10rem))_minmax(0,11rem)_minmax(12rem,1fr)_minmax(0,6rem)]">
+          <FilterField id={`${id}start`} label={t('botFilter.filters.start')} help={t('botFilter.filters.startHelp')}>
+            {datePicker('start', startDate, setStartDate)}
+          </FilterField>
+          <FilterField id={`${id}end`} label={t('botFilter.filters.end')} help={t('botFilter.filters.endHelp')}>
+            {datePicker('end', endDate, setEndDate)}
+          </FilterField>
+          <FilterField id={`${id}category`} label={t('botFilter.filters.botCategory')} help={t('botFilter.filters.botCategoryHelp')}>
+            <Select
+              id={`${id}category`}
               value={categoryFilter}
               onChange={e => { setCategoryFilter(e.target.value as BotCategory | ''); setPage(1); }}
-              className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
             >
               <option value="">{t('botFilter.filters.allCategories')}</option>
-              <option value="bad_bot">🚫 {t('botFilter.categories.badBot')}</option>
-              <option value="ai_bot">🤖 {t('botFilter.categories.aiBot')}</option>
-              <option value="suspicious">⚠️ {t('botFilter.categories.suspicious')}</option>
-              <option value="search_engine">🔍 {t('botFilter.categories.searchEngine')}</option>
-            </select>
-          </div>
-
-          {/* Search */}
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('botFilter.filters.search')}
-              <HelpTip content={t('botFilter.filters.searchHelp')} />
-            </label>
-            <input
-              type="text"
+              {CATEGORIES.map((key) => (
+                <option key={key} value={key}>{t(BOT_CATEGORY_CONFIG[key].labelKey)}</option>
+              ))}
+            </Select>
+          </FilterField>
+          <FilterField
+            id={`${id}search`}
+            label={t('botFilter.filters.search')}
+            help={t('botFilter.filters.searchHelp')}
+            className="col-span-2 md:col-span-1"
+          >
+            <SearchInput
+              id={`${id}search`}
               value={searchInput}
               onChange={e => { setSearchInput(e.target.value); setPage(1); }}
+              onClear={() => { setSearchInput(''); setPage(1); }}
+              clearLabel={t('common:buttons.clear')}
               placeholder={t('botFilter.filters.searchPlaceholder')}
-              className="w-full px-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
             />
-          </div>
-
-          {/* Per Page */}
-          <div>
-            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('botFilter.filters.perPage')}
-              <HelpTip content={t('botFilter.filters.perPageHelp')} />
-            </label>
-            <select
+          </FilterField>
+          <FilterField id={`${id}perPage`} label={t('botFilter.filters.perPage')} help={t('botFilter.filters.perPageHelp')}>
+            <Select
+              id={`${id}perPage`}
               value={perPage}
               onChange={e => { setPerPage(Number(e.target.value)); setPage(1); }}
-              className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
             >
               <option value={25}>25</option>
               <option value={50}>50</option>
               <option value={100}>100</option>
-            </select>
-          </div>
+            </Select>
+          </FilterField>
         </div>
-      </div>
+        {isFiltered && (
+          <div>
+            <Button size="sm" variant="ghost" leadingIcon={<IconX />} onClick={resetFilters}>
+              {t('filters.reset')}
+            </Button>
+          </div>
+        )}
+      </Card>
 
-      {/* Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <Card padding="none">
         {isLoading ? (
-          <div className="p-8 text-center text-slate-500">{t('botFilter.loading')}</div>
+          <EmptyState icon={<Spinner />} title={t('botFilter.loading')} />
         ) : error ? (
-          <div className="p-8 text-center text-red-500">{t('botFilter.error')}</div>
-        ) : !data?.data?.length ? (
-          <div className="p-8 text-center text-slate-500">
-            <div className="text-4xl mb-2">🎉</div>
-            <div>{t('botFilter.empty')}</div>
+          <div className="p-5">
+            <Notice tone="danger" role="alert">{t('botFilter.error')}</Notice>
           </div>
+        ) : rows.length === 0 ? (
+          isFiltered ? (
+            <EmptyState
+              icon={<IconSearch />}
+              title={t('botFilter.empty')}
+              description={t('common:table.emptyFilter')}
+              action={<Button size="sm" onClick={resetFilters}>{t('filters.reset')}</Button>}
+            />
+          ) : (
+            <EmptyState icon={<IconLogs />} title={t('botFilter.empty')} />
+          )
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-purple-50 dark:bg-purple-900/20 border-b border-purple-100 dark:border-purple-800">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-purple-700 dark:text-purple-300">{t('botFilter.table.time')}</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-purple-700 dark:text-purple-300">{t('botFilter.table.category')}</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-purple-700 dark:text-purple-300">{t('botFilter.table.clientIp')}</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-purple-700 dark:text-purple-300">{t('botFilter.table.host')}</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-purple-700 dark:text-purple-300">{t('botFilter.table.userAgent')}</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-purple-700 dark:text-purple-300">{t('botFilter.table.uri')}</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-purple-700 dark:text-purple-300">{t('botFilter.table.status')}</th>
+          <DataTable
+            dense
+            className="table-fixed [&_tbody_tr:first-child]:border-t-0"
+            style={{ minWidth: MIN_WIDTH }}
+            wrapperClassName="max-h-[max(24rem,calc(100dvh-9rem))] overflow-y-auto overscroll-contain"
+          >
+            <thead>
+              <tr>
+                <th className={`${headCell} start-0 z-[2]`} style={{ width: W.time }}>{t('botFilter.table.time')}</th>
+                <th className={headCell} style={{ width: W.category }}>{t('botFilter.table.category')}</th>
+                <th className={headCell} style={{ width: W.ip }}>{t('botFilter.table.clientIp')}</th>
+                <th className={headCell} style={{ width: W.host }}>{t('botFilter.table.host')}</th>
+                <th className={headCell}>{t('botFilter.table.userAgent')}</th>
+                <th className={headCell} style={{ width: W.uri }}>{t('botFilter.table.uri')}</th>
+                <th className={headCell} style={{ width: W.status }}>{t('botFilter.table.status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((log) => (
+                <tr
+                  key={log.id}
+                  tabIndex={0}
+                  className="group cursor-pointer outline-none hover:bg-hover focus-visible:bg-hover"
+                  onClick={() => setSelectedLog(log)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      setSelectedLog(log);
+                    }
+                  }}
+                >
+                  <td className={timeCell}>{formatLogTime(log.timestamp, i18n.language)}</td>
+                  <td><BotCategoryBadge category={log.bot_category} /></td>
+                  <td className="truncate font-mono text-caption" title={log.client_ip}>{log.client_ip || '-'}</td>
+                  <td className="truncate text-caption font-medium" title={log.host}>{log.host || '-'}</td>
+                  <td className="truncate font-mono text-caption text-fg-muted" title={log.http_user_agent}>
+                    {log.http_user_agent || '-'}
+                  </td>
+                  <td className="truncate font-mono text-caption" title={log.request_uri}>{log.request_uri || '-'}</td>
+                  <td>{log.status_code ? <StatusCodeBadge code={log.status_code} /> : '-'}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                {data.data.map((log) => (
-                  <tr
-                    key={log.id}
-                    className="hover:bg-purple-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors"
-                    onClick={() => setSelectedLog(log)}
-                  >
-                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                      {formatTime(log.timestamp, i18n.language)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <BotCategoryBadge category={log.bot_category} />
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 font-mono whitespace-nowrap">
-                      {log.client_ip || '-'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                      {log.host || '-'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-red-700 dark:text-red-400 font-mono max-w-xs truncate" title={log.http_user_agent}>
-                      {log.http_user_agent || '-'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400 font-mono max-w-[200px] truncate" title={log.request_uri}>
-                      {log.request_uri || '-'}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {log.status_code && <StatusCodeBadge code={log.status_code} />}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </DataTable>
         )}
 
-        {/* Pagination */}
         {data && (data.has_more || page > 1) && (
-          <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800">
-            <div className="text-sm text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle px-5 py-3">
+            <span className="text-caption tabular-nums text-fg-muted">
               {t('botFilter.pageInfo', { page: data.page, total: data.total_pages, count: data.total })}{data.has_more && '+'}
-            </div>
+            </span>
             <div className="flex gap-2">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700 dark:text-slate-300"
-              >
+              <Button size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
                 {t('botFilter.previous')}
-              </button>
-              <button
-                onClick={() => setPage(p => p + 1)}
-                disabled={!data.has_more}
-                className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700 dark:text-slate-300"
-              >
+              </Button>
+              <Button size="sm" onClick={() => setPage(p => p + 1)} disabled={!data.has_more}>
                 {t('botFilter.next')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Detail Modal */}
-      {
-        selectedLog && (
-          <LogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />
-        )
-      }
-    </div >
+      {selectedLog && <BotLogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}
+    </div>
   );
 }
 
