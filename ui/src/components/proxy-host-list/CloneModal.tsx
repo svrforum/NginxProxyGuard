@@ -5,6 +5,7 @@ import { listCertificates } from '../../api/certificates'
 import { listDNSProviders } from '../../api/dns-providers'
 import type { ProxyHost } from '../../types/proxy-host'
 import { DockerContainerSelector } from '../proxy-host/DockerContainerSelector'
+import { useConfirm } from '../ui/useConfirm'
 import {
   Badge,
   Button,
@@ -64,6 +65,7 @@ export function CloneModal({
   certSuccess,
 }: CloneModalProps) {
   const { t } = useTranslation(['proxyHost', 'common'])
+  const confirm = useConfirm()
   const titleId = useId()
   const certLabelId = useId()
   const providerLabelId = useId()
@@ -100,10 +102,18 @@ export function CloneModal({
     cloneForwardHost, cloneForwardPort, cloneContainerName, cloneContainerNetwork, cloneStreamListenHost, cloneStreamListenPort,
   ])
   const initialSnapshot = useRef(snapshot)
-  const requestClose = () => {
+  const askingDiscardRef = useRef(false)
+  const requestClose = async () => {
     // The docker picker sits on top and owns Esc; issuance cannot be left half way.
-    if (dockerSelectorOpen || certCreating) return
-    if (!certSuccess && snapshot !== initialSnapshot.current && !window.confirm(t('form.discardConfirm'))) return
+    if (dockerSelectorOpen || certCreating || askingDiscardRef.current) return
+    if (!certSuccess && snapshot !== initialSnapshot.current) {
+      askingDiscardRef.current = true
+      const discard = await confirm({ title: t('form.discardConfirm'), confirmLabel: t('form.discard'), tone: 'danger' })
+      setTimeout(() => {
+        askingDiscardRef.current = false
+      }, 0)
+      if (!discard) return
+    }
     onClose()
   }
 

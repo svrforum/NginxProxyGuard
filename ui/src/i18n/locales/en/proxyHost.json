@@ -568,7 +568,8 @@
       "createFirstTitle": "Load balancing is configured after saving the host",
       "createFirstHint": "Create this proxy host first, then edit it from the list to add multiple backend servers, a distribution method (round robin / least_conn / IP hash / random), and health checks."
     },
-    "discardConfirm": "Discard your unsaved changes and close?"
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard"
   },
   "dockerSelector": {
     "title": "Select Docker Container",

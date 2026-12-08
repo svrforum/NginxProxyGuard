@@ -1,5 +1,6 @@
-import { Page, Locator, Dialog, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * Proxy Host Form (modal) page object model.
@@ -376,24 +377,24 @@ export class ProxyHostFormPage {
    * Cancel and close the form.
    */
   async cancel({ expectDiscardPrompt }: { expectDiscardPrompt?: boolean } = {}): Promise<void> {
-    // A form with unsaved input asks before discarding it (native confirm);
-    // an untouched form closes without one. The prompt is accepted either
-    // way, and checked when the caller says which to expect, so a prompt on
-    // an untouched form (or none on an edited one) fails the test.
-    let prompted = false;
-    const acceptDiscard = (dialog: Dialog) => {
-      prompted = true;
-      return dialog.accept();
-    };
-    this.page.once('dialog', acceptDiscard);
+    // A form with unsaved input asks before discarding it (the app's own
+    // confirm dialog); an untouched form closes without one. The question is
+    // accepted either way, and checked when the caller says which to expect,
+    // so a question on an untouched form (or none on an edited one) fails
+    // the test.
     const cancelBtn = this.cancelButton;
     if (await cancelBtn.isVisible()) {
       await cancelBtn.click();
     } else {
       await this.closeButton.click();
     }
+    // Whichever comes first: the question, or the form simply closing.
+    const prompted = await Promise.race([
+      this.page.getByTestId('confirm-dialog').waitFor({ state: 'visible', timeout: TIMEOUTS.short }).then(() => true, () => false),
+      this.modal.waitFor({ state: 'hidden', timeout: TIMEOUTS.short }).then(() => false, () => false),
+    ]);
+    if (prompted) await acceptConfirm(this.page);
     await this.modal.waitFor({ state: 'hidden', timeout: TIMEOUTS.short });
-    this.page.off('dialog', acceptDiscard);
     if (expectDiscardPrompt !== undefined) {
       expect(prompted, 'discard prompt on cancel').toBe(expectDiscardPrompt);
     }

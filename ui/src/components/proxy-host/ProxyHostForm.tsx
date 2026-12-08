@@ -35,6 +35,7 @@ import {
   Section,
   Switch,
   Tab,
+  useConfirm,
 } from '../ui'
 
 interface ProxyHostFormProps {
@@ -45,6 +46,7 @@ interface ProxyHostFormProps {
 
 export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps) {
   const { t } = useTranslation(['proxyHost', 'common'])
+  const confirm = useConfirm()
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'basic')
 
   const {
@@ -161,9 +163,21 @@ export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps)
   const markTouched = () => {
     touchedRef.current = true
   }
-  const requestClose = () => {
+  // Esc reaches every open dialog's listener, so with the question open one key
+  // press can ask to close again; ignore requests until the answer is in.
+  const askingDiscardRef = useRef(false)
+  const requestClose = async () => {
+    if (askingDiscardRef.current) return
     const dirty = touchedRef.current && baselineRef.current !== formSnapshot
-    if (!dirty || window.confirm(t('form.discardConfirm'))) onClose()
+    if (dirty) {
+      askingDiscardRef.current = true
+      const discard = await confirm({ title: t('form.discardConfirm'), confirmLabel: t('form.discard'), tone: 'danger' })
+      setTimeout(() => {
+        askingDiscardRef.current = false
+      }, 0)
+      if (!discard) return
+    }
+    onClose()
   }
 
   // ESC to close. ModalShell and every dialog opened over the form listen for
