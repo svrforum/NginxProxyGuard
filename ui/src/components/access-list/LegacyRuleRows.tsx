@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Badge, Button, IconButton, IconX, Section } from '../ui';
 import { canMoveToDomain, errorTextKey, type AccessRuleRow, type RowError } from './accessListItems';
 
 interface LegacyRuleRowsProps {
@@ -21,63 +22,44 @@ export function LegacyRuleRows({ rows, errors, onMove, onRemove }: LegacyRuleRow
   if (rows.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-800/60 dark:bg-amber-900/10">
-      <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-        {t('form.legacyTitle')}
-      </h4>
-      <p className="mt-1 text-xs text-amber-700 dark:text-amber-300/80">{t('form.legacyHelp')}</p>
-      <ul className="mt-3 space-y-2">
+    <Section title={t('form.legacyTitle')} description={t('form.legacyHelp')}>
+      <ul className="flex flex-col gap-2.5">
         {rows.map((row) => {
           const error = errors[row.key];
           const key = error ? errorTextKey(error.code) : null;
           return (
-            <li key={row.key} data-testid="legacy-rule" className="text-sm">
+            <li key={row.key} data-testid="legacy-rule" className="flex min-w-0 flex-col gap-1 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded px-1.5 py-0.5 text-xs font-medium ${
-                    row.legacy === 'deny_all'
-                      ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
-                      : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-                  }`}
-                >
+                <Badge tone={row.legacy === 'deny_all' ? 'danger' : 'warning'}>
                   {row.legacy === 'deny_all' ? t('form.legacyDenyAll') : t('form.legacyIgnored')}
-                </span>
-                <span className="break-all font-mono text-slate-700 dark:text-slate-200">
+                </Badge>
+                <span className="min-w-0 font-mono break-all text-fg">
                   {row.directive} {row.address}
                 </span>
-                {row.description && <span className="text-slate-500 dark:text-slate-400">- {row.description}</span>}
-                <span className="ml-auto flex items-center gap-1">
+                {row.description && <span className="text-fg-subtle">- {row.description}</span>}
+                <span className="ms-auto flex items-center gap-1">
                   {canMoveToDomain(row) && (
-                    <button
-                      type="button"
-                      onClick={() => onMove(row.key)}
-                      className="rounded-md border border-sky-300 px-2 py-1 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-50 dark:border-sky-700 dark:text-sky-300 dark:hover:bg-sky-900/30"
-                    >
+                    <Button size="sm" onClick={() => onMove(row.key)}>
                       {t('form.moveToDomain')}
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onRemove(row.key)}
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    icon={<IconX />}
                     aria-label={t('form.removeLegacy')}
                     title={t('form.removeLegacy')}
-                    className="rounded-md p-1.5 text-slate-400 transition-colors hover:text-red-700 dark:hover:text-red-300"
-                  >
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
+                    onClick={() => onRemove(row.key)}
+                  />
                 </span>
               </div>
               {error && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                  {key ? t(key, { detail: error.message ?? '' }) : error.message}
-                </p>
+                <p className="text-caption text-danger">{key ? t(key, { detail: error.message ?? '' }) : error.message}</p>
               )}
             </li>
           );
         })}
       </ul>
-    </div>
+    </Section>
   );
 }

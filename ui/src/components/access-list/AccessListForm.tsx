@@ -1,10 +1,12 @@
+import { useId, useRef, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AccessList } from '../../types/access';
-import { HelpTip } from '../common/HelpTip';
-import { ModalShell } from '../common/ModalShell';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import { DnsLoginBypassWarning } from '../common/dns/DnsLoginBypassWarning';
+import { Button, Checkbox, Field, Input, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Section } from '../ui';
 import { AccessRuleRows } from './AccessRuleRows';
 import { AuthUserRows } from './AuthUserRows';
+import { HelpLabel } from './HelpLabel';
 import { LegacyRuleRows } from './LegacyRuleRows';
 import { useAccessListForm, type AccessListSaved } from './useAccessListForm';
 
@@ -14,87 +16,91 @@ interface AccessListFormProps {
   onSaved: (result: AccessListSaved) => void;
 }
 
-const TEXT_INPUT =
-  'w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400';
-const CHECKBOX =
-  'rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 dark:bg-slate-700';
-
 export function AccessListForm({ accessList, onClose, onSaved }: AccessListFormProps) {
-  const { t } = useTranslation('accessControl');
+  const { t } = useTranslation(['accessControl', 'common']);
   const form = useAccessListForm(accessList, onSaved);
   const bypass = accessList?.login_bypass_hosts;
+  const titleId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const snapshot = JSON.stringify([
+    form.name, form.description, form.satisfyAny, form.passAuth, form.editableRows, form.legacyRows, form.users,
+  ]);
+  const requestClose = useDiscardGuard(
+    snapshot,
+    onClose,
+    { title: t('messages.discardConfirm'), confirmLabel: t('actions.discard') },
+    form.isSubmitting,
+  );
+
+  // A rejected save puts focus on the first field it marked, not on <body>.
+  const submit = async (e: FormEvent) => {
+    await form.submit(e);
+    requestAnimationFrame(() => {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    });
+  };
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById="access-list-form-title">
-      <div className="p-6">
-        <h3 id="access-list-form-title" className="text-lg font-semibold mb-4 text-slate-900 dark:text-white">
-          {accessList ? t('form.editTitle') : t('form.newTitle')}
-        </h3>
+    <ModalShell
+      isOpen
+      onClose={requestClose}
+      closeOnBackdrop={false}
+      panelClassName="max-w-2xl"
+      labelledById={titleId}
+      bodyScroll
+    >
+      <ModalHeader
+        titleId={titleId}
+        title={accessList ? t('form.editTitle') : t('form.newTitle')}
+        subtitle={accessList?.name}
+        onClose={requestClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <form ref={formRef} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+        <ModalBody>
+          {form.formError && (
+            <Notice role="alert" tone="danger">
+              {form.formError}
+            </Notice>
+          )}
 
-        {form.formError && (
-          <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded mb-4">
-            {form.formError}
-          </div>
-        )}
-
-        <form onSubmit={form.submit} className="space-y-4">
-          {/* E2E fills the name as the first text input of this grid-cols-2 row. */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-                {t('form.name')}
-                <HelpTip contentKey="help.name" ns="accessControl" />
-              </label>
-              <input
-                type="text"
-                value={form.name}
-                onChange={(e) => form.setName(e.target.value)}
-                required
-                className={TEXT_INPUT}
-                placeholder={t('form.namePlaceholder')}
-              />
+          <Section>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={<HelpLabel text={t('form.name')} help="help.name" />}>
+                <Input
+                  type="text"
+                  name="name"
+                  value={form.name}
+                  onChange={(e) => form.setName(e.target.value)}
+                  required
+                  placeholder={t('form.namePlaceholder')}
+                />
+              </Field>
+              <Field label={<HelpLabel text={t('form.description')} help="help.description" />}>
+                <Input
+                  type="text"
+                  name="description"
+                  value={form.description}
+                  onChange={(e) => form.setDescription(e.target.value)}
+                  placeholder={t('form.descriptionPlaceholder')}
+                />
+              </Field>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-                {t('form.description')}
-                <HelpTip contentKey="help.description" ns="accessControl" />
-              </label>
-              <input
-                type="text"
-                value={form.description}
-                onChange={(e) => form.setDescription(e.target.value)}
-                className={TEXT_INPUT}
-                placeholder={t('form.descriptionPlaceholder')}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 px-4 py-3">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
+            <div className="flex flex-col gap-3">
+              <Checkbox
                 checked={form.satisfyAny}
                 onChange={(e) => form.setSatisfyAny(e.target.checked)}
-                className={CHECKBOX}
+                label={<HelpLabel text={t('form.satisfyAny')} help="help.satisfyAny" />}
               />
-              <span className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                {t('form.satisfyAny')}
-                <HelpTip contentKey="help.satisfyAny" ns="accessControl" />
-              </span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={form.passAuth}
                 onChange={(e) => form.setPassAuth(e.target.checked)}
-                className={CHECKBOX}
+                label={<HelpLabel text={t('form.passAuth')} help="help.passAuth" />}
               />
-              <span className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                {t('form.passAuth')}
-                <HelpTip contentKey="help.passAuth" ns="accessControl" />
-              </span>
-            </label>
-          </div>
+            </div>
+          </Section>
 
           {bypass && form.satisfyAny && <DnsLoginBypassWarning count={bypass.count} hosts={bypass.hosts} />}
 
@@ -120,25 +126,14 @@ export function AccessListForm({ accessList, onClose, onSaved }: AccessListFormP
             onChange={form.changeUser}
             onRemove={form.removeUser}
           />
-
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
-            >
-              {t('actions.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={form.isSubmitting}
-              className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg shadow-sm hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-            >
-              {form.isSubmitting ? t('actions.save') : accessList ? t('actions.update') : t('actions.create')}
-            </button>
-          </div>
-        </form>
-      </div>
+        </ModalBody>
+        <ModalFooter>
+          <Button onClick={onClose}>{t('actions.cancel')}</Button>
+          <Button type="submit" variant="primary" loading={form.isSubmitting}>
+            {form.isSubmitting ? t('actions.save') : accessList ? t('actions.update') : t('actions.create')}
+          </Button>
+        </ModalFooter>
+      </form>
     </ModalShell>
   );
 }

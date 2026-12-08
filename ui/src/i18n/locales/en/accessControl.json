@@ -11,7 +11,9 @@
         "addRule": "Add Rule",
         "removeRule": "Remove Rule",
         "addUser": "Add User",
-        "removeUser": "Remove"
+        "removeUser": "Remove",
+        "more": "More actions",
+        "discard": "Discard"
     },
     "form": {
         "newTitle": "New Access List",
@@ -57,7 +59,8 @@
         "options": "Options",
         "actions": "Actions",
         "empty": "No access lists configured. Create one to manage IP-based access control.",
-        "rulesCount": "{{count}} rules",
+        "rulesCount_one": "{{count}} rule",
+        "rulesCount_other": "{{count}} rules",
         "expand": "[+]",
         "collapse": "[-]",
         "satisfyAny": "Satisfy Any",
@@ -75,7 +78,10 @@
         "reloadRejectedSave": "The access list is saved, but nginx did not accept the new configuration. Check the reason below.",
         "reloadRejectedDelete": "The access list is deleted, but nginx did not accept the new configuration. Check the reason below.",
         "reloadRejectedConfirm": "The domain is allowed again, but nginx did not accept the new configuration. Check the reason below.",
-        "fixUsers": "Fix the marked users and save again."
+        "fixUsers": "Fix the marked users and save again.",
+        "deleteConfirmNamed": "Delete access list '{{name}}'?",
+        "deleteWarning": "Hosts that use this list are no longer restricted by it. This cannot be undone.",
+        "discardConfirm": "Discard your unsaved changes and close?"
     },
     "errors": {
         "hostname_needs_kind": "Add a domain as a domain entry.",
