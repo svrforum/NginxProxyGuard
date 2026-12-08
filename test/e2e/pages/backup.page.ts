@@ -1,6 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * Backup & Restore page object model.
@@ -43,18 +44,17 @@ export class BackupPage extends BasePage {
     super(page);
 
     // Page elements
-    this.pageTitle = page.locator('h1, h2').filter({ hasText: /backup|restore/i }).first();
+    this.pageTitle = page.getByRole('heading', { level: 1 });
 
     // Create backup section
     this.createBackupButton = page.locator('button').filter({ hasText: /create.*backup|new.*backup|backup.*now/i }).first();
     this.backupProgressIndicator = page.locator('.animate-spin, [class*="progress"]');
 
     // Backup list
-    this.backupList = page.locator('main .space-y-4, main .grid, table, main > div').first();
+    this.backupList = page.getByRole('region', { name: /backup history|백업 기록/i });
     // Backup items are divs inside a divide-y container, each with p-4 class
-    this.backupItems = page.locator('.divide-y > div, [class*="card"], tr').filter({
-      has: page.locator('text=/\\.zip|\\.tar|backup|\\d{4}|completed|pending/i'),
-    });
+    // One row per backup; the stat cards and the schedule card are not rows.
+    this.backupItems = page.getByTestId('backup-row');
     this.emptyState = page.locator('text=/no.*backup|empty|no.*data/i');
     this.loadingState = page.locator('.animate-spin, .animate-pulse');
 
@@ -64,9 +64,10 @@ export class BackupPage extends BasePage {
     this.deleteButton = page.locator('button').filter({ hasText: /delete/i }).first();
 
     // Restore modal
-    this.restoreModal = page.locator('.fixed.inset-0, [role="dialog"], [class*="modal"]').first();
-    this.confirmRestoreButton = page.locator('button').filter({ hasText: /confirm.*restore|yes.*restore|restore/i }).last();
-    this.cancelRestoreButton = page.locator('button').filter({ hasText: /cancel/i }).first();
+    // Restoring asks through the app's confirm dialog.
+    this.restoreModal = page.getByTestId('confirm-dialog');
+    this.confirmRestoreButton = page.getByTestId('confirm-dialog-accept');
+    this.cancelRestoreButton = page.getByTestId('confirm-dialog-cancel');
     this.restoreWarning = page.locator('text=/warning|caution|destructive|overwrite/i');
 
     // Upload backup section
@@ -76,7 +77,7 @@ export class BackupPage extends BasePage {
 
     // Status messages
     this.successMessage = page.locator('text=/success|created|complete|restored/i');
-    this.errorMessage = page.locator('.text-red-500, .text-red-600, [class*="error"]');
+    this.errorMessage = page.locator('[role="alert"]');
   }
 
   /**
@@ -136,9 +137,7 @@ export class BackupPage extends BasePage {
    * Get backup by filename or date pattern.
    */
   getBackupByName(namePattern: string): Locator {
-    return this.page.locator('.divide-y > div, [class*="card"], tr').filter({
-      hasText: new RegExp(namePattern, 'i'),
-    }).first();
+    return this.backupItems.filter({ hasText: new RegExp(namePattern, 'i') }).first();
   }
 
   /**
@@ -171,20 +170,8 @@ export class BackupPage extends BasePage {
    */
   async restoreBackup(namePattern: string): Promise<void> {
     const backup = this.getBackupByName(namePattern);
-    const restoreBtn = backup.locator('button').filter({ hasText: /restore/i }).first();
-
-    if (await restoreBtn.isVisible()) {
-      await restoreBtn.click();
-    } else {
-      // Try dropdown menu
-      const menuBtn = backup.locator('button[title*="menu"], button:has(svg)').last();
-      if (await menuBtn.isVisible()) {
-        await menuBtn.click();
-        await this.page.locator('button, [role="menuitem"]').filter({ hasText: /restore/i }).click();
-      }
-    }
-
-    // Wait for confirmation modal
+    await backup.getByRole('button', { name: /^(restore|복원)$/i }).click();
+    // Wait for confirmation dialog
     await this.restoreModal.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
   }
 
@@ -211,26 +198,11 @@ export class BackupPage extends BasePage {
    */
   async deleteBackup(namePattern: string): Promise<void> {
     const backup = this.getBackupByName(namePattern);
-    const deleteBtn = backup.locator('button').filter({ hasText: /delete/i }).first();
-
-    // Set up dialog handler for the browser confirm() dialog
-    this.page.once('dialog', async dialog => {
-      await dialog.accept();
-    });
-
-    if (await deleteBtn.isVisible()) {
-      await deleteBtn.click();
-    } else {
-      // Try dropdown menu
-      const menuBtn = backup.locator('button[title*="menu"], button:has(svg)').last();
-      if (await menuBtn.isVisible()) {
-        await menuBtn.click();
-        await this.page.locator('button, [role="menuitem"]').filter({ hasText: /delete/i }).first().click();
-      }
-    }
-
-    await this.page.waitForTimeout(500);
-    await this.waitForLoad();
+    // Delete sits in the row's "More actions" menu and asks through the app's dialog.
+    await backup.getByRole('button', { name: /more actions|더보기/i }).click();
+    await this.page.getByRole('menuitem', { name: /delete|삭제/i }).click();
+    await acceptConfirm(this.page);
+    await this.page.waitForLoadState('networkidle');
   }
 
   /**

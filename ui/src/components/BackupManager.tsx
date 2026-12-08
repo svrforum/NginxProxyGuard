@@ -11,16 +11,27 @@ import {
   UploadRestoreError,
   getSystemSettings,
   updateSystemSettings,
+  downloadBackup,
 } from '../api/settings';
 import type { Backup, CreateBackupRequest, UpdateSystemSettingsRequest } from '../types/settings';
-import { BackupStatsCards, BackupList, BackupProgressModal } from './backup/BackupList';
+import { BackupStatsCards, BackupList } from './backup/BackupList';
+import { BackupProgressModal } from './backup/BackupProgressModal';
 import { CreateBackupModal, UploadRestoreModal } from './backup/BackupActions';
 import { BackupScheduleCard } from './backup/BackupScheduleCard';
 import { usePageVisibility } from '../hooks/usePageVisibility';
+import { ErrorBanner } from './proxy-host-list/ErrorBanner';
+import { ResultNotice } from './settings/ResultNotice';
+import { useActionResult } from './settings/useActionResult';
+import { Button, IconPlus, PageHeader, Pagination, useConfirm } from './ui';
+
+const PER_PAGE = 50;
 
 export default function BackupManager() {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'navigation', 'common']);
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const [page, setPage] = useState(1);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showProgressModal, setShowProgressModal] = useState(false);
@@ -33,13 +44,10 @@ export default function BackupManager() {
     description: '',
   });
   const [editedSettings, setEditedSettings] = useState<UpdateSystemSettingsRequest>({});
-  const [settingsSaveMessage, setSettingsSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [settingsSaveMessage, setSettingsSaveMessage, clearSettingsMessage] = useActionResult();
+  const [actionMessage, setActionMessage, clearActionMessage] = useActionResult();
 
-  const showActionMessage = (type: 'success' | 'error', text: string) => {
-    setActionMessage({ type, text });
-    setTimeout(() => setActionMessage(null), type === 'success' ? 5000 : 7000);
-  };
+  const showActionMessage = (type: 'success' | 'error', text: string) => setActionMessage({ type, text });
 
   // Poll the backup list only while a backup is actively running (status
   // 'pending' or 'in_progress'). Idle admin sessions used to refetch every
@@ -47,9 +55,9 @@ export default function BackupManager() {
   // hasRunningBackup is computed from the same response on each poll, so
   // polling stops automatically once the backup finishes.
   const isVisible = usePageVisibility();
-  const { data: backups, isLoading } = useQuery({
-    queryKey: ['backups'],
-    queryFn: () => listBackups(1, 50),
+  const { data: backups, isLoading, error: listError, refetch } = useQuery({
+    queryKey: ['backups', page],
+    queryFn: () => listBackups(page, PER_PAGE),
     refetchInterval: (query) => {
       if (!isVisible) return false;
       const list = query.state.data?.data;
@@ -77,11 +85,9 @@ export default function BackupManager() {
       queryClient.invalidateQueries({ queryKey: ['systemSettings'] });
       setEditedSettings({});
       setSettingsSaveMessage({ type: 'success', text: t('backupManager.messages.saveSuccess') });
-      setTimeout(() => setSettingsSaveMessage(null), 3000);
     },
     onError: (error: Error) => {
       setSettingsSaveMessage({ type: 'error', text: t('backupManager.messages.saveFailed', { error: error.message }) });
-      setTimeout(() => setSettingsSaveMessage(null), 5000);
     },
   });
 
@@ -99,7 +105,11 @@ export default function BackupManager() {
 
   const createMutation = useMutation({
     mutationFn: createBackup,
+    onMutate: () => setCreateError(null),
+    onError: (error: Error) => setCreateError(t('backupManager.messages.createFailed', { error: error.message })),
     onSuccess: (data) => {
+      // The new backup is first on page 1, where the progress dialog looks for it.
+      setPage(1);
       queryClient.invalidateQueries({ queryKey: ['backups'] });
       queryClient.invalidateQueries({ queryKey: ['backupStats'] });
       setShowCreateModal(false);
@@ -116,14 +126,19 @@ export default function BackupManager() {
 
   const deleteMutation = useMutation({
     mutationFn: deleteBackup,
+    onMutate: clearActionMessage,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['backups'] });
       queryClient.invalidateQueries({ queryKey: ['backupStats'] });
+    },
+    onError: (error: Error) => {
+      showActionMessage('error', t('backupManager.messages.deleteFailed', { error: error.message }));
     },
   });
 
   const restoreMutation = useMutation({
     mutationFn: restoreBackup,
+    onMutate: clearActionMessage,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['backups'] });
       queryClient.invalidateQueries({ queryKey: ['backupStats'] });
@@ -136,6 +151,7 @@ export default function BackupManager() {
 
   const uploadRestoreMutation = useMutation({
     mutationFn: uploadAndRestoreBackup,
+    onMutate: clearActionMessage,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['backups'] });
       queryClient.invalidateQueries({ queryKey: ['backupStats'] });
@@ -158,67 +174,89 @@ export default function BackupManager() {
     createMutation.mutate(newBackup);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm(t('backupManager.confirm.delete'))) {
-      deleteMutation.mutate(id);
-    }
+  const handleDelete = async (backup: Backup) => {
+    const ok = await confirm({
+      title: t('backupManager.confirm.deleteTitle', { filename: backup.filename }),
+      description: t('backupManager.confirm.deleteBody'),
+      confirmLabel: t('backupManager.buttons.delete'),
+      tone: 'danger',
+    });
+    if (ok) deleteMutation.mutate(backup.id);
   };
 
-  const handleRestore = (backup: Backup) => {
-    if (confirm(t('backupManager.confirm.restore', { filename: backup.filename }))) {
-      restoreMutation.mutate(backup.id);
-    }
+  const handleRestore = async (backup: Backup) => {
+    const ok = await confirm({
+      title: t('backupManager.confirm.restoreTitle', { filename: backup.filename }),
+      description: t('backupManager.confirm.restoreBody'),
+      confirmLabel: t('backupManager.buttons.restore'),
+      tone: 'danger',
+    });
+    if (ok) restoreMutation.mutate(backup.id);
   };
 
-  const handleUploadRestore = () => {
-    if (uploadFile) {
-      if (confirm(t('backupManager.confirm.uploadRestore'))) {
-        uploadRestoreMutation.mutate(uploadFile);
-      }
-    }
+  const handleUploadRestore = async () => {
+    if (!uploadFile) return;
+    const ok = await confirm({
+      title: t('backupManager.confirm.restoreTitle', { filename: uploadFile.name }),
+      description: t('backupManager.confirm.restoreBody'),
+      confirmLabel: t('backupManager.buttons.restore'),
+      tone: 'danger',
+    });
+    if (ok) uploadRestoreMutation.mutate(uploadFile);
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!file.name.endsWith('.tar.gz')) {
-        showActionMessage('error', t('backupManager.messages.invalidFormat'));
-        return;
-      }
-      setUploadFile(file);
-    }
+  const handleDownload = (backup: Backup) => {
+    downloadBackup(backup.id, backup.filename).catch((error: Error) => {
+      showActionMessage('error', t('backupManager.messages.downloadFailed', { error: error.message }));
+    });
   };
+
+  const handleFile = (file: File) => {
+    if (!file.name.endsWith('.tar.gz')) {
+      showActionMessage('error', t('backupManager.messages.invalidFormat'));
+      return;
+    }
+    setUploadFile(file);
+  };
+
+  const openCreate = () => {
+    setCreateError(null);
+    setShowCreateModal(true);
+  };
+
+  const total = backups?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const pager =
+    totalPages > 1 ? (
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        labels={{ nav: t('common:pagination.page'), previous: t('common:buttons.previous'), next: t('common:buttons.next') }}
+        summary={t('common:pagination.showing', {
+          from: (page - 1) * PER_PAGE + 1,
+          to: Math.min(page * PER_PAGE, total),
+          total,
+        })}
+      />
+    ) : undefined;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('backupManager.title')}</h1>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowUploadModal(true)}
-            className="px-4 py-2 bg-green-600 text-white hover:bg-green-700 rounded-lg"
-          >
-            {t('backupManager.uploadRestore')}
-          </button>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg"
-          >
-            {t('backupManager.createBackup')}
-          </button>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={t('navigation:subTabs.settings.backups')}
+        count={backups ? total : undefined}
+        actions={
+          <>
+            <Button onClick={() => setShowUploadModal(true)}>{t('backupManager.uploadRestore')}</Button>
+            <Button variant="primary" leadingIcon={<IconPlus />} onClick={openCreate}>
+              {t('backupManager.createBackup')}
+            </Button>
+          </>
+        }
+      />
 
-      {/* Action Message */}
-      {actionMessage && (
-        <div className={`px-4 py-3 rounded-lg text-sm font-medium ${actionMessage.type === 'success'
-          ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-900/30'
-          : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/30'
-          }`}>
-          {actionMessage.text}
-        </div>
-      )}
+      <ResultNotice result={actionMessage} onDismiss={clearActionMessage} />
 
       {/* Stats */}
       <BackupStatsCards
@@ -227,6 +265,27 @@ export default function BackupManager() {
         lastBackup={stats?.last_backup}
         retentionDays={stats?.retention_days}
       />
+
+      {/* Backup List */}
+      {listError ? (
+        <ErrorBanner
+          title={t('backupManager.history.loadFailed')}
+          detail={listError instanceof Error ? listError.message : undefined}
+          onRetry={() => refetch()}
+        />
+      ) : (
+        <BackupList
+          backups={backups?.data}
+          isLoading={isLoading}
+          restorePending={restoreMutation.isPending}
+          deletePending={deleteMutation.isPending}
+          onRestore={handleRestore}
+          onDelete={handleDelete}
+          onDownload={handleDownload}
+          onCreate={openCreate}
+          footer={pager}
+        />
+      )}
 
       {/* Auto Backup Settings */}
       <BackupScheduleCard
@@ -237,16 +296,7 @@ export default function BackupManager() {
         isModified={isSettingsModified}
         isSaving={updateSettingsMutation.isPending}
         saveMessage={settingsSaveMessage}
-      />
-
-      {/* Backup List */}
-      <BackupList
-        backups={backups?.data}
-        isLoading={isLoading}
-        restorePending={restoreMutation.isPending}
-        deletePending={deleteMutation.isPending}
-        onRestore={handleRestore}
-        onDelete={handleDelete}
+        onDismissMessage={clearSettingsMessage}
       />
 
       {/* Create Backup Modal */}
@@ -255,6 +305,7 @@ export default function BackupManager() {
           newBackup={newBackup}
           setNewBackup={setNewBackup}
           isPending={createMutation.isPending}
+          error={createError}
           onCreate={handleCreate}
           onClose={() => setShowCreateModal(false)}
         />
@@ -264,7 +315,7 @@ export default function BackupManager() {
       {showUploadModal && (
         <UploadRestoreModal
           uploadFile={uploadFile}
-          onFileSelect={handleFileSelect}
+          onFile={handleFile}
           onUploadRestore={handleUploadRestore}
           onClose={() => {
             setShowUploadModal(false);

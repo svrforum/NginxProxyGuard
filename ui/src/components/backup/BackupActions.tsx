@@ -1,172 +1,181 @@
-import { useRef } from 'react';
+import { useId, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CreateBackupRequest } from '../../types/settings';
-import { formatBytes } from './BackupList';
-import { ModalShell } from '../common/ModalShell';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
+import { formatBytes } from './format';
+import { Button, Checkbox, Field, Input, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, cx } from '../ui';
 
 interface CreateBackupModalProps {
   newBackup: CreateBackupRequest;
   setNewBackup: React.Dispatch<React.SetStateAction<CreateBackupRequest>>;
   isPending: boolean;
+  /** Why the last attempt failed, shown above the buttons. */
+  error?: string | null;
   onCreate: () => void;
   onClose: () => void;
 }
 
-export function CreateBackupModal({ newBackup, setNewBackup, isPending, onCreate, onClose }: CreateBackupModalProps) {
-  const { t } = useTranslation('settings');
+export function CreateBackupModal({ newBackup, setNewBackup, isPending, error, onCreate, onClose }: CreateBackupModalProps) {
+  const { t } = useTranslation(['settings', 'common']);
+  const titleId = useId();
+  // Esc and × ask before a typed description is thrown away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify(newBackup),
+    onClose,
+    { title: t('backupManager.createModal.discardConfirm'), confirmLabel: t('common:buttons.discard') },
+    isPending,
+  );
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-md" labelledById="create-backup-modal-title">
-      <div className="p-6">
-        <h2 id="create-backup-modal-title" className="text-xl font-bold mb-4 dark:text-white">{t('backupManager.createModal.title')}</h2>
-
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newBackup.includes_config}
-                onChange={(e) => setNewBackup({ ...newBackup, includes_config: e.target.checked })}
-                className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-slate-700"
-              />
-              <span className="dark:text-gray-300">{t('backupManager.createModal.includeConfig')}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newBackup.includes_certificates}
-                onChange={(e) => setNewBackup({ ...newBackup, includes_certificates: e.target.checked })}
-                className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-slate-700"
-              />
-              <span className="dark:text-gray-300">{t('backupManager.createModal.includeCerts')}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newBackup.includes_database}
-                onChange={(e) => setNewBackup({ ...newBackup, includes_database: e.target.checked })}
-                className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-slate-700"
-              />
-              <span className="dark:text-gray-300">{t('backupManager.createModal.includeDatabase')}</span>
-            </label>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('backupManager.createModal.description')}</label>
-            <input
-              type="text"
-              value={newBackup.description || ''}
-              onChange={(e) => setNewBackup({ ...newBackup, description: e.target.value })}
-              placeholder={t('backupManager.createModal.descriptionPlaceholder')}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-slate-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} panelClassName="max-w-md" labelledById={titleId}>
+      <ModalHeader
+        titleId={titleId}
+        title={t('backupManager.createModal.title')}
+        onClose={requestClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <ModalBody variant="surface">
+        <div className="flex flex-col gap-3">
+          <Checkbox
+            checked={newBackup.includes_config}
+            onChange={(e) => setNewBackup({ ...newBackup, includes_config: e.target.checked })}
+            label={t('backupManager.createModal.includeConfig')}
+          />
+          <Checkbox
+            checked={newBackup.includes_certificates}
+            onChange={(e) => setNewBackup({ ...newBackup, includes_certificates: e.target.checked })}
+            label={t('backupManager.createModal.includeCerts')}
+          />
+          <Checkbox
+            checked={newBackup.includes_database}
+            onChange={(e) => setNewBackup({ ...newBackup, includes_database: e.target.checked })}
+            label={t('backupManager.createModal.includeDatabase')}
+          />
         </div>
 
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-          >
-            {t('backupManager.buttons.cancel')}
-          </button>
-          <button
-            onClick={onCreate}
-            disabled={isPending}
-            className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg disabled:opacity-50"
-          >
-            {isPending ? t('backupManager.buttons.creating') : t('backupManager.createBackup')}
-          </button>
-        </div>
-      </div>
+        <Field label={t('backupManager.createModal.description')}>
+          <Input
+            type="text"
+            value={newBackup.description || ''}
+            onChange={(e) => setNewBackup({ ...newBackup, description: e.target.value })}
+            placeholder={t('backupManager.createModal.descriptionPlaceholder')}
+          />
+        </Field>
+
+        {error && (
+          <Notice role="alert" tone="danger">
+            {error}
+          </Notice>
+        )}
+      </ModalBody>
+      <ModalFooter>
+        <Button onClick={onClose}>{t('backupManager.buttons.cancel')}</Button>
+        <Button variant="primary" onClick={onCreate} loading={isPending}>
+          {isPending ? t('backupManager.buttons.creating') : t('backupManager.createBackup')}
+        </Button>
+      </ModalFooter>
     </ModalShell>
   );
 }
 
 interface UploadRestoreModalProps {
   uploadFile: File | null;
-  onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Takes the chosen or dropped file; it rejects anything but a .tar.gz. */
+  onFile: (file: File) => void;
   onUploadRestore: () => void;
   onClose: () => void;
   isPending: boolean;
 }
 
-export function UploadRestoreModal({
-  uploadFile,
-  onFileSelect,
-  onUploadRestore,
-  onClose,
-  isPending,
-}: UploadRestoreModalProps) {
-  const { t } = useTranslation('settings');
+export function UploadRestoreModal({ uploadFile, onFile, onUploadRestore, onClose, isPending }: UploadRestoreModalProps) {
+  const { t } = useTranslation(['settings', 'common']);
+  const titleId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const close = () => !isPending && onClose();
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) onFile(file);
+  };
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-md" labelledById="upload-restore-modal-title">
-      <div className="p-6">
-        <h2 id="upload-restore-modal-title" className="text-xl font-bold mb-4 dark:text-white">{t('backupManager.uploadModal.title')}</h2>
+    <ModalShell isOpen onClose={close} closeOnBackdrop={false} panelClassName="max-w-md" labelledById={titleId} bodyScroll>
+      <ModalHeader titleId={titleId} title={t('backupManager.uploadModal.title')} onClose={close} closeLabel={t('common:buttons.close')} />
+      <ModalBody variant="surface">
+        <Notice tone="warning">{t('backupManager.uploadModal.warning')}</Notice>
 
-        <div className="space-y-4">
-          <div className="text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
-            {t('backupManager.uploadModal.warning')}
-          </div>
+        <Field label={t('backupManager.uploadModal.selectFile')} htmlFor={`${titleId}-file`}>
+          {() => (
+            <>
+              <input
+                id={`${titleId}-file`}
+                ref={fileInputRef}
+                type="file"
+                accept=".tar.gz"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onFile(file);
+                  e.target.value = '';
+                }}
+                className="sr-only"
+                tabIndex={-1}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                className={cx(
+                  'flex w-full flex-col items-center gap-1 rounded-control border-2 border-dashed p-6 text-center',
+                  'transition-[border-color,background-color] duration-150 ease-out hover:border-accent',
+                  dragging ? 'border-accent bg-accent-subtle' : 'border-control',
+                )}
+              >
+                {uploadFile ? (
+                  <>
+                    <span className="max-w-full truncate font-medium text-fg" title={uploadFile.name}>
+                      {uploadFile.name}
+                    </span>
+                    <span className="text-sm text-fg-subtle">{formatBytes(uploadFile.size)}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-fg-muted">{t('backupManager.uploadModal.clickToSelect')}</span>
+                    <span className="text-sm text-fg-subtle">{t('backupManager.uploadModal.dragAndDrop')}</span>
+                  </>
+                )}
+              </button>
+            </>
+          )}
+        </Field>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('backupManager.uploadModal.selectFile')}</label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".tar.gz"
-              onChange={onFileSelect}
-              className="hidden"
-            />
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-blue-400 dark:hover:border-blue-400 transition-colors"
-            >
-              {uploadFile ? (
-                <div>
-                  <p className="text-gray-800 dark:text-white font-medium">{uploadFile.name}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{formatBytes(uploadFile.size)}</p>
-                </div>
-              ) : (
-                <div>
-                  <p className="text-gray-500 dark:text-gray-400">{t('backupManager.uploadModal.clickToSelect')}</p>
-                  <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">{t('backupManager.uploadModal.dragAndDrop')}</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="text-sm text-gray-500 dark:text-gray-400">
-            <p className="font-medium mb-1 dark:text-gray-300">{t('backupManager.uploadModal.restoreInfo')}</p>
-            <ul className="list-disc list-inside space-y-0.5">
-              <li>{t('backupManager.uploadModal.items.proxyHosts')}</li>
-              <li>{t('backupManager.uploadModal.items.redirectHosts')}</li>
-              <li>{t('backupManager.uploadModal.items.accessLists')}</li>
-              <li>{t('backupManager.uploadModal.items.certificates')}</li>
-              <li>{t('backupManager.uploadModal.items.wafConfig')}</li>
-              <li>{t('backupManager.uploadModal.items.globalSettings')}</li>
-            </ul>
-          </div>
+        <div className="text-sm text-fg-muted">
+          <p className="mb-1 font-medium text-fg">{t('backupManager.uploadModal.restoreInfo')}</p>
+          <ul className="list-inside list-disc space-y-0.5">
+            <li>{t('backupManager.uploadModal.items.proxyHosts')}</li>
+            <li>{t('backupManager.uploadModal.items.redirectHosts')}</li>
+            <li>{t('backupManager.uploadModal.items.accessLists')}</li>
+            <li>{t('backupManager.uploadModal.items.certificates')}</li>
+            <li>{t('backupManager.uploadModal.items.wafConfig')}</li>
+            <li>{t('backupManager.uploadModal.items.globalSettings')}</li>
+          </ul>
         </div>
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-          >
-            {t('backupManager.buttons.cancel')}
-          </button>
-          <button
-            onClick={onUploadRestore}
-            disabled={!uploadFile || isPending}
-            className="px-4 py-2 bg-green-600 text-white hover:bg-green-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? t('backupManager.buttons.restoring') : t('backupManager.uploadRestore')}
-          </button>
-        </div>
-      </div>
+      </ModalBody>
+      <ModalFooter>
+        <Button onClick={close} disabled={isPending}>
+          {t('backupManager.buttons.cancel')}
+        </Button>
+        <Button variant="danger" onClick={onUploadRestore} disabled={!uploadFile} loading={isPending}>
+          {isPending ? t('backupManager.buttons.restoring') : t('backupManager.uploadRestore')}
+        </Button>
+      </ModalFooter>
     </ModalShell>
   );
 }

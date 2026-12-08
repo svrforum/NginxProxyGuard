@@ -1225,7 +1225,8 @@
     },
     "history": {
       "title": "Backup History",
-      "empty": "No backups yet. Create your first backup to get started."
+      "empty": "No backups yet. Create your first backup to get started.",
+      "loadFailed": "Could not load the backups"
     },
     "status": {
       "completed": "Completed",
@@ -1235,7 +1236,9 @@
     "labels": {
       "config": "Config",
       "certs": "Certs",
-      "database": "Database"
+      "database": "Database",
+      "typeManual": "Manual",
+      "typeAuto": "Automatic"
     },
     "buttons": {
       "download": "Download",
@@ -1246,7 +1249,8 @@
       "cancel": "Cancel",
       "creating": "Creating...",
       "restoring": "Restoring...",
-      "close": "Close"
+      "close": "Close",
+      "more": "More actions"
     },
     "createModal": {
       "title": "Create Backup",
@@ -1254,7 +1258,8 @@
       "includeCerts": "Include SSL Certificates",
       "includeDatabase": "Include Database",
       "description": "Description (optional)",
-      "descriptionPlaceholder": "Backup description..."
+      "descriptionPlaceholder": "Backup description...",
+      "discardConfirm": "Discard what you entered and close?"
     },
     "uploadModal": {
       "title": "Upload & Restore Backup",
@@ -1273,13 +1278,17 @@
       }
     },
     "confirm": {
-      "delete": "Are you sure you want to delete this backup?",
-      "restore": "Are you sure you want to restore from \"{{filename}}\"? This will overwrite current configuration.",
-      "uploadRestore": "Are you sure you want to upload and restore this backup? This will overwrite current configuration."
+      "deleteTitle": "Delete the backup '{{filename}}'?",
+      "deleteBody": "The backup file is removed and cannot be recovered.",
+      "restoreTitle": "Restore from '{{filename}}'?",
+      "restoreBody": "Every current setting is overwritten with the contents of this backup, and this cannot be undone. If you may need the current state, create a backup first."
     },
     "messages": {
       "saveSuccess": "Auto backup settings saved.",
       "saveFailed": "Save failed: {{error}}",
+      "createFailed": "Could not create the backup: {{error}}",
+      "deleteFailed": "Could not delete the backup: {{error}}",
+      "downloadFailed": "Could not download the backup: {{error}}",
       "restoreSuccess": "Restore completed successfully! Please refresh the page to see updated configurations.",
       "restoreFailed": "Restore failed: {{error}}",
       "uploadSuccess": "Backup uploaded and restored successfully! Please refresh the page to see updated configurations.",
