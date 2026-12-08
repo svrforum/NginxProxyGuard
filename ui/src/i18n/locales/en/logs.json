@@ -558,6 +558,7 @@
       "target": "Target",
       "ipAddress": "IP Address",
       "token": "Token",
+      "tokenOwner": "by {{username}}",
       "request": "Request",
       "status": "Status",
       "responseTime": "Response Time",

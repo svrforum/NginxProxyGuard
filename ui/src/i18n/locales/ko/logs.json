@@ -558,6 +558,7 @@
       "target": "대상",
       "ipAddress": "IP 주소",
       "token": "토큰",
+      "tokenOwner": "소유자 {{username}}",
       "request": "요청",
       "status": "상태",
       "responseTime": "응답시간",

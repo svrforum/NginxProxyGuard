@@ -3,6 +3,22 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { getAuthHeaders } from '../api/auth'
 import { formatDateTime } from '../utils/dateTime'
+import { MethodBadge, StatusCodeBadge } from './log-viewer/badges'
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  IconLogs,
+  IconSearch,
+  PageHeader,
+  SearchInput,
+  Spinner,
+  StatCard,
+  Tab,
+  Tabs,
+} from './ui'
 
 // Types
 interface AuditLog {
@@ -71,62 +87,13 @@ async function fetchAPITokenLogs(limit = 50, offset = 0): Promise<LogResponse<AP
   return res.json()
 }
 
-// Helper functions
-function formatTime(timestamp: string): string {
-  return formatDateTime(timestamp)
-}
-
+// One tone per kind of change: removals stand out, everything else is neutral.
 function ActionBadge({ action }: { action: string }) {
-  const colors: Record<string, string> = {
-    created: 'bg-green-100 text-green-800',
-    updated: 'bg-blue-100 text-blue-800',
-    deleted: 'bg-red-100 text-red-800',
-    login: 'bg-indigo-100 text-indigo-800',
-    logout: 'bg-slate-100 text-slate-600',
-    enabled: 'bg-teal-100 text-teal-800',
-    disabled: 'bg-orange-100 text-orange-800',
-    revoked: 'bg-yellow-100 text-yellow-800',
-  }
-
-  const getColor = () => {
-    for (const [key, color] of Object.entries(colors)) {
-      if (action.includes(key)) return color
-    }
-    return 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-  }
-
+  const tone = action.includes('deleted') || action.includes('revoked') ? 'danger' : 'neutral'
   return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${getColor()} transition-colors`}>
-      {action}
-    </span>
-  )
-}
-
-function MethodBadge({ method }: { method: string }) {
-  const colors: Record<string, string> = {
-    GET: 'bg-green-100 text-green-800',
-    POST: 'bg-blue-100 text-blue-800',
-    PUT: 'bg-yellow-100 text-yellow-800',
-    DELETE: 'bg-red-100 text-red-800',
-    PATCH: 'bg-purple-100 text-purple-800',
-  }
-  return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${colors[method] || 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'} transition-colors`}>
-      {method}
-    </span>
-  )
-}
-
-function StatusBadge({ status }: { status: number }) {
-  const getColor = () => {
-    if (status < 300) return 'bg-green-100 text-green-800'
-    if (status < 400) return 'bg-yellow-100 text-yellow-800'
-    return 'bg-red-100 text-red-800'
-  }
-  return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${getColor()}`}>
-      {status}
-    </span>
+    <Badge tone={tone} className="max-w-full font-mono">
+      <span className="truncate">{action}</span>
+    </Badge>
   )
 }
 
@@ -153,7 +120,7 @@ export default function AuditLog() {
     if (diffMin < 60) return t('audit.time.minutesAgo', { count: diffMin })
     if (diffHour < 24) return t('audit.time.hoursAgo', { count: diffHour })
     if (diffDay < 7) return t('audit.time.daysAgo', { count: diffDay })
-    return formatTime(dateStr)
+    return formatDateTime(dateStr)
   }
 
   // Audit logs query
@@ -179,227 +146,238 @@ export default function AuditLog() {
   const isLoading = activeTab === 'admin' ? auditLoading : apiTokenLoading
   const totalPages = Math.ceil((data?.total || 0) / limit)
   const currentPage = Math.floor(offset / limit) + 1
+  const searching = activeTab === 'admin' && !!search
+
+  const actionLabel = (log: AuditLog) => t(`audit.actions.${log.action}`, { defaultValue: log.action_label })
+  const target = (log: AuditLog) =>
+    log.resource_name
+      ? `${log.resource_name}${log.resource_type ? ` · ${log.resource_type}` : ''}`
+      : log.resource_type || '-'
+
+  // Wide screens get a table; a phone gets the same entries as stacked rows,
+  // so nothing is cut off at 390px and no row needs sideways scrolling.
+  const adminTable = (
+    <DataTable className="table-fixed" wrapperClassName="hidden sm:block">
+      <thead>
+        <tr>
+          <th className="w-[11rem] whitespace-nowrap pt-3">{t('audit.table.time')}</th>
+          <th className="w-[10rem] whitespace-nowrap pt-3">{t('audit.table.user')}</th>
+          <th className="whitespace-nowrap pt-3">{t('audit.table.activity')}</th>
+          <th className="whitespace-nowrap pt-3">{t('audit.table.target')}</th>
+          <th className="w-[9rem] whitespace-nowrap pt-3">{t('audit.table.ipAddress')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {auditData?.logs?.map((log) => (
+          <tr key={log.id}>
+            <td className="whitespace-nowrap">
+              <div className="text-sm text-fg">{formatRelativeTime(log.created_at)}</div>
+              <div className="text-caption tabular-nums text-fg-subtle">{formatDateTime(log.created_at)}</div>
+            </td>
+            <td>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-chip text-label text-fg-muted">
+                  {log.username.charAt(0).toUpperCase()}
+                </span>
+                <span className="truncate text-label text-fg" title={log.username}>{log.username}</span>
+              </div>
+            </td>
+            <td className="min-w-0">
+              <div className="truncate text-label text-fg" title={actionLabel(log)}>{actionLabel(log)}</div>
+              <ActionBadge action={log.action} />
+            </td>
+            <td className="min-w-0">
+              {log.resource_name ? (
+                <>
+                  <div className="truncate text-sm text-fg" title={log.resource_name}>{log.resource_name}</div>
+                  <div className="truncate text-caption text-fg-subtle" title={log.resource_id}>
+                    {log.resource_type}
+                    {log.resource_id && ` • ${log.resource_id.slice(0, 8)}...`}
+                  </div>
+                </>
+              ) : log.resource_type ? (
+                <span className="text-sm text-fg-muted">{log.resource_type}</span>
+              ) : (
+                <span className="text-fg-subtle">-</span>
+              )}
+            </td>
+            <td className="truncate font-mono text-caption text-fg-muted" title={log.ip_address}>{log.ip_address || '-'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  )
+
+  const adminRows = (
+    <ul className="flex flex-col sm:hidden">
+      {auditData?.logs?.map((log) => (
+        <li key={log.id} className="flex min-w-0 flex-col gap-1 border-t border-subtle px-5 py-3 first:border-t-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-label text-fg" title={actionLabel(log)}>{actionLabel(log)}</span>
+            <span className="shrink-0 text-caption text-fg-subtle" title={formatDateTime(log.created_at)}>
+              {formatRelativeTime(log.created_at)}
+            </span>
+          </div>
+          <div className="truncate text-sm text-fg-muted" title={`${log.username} · ${target(log)}`}>
+            {log.username} · {target(log)}
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <ActionBadge action={log.action} />
+            {log.ip_address && <span className="truncate font-mono text-caption text-fg-subtle">{log.ip_address}</span>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+
+  const tokenTable = (
+    <DataTable className="table-fixed" wrapperClassName="hidden sm:block">
+      <thead>
+        <tr>
+          <th className="w-[11rem] whitespace-nowrap pt-3">{t('audit.table.time')}</th>
+          <th className="w-[12rem] whitespace-nowrap pt-3">{t('audit.table.token')}</th>
+          <th className="whitespace-nowrap pt-3">{t('audit.table.request')}</th>
+          <th className="w-[5rem] whitespace-nowrap pt-3">{t('audit.table.status')}</th>
+          <th className="w-[6.5rem] whitespace-nowrap pt-3 text-end">{t('audit.table.responseTime')}</th>
+          <th className="w-[9rem] whitespace-nowrap pt-3">{t('audit.table.ip')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {apiTokenData?.logs?.map((log) => (
+          <tr key={log.id}>
+            <td className="whitespace-nowrap">
+              <div className="text-sm text-fg">{formatRelativeTime(log.created_at)}</div>
+              <div className="text-caption tabular-nums text-fg-subtle">{formatDateTime(log.created_at)}</div>
+            </td>
+            <td className="min-w-0">
+              <div className="truncate text-label text-fg" title={log.token_name}>{log.token_name}</div>
+              <div className="truncate text-caption text-fg-subtle">
+                <code className="font-mono">{log.token_prefix}...</code>{' '}
+                {t('audit.table.tokenOwner', { username: log.username })}
+              </div>
+            </td>
+            <td className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <MethodBadge method={log.method} />
+                <span className="truncate font-mono text-caption text-fg" title={log.endpoint}>{log.endpoint}</span>
+              </div>
+            </td>
+            <td><StatusCodeBadge code={log.status_code} /></td>
+            <td className="whitespace-nowrap text-end text-caption tabular-nums text-fg-muted">{log.response_time}ms</td>
+            <td className="truncate font-mono text-caption text-fg-muted" title={log.client_ip}>{log.client_ip}</td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  )
+
+  const tokenRows = (
+    <ul className="flex flex-col sm:hidden">
+      {apiTokenData?.logs?.map((log) => (
+        <li key={log.id} className="flex min-w-0 flex-col gap-1 border-t border-subtle px-5 py-3 first:border-t-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <MethodBadge method={log.method} />
+            <span className="min-w-0 flex-1 truncate font-mono text-caption text-fg" title={log.endpoint}>{log.endpoint}</span>
+            <StatusCodeBadge code={log.status_code} />
+          </div>
+          <div className="truncate text-sm text-fg-muted" title={log.token_name}>
+            {log.token_name} · {t('audit.table.tokenOwner', { username: log.username })}
+          </div>
+          <div className="truncate text-caption tabular-nums text-fg-subtle" title={formatDateTime(log.created_at)}>
+            {formatRelativeTime(log.created_at)} · {log.response_time}ms · <span className="font-mono">{log.client_ip}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
-    <div className="space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 transition-colors">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">{t('audit.stats.adminActivity')}</p>
-          <p className="text-2xl font-bold text-slate-700 dark:text-white mt-1">
-            {auditData?.total?.toLocaleString() || '0'}
-          </p>
-        </div>
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 transition-colors">
-          <p className="text-xs font-medium text-blue-500 uppercase">{t('audit.stats.apiTokenUsage')}</p>
-          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            {apiTokenData?.total?.toLocaleString() || '0'}
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('navigation:subTabs.logs.audit')} />
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard label={t('audit.stats.adminActivity')} value={(auditData?.total ?? 0).toLocaleString()} />
+        <StatCard label={t('audit.stats.apiTokenUsage')} value={(apiTokenData?.total ?? 0).toLocaleString()} />
       </div>
 
-      {/* Tabs and Filters */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 transition-colors">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex gap-2">
-            <button
-              onClick={() => handleTabChange('admin')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'admin'
-                ? 'bg-primary-500 text-white'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
-                }`}
-            >
+      <Card padding="none">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-subtle px-3">
+          <Tabs aria-label={t('navigation:subTabs.logs.audit')}>
+            <Tab selected={activeTab === 'admin'} onClick={() => handleTabChange('admin')}>
               {t('audit.tabs.admin')}
-            </button>
-            <button
-              onClick={() => handleTabChange('api-token')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'api-token'
-                ? 'bg-primary-500 text-white'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
-                }`}
-            >
+            </Tab>
+            <Tab selected={activeTab === 'api-token'} onClick={() => handleTabChange('api-token')}>
               {t('audit.tabs.apiToken')}
-            </button>
-          </div>
-
+            </Tab>
+          </Tabs>
           {activeTab === 'admin' && (
-            <input
-              type="text"
+            <SearchInput
+              size="sm"
               placeholder={t('audit.search.placeholder')}
+              aria-label={t('audit.search.placeholder')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
                 setOffset(0)
               }}
-              className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 min-w-[250px] bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder-slate-400"
+              onClear={() => {
+                setSearch('')
+                setOffset(0)
+              }}
+              clearLabel={t('common:buttons.clear')}
+              className="mb-2 w-full sm:w-72"
             />
           )}
         </div>
-      </div>
 
-      {/* Content */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
         {isLoading ? (
-          <div className="p-8 text-center text-slate-500 dark:text-slate-400">{t('audit.loading')}</div>
+          <EmptyState icon={<Spinner />} title={t('audit.loading')} />
         ) : (data?.logs?.length || 0) === 0 ? (
-          <div className="p-8 text-center text-slate-500 dark:text-slate-400">
-            {activeTab === 'admin' ? t('audit.empty.admin') : t('audit.empty.apiToken')}
-          </div>
+          searching ? (
+            <EmptyState
+              icon={<IconSearch />}
+              title={t('audit.empty.admin')}
+              description={t('common:table.emptyFilter')}
+              action={
+                <Button size="sm" onClick={() => { setSearch(''); setOffset(0) }}>
+                  {t('common:buttons.clear')}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState icon={<IconLogs />} title={activeTab === 'admin' ? t('audit.empty.admin') : t('audit.empty.apiToken')} />
+          )
         ) : activeTab === 'admin' ? (
-          /* Admin Activity Table */
-          <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
-            <thead className="bg-slate-50 dark:bg-slate-700/50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.time')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.user')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.activity')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.target')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.ipAddress')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
-              {auditData?.logs?.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="text-sm text-slate-900 dark:text-white">{formatRelativeTime(log.created_at)}</div>
-                    <div className="text-xs text-slate-500">{formatTime(log.created_at)}</div>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm font-medium">
-                        {log.username.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="ml-3">
-                        <div className="text-sm font-medium text-slate-900 dark:text-white">{log.username}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-sm text-slate-900 dark:text-white font-medium">{t(`audit.actions.${log.action}`, { defaultValue: log.action_label })}</div>
-                    <ActionBadge action={log.action} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {log.resource_name ? (
-                      <div>
-                        <div className="text-sm text-slate-900 dark:text-white">{log.resource_name}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {log.resource_type}
-                          {log.resource_id && ` • ${log.resource_id.slice(0, 8)}...`}
-                        </div>
-                      </div>
-                    ) : log.resource_type ? (
-                      <span className="text-sm text-slate-500 dark:text-slate-400">{log.resource_type}</span>
-                    ) : (
-                      <span className="text-slate-400 dark:text-slate-600">-</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="text-sm text-slate-600 dark:text-slate-400 font-mono">{log.ip_address || '-'}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            {adminTable}
+            {adminRows}
+          </>
         ) : (
-          /* API Token Usage Table */
-          <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
-            <thead className="bg-slate-50 dark:bg-slate-700/50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.time')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.token')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.request')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.status')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.responseTime')}
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {t('audit.table.ip')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
-              {apiTokenData?.logs?.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="text-sm text-slate-900 dark:text-white">{formatRelativeTime(log.created_at)}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">{formatTime(log.created_at)}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-sm font-medium text-slate-900 dark:text-white">{log.token_name}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      <code className="bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded font-mono text-slate-800 dark:text-slate-200">{log.token_prefix}...</code>
-                      <span className="ml-1 text-slate-400">by {log.username}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <MethodBadge method={log.method} />
-                      <span className="text-sm text-slate-700 dark:text-slate-300 font-mono">{log.endpoint}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <StatusBadge status={log.status_code} />
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="text-sm text-slate-600 dark:text-slate-400">{log.response_time}ms</span>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="text-sm text-slate-600 dark:text-slate-400 font-mono">{log.client_ip}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            {tokenTable}
+            {tokenRows}
+          </>
         )}
-      </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 transition-colors">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+        {totalPages > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle px-5 py-3">
+            <span className="text-caption tabular-nums text-fg-muted">
               {t('audit.pagination.total', { total: data?.total?.toLocaleString(), start: offset + 1, end: Math.min(offset + limit, data?.total || 0) })}
-            </p>
+            </span>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setOffset(Math.max(0, offset - limit))}
-                disabled={offset === 0}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
+              <Button size="sm" onClick={() => setOffset(Math.max(0, offset - limit))} disabled={offset === 0}>
                 {t('audit.pagination.previous')}
-              </button>
-              <span className="text-sm text-slate-600 dark:text-slate-400">
+              </Button>
+              <span className="text-caption tabular-nums text-fg-muted">
                 {currentPage} / {totalPages}
               </span>
-              <button
-                onClick={() => setOffset(offset + limit)}
-                disabled={currentPage >= totalPages}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
+              <Button size="sm" onClick={() => setOffset(offset + limit)} disabled={currentPage >= totalPages}>
                 {t('audit.pagination.next')}
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Card>
     </div>
   )
 }
