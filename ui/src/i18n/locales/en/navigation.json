@@ -108,7 +108,8 @@
   "loading": "Loading...",
   "noPermission": {
     "title": "You do not have permission to view this page",
-    "hint": "Ask an administrator to grant your role access."
+    "hint": "Ask an administrator to grant your role access.",
+    "goTo": "Go to {{page}}"
   },
   "sidebar": {
     "mainMenu": "Main menu",

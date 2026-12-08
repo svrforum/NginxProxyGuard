@@ -18,6 +18,7 @@ import NotificationChannelManager from '../components/settings/NotificationChann
 import UserManager from '../components/settings/UserManager'
 import ErrorPageSettings from '../components/settings/error-pages/ErrorPageSettings'
 import { usePermissions } from '../hooks/usePermissions'
+import { NoPermissionPage } from '../components/shell/RouteGuard'
 
 type SubTab =
   | 'global'
@@ -103,13 +104,9 @@ export default function SettingsPage({ subTab }: { subTab: SubTab }) {
   // Reaching a settings sub-tab the role cannot use (a bookmark, a typed URL)
   // would otherwise render a full tab bar whose every request 403s. Say so
   // instead. The server is what actually refuses; this is just honest UI.
+  // RouteGuard already stops such a route with the same screen (same gates).
   if (!visibleKeys.has(subTab)) {
-    return (
-      <div className="rounded-card border border-subtle bg-surface p-8 text-center">
-        <p className="text-body font-medium text-fg-muted">{t('noPermission.title')}</p>
-        <p className="mt-1 text-caption text-fg-subtle">{t('noPermission.hint')}</p>
-      </div>
-    )
+    return <NoPermissionPage />
   }
 
   return (

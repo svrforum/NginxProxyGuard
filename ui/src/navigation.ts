@@ -249,3 +249,31 @@ export function subPageRuns(subPages: NavSubPage[]): NavSubPageRun[] {
 export function sectionTarget(section: NavSection, perms: NavPermissions): string {
   return visibleSubPages(section, perms)[0]?.route ?? section.route
 }
+
+/**
+ * Whether the sidebar offers `pathname`: its section is shown and, when the path
+ * is one of the section's sub-pages, so is that sub-page. Undefined for a path no
+ * section claims (`/`, an unknown path), which this does not judge. The route
+ * guard renders a page only when this is not false, so the guard and the sidebar
+ * cannot disagree.
+ */
+export function isPathOffered(pathname: string, perms: NavPermissions): boolean | undefined {
+  const { section, subPage } = findNavLocation(pathname)
+  if (!section) return undefined
+  if (!section.visible(perms)) return false
+  return !subPage?.visible || subPage.visible(perms)
+}
+
+/**
+ * The first page the sidebar offers, in menu order: where a role lands and where
+ * the no-permission screen points. A section whose link leads to a page the role
+ * cannot open (Settings with only API-token access) is skipped.
+ */
+export function firstOfferedPage(perms: NavPermissions): { section: NavSection; route: string } | undefined {
+  for (const section of NAV_SECTIONS) {
+    if (!section.visible(perms)) continue
+    const route = sectionTarget(section, perms)
+    if (isPathOffered(route, perms)) return { section, route }
+  }
+  return undefined
+}

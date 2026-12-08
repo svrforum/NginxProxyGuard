@@ -10,11 +10,13 @@ import { SSOComplete } from './components/SSOComplete'
 import { getAuthStatus, logout, getToken, User } from './api/auth'
 import { apiPost } from './api/client'
 import { AppShell } from './components/shell/AppShell'
+import { RouteGuard } from './components/shell/RouteGuard'
 import { Spinner } from './components/ui'
 import type { ProxyHost } from './types/proxy-host'
 import type { TabType as ProxyHostTabType } from './components/proxy-host/types'
 import { useDarkMode } from './hooks/useDarkMode'
 import { usePermissions } from './hooks/usePermissions'
+import { firstOfferedPage } from './navigation'
 import { SyncProgressModal, SyncAllResult } from './components/SyncProgressModal'
 
 // Lazy-loaded route components
@@ -54,23 +56,12 @@ interface AppContentProps {
 function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) {
   // Menus the caller has no permission for are hidden. This is convenience, not
   // a boundary — every endpoint behind them is enforced server-side. (#222)
-  const { can, canArea } = usePermissions()
+  const permissions = usePermissions()
+  const { can } = permissions
 
-  // A restricted role must not land on a page it cannot load. Pick the first
-  // area it can actually see, in menu order. (#222)
-  const landingPath = (
-    [
-      ['dashboard', '/dashboard'],
-      ['proxy', '/proxy-hosts'],
-      ['redirect', '/redirects'],
-      ['waf', '/waf/settings'],
-      ['access', '/access/lists'],
-      ['authprovider', '/auth-providers'],
-      ['certificate', '/certificates'],
-      ['logs', '/logs/access'],
-      ['settings', '/settings/global'],
-    ] as const
-  ).find(([area]) => canArea(area))?.[1] ?? '/dashboard'
+  // A restricted role must not land on a page it cannot load: it lands on the
+  // first page the sidebar offers it, in menu order. (#222)
+  const landingPath = firstOfferedPage(permissions)?.route ?? '/dashboard'
 
   const [showForm, setShowForm] = useState(false)
   const [editingHost, setEditingHost] = useState<ProxyHost | null>(null)
@@ -168,10 +159,11 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       onLogout={handleLogout}
     >
       <Suspense fallback={<PageSpinner />}>
+        <RouteGuard loading={<PageSpinner />}>
         <Routes>
         <Route path="/" element={<Navigate to={landingPath} replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/traffic" element={can('dashboard:read') ? <TrafficPage /> : <Navigate to={landingPath} replace />} />
+        <Route path="/traffic" element={<TrafficPage />} />
         <Route path="/proxy-hosts" element={<ProxyHostList onEdit={handleEdit} onAdd={handleAdd} />} />
         <Route path="/certificates" element={<Navigate to="/certificates/list" replace />} />
         <Route path="/certificates/list" element={<CertificatesPage subTab="certificates" />} />
@@ -225,6 +217,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
         <Route path="/settings/users" element={<SettingsPage subTab="users" />} />
         <Route path="/settings/roles" element={<SettingsPage subTab="roles" />} />
         </Routes>
+        </RouteGuard>
       </Suspense>
 
       {/* Form Modal — local Suspense so the lazy chunk's first-load doesn't
