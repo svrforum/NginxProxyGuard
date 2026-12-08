@@ -68,7 +68,7 @@ test.describe('Dashboard storage warning', () => {
     await expect(banner).toContainText('npg-db:/var/lib/postgresql/data');
     await expect(page.getByTestId('storage-emergency')).toContainText('1/2');
     await expect(banner).not.toContainText('storage.'); // no raw i18n keys
-    await expect(page.getByTestId('disk-usage-bar')).toHaveClass(/bg-red-500/);
+    await expect(page.getByTestId('disk-usage-bar')).toHaveAttribute('data-tone', 'danger');
   });
 
   test('low shows an amber alert and the unmeasured-database note; ok shows none', async ({ page }) => {
@@ -77,14 +77,14 @@ test.describe('Dashboard storage warning', () => {
 
     await expect(page.getByTestId('storage-alert')).toHaveAttribute('data-level', 'low');
     await expect(page.getByTestId('storage-emergency')).toHaveCount(0);
-    await expect(page.getByTestId('disk-usage-bar')).toHaveClass(/bg-amber-500/);
+    await expect(page.getByTestId('disk-usage-bar')).toHaveAttribute('data-tone', 'warning');
     await expect(page.getByTestId('disk-db-not-measured')).toContainText('NPG_DB_CONTAINER');
 
     await page.unroute('**/api/v1/dashboard');
     await mockStorage(page, storage('ok', 52));
     await page.reload();
     // Wait for the mocked dashboard to render before asserting an absence.
-    await expect(page.getByTestId('disk-usage-bar')).toHaveClass(/bg-green-500/);
+    await expect(page.getByTestId('disk-usage-bar')).toHaveAttribute('data-tone', 'accent');
     await expect(page.getByTestId('storage-alert')).toHaveCount(0);
   });
 });

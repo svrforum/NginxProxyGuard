@@ -33,11 +33,15 @@ export class DashboardPage extends BasePage {
 
     // Statistics cards in "Hosts Overview" section
     this.statsSection = page.locator('main section, main .grid').first();
-    // Locate by the text labels in the Hosts Overview section
-    this.totalHostsCard = page.locator('div').filter({ has: page.locator('text="Proxy Hosts"') }).first();
-    this.activeHostsCard = page.locator('div').filter({ has: page.locator('text="Redirect Hosts"') }).first();
-    this.certificatesCard = page.locator('div').filter({ has: page.locator('text="Certificates"') }).first();
-    this.requestsCard = page.locator('div').filter({ has: page.locator('text="Requests (24h)"') }).first();
+    // Rows of the Hosts Overview card ("Proxy Hosts  8 / 9"). Scoped to the
+    // card: the page-wide match used to read the first "N / M" on the page,
+    // which was the container count or a memory figure, not the hosts.
+    const hostsOverview = page.getByRole('region', { name: 'Hosts Overview' });
+    this.totalHostsCard = hostsOverview.getByRole('listitem').filter({ hasText: 'Proxy Hosts' });
+    this.activeHostsCard = hostsOverview.getByRole('listitem').filter({ hasText: 'Redirect Hosts' });
+    this.certificatesCard = hostsOverview.getByRole('listitem').filter({ hasText: 'Certificates' });
+    // Stat tile: label "Requests", value, caption "Last 24 hours".
+    this.requestsCard = page.getByText('Requests', { exact: true }).locator('xpath=../..');
 
     // System status
     this.systemStatusSection = page.locator('section, div').filter({ hasText: /system.*status|status/i }).first();
