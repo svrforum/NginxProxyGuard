@@ -483,6 +483,12 @@
     min-width: 320px;
     min-height: 100vh;
     font-family: var(--current-font);
+    /* Korean breaks lines between words, not inside them ("호스트를" stays whole).
+       A token longer than its line, such as a domain, may still break. break-word
+       rather than anywhere, so table columns and flex items keep word-sized
+       minimum widths. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   :focus-visible {
