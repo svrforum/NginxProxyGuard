@@ -139,6 +139,21 @@ export const IconExternalLink = createIcon(
   'IconExternalLink',
   <path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />,
 );
+// Not in the reference sprite: the certificate row actions "view" and "download".
+export const IconEye = createIcon(
+  'IconEye',
+  <>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </>,
+);
+export const IconDownload = createIcon(
+  'IconDownload',
+  <>
+    <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />
+    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </>,
+);
 export const IconGlobe = createIcon(
   'IconGlobe',
   <>
