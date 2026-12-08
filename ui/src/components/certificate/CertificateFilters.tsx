@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, SearchInput, Select } from '../ui';
 
@@ -14,6 +15,8 @@ interface CertificateFiltersProps {
   sortOption: SortOption;
   onSortChange: (value: SortOption) => void;
   onPageReset: () => void;
+  /** A list-wide action that sits at the end of the row (bulk delete). */
+  action?: ReactNode;
 }
 
 // Search first, then the filters and the sort. Every select has a name, and
@@ -29,6 +32,7 @@ export default function CertificateFilters({
   sortOption,
   onSortChange,
   onPageReset,
+  action,
 }: CertificateFiltersProps) {
   const { t } = useTranslation(['certificates', 'common']);
   const filtered = searchInput !== '' || statusFilter !== '' || providerFilter !== '';
@@ -94,6 +98,7 @@ export default function CertificateFilters({
           {t('common:buttons.reset')}
         </Button>
       )}
+      {action && <div className="@2xl:ms-auto">{action}</div>}
     </div>
   );
 }

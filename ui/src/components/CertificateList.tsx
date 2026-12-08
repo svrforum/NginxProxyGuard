@@ -102,7 +102,14 @@ export default function CertificateList() {
   const total = data?.total ?? 0;
   const totalPages = data?.total_pages ?? 1;
   const hasFilters = !!(searchQuery || statusFilter || providerFilter);
-  const hasErrorCerts = certs.some(c => c.status === 'error') || statusFilter === 'error';
+
+  // Bulk delete removes every certificate in the error state, not only this
+  // page, so its label counts them across the whole list.
+  const { data: errorData } = useQuery({
+    queryKey: ['certificates', 'error-count'],
+    queryFn: () => listCertificates(1, 1, '', '', '', 'error'),
+  });
+  const errorCount = errorData?.total ?? 0;
 
   const deleteMutation = useMutation({
     mutationFn: deleteCertificate,
@@ -165,7 +172,8 @@ export default function CertificateList() {
 
   const handleBulkDeleteErrors = async () => {
     const ok = await confirm({
-      title: t('messages.bulkDeleteConfirm'),
+      title: t('messages.bulkDeleteConfirmCount', { count: errorCount }),
+      description: t('messages.deleteWarning'),
       confirmLabel: t('list.delete'),
       tone: 'danger',
     });
@@ -295,23 +303,7 @@ export default function CertificateList() {
       <PageHeader
         title={t('title')}
         count={data ? total : undefined}
-        actions={
-          <>
-            {hasErrorCerts && (
-              <Button
-                variant="danger"
-                leadingIcon={<IconTrash />}
-                onClick={handleBulkDeleteErrors}
-                loading={bulkDeleteMutation.isPending}
-                disabled={!canDelete}
-                title={canDelete ? undefined : noPermission}
-              >
-                {t('list.bulkDeleteErrors')}
-              </Button>
-            )}
-            {addButton('primary')}
-          </>
-        }
+        actions={addButton('primary')}
       />
 
       <CertificateFilters
@@ -325,6 +317,20 @@ export default function CertificateList() {
         sortOption={sortOption}
         onSortChange={handleSortChange}
         onPageReset={() => setCurrentPage(1)}
+        action={
+          errorCount > 0 && (
+            <Button
+              variant="danger"
+              leadingIcon={<IconTrash />}
+              onClick={handleBulkDeleteErrors}
+              loading={bulkDeleteMutation.isPending}
+              disabled={!canDelete}
+              title={canDelete ? undefined : noPermission}
+            >
+              {t('list.bulkDeleteErrorsCount', { count: errorCount })}
+            </Button>
+          )
+        }
       />
 
       {/* Result of the last delete, renewal, dismiss or download */}

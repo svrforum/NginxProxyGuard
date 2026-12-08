@@ -42,6 +42,8 @@
     "noResults": "No certificates match your search criteria.",
     "searchClear": "Clear search",
     "bulkDeleteErrors": "Delete All Error Certificates",
+    "bulkDeleteErrorsCount_one": "Delete {{count}} error certificate",
+    "bulkDeleteErrorsCount_other": "Delete {{count}} error certificates",
     "moreActions": "More actions",
     "sort": {
       "label": "Sort",
@@ -146,6 +148,8 @@
     "updateSuccess": "Certificate updated successfully",
     "updateFailed": "Failed to update certificate",
     "bulkDeleteConfirm": "Are you sure you want to delete all error certificates? This action cannot be undone.",
+    "bulkDeleteConfirmCount_one": "Delete the {{count}} certificate in the error state?",
+    "bulkDeleteConfirmCount_other": "Delete all {{count}} certificates in the error state?",
     "bulkDeleteSuccess": "{{count}} error certificate(s) deleted.",
     "bulkDeleteFailed": "Failed to delete error certificates",
     "deleteInUse": "This certificate is still in use. Unassign it from the hosts listed under \"Linked hosts\" first — redirect hosts count too.",
