@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { confirmAccessListDNS, deleteAccessList, getAllAccessLists } from '../../api/access';
@@ -16,10 +16,12 @@ import {
   IconAccess,
   IconButton,
   IconPlus,
+  IconSearch,
   IconX,
   List,
   Notice,
   PageHeader,
+  SearchInput,
   useConfirm,
 } from '../ui';
 import { AccessListCard, AccessListSkeleton } from './AccessListCard';
@@ -35,6 +37,14 @@ interface ResultNotice {
 
 const POLL_MS = 10000;
 
+/** A list matches when its name or one of its entries (address or note) contains the text. */
+function matchesSearch(list: AccessList, needle: string): boolean {
+  if (list.name.toLowerCase().includes(needle)) return true;
+  return (list.items ?? []).some(
+    (item) => item.address.toLowerCase().includes(needle) || !!item.description?.toLowerCase().includes(needle),
+  );
+}
+
 export default function AccessListManager() {
   const { t } = useTranslation(['accessControl', 'common']);
   const confirm = useConfirm();
@@ -48,6 +58,9 @@ export default function AccessListManager() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{ listId: string; hostname: string } | null>(null);
   const [notice, setNotice] = useState<ResultNotice | null>(null);
+  // The page holds every list, so the search filters what it has; a refetch
+  // (the DNS poll, a save) keeps the text and filters the new answer.
+  const [search, setSearch] = useState('');
 
   // The host form reads the same lists under its own key (useProxyHostFormState).
   const invalidateLists = () => {
@@ -114,6 +127,11 @@ export default function AccessListManager() {
   };
 
   const lists = data ?? [];
+  const needle = search.trim().toLowerCase();
+  const shownLists = useMemo(
+    () => (needle ? lists.filter((list) => matchesSearch(list, needle)) : lists),
+    [lists, needle],
+  );
   const target = confirming;
   const confirmStatus = target
     ? lists
@@ -132,6 +150,17 @@ export default function AccessListManager() {
     body = <AccessListSkeleton />;
   } else if (error && !data) {
     body = <ErrorBanner title={t('messages.loadError')} detail={(error as Error).message} onRetry={() => refetch()} />;
+  } else if (lists.length > 0 && shownLists.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon={<IconSearch />}
+          title={t('list.noResults')}
+          description={t('list.noResultsDescription', { query: search.trim() })}
+          action={<Button onClick={() => setSearch('')}>{t('list.clearSearch')}</Button>}
+        />
+      </Card>
+    );
   } else if (lists.length === 0) {
     body = (
       <Card padding="none">
@@ -151,7 +180,7 @@ export default function AccessListManager() {
   } else {
     body = (
       <List as="ul" aria-label={t('list.title')}>
-        {lists.map((list) => (
+        {shownLists.map((list) => (
           <AccessListCard
             key={list.id}
             list={list}
@@ -172,13 +201,24 @@ export default function AccessListManager() {
     <div className="@container flex flex-col gap-4">
       <PageHeader
         title={t('list.title')}
-        count={data ? lists.length : undefined}
+        count={data ? shownLists.length : undefined}
         actions={
-          canWrite && (
-            <Button variant="primary" leadingIcon={<IconPlus />} onClick={openNew}>
-              {t('actions.add')}
-            </Button>
-          )
+          <>
+            <SearchInput
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch('')}
+              clearLabel={t('list.clearSearch')}
+              aria-label={t('list.search')}
+              placeholder={t('list.search')}
+              className="w-full @xl:w-60"
+            />
+            {canWrite && (
+              <Button variant="primary" leadingIcon={<IconPlus />} onClick={openNew}>
+                {t('actions.add')}
+              </Button>
+            )}
+          </>
         }
       />
 

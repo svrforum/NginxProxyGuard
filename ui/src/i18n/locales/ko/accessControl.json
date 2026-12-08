@@ -65,7 +65,11 @@
         "passAuth": "인증 전달",
         "domainsTitle": "도메인 허용 (IP 규칙 다음에 확인)",
         "needsReview": "검토 필요",
-        "authUsers": "사용자 {{count}}명"
+        "authUsers": "사용자 {{count}}명",
+        "search": "이름·항목 검색...",
+        "clearSearch": "검색 초기화",
+        "noResults": "검색 결과가 없습니다",
+        "noResultsDescription": "'{{query}}'에 해당하는 접근 목록이 없습니다"
     },
     "messages": {
         "deleteConfirm": "이 접근 목록을 삭제하시겠습니까?",
