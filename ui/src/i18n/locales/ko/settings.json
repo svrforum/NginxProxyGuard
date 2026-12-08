@@ -1117,7 +1117,7 @@
       "individualPermissions": "개별 권한",
       "allowedIps": "허용 IP (선택사항)",
       "allowedIpsEdit": "허용 IP",
-      "allowedIpsPlaceholder": "192.168.1.1, 10.0.0.0/8",
+      "allowedIpsPlaceholder": "192.0.2.10, 192.0.2.0/24",
       "allowedIpsHelp": "쉼표로 구분, 비워두면 모든 IP 허용",
       "commaSeparated": "쉼표로 구분",
       "rateLimit": "요청 제한 (시간당)",
@@ -1153,15 +1153,29 @@
       "cancel": "취소",
       "copy": "복사",
       "close": "닫기",
-      "creating": "생성 중..."
+      "creating": "생성 중...",
+      "moreActions": "더보기"
     },
     "modal": {
       "created": "API 토큰 생성됨",
       "tokenWarning": "이 토큰은 다시 표시되지 않습니다. 안전한 곳에 복사해두세요."
     },
     "confirm": {
-      "revoke": "이 토큰을 비활성화하시겠습니까?",
-      "delete": "이 토큰을 영구적으로 삭제하시겠습니까?"
+      "revokeTitle": "'{{name}}' 토큰을 비활성화할까요?",
+      "revokeBody": "이 토큰으로 보내는 API 요청은 지금부터 거부됩니다. 이 토큰을 쓰는 스크립트나 연동이 있다면 멈춥니다.",
+      "deleteTitle": "'{{name}}' 토큰을 삭제할까요?",
+      "deleteBody": "토큰이 영구히 지워지며 되돌릴 수 없습니다. 이 토큰을 쓰는 스크립트나 연동이 있다면 멈춥니다."
+    },
+    "messages": {
+      "loadFailed": "API 토큰을 불러오지 못했습니다",
+      "createFailed": "토큰을 만들지 못했습니다: {{error}}",
+      "updateFailed": "토큰을 저장하지 못했습니다: {{error}}",
+      "updated": "'{{name}}' 토큰을 저장했습니다.",
+      "revokeFailed": "토큰을 비활성화하지 못했습니다: {{error}}",
+      "revoked": "'{{name}}' 토큰을 비활성화했습니다.",
+      "deleteFailed": "토큰을 삭제하지 못했습니다: {{error}}",
+      "deleted": "'{{name}}' 토큰을 삭제했습니다.",
+      "copyFailed": "복사하지 못했습니다. 토큰을 직접 선택해 복사하세요."
     },
     "usage": {
       "title": "API 사용 방법",

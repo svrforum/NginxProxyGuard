@@ -1117,7 +1117,7 @@
       "individualPermissions": "Individual Permissions",
       "allowedIps": "Allowed IPs (Optional)",
       "allowedIpsEdit": "Allowed IPs",
-      "allowedIpsPlaceholder": "192.168.1.1, 10.0.0.0/8",
+      "allowedIpsPlaceholder": "192.0.2.10, 192.0.2.0/24",
       "allowedIpsHelp": "Comma separated, leave empty to allow all IPs",
       "commaSeparated": "Comma separated",
       "rateLimit": "Rate Limit (req/hour)",
@@ -1153,15 +1153,29 @@
       "cancel": "Cancel",
       "copy": "Copy",
       "close": "Close",
-      "creating": "Creating..."
+      "creating": "Creating...",
+      "moreActions": "More actions"
     },
     "modal": {
       "created": "API Token Created",
       "tokenWarning": "This token won't be shown again. Copy it to a safe place."
     },
     "confirm": {
-      "revoke": "Are you sure you want to revoke this token?",
-      "delete": "Are you sure you want to permanently delete this token?"
+      "revokeTitle": "Revoke the token '{{name}}'?",
+      "revokeBody": "API requests that use this token are refused from now on. Any script or integration that uses it stops working.",
+      "deleteTitle": "Delete the token '{{name}}'?",
+      "deleteBody": "The token is removed for good and cannot be recovered. Any script or integration that uses it stops working."
+    },
+    "messages": {
+      "loadFailed": "Could not load the API tokens",
+      "createFailed": "Could not create the token: {{error}}",
+      "updateFailed": "Could not save the token: {{error}}",
+      "updated": "Saved the token '{{name}}'.",
+      "revokeFailed": "Could not revoke the token: {{error}}",
+      "revoked": "Revoked the token '{{name}}'.",
+      "deleteFailed": "Could not delete the token: {{error}}",
+      "deleted": "Deleted the token '{{name}}'.",
+      "copyFailed": "Could not copy. Select the token and copy it yourself."
     },
     "usage": {
       "title": "How to use the API",
