@@ -51,7 +51,7 @@ export class AccountSettingsPage extends BasePage {
     this.pageTitle = page.locator('h1, h2').filter({ hasText: /account|profile/i }).first();
 
     // Profile section
-    this.usernameDisplay = page.locator('text=/username|user/i').locator('..').locator('.font-medium, span').first();
+    this.usernameDisplay = page.locator('[role="dialog"]').getByTestId('account-username').locator('dd > span').first();
     this.emailInput = page.locator('input[type="email"], input[name*="email"]').first();
     this.changeUsernameButton = page.locator('button').filter({ hasText: /change.*username|edit.*username/i }).first();
 
@@ -103,7 +103,8 @@ export class AccountSettingsPage extends BasePage {
 
     // Status messages
     this.successMessage = page.locator('text=/success|saved|updated/i, [class*="toast"]');
-    this.errorMessage = page.locator('.text-red-500, .text-red-600, [class*="error"]');
+    // A failed request shows an alert; a failed check marks its field invalid.
+    this.errorMessage = page.locator('[role="dialog"] [role="alert"], [role="dialog"] [aria-invalid="true"]');
   }
 
   /**
@@ -114,10 +115,8 @@ export class AccountSettingsPage extends BasePage {
     // Navigate to dashboard first to ensure we're on an authenticated page
     await super.goto('/dashboard');
     await this.page.waitForLoadState('networkidle');
-    // Click the username button in the header to open Account Settings modal
-    const userButton = this.page.locator('header button').filter({
-      has: this.page.locator('.text-sm.font-medium'),
-    }).first();
+    // The account row in the sidebar foot opens the Account Settings dialog.
+    const userButton = this.accountButton;
     await userButton.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
     await userButton.click();
     await this.waitForLoad();
@@ -128,7 +127,7 @@ export class AccountSettingsPage extends BasePage {
    */
   async waitForLoad(): Promise<void> {
     // Wait for the modal overlay to appear
-    await this.page.locator('.fixed.inset-0, [role="dialog"]').first()
+    await this.page.locator('[role="dialog"]').first()
       .waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
   }
 
@@ -143,7 +142,7 @@ export class AccountSettingsPage extends BasePage {
    * Switch to a tab in the Account Settings modal.
    */
   async switchTab(tabName: string): Promise<void> {
-    const tabButton = this.page.locator('.fixed.inset-0 button, [role="dialog"] button')
+    const tabButton = this.page.locator('[role="dialog"] [role="tab"]')
       .filter({ hasText: new RegExp(tabName, 'i') }).first();
     await tabButton.click();
     await this.page.waitForTimeout(300);
@@ -287,7 +286,7 @@ export class AccountSettingsPage extends BasePage {
    */
   async expectAccountSettingsPage(): Promise<void> {
     // Account settings is a modal, verify it's visible
-    const modal = this.page.locator('.fixed.inset-0, [role="dialog"]').first();
+    const modal = this.page.locator('[role="dialog"]').first();
     await expect(modal).toBeVisible({ timeout: TIMEOUTS.medium });
   }
 }

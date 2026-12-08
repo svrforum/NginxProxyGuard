@@ -97,14 +97,12 @@ export class ApiTokensPage extends BasePage {
   async goto(): Promise<void> {
     await super.goto('/dashboard');
     await this.page.waitForLoadState('networkidle');
-    // Click the username button in the header to open Account Settings modal
-    const userButton = this.page.locator('header button').filter({
-      has: this.page.locator('.text-sm.font-medium'),
-    }).first();
+    // The account row in the sidebar foot opens the Account Settings dialog.
+    const userButton = this.accountButton;
     await userButton.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
     await userButton.click();
     // Wait for modal to appear
-    await this.page.locator('.fixed.inset-0, [role="dialog"]').first()
+    await this.page.locator('[role="dialog"]').first()
       .waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
     // Click the API Tokens tab
     const apiTokensTab = this.page.locator('button').filter({ hasText: /api.*token/i }).first();

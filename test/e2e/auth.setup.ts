@@ -121,7 +121,7 @@ setup('authenticate', async ({ page }) => {
   // Check if we successfully logged in
   if (await isLoggedIn(page)) {
     console.log('Successfully logged in with test credentials');
-    await expect(page.getByRole('banner')).toContainText(TEST_CREDENTIALS.username, { timeout: 10000 });
+    await expect(page.getByTestId('account-button')).toContainText(TEST_CREDENTIALS.username, { timeout: 10000 });
     await page.evaluate(() => localStorage.setItem('npg_language', 'en'));
     await page.context().storageState({ path: authFile });
     return;
@@ -177,7 +177,7 @@ setup('authenticate', async ({ page }) => {
   console.log('Successfully navigated to:', page.url());
 
   // Verify logged in state
-  await expect(page.getByRole('banner')).toContainText(TEST_CREDENTIALS.username, { timeout: 10000 });
+  await expect(page.getByTestId('account-button')).toContainText(TEST_CREDENTIALS.username, { timeout: 10000 });
 
   // Set language to English for consistent test selectors
   await page.evaluate(() => localStorage.setItem('npg_language', 'en'));

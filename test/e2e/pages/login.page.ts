@@ -32,7 +32,7 @@ export class LoginPage {
     this.usernameInput = page.locator('input#username, input[name="username"], input[type="text"]').first();
     this.passwordInput = page.locator('input#password, input[name="password"], input[type="password"]').first();
     this.submitButton = page.locator('button[type="submit"]').first();
-    this.errorMessage = page.locator('.bg-red-50, [class*="error"], [role="alert"]').first();
+    this.errorMessage = page.locator('[role="alert"]').first();
     this.loadingSpinner = page.locator('.animate-spin');
 
     // 2FA elements (shown after initial login if 2FA enabled)

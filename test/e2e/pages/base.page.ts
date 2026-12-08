@@ -8,6 +8,8 @@ export abstract class BasePage {
   readonly page: Page;
 
   // Common navigation elements
+  /** The left sidebar (from 1024px up) or, below that, the open menu drawer. */
+  readonly sidebar: Locator;
   readonly header: Locator;
   readonly navDashboard: Locator;
   readonly navProxyHosts: Locator;
@@ -18,9 +20,10 @@ export abstract class BasePage {
   readonly navLogs: Locator;
   readonly navSettings: Locator;
 
-  // Header actions
+  // Sidebar foot actions
   readonly syncAllButton: Locator;
   readonly darkModeToggle: Locator;
+  readonly accountButton: Locator;
   readonly userMenuButton: Locator;
   readonly logoutButton: Locator;
   readonly versionText: Locator;
@@ -28,27 +31,29 @@ export abstract class BasePage {
   constructor(page: Page) {
     this.page = page;
 
-    // Header
-    this.header = page.locator('header');
+    this.sidebar = page.getByTestId('app-sidebar');
+    // Kept for older specs; the app no longer has a header from 1024px up.
+    this.header = this.sidebar;
 
-    // Navigation tabs (based on translation keys or button text patterns)
-    // Support both <button> and <a> tags in nav layouts
-    this.navDashboard = page.locator('nav button, nav a').filter({ hasText: /dashboard/i }).first();
-    this.navProxyHosts = page.locator('nav button, nav a').filter({ hasText: /proxy.*host|hosts/i }).first();
-    this.navRedirects = page.locator('nav button, nav a').filter({ hasText: /redirect/i }).first();
-    this.navWaf = page.locator('nav button, nav a').filter({ hasText: /waf/i }).first();
-    this.navAccess = page.locator('nav button, nav a').filter({ hasText: /access/i }).first();
-    this.navCertificates = page.locator('nav button, nav a').filter({ hasText: /certificate|ssl/i }).first();
-    this.navLogs = page.locator('nav button, nav a').filter({ hasText: /log/i }).first();
-    this.navSettings = page.locator('nav button, nav a').filter({ hasText: /setting/i }).first();
+    // Section links in the sidebar. Names are anchored so a sub-page link
+    // (e.g. "Access Logs" under Logs) does not match its section.
+    const navLink = (name: RegExp) => this.sidebar.getByRole('link', { name }).first();
+    this.navDashboard = navLink(/^dashboard$/i);
+    this.navProxyHosts = navLink(/^proxy hosts?$/i);
+    this.navRedirects = navLink(/^redirects?$/i);
+    this.navWaf = navLink(/^waf\b/i);
+    this.navAccess = navLink(/^access control$/i);
+    this.navCertificates = navLink(/^certificates?$/i);
+    this.navLogs = navLink(/^logs$/i);
+    this.navSettings = navLink(/^settings$/i);
 
-    // Header actions
-    this.syncAllButton = page.locator('header button[title*="Sync"]').first();
-    // The tooltip follows the UI language: "Switch to dark mode" / "다크 모드로 전환".
-    this.darkModeToggle = page.locator('header button[title*="mode" i], header button[title*="모드"]').first();
-    this.userMenuButton = page.locator('header button').filter({ hasText: TEST_CREDENTIALS_PATTERN });
-    this.logoutButton = page.locator('header button, header a').filter({ hasText: /logout|sign.*out/i });
-    this.versionText = page.locator('header').locator('text=/v\\d+\\.\\d+\\.\\d+/');
+    // Sidebar foot
+    this.syncAllButton = this.sidebar.getByRole('button', { name: /sync all|전체 설정 동기화/i });
+    this.darkModeToggle = this.sidebar.getByRole('switch', { name: /dark mode|다크 모드/i });
+    this.accountButton = this.sidebar.getByTestId('account-button');
+    this.userMenuButton = this.accountButton;
+    this.logoutButton = this.sidebar.getByRole('button', { name: /logout|sign.*out|로그아웃/i });
+    this.versionText = this.sidebar.locator('text=/v\\d+\\.\\d+\\.\\d+/');
   }
 
   /**
@@ -72,10 +77,7 @@ export abstract class BasePage {
   async clickSyncAll(): Promise<void> {
     await this.syncAllButton.click();
     // Wait for sync modal to appear and complete
-    await this.page.waitForSelector('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]', {
-      state: 'visible',
-      timeout: TIMEOUTS.medium,
-    });
+    await this.page.locator('[role="dialog"]').first().waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
     // Wait for sync to complete (spinner to stop or success message)
     await this.page.waitForFunction(
       () => {
@@ -170,13 +172,10 @@ export abstract class BasePage {
   }
 
   /**
-   * Get current logged in username from header.
+   * Get current logged in username from the sidebar's account row.
    */
   async getLoggedInUser(): Promise<string> {
-    const userButton = this.page.locator('header button').filter({ has: this.page.locator('.text-sm.font-medium') });
-    return await userButton.locator('.text-sm.font-medium').textContent() || '';
+    return (await this.accountButton.locator('.font-semibold').first().textContent()) || '';
   }
 }
 
-// Pattern to match username in header (used for locating user menu)
-const TEST_CREDENTIALS_PATTERN = /admin|user/i;
