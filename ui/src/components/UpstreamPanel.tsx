@@ -1,8 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { getUpstream, updateUpstream, getUpstreamHealth } from '../api/security';
 import type { CreateUpstreamRequest } from '../types/security';
 import { formatDateTime } from '../utils/dateTime';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Field,
+  IconPlus,
+  Input,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalShell,
+  Notice,
+  Select,
+  Spinner,
+} from './ui';
 
 interface UpstreamPanelProps {
   proxyHostId: string;
@@ -11,6 +26,7 @@ interface UpstreamPanelProps {
 
 export default function UpstreamPanel({ proxyHostId, onClose }: UpstreamPanelProps) {
   const queryClient = useQueryClient();
+  const titleId = useId();
   const [showAddServer, setShowAddServer] = useState(false);
 
   const { data: upstream, isLoading } = useQuery({
@@ -105,282 +121,207 @@ export default function UpstreamPanel({ proxyHostId, onClose }: UpstreamPanelPro
     mutation.mutate(form);
   };
 
+  // Never mounted by the app at the moment (nothing imports it); kept on the
+  // shared components so it matches when it is wired up again.
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white dark:bg-slate-800 rounded-lg p-8 dark:text-white">Loading...</div>
-      </div>
+      <ModalShell isOpen onClose={onClose} ariaLabel="Upstream / Load Balancing" panelClassName="max-w-xs">
+        <div role="status" className="flex items-center justify-center gap-3 p-8 text-fg">
+          <Spinner size={20} className="text-accent" />
+          Loading...
+        </div>
+      </ModalShell>
     );
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden m-4">
-        <div className="flex items-center justify-between p-4 border-b dark:border-slate-700">
-          <h2 className="text-lg font-semibold dark:text-white">Upstream / Load Balancing</h2>
-          <button onClick={onClose} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-3xl" bodyScroll>
+      <ModalHeader titleId={titleId} title="Upstream / Load Balancing" onClose={onClose} closeLabel="Close" />
 
-        <form onSubmit={handleSubmit} className="p-4 overflow-y-auto max-h-[calc(90vh-120px)] space-y-4">
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <ModalBody variant="surface">
           {/* Health Status */}
           {health && (
-            <div className={`p-3 rounded-md ${health.is_healthy ? 'bg-green-50' : 'bg-red-50'}`}>
-              <div className="flex items-center justify-between">
-                <span className={`font-medium ${health.is_healthy ? 'text-green-700' : 'text-red-700'}`}>
-                  {health.is_healthy ? 'Healthy' : 'Unhealthy'}
-                </span>
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+            <Notice tone={health.is_healthy ? 'success' : 'danger'}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">{health.is_healthy ? 'Healthy' : 'Unhealthy'}</span>
+                <span className="tabular-nums">
                   {health.healthy_count} / {health.healthy_count + health.unhealthy_count} servers up
                 </span>
               </div>
-              {health.last_check_at && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Last check: {formatDateTime(health.last_check_at)}
-                </p>
-              )}
-            </div>
+              {health.last_check_at && <p className="mt-1 text-caption">Last check: {formatDateTime(health.last_check_at)}</p>}
+            </Notice>
           )}
 
           {/* Basic Settings */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
-              <input
-                type="text"
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Name">
+              <Input
                 value={form.name || ''}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
                 placeholder="upstream_backend"
               />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Load Balance</label>
-              <select
-                value={form.load_balance}
-                onChange={(e) => setForm({ ...form, load_balance: e.target.value })}
-                className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-              >
+            </Field>
+            <Field label="Load Balance">
+              <Select value={form.load_balance} onChange={(e) => setForm({ ...form, load_balance: e.target.value })}>
                 <option value="round_robin">Round Robin</option>
                 <option value="least_conn">Least Connections</option>
                 <option value="ip_hash">IP Hash</option>
                 <option value="random">Random</option>
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Keepalive Connections
-            </label>
-            <input
+          <Field label="Keepalive Connections">
+            <Input
               type="number"
               value={form.keepalive || 32}
               onChange={(e) => setForm({ ...form, keepalive: parseInt(e.target.value) })}
-              className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
               min={0}
             />
-          </div>
+          </Field>
 
           {/* Health Check Settings */}
-          <div className="border dark:border-slate-600 rounded-md p-4 space-y-3">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.health_check_enabled || false}
-                onChange={(e) => setForm({ ...form, health_check_enabled: e.target.checked })}
-                className="rounded border-gray-300"
-              />
-              <span className="font-medium dark:text-white">Enable Health Check</span>
-            </label>
+          <div className="flex flex-col gap-3 border-t border-subtle pt-4">
+            <Checkbox
+              label={<span className="font-semibold">Enable Health Check</span>}
+              checked={form.health_check_enabled || false}
+              onChange={(e) => setForm({ ...form, health_check_enabled: e.target.checked })}
+            />
 
             {form.health_check_enabled && (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Interval (sec)</label>
-                  <input
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Interval (sec)">
+                  <Input
                     type="number"
                     value={form.health_check_interval || 30}
                     onChange={(e) => setForm({ ...form, health_check_interval: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
                     min={5}
                   />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Timeout (sec)</label>
-                  <input
+                </Field>
+                <Field label="Timeout (sec)">
+                  <Input
                     type="number"
                     value={form.health_check_timeout || 5}
                     onChange={(e) => setForm({ ...form, health_check_timeout: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
                     min={1}
                   />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Health Check Path</label>
-                  <input
-                    type="text"
+                </Field>
+                <Field label="Health Check Path">
+                  <Input
                     value={form.health_check_path || '/'}
                     onChange={(e) => setForm({ ...form, health_check_path: e.target.value })}
-                    className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
                     placeholder="/health"
                   />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Expected Status</label>
-                  <input
+                </Field>
+                <Field label="Expected Status">
+                  <Input
                     type="number"
                     value={form.health_check_expected_status || 200}
                     onChange={(e) => setForm({ ...form, health_check_expected_status: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
                   />
-                </div>
+                </Field>
               </div>
             )}
           </div>
 
           {/* Servers */}
-          <div className="border dark:border-slate-600 rounded-md">
-            <div className="flex items-center justify-between p-3 border-b dark:border-slate-600 bg-gray-50 dark:bg-slate-700">
-              <h4 className="font-medium dark:text-white">Backend Servers</h4>
-              <button
-                type="button"
-                onClick={() => setShowAddServer(true)}
-                className="text-sm text-indigo-600 hover:text-indigo-800"
-              >
-                + Add Server
-              </button>
+          <div className="flex flex-col gap-2 border-t border-subtle pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-base font-bold text-fg">Backend Servers</h3>
+              <Button size="sm" variant="ghost" leadingIcon={<IconPlus />} onClick={() => setShowAddServer(true)}>
+                Add Server
+              </Button>
             </div>
 
             {showAddServer && (
-              <div className="p-3 border-b dark:border-slate-600 bg-indigo-50 dark:bg-indigo-900/20 space-y-3">
+              <div className="flex flex-col gap-3 rounded-section bg-well p-3">
                 <div className="grid grid-cols-4 gap-2">
-                  <div className="col-span-2">
-                    <input
-                      type="text"
-                      value={newServer.address}
-                      onChange={(e) => setNewServer({ ...newServer, address: e.target.value })}
-                      className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                      placeholder="192.168.1.10 or hostname"
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="number"
-                      value={newServer.port}
-                      onChange={(e) => setNewServer({ ...newServer, port: parseInt(e.target.value) })}
-                      className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                      placeholder="Port"
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="number"
-                      value={newServer.weight}
-                      onChange={(e) => setNewServer({ ...newServer, weight: parseInt(e.target.value) })}
-                      className="w-full px-3 py-2 border dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                      placeholder="Weight"
-                    />
-                  </div>
+                  <Input
+                    className="col-span-4 sm:col-span-2"
+                    aria-label="Address"
+                    value={newServer.address}
+                    onChange={(e) => setNewServer({ ...newServer, address: e.target.value })}
+                    placeholder="192.0.2.10 or hostname"
+                  />
+                  <Input
+                    className="col-span-2 sm:col-span-1"
+                    type="number"
+                    aria-label="Port"
+                    value={newServer.port}
+                    onChange={(e) => setNewServer({ ...newServer, port: parseInt(e.target.value) })}
+                    placeholder="Port"
+                  />
+                  <Input
+                    className="col-span-2 sm:col-span-1"
+                    type="number"
+                    aria-label="Weight"
+                    value={newServer.weight}
+                    onChange={(e) => setNewServer({ ...newServer, weight: parseInt(e.target.value) })}
+                    placeholder="Weight"
+                  />
                 </div>
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={newServer.is_backup}
-                      onChange={(e) => setNewServer({ ...newServer, is_backup: e.target.checked })}
-                      className="rounded border-gray-300"
-                    />
-                    <span className="text-sm dark:text-slate-300">Backup server</span>
-                  </label>
-                  <div className="space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddServer(false)}
-                      className="px-3 py-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
-                    >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Checkbox
+                    label="Backup server"
+                    checked={newServer.is_backup}
+                    onChange={(e) => setNewServer({ ...newServer, is_backup: e.target.checked })}
+                  />
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => setShowAddServer(false)}>
                       Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleAddServer}
-                      className="px-3 py-1 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700"
-                    >
+                    </Button>
+                    <Button size="sm" variant="primary" onClick={handleAddServer}>
                       Add
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="divide-y dark:divide-slate-600">
-              {(form.servers || []).length === 0 ? (
-                <p className="p-4 text-center text-gray-500 dark:text-gray-400 text-sm">No servers configured</p>
-              ) : (
-                form.servers?.map((server, index) => {
+            {(form.servers || []).length === 0 ? (
+              <p className="p-4 text-center text-sm text-fg-subtle">No servers configured</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-subtle">
+                {form.servers?.map((server, index) => {
                   const healthStatus = health?.servers?.find(
                     (s) => s.address === server.address && s.port === server.port
                   );
                   return (
-                    <div key={index} className="p-3 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                    <li key={index} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                         {healthStatus && (
                           <span
-                            className={`w-2 h-2 rounded-full ${
-                              healthStatus.is_healthy ? 'bg-green-500' : 'bg-red-500'
-                            }`}
+                            role="img"
+                            aria-label={healthStatus.is_healthy ? 'Healthy' : 'Unhealthy'}
+                            className={`size-2 rounded-full ${healthStatus.is_healthy ? 'bg-success' : 'bg-danger'}`}
                           />
                         )}
-                        <span className="font-mono text-sm dark:text-white">
+                        <span className="font-mono text-sm break-all text-fg">
                           {server.address}:{server.port}
                         </span>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">weight: {server.weight}</span>
-                        {server.is_backup && (
-                          <span className="px-1.5 py-0.5 text-xs bg-yellow-100 text-yellow-700 rounded">
-                            backup
-                          </span>
-                        )}
-                        {server.is_down && (
-                          <span className="px-1.5 py-0.5 text-xs bg-red-100 text-red-700 rounded">
-                            down
-                          </span>
-                        )}
+                        <span className="text-caption text-fg-subtle tabular-nums">weight: {server.weight}</span>
+                        {server.is_backup && <Badge tone="warning">backup</Badge>}
+                        {server.is_down && <Badge tone="danger">down</Badge>}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveServer(index)}
-                        className="text-sm text-red-600 hover:text-red-800"
-                      >
+                      <Button size="sm" variant="danger" onClick={() => handleRemoveServer(index)}>
                         Remove
-                      </button>
-                    </div>
+                      </Button>
+                    </li>
                   );
-                })
-              )}
-            </div>
+                })}
+              </ul>
+            )}
           </div>
+        </ModalBody>
 
-          <div className="flex justify-end gap-2 pt-4 border-t dark:border-slate-700">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-slate-700 rounded-md hover:bg-gray-200 dark:hover:bg-slate-600"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Saving...' : 'Save'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <ModalFooter>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={mutation.isPending}>
+            {mutation.isPending ? 'Saving...' : 'Save'}
+          </Button>
+        </ModalFooter>
+      </form>
+    </ModalShell>
   );
 }
