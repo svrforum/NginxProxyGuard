@@ -256,7 +256,7 @@
       },
       "staging": {
         "label": "Use Staging Server (Test)",
-        "description": "Use staging server to avoid Let's Encrypt rate limits during testing. **Disable for production.**"
+        "description": "Use staging server to avoid Let's Encrypt rate limits during testing. Disable for production."
       },
       "autoRenew": {
         "title": "Auto Renew Settings",
