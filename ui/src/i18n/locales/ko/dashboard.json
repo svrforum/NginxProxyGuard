@@ -92,7 +92,17 @@
     "intensity": "강도",
     "low": "낮음",
     "high": "높음",
-    "legendTotal": "총 요청"
+    "legendTotal": "총 요청",
+    "regions": {
+      "northAmerica": "북미",
+      "southAmerica": "남미",
+      "europe": "유럽",
+      "russia": "러시아",
+      "africa": "아프리카",
+      "middleEast": "중동",
+      "asia": "아시아",
+      "oceania": "오세아니아"
+    }
   },
   "storage": {
     "banner": {

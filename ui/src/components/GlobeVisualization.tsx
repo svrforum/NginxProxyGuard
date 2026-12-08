@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChartColors, type ChartColors } from '../utils/chartColors';
+import { useCountryName } from '../utils/countryName';
 import { Spinner } from './ui';
 
 interface GeoData {
@@ -140,6 +141,7 @@ function project3Dto2D(
 // kept on the tokens so it matches if it comes back.
 export default function GlobeVisualization({ data, isLoading }: GlobeVisualizationProps) {
   const { t } = useTranslation('dashboard');
+  const countryName = useCountryName();
   const colors = useChartColors();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -369,7 +371,7 @@ export default function GlobeVisualization({ data, isLoading }: GlobeVisualizati
         >
           <div className="flex items-center gap-2 font-semibold">
             <span className="font-mono text-caption opacity-70">{hoveredCountry.country_code.toUpperCase()}</span>
-            {hoveredCountry.country}
+            {countryName(hoveredCountry.country_code, hoveredCountry.country)}
           </div>
           <div className="tabular-nums">{hoveredCountry.count.toLocaleString()} requests</div>
           <div className="tabular-nums opacity-70">{hoveredCountry.percentage.toFixed(1)}% of total</div>

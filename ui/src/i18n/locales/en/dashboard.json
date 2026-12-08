@@ -92,7 +92,17 @@
     "intensity": "Intensity",
     "low": "Low",
     "high": "High",
-    "legendTotal": "Total requests"
+    "legendTotal": "Total requests",
+    "regions": {
+      "northAmerica": "North America",
+      "southAmerica": "South America",
+      "europe": "Europe",
+      "russia": "Russia",
+      "africa": "Africa",
+      "middleEast": "Middle East",
+      "asia": "Asia",
+      "oceania": "Oceania"
+    }
   },
   "storage": {
     "banner": {

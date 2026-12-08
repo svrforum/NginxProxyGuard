@@ -14,6 +14,7 @@ import {
   featureToISO2,
 } from "./worldMapCountries";
 import { useChartColors, type ChartColors } from "../utils/chartColors";
+import { useCountryName } from "../utils/countryName";
 import { Spinner } from "./ui";
 
 // react-simple-maps v5 re-exports `Geography` as a component only, so the
@@ -38,15 +39,16 @@ interface WorldMapVisualizationProps {
 const GEO_URL =
   "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
-const REGION_NAMES: Record<string, string> = {
-  "north-america": "North America",
-  "south-america": "South America",
-  europe: "Europe",
-  russia: "Russia",
-  africa: "Africa",
-  "middle-east": "Middle East",
-  asia: "Asia",
-  oceania: "Oceania",
+// Region ids (from worldMapCountries) to their dashboard.json label keys.
+const REGION_LABEL_KEYS: Record<string, string> = {
+  "north-america": "geo.regions.northAmerica",
+  "south-america": "geo.regions.southAmerica",
+  europe: "geo.regions.europe",
+  russia: "geo.regions.russia",
+  africa: "geo.regions.africa",
+  "middle-east": "geo.regions.middleEast",
+  asia: "geo.regions.asia",
+  oceania: "geo.regions.oceania",
 };
 
 const REGIONS = [
@@ -161,6 +163,7 @@ function WorldMapVisualization({
 }: WorldMapVisualizationProps) {
   const { t } = useTranslation("dashboard");
   const colors = useChartColors();
+  const countryName = useCountryName();
   const [tooltipContent, setTooltipContent] = useState("");
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
 
@@ -231,7 +234,7 @@ function WorldMapVisualization({
 
   const showTooltip = (country: GeoData, cursor: CursorPosition) => {
     setTooltipContent(
-      `${country.country}: ${country.count.toLocaleString()} (${country.percentage.toFixed(1)}%)`,
+      `${countryName(country.country_code, country.country)}: ${country.count.toLocaleString()} (${country.percentage.toFixed(1)}%)`,
     );
     setTooltipPosition({ x: cursor.clientX, y: cursor.clientY });
   };
@@ -332,7 +335,7 @@ function WorldMapVisualization({
               {sortedRegions.map(([regionId, region]) => (
                 <RegionRow
                   key={regionId}
-                  label={REGION_NAMES[regionId]}
+                  label={t(REGION_LABEL_KEYS[regionId])}
                   color={intensityColor(region.percentage, maxRegionPercentage, colors)}
                   percentage={region.percentage}
                   count={region.count}

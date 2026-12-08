@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import type { GeoIPStatsResponse } from '../../api/settings';
 import type { DashboardSummary } from '../../types/settings';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useCountryName } from '../../utils/countryName';
 import WorldMapVisualization from '../WorldMapVisualization';
 import { Card, CardHeader, IconChevronRight, IconGlobe } from '../ui';
 import { formatNumber } from './format';
@@ -41,6 +42,7 @@ export default function GeoSection({
   const navigate = useNavigate();
   // A country opens the access logs filtered to it (#367), for those who may read them.
   const canReadLogs = usePermissions().can('logs:read');
+  const countryName = useCountryName();
 
   // Requests without a country (private and LAN addresses, which GeoIP leaves
   // as "--") stay out of the country rows but count in their percentages, so
@@ -74,11 +76,12 @@ export default function GeoSection({
         {filteredCountries.length > 0 || unknownTraffic.count > 0 ? (
           <ul className="-mx-2 flex flex-col gap-0.5">
             {filteredCountries.map((country) => {
+              const name = countryName(country.country_code, country.country);
               const row = (
                 <>
                   <span className="flex min-w-0 items-center gap-2">
                     <CodeSlot>{country.country_code}</CodeSlot>
-                    <span className="min-w-0 truncate text-fg">{country.country}</span>
+                    <span className="min-w-0 truncate text-fg">{name}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <Figures count={country.count} percentage={country.percentage} />
@@ -92,7 +95,7 @@ export default function GeoSection({
                     <button
                       type="button"
                       onClick={() => navigate(`/logs/access?geo_country_code=${encodeURIComponent(country.country_code)}`)}
-                      title={t('geo.showLogs', { country: country.country })}
+                      title={t('geo.showLogs', { country: name })}
                       className={`${rowClass} w-full text-start transition-[background-color] duration-150 ease-out hover:bg-hover`}
                     >
                       {row}
@@ -123,7 +126,8 @@ export default function GeoSection({
           <ul className="flex flex-col gap-0.5">
             {dashboard.top_countries.slice(0, 10).map((country, i) => (
               <li key={i} className="flex min-h-9 items-center justify-between gap-3">
-                <span className="min-w-0 truncate text-fg">{country.country}</span>
+                {/* The hourly rollup's key: a two-letter code is shown by name, anything else as sent. */}
+                <span className="min-w-0 truncate text-fg">{countryName(country.country, country.country)}</span>
                 <Figures count={country.count} />
               </li>
             ))}
