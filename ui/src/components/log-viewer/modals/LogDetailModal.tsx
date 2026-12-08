@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { disableWAFRuleByHost, disableGlobalWAFRule, RuleAlreadyDisabledError } from '../../../api/waf';
 import { banIP, addURIBlockRule } from '../../../api/security';
 import { api } from '../../../api/client';
@@ -9,7 +10,7 @@ import { fetchLogDetail } from '../../../api/logs';
 import type { Log } from '../../../types/log';
 import type { URIMatchType } from '../../../types/security';
 import { RelatedLogsModal } from './RelatedLogsModal';
-import { LogDetailHeader, LogDetailGeoIP } from './LogDetailHeader';
+import { LogDetailSummary, LogDetailGeoIP } from './LogDetailHeader';
 import { FilterMatchPanel } from './FilterMatchPanel';
 import {
   BanIPForm,
@@ -19,12 +20,25 @@ import {
   ModsecLogBody,
 } from './LogDetailBody';
 import { StreamLogBody } from './StreamLogBody';
-import {
-  LogRawBlock,
-  ErrorMessageBlock,
-  ViewAccessLogButton,
-  URIRow,
-} from './LogRawBlock';
+import { LogRawBlock, ErrorMessageBlock, ViewAccessLogButton } from './LogRawBlock';
+import { RequestURIBlock } from './RequestURIBlock';
+import { LogTypeBadge } from '../badges';
+import { ModalShell } from '../../common/ModalShell';
+import { Button, IconBan, ModalBody, ModalHeader, Notice, Section } from '../../ui';
+
+/** Outcome of an action taken from the dialog, shown next to the action instead of an alert(). */
+type Result = { tone: 'success' | 'danger' | 'warning'; text: string } | null;
+
+function ResultNotice({ result }: { result: Result }) {
+  if (!result) return null;
+  return (
+    <Notice tone={result.tone} role={result.tone === 'danger' ? 'alert' : 'status'}>
+      {result.text}
+    </Notice>
+  );
+}
+
+const noop = () => {};
 
 interface LogDetailModalProps {
   log: Log;
@@ -35,6 +49,15 @@ interface LogDetailModalProps {
 export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailModalProps) {
   const { t } = useTranslation('logs');
   const queryClient = useQueryClient();
+  const titleId = useId();
+  // Banning, blocking a URI and disabling a rule all need waf:write; a role
+  // without it reads the log and sees the buttons disabled with the reason.
+  const { can } = usePermissions();
+  const canWaf = can('waf:write');
+  const noPermission = canWaf ? undefined : t('common:noPermission');
+  const [banResult, setBanResult] = useState<Result>(null);
+  const [uriResult, setURIResult] = useState<Result>(null);
+  const [ruleResult, setRuleResult] = useState<Result>(null);
   // The list leaves some columns out (protocol, referer, port, ...); fetch them
   // for this row and show the row as it is until they arrive (#389).
   const { data: detail } = useQuery({
@@ -57,8 +80,6 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
   const [banReason, setBanReason] = useState('');
   const [banDuration, setBanDuration] = useState<number | undefined>(undefined);
   const [isGlobalBan, setIsGlobalBan] = useState(false);
-
-  useEscapeKey(onClose);
 
   const [showBlockURIForm, setShowBlockURIForm] = useState(false);
   const [uriMatchType, setURIMatchType] = useState<URIMatchType>('exact');
@@ -102,16 +123,19 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['banned-ips'] });
-      alert(isGlobalBan
-        ? t('banIP.successGlobal', { ip: log.client_ip, defaultValue: '{{ip}}가 전역 차단되었습니다.' })
-        : t('banIP.success', { ip: log.client_ip }));
+      setBanResult({
+        tone: 'success',
+        text: isGlobalBan
+          ? t('banIP.successGlobal', { ip: log.client_ip, defaultValue: '{{ip}}가 전역 차단되었습니다.' })
+          : t('banIP.success', { ip: log.client_ip }),
+      });
       setShowBanForm(false);
       setBanReason('');
       setBanDuration(undefined);
       setIsGlobalBan(false);
     },
     onError: (error) => {
-      alert(t('banIP.failed', { error: (error as Error).message }));
+      setBanResult({ tone: 'danger', text: t('banIP.failed', { error: (error as Error).message }) });
     },
   });
 
@@ -132,13 +156,13 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['uriBlock', proxyHostId] });
-      alert(t('blockURI.success', { uri: log.request_uri }));
+      setURIResult({ tone: 'success', text: t('blockURI.success', { uri: log.request_uri }) });
       setShowBlockURIForm(false);
       setURIDescription('');
       setURIMatchType('exact');
     },
     onError: (error) => {
-      alert(t('blockURI.failed', { error: (error as Error).message }));
+      setURIResult({ tone: 'danger', text: t('blockURI.failed', { error: (error as Error).message }) });
     },
   });
 
@@ -200,7 +224,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
       // Nothing new was written: every rule was already disabled for this
       // scope. Saying "disabled" here would repeat the #306 confusion.
       if (result.done === 0) {
-        alert(t('messages.rulesAlreadyDisabled'));
+        setRuleResult({ tone: 'warning', text: t('messages.rulesAlreadyDisabled') });
         onRuleDisabled?.();
         setShowDisableForm(false);
         return;
@@ -208,7 +232,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
       // Decide the wording from what was SUBMITTED, not from live form state:
       // the scope toggles stay clickable while the requests are in flight, and
       // flipping one mid-submit used to report a per-host exclusion as global.
-      alert(result.global
+      setRuleResult({ tone: 'success', text: result.global
         ? t('messages.ruleDisabledGlobal', { ruleId: log.rule_id, defaultValue: '규칙 {{ruleId}}가 전역 비활성화되었습니다.' })
         : result.ids.length > 1
           ? t('messages.rulesDisabledMany', { done: result.done, already: result.already, host: log.host })
@@ -218,7 +242,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
           ? t('messages.ruleDisabled', { ruleId: result.ids[0], host: log.host })
           // Saying "disabled for this host" after the operator deliberately
           // picked one path contradicts what the scope hint just promised.
-          : t('messages.ruleDisabledScoped', { ruleId: result.ids[0], host: log.host, scope: result.value }));
+          : t('messages.ruleDisabledScoped', { ruleId: result.ids[0], host: log.host, scope: result.value }) });
       onRuleDisabled?.();
       setShowDisableForm(false);
       setDisableReason('');
@@ -228,44 +252,82 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
       setIsGlobalDisable(!log.host);
     },
     onError: (error) => {
-      alert(t('messages.ruleDisableFailed', { error: (error as Error).message }));
+      setRuleResult({ tone: 'danger', text: t('messages.ruleDisableFailed', { error: (error as Error).message }) });
     },
   });
 
   const handleDisableRule = () => {
     if (!isGlobalDisable && !log.host) {
-      alert(t('messages.cannotDisable'));
+      setRuleResult({ tone: 'danger', text: t('messages.cannotDisable') });
       return;
     }
     disableMutation.mutate();
   };
 
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col">
-        <LogDetailHeader log={log} onClose={onClose} onBanClick={() => setShowBanForm(!showBanForm)} />
+  // Typed reasons are the only input worth asking about; the choices beside
+  // them are one click to make again.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([banReason, uriDescription, disableReason]),
+    onClose,
+    { title: t('detail.discardConfirm'), confirmLabel: t('detail.discard') },
+    banMutation.isPending || blockURIMutation.isPending || disableMutation.isPending,
+  );
 
-        <div className="p-4 overflow-y-auto max-h-[calc(90vh-120px)]">
-          {/* IP Ban Form */}
-          {showBanForm && log.client_ip && (
-            <BanIPForm
-              log={log}
-              banReason={banReason}
-              setBanReason={setBanReason}
-              banDuration={banDuration}
-              setBanDuration={setBanDuration}
-              isGlobalBan={isGlobalBan}
-              setIsGlobalBan={setIsGlobalBan}
-              onSubmit={() => banMutation.mutate()}
-              onCancel={() => {
-                setShowBanForm(false);
-                setBanReason('');
-                setBanDuration(undefined);
-                setIsGlobalBan(false);
-              }}
-              isPending={banMutation.isPending}
-            />
-          )}
+  const resetBanForm = () => {
+    setShowBanForm(false);
+    setBanReason('');
+    setBanDuration(undefined);
+    setIsGlobalBan(false);
+  };
+
+  return (
+    <>
+      {/* The related-logs dialog sits beside this one, not inside it: the panel's
+          scale transition would trap a fixed child. While it is open, Esc and
+          the backdrop belong to it alone. */}
+      <ModalShell
+        isOpen
+        onClose={showRelatedLogs ? noop : requestClose}
+        panelClassName="max-w-3xl"
+        bodyScroll
+        labelledById={titleId}
+      >
+        <ModalHeader
+          title={t('detail.title')}
+          titleId={titleId}
+          onClose={requestClose}
+          closeLabel={t('common:buttons.close')}
+        >
+          <LogTypeBadge type={log.log_type} />
+        </ModalHeader>
+        <ModalBody>
+          <LogDetailSummary
+            log={log}
+            canBan={canWaf}
+            banTitle={noPermission}
+            banOpen={showBanForm}
+            onBanClick={() => {
+              setBanResult(null);
+              if (showBanForm) resetBanForm();
+              else setShowBanForm(true);
+            }}
+          >
+            {showBanForm && log.client_ip && (
+              <BanIPForm
+                log={log}
+                banReason={banReason}
+                setBanReason={setBanReason}
+                banDuration={banDuration}
+                setBanDuration={setBanDuration}
+                isGlobalBan={isGlobalBan}
+                setIsGlobalBan={setIsGlobalBan}
+                onSubmit={() => banMutation.mutate()}
+                onCancel={resetBanForm}
+                isPending={banMutation.isPending}
+              />
+            )}
+            <ResultNotice result={banResult} />
+          </LogDetailSummary>
 
           <LogDetailGeoIP log={log} />
 
@@ -275,26 +337,47 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
 
           {log.log_type === 'access' && (
             <>
-              <URIRow log={log} showBlockURIForm={showBlockURIForm} onToggleBlockForm={() => setShowBlockURIForm(!showBlockURIForm)} />
-
-              {/* URI Block Form */}
-              {showBlockURIForm && log.request_uri && (
-                <BlockURIForm
-                  log={log}
-                  uriMatchType={uriMatchType}
-                  setURIMatchType={setURIMatchType}
-                  uriDescription={uriDescription}
-                  setURIDescription={setURIDescription}
-                  proxyHostId={proxyHostId}
-                  onSubmit={() => blockURIMutation.mutate()}
-                  onCancel={() => {
-                    setShowBlockURIForm(false);
-                    setURIDescription('');
-                    setURIMatchType('exact');
-                  }}
-                  isPending={blockURIMutation.isPending}
+              <Section>
+                <RequestURIBlock
+                  uri={log.request_uri}
+                  action={
+                    log.request_uri && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        leadingIcon={<IconBan />}
+                        aria-expanded={showBlockURIForm}
+                        disabled={!canWaf}
+                        title={noPermission ?? t('blockURI.clickToBlock')}
+                        onClick={() => {
+                          setURIResult(null);
+                          setShowBlockURIForm(!showBlockURIForm);
+                        }}
+                      >
+                        {t('blockURI.title')}
+                      </Button>
+                    )
+                  }
                 />
-              )}
+                {showBlockURIForm && log.request_uri && (
+                  <BlockURIForm
+                    log={log}
+                    uriMatchType={uriMatchType}
+                    setURIMatchType={setURIMatchType}
+                    uriDescription={uriDescription}
+                    setURIDescription={setURIDescription}
+                    proxyHostId={proxyHostId}
+                    onSubmit={() => blockURIMutation.mutate()}
+                    onCancel={() => {
+                      setShowBlockURIForm(false);
+                      setURIDescription('');
+                      setURIMatchType('exact');
+                    }}
+                    isPending={blockURIMutation.isPending}
+                  />
+                )}
+                <ResultNotice result={uriResult} />
+              </Section>
 
               <AccessLogBody log={log} />
             </>
@@ -305,59 +388,62 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
           {log.log_type === 'stream' && <StreamLogBody log={log} />}
 
           {log.log_type === 'modsec' && (
-            <>
-              <ModsecLogBody log={log} />
-              {log.rule_id && (
-                <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
-                  {!showDisableForm ? (
-                    <button
-                      onClick={() => setShowDisableForm(true)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/30 hover:bg-orange-100 dark:hover:bg-orange-900/50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                      </svg>
-                      {t('disableRule.button')}
-                    </button>
-                  ) : (
-                    <DisableRuleForm
-                      log={log}
-                      disableReason={disableReason}
-                      setDisableReason={setDisableReason}
-                      isGlobalDisable={isGlobalDisable}
-                      setIsGlobalDisable={setIsGlobalDisable}
-                      ruleScope={ruleScope}
-                      setRuleScope={setRuleScope}
-                      scopeValue={scopeValue}
-                      setScopeValue={setScopeValue}
-                      selectedRules={selectedRules}
-                      setSelectedRules={setSelectedRules}
-                      onSubmit={handleDisableRule}
-                      onCancel={() => setShowDisableForm(false)}
-                      isPending={disableMutation.isPending}
-                    />
-                  )}
+            <ModsecLogBody log={log}>
+              {log.rule_id && !showDisableForm && (
+                <div>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    leadingIcon={<IconBan />}
+                    disabled={!canWaf}
+                    title={noPermission}
+                    onClick={() => {
+                      setRuleResult(null);
+                      setShowDisableForm(true);
+                    }}
+                  >
+                    {t('disableRule.button')}
+                  </Button>
                 </div>
               )}
-            </>
+              {log.rule_id && showDisableForm && (
+                <DisableRuleForm
+                  log={log}
+                  disableReason={disableReason}
+                  setDisableReason={setDisableReason}
+                  isGlobalDisable={isGlobalDisable}
+                  setIsGlobalDisable={setIsGlobalDisable}
+                  ruleScope={ruleScope}
+                  setRuleScope={setRuleScope}
+                  scopeValue={scopeValue}
+                  setScopeValue={setScopeValue}
+                  selectedRules={selectedRules}
+                  setSelectedRules={setSelectedRules}
+                  onSubmit={handleDisableRule}
+                  onCancel={() => setShowDisableForm(false)}
+                  isPending={disableMutation.isPending}
+                />
+              )}
+              <ResultNotice result={ruleResult} />
+            </ModsecLogBody>
           )}
 
           {log.log_type === 'modsec' && <ViewAccessLogButton onClick={() => setShowRelatedLogs(true)} />}
 
-          {showRelatedLogs && (
-            <RelatedLogsModal
-              clientIp={log.client_ip}
-              requestUri={log.request_uri}
-              timestamp={log.timestamp.toString()}
-              host={log.host}
-              userAgent={log.http_user_agent}
-              onClose={() => setShowRelatedLogs(false)}
-            />
-          )}
-
           <LogRawBlock rawLog={log.raw_log} />
-        </div>
-      </div>
-    </div>
+        </ModalBody>
+      </ModalShell>
+
+      {showRelatedLogs && (
+        <RelatedLogsModal
+          clientIp={log.client_ip}
+          requestUri={log.request_uri}
+          timestamp={log.timestamp.toString()}
+          host={log.host}
+          userAgent={log.http_user_agent}
+          onClose={() => setShowRelatedLogs(false)}
+        />
+      )}
+    </>
   );
 }

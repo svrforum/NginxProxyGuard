@@ -1,10 +1,23 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { updateLogSettings, cleanupLogs } from '../../../api/logs';
 import type { LogSettings } from '../../../types/log';
-import { IconButton, XIcon } from '../../common/listui';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { ModalShell } from '../../common/ModalShell';
+import {
+  Button,
+  Field,
+  IconTrash,
+  Input,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  Notice,
+  Switch,
+  useConfirm,
+} from '../../ui';
 
 interface SettingsModalProps {
   settings: LogSettings;
@@ -14,10 +27,16 @@ interface SettingsModalProps {
 export function SettingsModal({ settings, onClose }: SettingsModalProps) {
   const { t } = useTranslation('logs');
   const queryClient = useQueryClient();
-  const [retentionDays, setRetentionDays] = useState(settings.retention_days);
+  const confirm = useConfirm();
+  const titleId = useId();
+  const autoCleanupId = useId();
+  const { can } = usePermissions();
+  const canWrite = can('logs:write');
+  const noPermission = canWrite ? undefined : t('common:noPermission');
+  // Kept as typed so the field can be emptied while editing; saved as before
+  // (an empty or invalid value falls back to 30).
+  const [retentionDays, setRetentionDays] = useState(String(settings.retention_days));
   const [autoCleanup, setAutoCleanup] = useState(settings.auto_cleanup_enabled);
-
-  useEscapeKey(onClose);
 
   const updateMutation = useMutation({
     mutationFn: updateLogSettings,
@@ -29,96 +48,112 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
 
   const cleanupMutation = useMutation({
     mutationFn: cleanupLogs,
-    onSuccess: (result) => {
-      alert(t('messages.cleanupSuccess', { count: result.deleted }));
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['logs'] });
       queryClient.invalidateQueries({ queryKey: ['log-stats'] });
     },
   });
 
+  const requestClose = useDiscardGuard(
+    JSON.stringify([retentionDays, autoCleanup]),
+    onClose,
+    { title: t('detail.discardConfirm'), confirmLabel: t('detail.discard') },
+    updateMutation.isPending,
+  );
+
   const handleSave = () => {
     updateMutation.mutate({
-      retention_days: retentionDays,
+      retention_days: parseInt(retentionDays) || 30,
       auto_cleanup_enabled: autoCleanup,
     });
   };
 
+  const handleCleanup = async () => {
+    const ok = await confirm({
+      title: t('settings.cleanupConfirm'),
+      description: t('settings.cleanupConfirmDesc', { days: settings.retention_days }),
+      confirmLabel: t('common:buttons.delete'),
+      tone: 'danger',
+    });
+    if (ok) cleanupMutation.mutate();
+  };
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full">
-        <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-700">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t('settings.title')}</h2>
-          <IconButton onClick={onClose} title={t('settings.cancel')}>
-            <XIcon className="h-5 w-5" />
-          </IconButton>
+    <ModalShell isOpen onClose={requestClose} panelClassName="max-w-md" labelledById={titleId} closeOnBackdrop={false}>
+      <ModalHeader
+        title={t('settings.title')}
+        titleId={titleId}
+        onClose={requestClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <ModalBody variant="surface">
+        <Field label={t('settings.retention')} hint={t('settings.retentionDesc')}>
+          <Input
+            type="number"
+            inputMode="numeric"
+            value={retentionDays}
+            onChange={(e) => setRetentionDays(e.target.value)}
+            min={1}
+            max={365}
+            disabled={!canWrite}
+            className="tabular-nums"
+          />
+        </Field>
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p id={autoCleanupId} className="text-label text-fg">{t('settings.autoCleanup')}</p>
+            <p className="text-caption text-fg-subtle">{t('settings.autoCleanupDesc')}</p>
+          </div>
+          <Switch
+            checked={autoCleanup}
+            onChange={setAutoCleanup}
+            aria-labelledby={autoCleanupId}
+            disabled={!canWrite}
+            title={noPermission}
+          />
         </div>
 
-        <div className="p-4 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              {t('settings.retention')}
-            </label>
-            <input
-              type="number"
-              value={retentionDays}
-              onChange={(e) => setRetentionDays(parseInt(e.target.value) || 30)}
-              min={1}
-              max={365}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-            />
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {t('settings.retentionDesc')}
-            </p>
-          </div>
-          <div className="flex items-center justify-between">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                {t('settings.autoCleanup')}
-              </label>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {t('settings.autoCleanupDesc')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setAutoCleanup(!autoCleanup)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autoCleanup ? 'bg-primary-600' : 'bg-slate-200 dark:bg-slate-600'
-                }`}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autoCleanup ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-              />
-            </button>
-          </div>
-
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
-            <button
-              onClick={() => cleanupMutation.mutate()}
-              disabled={cleanupMutation.isPending}
-              className="w-full py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors"
-            >
-              {cleanupMutation.isPending ? t('settings.cleaning') : t('settings.cleanupNow')}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex gap-3 p-4 border-t border-slate-200 dark:border-slate-700">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500"
+        <div className="flex flex-col gap-2 border-t border-subtle pt-4">
+          <Button
+            variant="danger"
+            block
+            leadingIcon={<IconTrash />}
+            onClick={handleCleanup}
+            loading={cleanupMutation.isPending}
+            disabled={!canWrite}
+            title={noPermission}
           >
-            {t('settings.cancel')}
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={updateMutation.isPending}
-            className="flex-1 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-slate-800"
-          >
-            {updateMutation.isPending ? t('settings.saving') : t('settings.save')}
-          </button>
+            {cleanupMutation.isPending ? t('settings.cleaning') : t('settings.cleanupNow')}
+          </Button>
+          {cleanupMutation.isSuccess && (
+            <Notice tone="success" role="status">
+              {t('messages.cleanupSuccess', { count: cleanupMutation.data.deleted })}
+            </Notice>
+          )}
+          {cleanupMutation.isError && (
+            <Notice tone="danger" role="alert">
+              {(cleanupMutation.error as Error).message}
+            </Notice>
+          )}
         </div>
-      </div>
-    </div>
+        {updateMutation.isError && (
+          <Notice tone="danger" role="alert">
+            {(updateMutation.error as Error).message}
+          </Notice>
+        )}
+      </ModalBody>
+      <ModalFooter>
+        <Button onClick={onClose}>{t('settings.cancel')}</Button>
+        <Button
+          variant="primary"
+          onClick={handleSave}
+          loading={updateMutation.isPending}
+          disabled={!canWrite}
+          title={noPermission}
+        >
+          {updateMutation.isPending ? t('settings.saving') : t('settings.save')}
+        </Button>
+      </ModalFooter>
+    </ModalShell>
   );
 }

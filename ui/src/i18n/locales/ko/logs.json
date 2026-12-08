@@ -270,6 +270,9 @@
     "ruleMessage": "정책 메시지",
     "attackType": "공격 유형",
     "rawLog": "원본 로그",
+    "noRawLog": "원본 로그가 없습니다",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "discard": "버리기",
     "blockReason": "차단 원인",
     "exploitRule": "Exploit 규칙",
     "botCategory": "봇 분류",
@@ -387,6 +390,8 @@
     "autoCleanupDesc": "오래된 로그 자동 삭제",
     "cleanupNow": "지금 오래된 로그 정리",
     "cleaning": "정리 중...",
+    "cleanupConfirm": "오래된 로그를 지금 삭제할까요?",
+    "cleanupConfirmDesc": "저장된 보관 기간({{days}}일)보다 오래된 로그가 삭제됩니다. 되돌릴 수 없습니다.",
     "cancel": "취소",
     "save": "저장",
     "saving": "저장 중..."

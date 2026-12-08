@@ -270,6 +270,9 @@
     "ruleMessage": "Rule Message",
     "attackType": "Attack Type",
     "rawLog": "Raw Log",
+    "noRawLog": "No raw log available",
+    "discardConfirm": "Discard what you typed and close?",
+    "discard": "Discard",
     "blockReason": "Block Reason",
     "exploitRule": "Exploit Rule",
     "botCategory": "Bot Category",
@@ -387,6 +390,8 @@
     "autoCleanupDesc": "Automatically delete old logs",
     "cleanupNow": "Cleanup Old Logs Now",
     "cleaning": "Cleaning...",
+    "cleanupConfirm": "Delete old logs now?",
+    "cleanupConfirmDesc": "Logs older than the saved retention period ({{days}} days) are deleted. This cannot be undone.",
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving..."

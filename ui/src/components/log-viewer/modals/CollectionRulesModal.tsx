@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchLogRules, updateLogRules } from '../../../api/logs';
 import type { HostLogRules } from '../../../types/log';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { ModalShell } from '../../common/ModalShell';
-import { IconButton, XIcon } from '../../common/listui';
+import { Badge, Button, EmptyState, IconSearch, ModalBody, ModalHeader, Notice, SearchInput, Section, Spinner } from '../../ui';
 import { HostLogRulesEditor } from './HostLogRulesEditor';
 
 const SUMMARY_LIMIT = 6;
@@ -17,30 +17,23 @@ const skipsNothing = (r: HostLogRules) =>
 function RulesSummary({ rules }: { rules: HostLogRules }) {
   const { t } = useTranslation('logs');
   if (rules.skip_all) {
-    return (
-      <span className="px-2 py-0.5 text-xs font-medium rounded bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-        {t('collectionRules.skipAll')}
-      </span>
-    );
+    return <Badge tone="warning">{t('collectionRules.skipAll')}</Badge>;
   }
   const entries = [...rules.skip_statuses, ...rules.skip_methods, ...rules.skip_paths];
   if (entries.length === 0) {
-    return <span className="text-xs text-slate-400 dark:text-slate-500">{t('collectionRules.storeAll')}</span>;
+    return <span className="text-caption text-fg-subtle">{t('collectionRules.storeAll')}</span>;
   }
   // A list takes up to 50 entries of each kind; the editor shows them all.
   const shown = entries.slice(0, SUMMARY_LIMIT);
   return (
-    <span className="flex flex-wrap gap-1 min-w-0" title={entries.join(', ')}>
+    <span className="flex min-w-0 flex-wrap gap-1" title={entries.join(', ')}>
       {shown.map((e) => (
-        <code
-          key={e}
-          className="px-1.5 py-0.5 text-xs rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 break-all"
-        >
+        <code key={e} className="max-w-full truncate rounded-badge bg-chip px-1.5 py-0.5 font-mono text-micro font-medium text-fg-muted">
           {e}
         </code>
       ))}
       {entries.length > shown.length && (
-        <span className="px-1.5 py-0.5 text-xs text-slate-500 dark:text-slate-400">+{entries.length - shown.length}</span>
+        <span className="px-1 py-0.5 text-micro text-fg-subtle">+{entries.length - shown.length}</span>
       )}
     </span>
   );
@@ -58,6 +51,7 @@ export function CollectionRulesModal({ onClose }: { onClose: () => void }) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const titleId = useId();
 
   const rulesQuery = useQuery({ queryKey: ['log-rules'], queryFn: fetchLogRules });
   const save = useMutation({
@@ -85,71 +79,61 @@ export function CollectionRulesModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-3xl">
-      <div className="flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-700">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t('collectionRules.title')}</h2>
-          <IconButton onClick={onClose} title={t('collectionRules.cancel')}>
-            <XIcon className="h-5 w-5" />
-          </IconButton>
+    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-3xl" bodyScroll labelledById={titleId}>
+      <ModalHeader
+        title={t('collectionRules.title')}
+        titleId={titleId}
+        onClose={onClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <ModalBody>
+        <div className="flex flex-col gap-1.5 px-1">
+          <p className="text-sm text-fg-muted">{t('collectionRules.intro')}</p>
+          <p className="text-caption text-fg-subtle">{t('collectionRules.caution')}</p>
         </div>
-        <div className="p-4 space-y-3 overflow-y-auto">
-          <p className="text-sm text-slate-600 dark:text-slate-400">{t('collectionRules.intro')}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t('collectionRules.caution')}</p>
-          {!canWrite && <p className="text-xs text-amber-700 dark:text-amber-400">{t('collectionRules.readOnly')}</p>}
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('collectionRules.search')}
-            className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
-          />
-          {rulesQuery.isLoading ? (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600" />
-            </div>
-          ) : rulesQuery.isError ? (
-            <p className="text-sm text-red-600 dark:text-red-400">
-              {rulesQuery.error instanceof Error ? rulesQuery.error.message : String(rulesQuery.error)}
-            </p>
-          ) : hosts.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400 italic py-4 text-center">
-              {search.trim() ? t('collectionRules.noMatch') : t('collectionRules.empty')}
-            </p>
-          ) : (
-            <ul className="space-y-2">
+        {!canWrite && <Notice tone="warning">{t('collectionRules.readOnly')}</Notice>}
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onClear={() => setSearch('')}
+          clearLabel={t('common:buttons.clear')}
+          placeholder={t('collectionRules.search')}
+          aria-label={t('collectionRules.search')}
+        />
+        {rulesQuery.isLoading ? (
+          <div className="flex justify-center py-8">
+            <Spinner />
+          </div>
+        ) : rulesQuery.isError ? (
+          <Notice tone="danger" role="alert">
+            {rulesQuery.error instanceof Error ? rulesQuery.error.message : String(rulesQuery.error)}
+          </Notice>
+        ) : hosts.length === 0 ? (
+          <EmptyState icon={<IconSearch />} title={search.trim() ? t('collectionRules.noMatch') : t('collectionRules.empty')} />
+        ) : (
+          <Section variant="rows">
+            <ul className="flex flex-col">
               {hosts.map((h) => (
-                <li
-                  key={h.proxy_host_id}
-                  className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
-                >
+                <li key={h.proxy_host_id} className="border-t border-subtle px-3.5 py-3 first:border-t-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className="text-sm font-medium text-slate-900 dark:text-white truncate max-w-full"
-                      title={h.domain_names.join(', ')}
-                    >
+                    <span className="min-w-0 max-w-full truncate text-label text-fg" title={h.domain_names.join(', ')}>
                       {h.domain_names[0]}
                       {h.domain_names.length > 1 && ` +${h.domain_names.length - 1}`}
                     </span>
-                    {h.proxy_type === 'stream' && (
-                      <span className="px-1.5 py-0.5 text-xs rounded bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300">
-                        {t('collectionRules.streamHost')}
-                      </span>
-                    )}
-                    {!h.enabled && (
-                      <span className="px-1.5 py-0.5 text-xs rounded bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
-                        {t('collectionRules.disabledHost')}
-                      </span>
-                    )}
+                    {h.proxy_type === 'stream' && <Badge>{t('collectionRules.streamHost')}</Badge>}
+                    {!h.enabled && <Badge>{t('collectionRules.disabledHost')}</Badge>}
                     <RulesSummary rules={h} />
-                    {canWrite && editing !== h.proxy_host_id && (
-                      <button
-                        type="button"
+                    {editing !== h.proxy_host_id && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="ms-auto"
                         onClick={() => openEditor(h.proxy_host_id)}
-                        className="ml-auto px-2.5 py-1 text-xs font-medium rounded-lg text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30"
+                        disabled={!canWrite}
+                        title={canWrite ? undefined : t('common:noPermission')}
                       >
                         {t('collectionRules.edit')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                   {editing === h.proxy_host_id && (
@@ -165,9 +149,9 @@ export function CollectionRulesModal({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ul>
-          )}
-        </div>
-      </div>
+          </Section>
+        )}
+      </ModalBody>
     </ModalShell>
   );
 }

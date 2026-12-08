@@ -199,6 +199,7 @@ export function LogTable({
           )}
         </thead>
         <tbody>
+          {/* An empty page arrives as `data: null`, not [], so test the length. */}
           {logsQuery.isLoading ? (
             <tr>
               <td colSpan={emptyColSpan}>
@@ -208,7 +209,7 @@ export function LogTable({
                 </div>
               </td>
             </tr>
-          ) : logsQuery.data?.data?.length === 0 ? (
+          ) : !logsQuery.data?.data?.length ? (
             <tr>
               <td colSpan={emptyColSpan}>
                 {isFiltered ? (
@@ -256,7 +257,7 @@ export function LogTable({
               })}
             </p>
             <div className="flex items-center gap-2">
-              <label htmlFor={perPageId} className="text-caption text-fg-muted">
+              <label htmlFor={perPageId} className="whitespace-nowrap text-caption text-fg-muted">
                 {t('pagination.perPage')}
               </label>
               <Select

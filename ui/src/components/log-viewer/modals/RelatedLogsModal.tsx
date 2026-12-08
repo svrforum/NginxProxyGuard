@@ -1,12 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { fetchLogs } from '../../../api/logs';
 import type { LogFilter } from '../../../types/log';
 import { StatusCodeBadge, MethodBadge } from '../badges';
-import { IconButton, EmptyState, XIcon } from '../../common/listui';
+import { ModalShell } from '../../common/ModalShell';
+import { DataTable, EmptyState, IconLogs, ModalBody, ModalHeader, Section, Spinner, cx } from '../../ui';
 import { formatLogTime } from '../../../utils/logTime';
+import { DetailGrid, DetailItem } from './DetailParts';
 
 interface RelatedLogsModalProps {
   clientIp?: string;
@@ -19,9 +20,8 @@ interface RelatedLogsModalProps {
 
 export function RelatedLogsModal({ clientIp, requestUri, timestamp, host, userAgent, onClose }: RelatedLogsModalProps) {
   const { t, i18n } = useTranslation('logs');
+  const titleId = useId();
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
-
-  useEscapeKey(onClose);
 
   // Calculate time range (+/- 5 seconds)
   const timeRange = useMemo(() => {
@@ -48,135 +48,107 @@ export function RelatedLogsModal({ clientIp, requestUri, timestamp, host, userAg
     ? userAgent
     : (data?.data && data.data.length > 0 ? data.data[0].http_user_agent : '-');
 
+  const toggle = (id: string) => setExpandedLogId(expandedLogId === id ? null : id);
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-700">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-            {t('detail.relatedLogsTitle', 'Related Access Logs')}
-          </h3>
-          <IconButton onClick={onClose} title={t('detail.close', 'Close')}>
-            <XIcon className="h-5 w-5" />
-          </IconButton>
-        </div>
+    <ModalShell isOpen onClose={onClose} panelClassName="max-w-5xl" bodyScroll labelledById={titleId}>
+      <ModalHeader
+        title={t('detail.relatedLogsTitle', 'Related Access Logs')}
+        titleId={titleId}
+        onClose={onClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <ModalBody>
+        <Section>
+          <DetailGrid columns="sm:grid-cols-3">
+            <DetailItem label={t('filters.clientIp')} mono>{clientIp || '-'}</DetailItem>
+            <DetailItem label={t('detail.host')} mono>{host || '-'}</DetailItem>
+            <DetailItem label={t('filters.uri')} mono className="col-span-2 sm:col-span-1">{requestUri || '-'}</DetailItem>
+            <DetailItem label={t('filters.startDate')} className="tabular-nums">{formatLogTime(timeRange.start_time, i18n.language)}</DetailItem>
+            <DetailItem label={t('filters.endDate')} className="tabular-nums">{formatLogTime(timeRange.end_time, i18n.language)}</DetailItem>
+            <DetailItem label={t('detail.userAgent')} className="col-span-2 sm:col-span-1">
+              <span className="block truncate" title={displayUserAgent}>{displayUserAgent || '-'}</span>
+            </DetailItem>
+          </DetailGrid>
+        </Section>
 
-        <div className="flex-1 overflow-auto p-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
-            <div className="flex flex-col">
-              <span className="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold mb-1">{t('filters.clientIp')}</span>
-              <span className="font-mono text-slate-700 dark:text-slate-200">{clientIp || '-'}</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold mb-1">{t('detail.host')}</span>
-              <span className="font-mono text-slate-700 dark:text-slate-200">{host || '-'}</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold mb-1">{t('filters.uri')}</span>
-              <span className="font-mono text-slate-700 dark:text-slate-200 truncate" title={requestUri}>
-                {requestUri || '-'}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold mb-1">{t('filters.startDate')}</span>
-              <span className="text-slate-700 dark:text-slate-200">{formatLogTime(timeRange.start_time, i18n.language)}</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold mb-1">{t('filters.endDate')}</span>
-              <span className="text-slate-700 dark:text-slate-200">{formatLogTime(timeRange.end_time, i18n.language)}</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold mb-1">{t('detail.userAgent')}</span>
-              <span className="text-slate-700 dark:text-slate-200 truncate" title={displayUserAgent}>{displayUserAgent || '-'}</span>
-            </div>
-          </div>
-
+        <Section className="px-0 py-2">
           {isLoading ? (
-            <EmptyState
-              icon={
-                <svg className="h-5 w-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-              }
-            >
-              {t('table.loading')}
-            </EmptyState>
+            <EmptyState icon={<Spinner />} title={t('table.loading')} />
           ) : !data?.data || data.data.length === 0 ? (
-            <EmptyState
-              icon={
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              }
-            >
-              {t('table.noLogs')}
-            </EmptyState>
+            <EmptyState icon={<IconLogs />} title={t('table.noLogs')} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
-                    <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50">{t('table.columns.time')}</th>
-                    <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50">{t('table.columns.host')}</th>
-                    <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50">{t('table.columns.method')}</th>
-                    <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50">{t('table.columns.path')}</th>
-                    <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50">{t('table.columns.status')}</th>
-                    <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50">{t('table.columns.userAgent')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                  {data.data.map((log) => (
-                    <React.Fragment key={log.id}>
-                      <tr
-                        className={`hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors ${expandedLogId === log.id ? 'bg-slate-50 dark:bg-slate-700/50' : ''}`}
-                        onClick={() => setExpandedLogId(expandedLogId === log.id ? null : log.id)}
-                      >
-                        <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                          {formatLogTime(log.timestamp, i18n.language)}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{log.host}</td>
-                        <td className="px-4 py-3">
-                          {log.request_method && <MethodBadge method={log.request_method} />}
-                        </td>
-                        <td className="px-4 py-3 text-sm font-mono text-slate-600 dark:text-slate-300 truncate max-w-[200px]" title={log.request_uri}>
-                          {log.request_uri}
-                        </td>
-                        <td className="px-4 py-3">
-                          {log.status_code && <StatusCodeBadge code={log.status_code} />}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                          <span className="truncate max-w-[150px] block" title={log.http_user_agent}>
-                            {log.http_user_agent || '-'}
-                          </span>
+            <DataTable dense className="min-w-[720px] table-fixed" wrapperClassName="px-5">
+              <colgroup>
+                <col className="w-[168px]" />
+                <col className="w-[150px]" />
+                <col className="w-[84px]" />
+                <col />
+                <col className="w-[76px]" />
+                <col className="w-[180px]" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th className="whitespace-nowrap pt-3">{t('table.columns.time')}</th>
+                  <th className="whitespace-nowrap pt-3">{t('table.columns.host')}</th>
+                  <th className="whitespace-nowrap pt-3">{t('table.columns.method')}</th>
+                  <th className="whitespace-nowrap pt-3">{t('table.columns.path')}</th>
+                  <th className="whitespace-nowrap pt-3">{t('table.columns.status')}</th>
+                  <th className="whitespace-nowrap pt-3">{t('table.columns.userAgent')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.data.map((log) => (
+                  <React.Fragment key={log.id}>
+                    <tr
+                      tabIndex={0}
+                      aria-expanded={expandedLogId === log.id}
+                      className={cx(
+                        'cursor-pointer outline-none hover:bg-hover focus-visible:bg-hover',
+                        expandedLogId === log.id && 'bg-hover',
+                      )}
+                      onClick={() => toggle(log.id)}
+                      onKeyDown={(e) => {
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          toggle(log.id);
+                        }
+                      }}
+                    >
+                      <td className="whitespace-nowrap text-caption tabular-nums text-fg-muted">
+                        {formatLogTime(log.timestamp, i18n.language)}
+                      </td>
+                      <td className="truncate text-caption" title={log.host}>{log.host}</td>
+                      <td>{log.request_method && <MethodBadge method={log.request_method} />}</td>
+                      <td className="truncate font-mono text-caption" title={log.request_uri}>{log.request_uri}</td>
+                      <td>{log.status_code && <StatusCodeBadge code={log.status_code} />}</td>
+                      <td className="truncate text-caption text-fg-muted" title={log.http_user_agent}>
+                        {log.http_user_agent || '-'}
+                      </td>
+                    </tr>
+                    {expandedLogId === log.id && (
+                      <tr>
+                        <td colSpan={6} className="bg-hover">
+                          {log.raw_log ? (
+                            <div>
+                              <div className="mb-1.5 text-caption text-fg-subtle">{t('detail.rawLog')}</div>
+                              <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-control bg-well p-3 font-mono text-caption text-fg">
+                                {log.raw_log}
+                              </pre>
+                            </div>
+                          ) : (
+                            <p className="text-caption text-fg-muted">{t('detail.noRawLog')}</p>
+                          )}
                         </td>
                       </tr>
-                      {expandedLogId === log.id && (
-                        <tr>
-                          <td colSpan={6} className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700">
-                            <div className="text-xs space-y-4">
-                              {log.raw_log ? (
-                                <div>
-                                  <div className="font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider text-[10px] pl-1">{t('detail.rawLog')}</div>
-                                  <pre className="bg-slate-900 text-slate-300 p-4 rounded-lg overflow-x-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed shadow-inner border border-slate-700">
-                                    {log.raw_log}
-                                  </pre>
-                                </div>
-                              ) : (
-                                <div className="text-slate-500 dark:text-slate-400 italic pl-1">
-                                  {t('detail.noRawLog', 'No raw log available')}
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    )}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </DataTable>
           )}
-        </div>
-      </div>
-    </div>
+        </Section>
+      </ModalBody>
+    </ModalShell>
   );
 }

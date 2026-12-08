@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HostLogRules } from '../../../types/log';
+import { Button, Checkbox, Field, Input, Textarea } from '../../ui';
 
 interface HostLogRulesEditorProps {
   rules: HostLogRules;
@@ -17,9 +18,6 @@ interface HostLogRulesEditorProps {
 const splitWords = (value: string) => value.split(/[\s,]+/).filter(Boolean);
 /** One path per line: a path may hold a comma or a space. */
 const splitLines = (value: string) => value.split('\n').map((s) => s.trim()).filter(Boolean);
-
-const inputClass =
-  'w-full px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary-500';
 
 /** The form for one host's log rules (#347). The server checks the entries. */
 export function HostLogRulesEditor({ rules, saving, error, onSave, onCancel, stream = false }: HostLogRulesEditorProps) {
@@ -38,82 +36,61 @@ export function HostLogRulesEditor({ rules, saving, error, onSave, onCancel, str
     });
 
   return (
-    <div className="mt-3 space-y-3 border-t border-slate-200 dark:border-slate-700 pt-3">
-      <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={skipAll}
-          onChange={(e) => setSkipAll(e.target.checked)}
-          className="rounded border-slate-300 dark:border-slate-600 text-primary-600 focus:ring-primary-500 dark:bg-slate-700"
-        />
-        {t(stream ? 'collectionRules.skipAllLabelStream' : 'collectionRules.skipAllLabel')}
-      </label>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-            {t('collectionRules.statuses')}
-          </label>
-          <input
+    <div className="mt-3 flex flex-col gap-3 rounded-section bg-well p-4">
+      <Checkbox
+        checked={skipAll}
+        onChange={(e) => setSkipAll(e.target.checked)}
+        label={t(stream ? 'collectionRules.skipAllLabelStream' : 'collectionRules.skipAllLabel')}
+      />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field
+          label={t('collectionRules.statuses')}
+          hint={t(stream ? 'collectionRules.streamStatusesHelp' : 'collectionRules.statusesHelp')}
+        >
+          <Input
             value={statuses}
             onChange={(e) => setStatuses(e.target.value)}
             disabled={skipAll}
             placeholder="207, 3xx"
-            className={inputClass}
+            className="font-mono"
           />
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {t(stream ? 'collectionRules.streamStatusesHelp' : 'collectionRules.statusesHelp')}
-          </p>
-        </div>
+        </Field>
         {!stream && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-              {t('collectionRules.methods')}
-            </label>
-            <input
+          <Field label={t('collectionRules.methods')} hint={t('collectionRules.methodsHelp')}>
+            <Input
               value={methods}
               onChange={(e) => setMethods(e.target.value)}
               disabled={skipAll}
               placeholder="PROPFIND, OPTIONS"
-              className={inputClass}
+              className="font-mono"
             />
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('collectionRules.methodsHelp')}</p>
-          </div>
+          </Field>
         )}
       </div>
       {!stream && (
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-            {t('collectionRules.paths')}
-          </label>
-          <textarea
+        <Field label={t('collectionRules.paths')} hint={t('collectionRules.pathsHelp')}>
+          <Textarea
             value={paths}
             onChange={(e) => setPaths(e.target.value)}
             disabled={skipAll}
             rows={3}
             placeholder="/remote.php/dav/"
-            className={inputClass}
+            className="font-mono"
           />
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('collectionRules.pathsHelp')}</p>
-        </div>
+        </Field>
       )}
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={saving}
-          className="px-3 py-1.5 text-sm rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
-        >
+        <Button onClick={onCancel} disabled={saving}>
           {t('collectionRules.cancel')}
-        </button>
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="px-3 py-1.5 text-sm rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-medium"
-        >
+        </Button>
+        <Button variant="primary" onClick={save} loading={saving}>
           {t('collectionRules.save')}
-        </button>
+        </Button>
       </div>
     </div>
   );

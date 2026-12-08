@@ -74,7 +74,8 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
       type="button"
       onClick={handleIPClick}
       title={t('table.filterByIP', { ip: log.client_ip })}
-      className="-mx-1 block w-[calc(100%+0.5rem)] rounded-control-sm px-1 text-start hover:bg-control-hover"
+      // As wide as the address, not the cell: the rest of the cell opens the detail like the rest of the row.
+      className="-mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 rounded-control-sm px-1 text-start align-middle hover:bg-control-hover"
     >
       <BannedIPBadge ip={log.client_ip} isBanned={log.is_banned} />
     </button>

@@ -63,8 +63,9 @@ export class LogsPage extends BasePage {
     this.clearFiltersButton = page.locator('button').filter({ hasText: /clear|reset/i }).first();
 
     // Log details
-    this.logDetailModal = page.locator('[class*="modal"], [role="dialog"]');
-    this.logDetailClose = this.logDetailModal.locator('button').filter({ hasText: /close/i }).first();
+    this.logDetailModal = page.getByRole('dialog');
+    // The dialog's × button is named by its aria-label, not by visible text.
+    this.logDetailClose = this.logDetailModal.getByRole('button', { name: /close|닫기/i }).first();
 
     // Pagination
     this.prevPageButton = page.locator('button').filter({ hasText: /prev|<|previous/i }).first();
