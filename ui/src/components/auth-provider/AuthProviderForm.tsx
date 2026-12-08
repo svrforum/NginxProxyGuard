@@ -283,7 +283,7 @@ export function AuthProviderForm({ provider, onClose, onSuccess }: AuthProviderF
           <ModalFooter>
             <Button onClick={onClose}>{t('actions.cancel')}</Button>
             <Button type="submit" variant="primary" loading={isSubmitting}>
-              {isSubmitting ? t('actions.save') : provider ? t('actions.update') : t('actions.create')}
+              {isSubmitting ? t('actions.save') : provider ? t('common:buttons.save') : t('actions.create')}
             </Button>
           </ModalFooter>
         </form>

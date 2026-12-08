@@ -130,7 +130,7 @@ export function AccessListForm({ accessList, onClose, onSaved }: AccessListFormP
         <ModalFooter>
           <Button onClick={onClose}>{t('actions.cancel')}</Button>
           <Button type="submit" variant="primary" loading={form.isSubmitting}>
-            {form.isSubmitting ? t('actions.save') : accessList ? t('actions.update') : t('actions.create')}
+            {form.isSubmitting ? t('actions.save') : accessList ? t('common:buttons.save') : t('actions.create')}
           </Button>
         </ModalFooter>
       </form>

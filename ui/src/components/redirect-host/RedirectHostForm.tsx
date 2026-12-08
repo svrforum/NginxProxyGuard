@@ -236,7 +236,7 @@ export function RedirectHostForm({ redirectHost, onClose, onSuccess }: RedirectH
             {t('form.cancel')}
           </Button>
           <Button type="submit" variant="primary" loading={isSubmitting}>
-            {isSubmitting ? t('form.saving') : redirectHost ? t('form.update') : t('form.create')}
+            {isSubmitting ? t('form.saving') : redirectHost ? t('common:buttons.save') : t('form.create')}
           </Button>
         </ModalFooter>
       </form>
