@@ -14,6 +14,8 @@ export interface SaveBarProps {
   blockedReason?: string | null
   feedback: SaveFeedback | null
   onDismissFeedback: () => void
+  /** The page's own Save label, where it has one ("변경사항 저장"). */
+  saveLabel?: string
 }
 
 /**
@@ -32,6 +34,7 @@ export function SaveBar({
   blockedReason,
   feedback,
   onDismissFeedback,
+  saveLabel,
 }: SaveBarProps) {
   const { t } = useTranslation('common')
 
@@ -86,7 +89,7 @@ export function SaveBar({
           disabled={readOnly || !dirty || !!blockedReason}
           title={readOnly ? t('noPermission') : undefined}
         >
-          {t('buttons.save')}
+          {saveLabel ?? t('buttons.save')}
         </Button>
       </div>
     </div>
