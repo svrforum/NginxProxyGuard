@@ -1,23 +1,27 @@
 import { useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateLogSettings, cleanupLogs } from '../../../api/logs';
 import type { LogSettings } from '../../../types/log';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { ModalShell } from '../../common/ModalShell';
+import { OfferedLink } from '../../common/OfferedLink';
 import {
   Button,
   Field,
+  IconInfo,
   IconTrash,
   Input,
   ModalBody,
   ModalFooter,
   ModalHeader,
   Notice,
-  Switch,
   useConfirm,
 } from '../../ui';
+
+const MAINTENANCE_ROUTE = '/settings/maintenance';
 
 interface SettingsModalProps {
   settings: LogSettings;
@@ -29,14 +33,15 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const titleId = useId();
-  const autoCleanupId = useId();
   const { can } = usePermissions();
   const canWrite = can('logs:write');
   const noPermission = canWrite ? undefined : t('common:noPermission');
   // Kept as typed so the field can be emptied while editing; saved as before
-  // (an empty or invalid value falls back to 30).
+  // (an empty or invalid value falls back to 30). The stored
+  // auto_cleanup_enabled flag is read by nothing and is left out of the
+  // request, so the handler keeps whatever it was.
   const [retentionDays, setRetentionDays] = useState(String(settings.retention_days));
-  const [autoCleanup, setAutoCleanup] = useState(settings.auto_cleanup_enabled);
+  const navigate = useNavigate();
 
   const updateMutation = useMutation({
     mutationFn: updateLogSettings,
@@ -54,17 +59,22 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
     },
   });
 
-  const requestClose = useDiscardGuard(
-    JSON.stringify([retentionDays, autoCleanup]),
-    onClose,
-    { title: t('detail.discardConfirm'), confirmLabel: t('detail.discard') },
+  const discardLabels = { title: t('detail.discardConfirm'), confirmLabel: t('detail.discard') };
+  const requestClose = useDiscardGuard(retentionDays, onClose, discardLabels, updateMutation.isPending);
+  // The Maintenance link leaves the page, so it asks the same question first.
+  const openMaintenance = useDiscardGuard(
+    retentionDays,
+    () => {
+      onClose();
+      navigate(MAINTENANCE_ROUTE);
+    },
+    discardLabels,
     updateMutation.isPending,
   );
 
   const handleSave = () => {
     updateMutation.mutate({
       retention_days: parseInt(retentionDays) || 30,
-      auto_cleanup_enabled: autoCleanup,
     });
   };
 
@@ -99,19 +109,16 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
             className="tabular-nums"
           />
         </Field>
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p id={autoCleanupId} className="text-label text-fg">{t('settings.autoCleanup')}</p>
-            <p className="text-caption text-fg-subtle">{t('settings.autoCleanupDesc')}</p>
-          </div>
-          <Switch
-            checked={autoCleanup}
-            onChange={setAutoCleanup}
-            aria-labelledby={autoCleanupId}
-            disabled={!canWrite}
-            title={noPermission}
-          />
-        </div>
+        <p className="flex items-start gap-1.5 text-caption text-fg-subtle">
+          <IconInfo size={14} className="mt-px shrink-0" aria-hidden="true" />
+          <span>
+            <Trans
+              t={t}
+              i18nKey="settings.autoDeleteHint"
+              components={{ link: <OfferedLink to={MAINTENANCE_ROUTE} onNavigate={openMaintenance} /> }}
+            />
+          </span>
+        </p>
 
         <div className="flex flex-col gap-2 border-t border-subtle pt-4">
           <Button

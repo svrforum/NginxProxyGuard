@@ -385,9 +385,8 @@
   "settings": {
     "title": "로그 설정",
     "retention": "보관 기간 (일)",
-    "retentionDesc": "이 기간보다 오래된 로그는 자동으로 삭제됩니다",
-    "autoCleanup": "자동 정리",
-    "autoCleanupDesc": "오래된 로그 자동 삭제",
+    "retentionDesc": "아래 '지금 오래된 로그 정리'가 이 기간보다 오래된 로그를 삭제합니다",
+    "autoDeleteHint": "자동 삭제는 <link>설정 › 유지보수</link>의 로그 보관 기간을 따릅니다.",
     "cleanupNow": "지금 오래된 로그 정리",
     "cleaning": "정리 중...",
     "cleanupConfirm": "오래된 로그를 지금 삭제할까요?",

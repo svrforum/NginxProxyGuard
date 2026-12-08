@@ -385,9 +385,8 @@
   "settings": {
     "title": "Log Settings",
     "retention": "Retention Period (days)",
-    "retentionDesc": "Logs older than this will be automatically deleted",
-    "autoCleanup": "Auto Cleanup",
-    "autoCleanupDesc": "Automatically delete old logs",
+    "retentionDesc": "\"Cleanup Old Logs Now\" below deletes logs older than this",
+    "autoDeleteHint": "Automatic deletion follows the log retention in <link>Settings › Maintenance</link>.",
     "cleanupNow": "Cleanup Old Logs Now",
     "cleaning": "Cleaning...",
     "cleanupConfirm": "Delete old logs now?",
