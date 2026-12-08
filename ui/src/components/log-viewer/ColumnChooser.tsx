@@ -5,6 +5,7 @@ import {
   REQUIRED_ACCESS_COLUMNS,
   type AccessColumnKey,
 } from './hooks/useColumnVisibility';
+import { Badge, Button, Checkbox } from '../ui';
 
 interface ColumnChooserProps {
   visible: Set<AccessColumnKey>;
@@ -12,11 +13,21 @@ interface ColumnChooserProps {
   onReset: () => void;
 }
 
+function ColumnsIcon() {
+  return (
+    <svg fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" viewBox="0 0 24 24">
+      <path d="M4 6h16M4 12h10M4 18h6" />
+    </svg>
+  );
+}
+
 export function ColumnChooser({ visible, onToggle, onReset }: ColumnChooserProps) {
   const { t } = useTranslation('logs');
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
+  // Click outside or Esc closes; Esc hands focus back to the button.
   useEffect(() => {
     if (!open) return;
     function handleClickOutside(e: MouseEvent) {
@@ -24,84 +35,70 @@ export function ColumnChooser({ visible, onToggle, onReset }: ColumnChooserProps
         setOpen(false);
       }
     }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, [open]);
 
   const hiddenCount = ACCESS_COLUMN_ORDER.length - visible.size;
 
   return (
     <div ref={containerRef} className="relative">
-      <button
+      <Button
+        ref={buttonRef}
+        leadingIcon={<ColumnsIcon />}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-          hiddenCount > 0
-            ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
-            : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600'
-        }`}
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6h16M4 12h10M4 18h6"
-          />
-        </svg>
         {t('table.columnChooser.button')}
         {hiddenCount > 0 && (
-          <span className="px-1.5 py-0.5 bg-primary-600 text-white rounded-full text-xs">
+          <Badge tone="accent" className="tabular-nums">
             {visible.size}/{ACCESS_COLUMN_ORDER.length}
-          </span>
+          </Badge>
         )}
-      </button>
+      </Button>
 
       {open && (
         <div
-          className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-30"
+          className="surface absolute end-0 z-30 mt-2 w-64 rounded-card bg-raised shadow-raised"
           role="dialog"
           aria-label={t('table.columnChooser.title')}
         >
-          <div className="flex items-center justify-between px-4 py-2 border-b border-slate-200 dark:border-slate-700">
-            <span className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
-              {t('table.columnChooser.title')}
-            </span>
+          <div className="flex items-center justify-between gap-2 border-b border-subtle px-4 py-2.5">
+            <span className="text-caption font-semibold text-fg-muted">{t('table.columnChooser.title')}</span>
             <button
+              type="button"
               onClick={onReset}
-              className="text-xs text-primary-600 dark:text-primary-400 hover:underline"
+              className="rounded-control-sm text-caption font-medium text-accent hover:underline"
             >
               {t('table.columnChooser.reset')}
             </button>
           </div>
-          <ul className="py-1 max-h-80 overflow-y-auto">
+          <ul className="max-h-80 overflow-y-auto py-1">
             {ACCESS_COLUMN_ORDER.map((key) => {
               const required = REQUIRED_ACCESS_COLUMNS.has(key);
-              const checked = visible.has(key);
               return (
-                <li key={key}>
-                  <label
-                    className={`flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-200 ${
-                      required
-                        ? 'opacity-60 cursor-not-allowed'
-                        : 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={required}
-                      onChange={() => onToggle(key)}
-                      className="rounded"
-                    />
-                    <span className="flex-1">{t(`table.columns.${key === 'uri' ? 'path' : key}`)}</span>
-                    {required && (
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase">
-                        {t('table.columnChooser.required')}
-                      </span>
-                    )}
-                  </label>
+                <li key={key} className="flex items-center gap-2 px-4 py-1.5">
+                  <Checkbox
+                    checked={visible.has(key)}
+                    disabled={required}
+                    onChange={() => onToggle(key)}
+                    label={t(`table.columns.${key === 'uri' ? 'path' : key}`)}
+                    className="flex-1"
+                  />
+                  {required && (
+                    <span className="text-caption text-fg-subtle">{t('table.columnChooser.required')}</span>
+                  )}
                 </li>
               );
             })}

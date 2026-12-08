@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Log, BlockReason } from "../types/log";
+import type { Log, BlockReason, LogFilter } from "../types/log";
 
 import {
   AdvancedFilterPanel,
@@ -9,6 +9,7 @@ import {
   CollectionRulesModal,
   ActiveFilterTags,
   useAccessColumnVisibility,
+  getDefaultDateRange,
 } from "./log-viewer";
 import { useLogQuery } from "./log-viewer/useLogQuery";
 import { LogToolbar } from "./log-viewer/LogToolbar";
@@ -55,6 +56,32 @@ export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
     queryClient,
   } = useLogQuery({ logType, defaultBlockReason });
 
+  // The filter the screen opens with: the last two days (and the sub-page's
+  // block reason). Anything else is a filter the operator set, so the reset
+  // button and the "nothing matches" empty state appear.
+  const [defaultRange] = useState(getDefaultDateRange);
+  const isFiltered = useMemo(
+    () =>
+      !!searchInput ||
+      Object.entries(filter).some(([key, value]) => {
+        if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) return false;
+        if (key === "start_time" || key === "end_time") return value !== defaultRange[key];
+        if (key === "block_reason") return value !== defaultBlockReason;
+        return true;
+      }),
+    [filter, searchInput, defaultRange, defaultBlockReason]
+  );
+
+  // Same filter the advanced panel's reset applies: the default dates and nothing else.
+  const handleResetFilters = useCallback(() => {
+    setSearchInput("");
+    const next: LogFilter = {
+      ...getDefaultDateRange(),
+      ...(defaultBlockReason ? { block_reason: defaultBlockReason } : {}),
+    };
+    handleFilterChange(next);
+  }, [defaultBlockReason, handleFilterChange, setSearchInput]);
+
   return (
     <div className="space-y-4">
       <LogToolbar
@@ -92,7 +119,12 @@ export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
       )}
 
       {/* Active Filter Tags */}
-      <ActiveFilterTags filter={filter} onRemove={handleRemoveFilter} />
+      <ActiveFilterTags
+        filter={filter}
+        onRemove={handleRemoveFilter}
+        onReset={handleResetFilters}
+        canReset={isFiltered}
+      />
 
       {/* Log Table */}
       <LogTable
@@ -109,6 +141,8 @@ export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
         onFilterChange={handleFilterChange}
         onRowSelect={setSelectedLog}
         onClientIPClick={handleClientIPClick}
+        isFiltered={isFiltered}
+        onResetFilters={handleResetFilters}
       />
 
       {/* Modals */}

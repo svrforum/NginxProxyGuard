@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
@@ -7,6 +7,8 @@ import {
   deleteLogFilterPreset,
 } from '../../api/log-filter-presets'
 import type { LogFilter, LogType } from '../../types/log'
+import { Button, Input, Select, useConfirm } from '../ui'
+import { usePermissions } from '../../hooks/usePermissions'
 
 interface LogFilterPresetsProps {
   logType: LogType
@@ -18,11 +20,17 @@ interface LogFilterPresetsProps {
 // can e.g. keep a "hide internal subnet + monitoring host" filter and re-apply
 // it in one click instead of re-typing the exclude filters each time.
 export function LogFilterPresets({ logType, currentFilter, onLoad }: LogFilterPresetsProps) {
-  const { t } = useTranslation('logs')
+  const { t } = useTranslation(['logs', 'common'])
+  // Presets are stored on the server: saving and deleting need logs:write.
+  const { can } = usePermissions()
+  const canWrite = can('logs:write')
+  const noPermission = canWrite ? undefined : t('common:noPermission')
   const qc = useQueryClient()
   const [selectedId, setSelectedId] = useState('')
   const [saving, setSaving] = useState(false)
   const [name, setName] = useState('')
+  const selectId = useId()
+  const confirm = useConfirm()
 
   const { data: presets = [] } = useQuery({
     queryKey: ['log-filter-presets', logType],
@@ -52,76 +60,101 @@ export function LogFilterPresets({ logType, currentFilter, onLoad }: LogFilterPr
     if (p) onLoad(p.filter)
   }
 
-  const selectClass =
-    'px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500'
-  const btnClass =
-    'px-3 py-1.5 text-sm rounded-lg font-medium transition-colors disabled:opacity-50'
+  const handleDelete = async () => {
+    const preset = presets.find((x) => x.id === selectedId)
+    if (!preset) return
+    const ok = await confirm({
+      title: t('presets.deleteConfirm'),
+      description: <strong className="break-all">{preset.name}</strong>,
+      confirmLabel: t('presets.delete'),
+      tone: 'danger',
+    })
+    if (ok) deleteMut.mutate(preset.id)
+  }
+
+  const cancelSave = () => {
+    setSaving(false)
+    setName('')
+  }
+
+  const error = createMut.error || deleteMut.error
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">
-      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+    <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-subtle pb-4">
+      <label htmlFor={selectId} className="text-caption font-semibold text-fg-muted">
         {t('presets.label')}
-      </span>
+      </label>
 
-      <select value={selectedId} onChange={(e) => handleSelect(e.target.value)} className={selectClass}>
+      <Select id={selectId} size="sm" value={selectedId} onChange={(e) => handleSelect(e.target.value)} className="w-auto min-w-44">
         <option value="">{t('presets.select')}</option>
         {presets.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
           </option>
         ))}
-      </select>
+      </Select>
 
       {selectedId && (
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm(t('presets.deleteConfirm'))) deleteMut.mutate(selectedId)
-          }}
-          className={`${btnClass} text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20`}
+        <Button
+          size="sm"
+          variant="danger"
+          onClick={handleDelete}
+          loading={deleteMut.isPending}
+          disabled={!canWrite}
+          title={noPermission}
         >
           {t('presets.delete')}
-        </button>
+        </Button>
       )}
 
       {saving ? (
         <>
-          <input
-            type="text"
+          <Input
+            size="sm"
             value={name}
             maxLength={100}
             autoFocus
             onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter saves, Esc puts the field away (and stops there, so the panel stays open).
+              if (e.key === 'Enter' && name.trim() && !createMut.isPending) createMut.mutate()
+              if (e.key === 'Escape') {
+                e.stopPropagation()
+                cancelSave()
+              }
+            }}
+            aria-label={t('presets.namePlaceholder')}
             placeholder={t('presets.namePlaceholder')}
-            className={selectClass}
+            className="w-48"
           />
-          <button
-            type="button"
-            disabled={!name.trim() || createMut.isPending}
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!name.trim()}
+            loading={createMut.isPending}
             onClick={() => createMut.mutate()}
-            className={`${btnClass} bg-primary-600 text-white hover:bg-primary-700`}
           >
             {t('presets.confirmSave')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSaving(false)
-              setName('')
-            }}
-            className={`${btnClass} text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700`}
-          >
+          </Button>
+          <Button size="sm" variant="ghost" onClick={cancelSave}>
             {t('presets.cancel')}
-          </button>
+          </Button>
         </>
       ) : (
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={() => setSaving(true)}
-          className={`${btnClass} text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20`}
+          disabled={!canWrite}
+          title={noPermission}
         >
           {t('presets.save')}
-        </button>
+        </Button>
+      )}
+
+      {error && (
+        <p role="alert" className="w-full text-caption text-danger">
+          {error.message}
+        </p>
       )}
     </div>
   )

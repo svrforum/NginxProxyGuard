@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Chip, IconX, Input } from '../../ui';
 
 const STATUS_CLASSES = ['1xx', '2xx', '3xx', '4xx', '5xx'] as const;
 // Mirrors maxStatusCodeTokens in api/internal/model/log_status_filter.go.
@@ -13,8 +14,10 @@ interface StatusCodeFilterProps {
   onChange: (codes: number[], classes: string[]) => void;
   /** Common codes offered as one-click chips. */
   quickCodes: number[];
-  /** Styles the chips red for the exclusion variant. */
+  /** Exclusion variant: the picked codes are shown in the danger tone. */
   variant?: 'include' | 'exclude';
+  /** id of the typed-code input. */
+  inputId?: string;
 }
 
 /**
@@ -26,15 +29,12 @@ interface StatusCodeFilterProps {
  * in the browser would put 100 repeated query parameters on the URL for one
  * chip, and all four classes would run past nginx's default header buffer.
  */
-export function StatusCodeFilter({ codes, classes, onChange, quickCodes, variant = 'include' }: StatusCodeFilterProps) {
+export function StatusCodeFilter({ codes, classes, onChange, quickCodes, variant = 'include', inputId }: StatusCodeFilterProps) {
   const { t } = useTranslation('logs');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const activeChip = variant === 'exclude'
-    ? 'bg-red-500 text-white'
-    : 'bg-primary-500 text-white';
-  const idleChip = 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600';
+  const pickedTag = variant === 'exclude' ? 'bg-danger-subtle text-danger' : 'bg-control text-fg';
 
   const toggleClass = (cls: string) => {
     onChange(codes, classes.includes(cls) ? classes.filter(c => c !== cls) : [...classes, cls]);
@@ -79,71 +79,68 @@ export function StatusCodeFilter({ codes, classes, onChange, quickCodes, variant
     setError(null);
   };
 
+  const tag = (key: string, label: string | number, onRemove: () => void) => (
+    <span
+      key={key}
+      className={`inline-flex h-6 items-center gap-0.5 rounded-badge ps-2 pe-0.5 text-caption font-medium tabular-nums ${pickedTag}`}
+    >
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="grid size-5 place-items-center rounded-badge hover:bg-control-hover"
+        aria-label={`${t('filters.remove')}: ${label}`}
+      >
+        <IconX size={12} />
+      </button>
+    </span>
+  );
+
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">{t('filters.statusClass')}:</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="me-1 text-caption text-fg-subtle">{t('filters.statusClass')}</span>
         {STATUS_CLASSES.map(cls => (
-          <button
-            key={cls}
-            type="button"
-            onClick={() => toggleClass(cls)}
-            className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${classes.includes(cls) ? activeChip : idleChip}`}
-          >
+          <Chip key={cls} selected={classes.includes(cls)} onClick={() => toggleClass(cls)} className="tabular-nums">
             {cls}
-          </button>
+          </Chip>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">{t('filters.statusCommon')}:</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="me-1 text-caption text-fg-subtle">{t('filters.statusCommon')}</span>
         {quickCodes.map(code => (
-          <button
-            key={code}
-            type="button"
-            onClick={() => toggleCode(code)}
-            className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${codes.includes(code) ? activeChip : idleChip}`}
-          >
+          <Chip key={code} selected={codes.includes(code)} onClick={() => toggleCode(code)} className="tabular-nums">
             {code}
-          </button>
+          </Chip>
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => { setDraft(e.target.value); setError(null); }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commitDraft();
-            }
-          }}
-          onBlur={commitDraft}
-          placeholder={t('filters.statusCodePlaceholder')}
-          className="flex-1 px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-        />
-      </div>
+      <Input
+        id={inputId}
+        size="sm"
+        value={draft}
+        onChange={(e) => { setDraft(e.target.value); setError(null); }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitDraft();
+          }
+        }}
+        onBlur={commitDraft}
+        placeholder={t('filters.statusCodePlaceholder')}
+        aria-label={inputId ? undefined : t('filters.statusCodePlaceholder')}
+        invalid={!!error}
+      />
 
       {error && (
-        <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+        <p role="alert" className="text-caption text-danger">{error}</p>
       )}
 
       {(codes.length > 0 || classes.length > 0) && (
         <div className="flex flex-wrap gap-1">
-          {classes.map(cls => (
-            <span key={`c-${cls}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-              {cls}
-              <button type="button" onClick={() => toggleClass(cls)} className="hover:text-red-500" aria-label={t('filters.remove')}>×</button>
-            </span>
-          ))}
-          {codes.map(code => (
-            <span key={`n-${code}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-              {code}
-              <button type="button" onClick={() => toggleCode(code)} className="hover:text-red-500" aria-label={t('filters.remove')}>×</button>
-            </span>
-          ))}
+          {classes.map(cls => tag(`c-${cls}`, cls, () => toggleClass(cls)))}
+          {codes.map(code => tag(`n-${code}`, code, () => toggleCode(code)))}
         </div>
       )}
     </div>
