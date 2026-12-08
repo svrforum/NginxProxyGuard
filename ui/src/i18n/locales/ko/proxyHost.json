@@ -693,6 +693,7 @@
     "testConnection": "연결 테스트",
     "testConfig": "설정 테스트",
     "edit": "수정",
+    "more": "더보기",
     "toggleEnable": "활성화/비활성화 전환",
     "favorite": "즐겨찾기 추가",
     "unfavorite": "즐겨찾기 해제",

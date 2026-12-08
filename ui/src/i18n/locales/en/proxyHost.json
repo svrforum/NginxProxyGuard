@@ -693,6 +693,7 @@
     "testConnection": "Test Connection",
     "testConfig": "Test Configuration",
     "edit": "Edit",
+    "more": "More actions",
     "toggleEnable": "Toggle Enable/Disable",
     "favorite": "Add to favorites",
     "unfavorite": "Remove from favorites",
