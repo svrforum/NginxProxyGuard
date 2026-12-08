@@ -73,7 +73,8 @@ export function AuthProviderHosts({ providerId, hosts }: AuthProviderHostsProps)
         {applied.length === 0 ? (
           <p className="text-sm text-fg-subtle">{t('hosts.noneApplied')}</p>
         ) : (
-          <ul className="flex flex-wrap gap-2">
+          // Every host is listed now (#100+ on a large install): the chips scroll in their own box.
+          <ul className="-m-0.5 flex max-h-60 flex-wrap gap-2 overflow-y-auto p-0.5">
             {applied.map((h) => {
               const domains = h.domain_names.join(', ');
               return (

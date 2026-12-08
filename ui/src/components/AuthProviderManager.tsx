@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AuthProvider } from '../types/auth-provider';
-import { getAuthProviders, deleteAuthProvider } from '../api/auth-provider';
-import { fetchProxyHosts } from '../api/proxy-hosts';
+import { getAllAuthProviders, deleteAuthProvider } from '../api/auth-provider';
 import type { ProxyHost } from '../types/proxy-host';
+import { fetchAllProxyHosts } from './waf-settings/allProxyHosts';
 import { usePermissions } from '../hooks/usePermissions';
 import { AuthProviderForm } from './auth-provider/AuthProviderForm';
 import { AuthProviderRow, AuthProviderSkeleton } from './auth-provider/AuthProviderRow';
@@ -14,7 +14,7 @@ export default function AuthProviderManager() {
   const { t } = useTranslation(['authProvider', 'common']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const { can } = usePermissions();
+  const { can, isLoading: permsLoading } = usePermissions();
   const canWrite = can('authprovider:write');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<AuthProvider | null>(null);
@@ -23,16 +23,19 @@ export default function AuthProviderManager() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['auth-providers'],
-    queryFn: () => getAuthProviders(),
+    queryFn: getAllAuthProviders,
     refetchInterval: 30000, // keep the container-reconcile health badge fresh (#181)
   });
 
-  // All proxy hosts, grouped client-side by auth_provider_id for the expand panel.
+  // Every proxy host (the API pages at most 100), grouped client-side by
+  // auth_provider_id for the applied-host counts, the delete warning and the
+  // attach list. A role without proxy:read does not ask.
   const { data: hostsData } = useQuery({
     queryKey: ['proxy-hosts', 'for-auth-providers'],
-    queryFn: () => fetchProxyHosts(1, 500),
+    queryFn: fetchAllProxyHosts,
+    enabled: !permsLoading && can('proxy:read'),
   });
-  const allHosts: ProxyHost[] = hostsData?.data || [];
+  const allHosts: ProxyHost[] = hostsData ?? [];
 
   const deleteMutation = useMutation({
     mutationFn: deleteAuthProvider,
@@ -78,7 +81,7 @@ export default function AuthProviderManager() {
     queryClient.invalidateQueries({ queryKey: ['auth-providers'] });
   };
 
-  const providers = data?.data ?? [];
+  const providers = data ?? [];
   const noPermission = canWrite ? undefined : t('common:noPermission');
 
   // The header and the how-to stay put while the providers load or fail; only the body changes.
