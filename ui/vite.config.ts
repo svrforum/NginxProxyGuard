@@ -1,9 +1,20 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// Gowun Batang ships each slice as woff2 and woff. Every browser this UI supports
+// reads woff2, so the woff copies (7.5 MB) are kept out of the image.
+const woff2Only: Plugin = {
+  name: 'npg-woff2-only',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!/[\\/]@fontsource[\\/]gowun-batang[\\/][^?]*\.css/.test(id)) return null
+    return code.replace(/,\s*url\([^)]*\.woff\)\s*format\(['"]woff['"]\)/g, '')
+  },
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [woff2Only, react(), tailwindcss()],
   server: {
     port: 5173,
     host: true,

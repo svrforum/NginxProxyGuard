@@ -1,9 +1,3 @@
-/* Fonts the account font selector can switch to. Pretendard is the default and
-   is bundled below; these three still come from Google Fonts. This url import
-   must stay first: the local imports below are inlined, and an @import that
-   ends up after any rule is dropped by the browser. */
-@import url("https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap");
-
 @import "react-datepicker/dist/react-datepicker.css";
 
 /* Pretendard Variable, bundled. The dynamic subset splits the font by unicode
@@ -523,11 +517,13 @@
 :root {
   --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  /* Gowun Batang, Noto Sans KR and Inter are bundled; fontLoader.ts fetches the
+     selected one on demand. The plain names stay as locally installed fallbacks. */
   --font-gowun-batang: "Gowun Batang", serif;
-  --font-noto-sans-kr: "Noto Sans KR", sans-serif;
+  --font-noto-sans-kr: "Noto Sans KR Variable", "Noto Sans KR", sans-serif;
   --font-pretendard: "Pretendard Variable", Pretendard, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
-  --font-inter: "Inter", sans-serif;
+  --font-inter: "Inter Variable", "Inter", sans-serif;
   /* Default when nothing was picked in Account → Language & Font. */
   --current-font: var(--font-pretendard);
 }
