@@ -83,6 +83,14 @@ export default function DnsEntrySettings() {
   const overview = overviewQuery.data;
   const entries = overview?.entries ?? [];
   const reviewCount = entries.filter((entry) => entry.status === 'needs_review').length;
+  const overviewCounts = overview && (
+    <>
+      {reviewCount > 0 && <Badge tone="warning">{t('overview.needsReview', { count: reviewCount })}</Badge>}
+      <span className="text-fg-muted">
+        {t('overview.total', { count: overview.total_names, max: overview.settings.max_total })}
+      </span>
+    </>
+  );
   const confirmEntry = confirming ? entries.find((entry) => entry.hostname === confirming.hostname) : undefined;
 
   const finishConfirm = (hostname: string, refusal?: ApiError) => {
@@ -188,17 +196,11 @@ export default function DnsEntrySettings() {
       <Section
         title={t('overview.title')}
         description={t('overview.description')}
-        action={
-          overview && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {reviewCount > 0 && <Badge tone="warning">{t('overview.needsReview', { count: reviewCount })}</Badge>}
-              <span className="text-fg-muted">
-                {t('overview.total', { count: overview.total_names, max: overview.settings.max_total })}
-              </span>
-            </div>
-          )
-        }
+        action={overview && <div className="hidden flex-wrap items-center gap-2 text-sm sm:flex">{overviewCounts}</div>}
       >
+        {/* Below 640 the counts sit under the description at full width; beside it
+            they squeezed the description into a narrow column. */}
+        {overview && <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm sm:hidden">{overviewCounts}</div>}
         {!overview ? (
           overviewQuery.error ? (
             <ErrorBanner
