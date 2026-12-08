@@ -641,7 +641,7 @@
     },
     "provider": {
       "title": "CAPTCHA 제공자",
-      "subTitle": "CAPTCHA Provider",
+      "subTitle": "CAPTCHA 제공자",
       "recaptcha_v2": "Google reCAPTCHA v2 (체크박스)",
       "recaptcha_v3": "Google reCAPTCHA v3 (점수 기반)",
       "turnstile": "Cloudflare Turnstile",
