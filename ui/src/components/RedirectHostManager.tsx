@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { getRedirectHosts, deleteRedirectHost } from '../api/access';
+import { getRedirectHosts, deleteRedirectHost, updateRedirectHost } from '../api/access';
 import type { RedirectHost } from '../types/access';
 import { usePermissions } from '../hooks/usePermissions';
 import { ErrorBanner } from './proxy-host-list/ErrorBanner';
@@ -31,7 +31,7 @@ export default function RedirectHostManager() {
   const [showForm, setShowForm] = useState(false);
   const [editingHost, setEditingHost] = useState<RedirectHost | null>(null);
   // A failed delete used to leave the row in place with no word about why.
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ title: string; detail: string } | null>(null);
 
   // The page lives in the URL (?page=2&per_page=50), so a reload, a bookmark
   // and back/forward keep it. Defaults stay out of the URL.
@@ -71,8 +71,36 @@ export default function RedirectHostManager() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['redirect-hosts'] });
     },
-    onError: (err) => setActionError((err as Error).message),
+    onError: (err) => setActionError({ title: t('common:messages.deleteFailed'), detail: (err as Error).message }),
   });
+
+  // The switch moves at once and is busy until the server answers; a refusal
+  // puts it back and says why.
+  const listKey = ['redirect-hosts', page, perPage];
+  type ListPage = Awaited<ReturnType<typeof getRedirectHosts>>;
+  const toggleMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => updateRedirectHost(id, { enabled }),
+    onMutate: async ({ id, enabled }) => {
+      setActionError(null);
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previous = queryClient.getQueryData<ListPage>(listKey);
+      queryClient.setQueryData<ListPage>(listKey, (old) =>
+        old && { ...old, data: old.data.map((h) => (h.id === id ? { ...h, enabled } : h)) },
+      );
+      return { previous };
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(listKey, context.previous);
+      setActionError({ title: t('common:messages.updateFailed'), detail: (err as Error).message });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['redirect-hosts'] }),
+  });
+  const toggleHost = toggleMutation.mutate;
+  const handleToggle = useCallback(
+    (host: RedirectHost) => toggleHost({ id: host.id, enabled: !host.enabled }),
+    [toggleHost],
+  );
+  const togglingId = toggleMutation.isPending ? toggleMutation.variables?.id : undefined;
 
   const deleteHost = deleteMutation.mutate;
   const handleDelete = useCallback(
@@ -155,8 +183,10 @@ export default function RedirectHostManager() {
             canWrite={canWrite}
             canDelete={canDelete}
             deleting={deleteMutation.isPending}
+            toggling={togglingId === host.id}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onToggle={handleToggle}
           />
         ))}
       </List>
@@ -168,11 +198,7 @@ export default function RedirectHostManager() {
       <PageHeader title={t('list.title')} count={data ? data.total : undefined} actions={addButton} />
 
       {actionError && (
-        <ErrorBanner
-          title={t('common:messages.deleteFailed')}
-          detail={actionError}
-          onDismiss={() => setActionError(null)}
-        />
+        <ErrorBanner title={actionError.title} detail={actionError.detail} onDismiss={() => setActionError(null)} />
       )}
 
       {body}

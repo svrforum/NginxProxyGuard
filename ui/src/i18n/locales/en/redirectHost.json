@@ -13,7 +13,8 @@
         },
         "edit": "Edit",
         "delete": "Delete",
-        "more": "More actions"
+        "more": "More actions",
+        "toggleEnable": "Toggle Enable/Disable"
     },
     "form": {
         "newTitle": "New Redirect Host",

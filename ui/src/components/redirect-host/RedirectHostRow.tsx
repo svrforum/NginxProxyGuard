@@ -14,6 +14,7 @@ import {
   Menu,
   MenuItem,
   Skeleton,
+  Switch,
   cx,
 } from '../ui';
 
@@ -47,11 +48,23 @@ interface RedirectHostRowProps {
   canDelete: boolean;
   /** A delete is on its way; another one waits. */
   deleting?: boolean;
+  /** This row's on/off request is on its way. */
+  toggling?: boolean;
   onEdit: (host: RedirectHost) => void;
   onDelete: (host: RedirectHost) => void;
+  onToggle: (host: RedirectHost) => void;
 }
 
-function RedirectHostRowImpl({ host, canWrite, canDelete, deleting = false, onEdit, onDelete }: RedirectHostRowProps) {
+function RedirectHostRowImpl({
+  host,
+  canWrite,
+  canDelete,
+  deleting = false,
+  toggling = false,
+  onEdit,
+  onDelete,
+  onToggle,
+}: RedirectHostRowProps) {
   const { t } = useTranslation(['redirectHost', 'common']);
   const noPermission = t('common:noPermission');
   const [first, ...others] = host.domain_names ?? [];
@@ -102,6 +115,19 @@ function RedirectHostRowImpl({ host, canWrite, canDelete, deleting = false, onEd
       </span>
 
       <div className="flex items-center justify-end gap-1">
+        {/* Busy while its request runs; a failure puts it back (RedirectHostManager).
+            Busy ignores presses instead of disabling, so keyboard focus stays on it. */}
+        <Switch
+          checked={host.enabled}
+          onChange={() => {
+            if (!toggling) onToggle(host);
+          }}
+          disabled={!canWrite}
+          aria-busy={toggling || undefined}
+          aria-label={t('list.toggleEnable')}
+          title={canWrite ? (host.enabled ? t('common:buttons.disable') : t('common:buttons.enable')) : noPermission}
+          className="me-1.5 aria-busy:cursor-progress aria-busy:opacity-60"
+        />
         {/* Icon and word on a wide row, the icon alone (named) on a narrow one. */}
         <div className="hidden @3xl:block">
           <Button

@@ -13,7 +13,8 @@
         },
         "edit": "편집",
         "delete": "삭제",
-        "more": "더보기"
+        "more": "더보기",
+        "toggleEnable": "활성화/비활성화 전환"
     },
     "form": {
         "newTitle": "새 리다이렉트 호스트",

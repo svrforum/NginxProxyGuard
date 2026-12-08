@@ -355,19 +355,42 @@ test.describe('Redirect Host Status', () => {
     expect(isEnabled).toBe(true);
   });
 
-  test('should toggle enabled status', async () => {
+  test('should toggle enabled status', async ({ request }) => {
+    const testData = TestDataFactory.createRedirectHost({ enabled: true });
+    const created = await apiHelper.createRedirectHost(testData);
+    const testDomain = testData.domain_names[0];
+
+    await listPage.goto();
+    const toggle = listPage.getHostByDomain(testDomain).getByRole('switch');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+    // The row's switch turns it off, and the server agrees once it is no longer busy.
+    await listPage.toggleHostEnabled(testDomain);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect(toggle).not.toHaveAttribute('aria-busy', 'true');
+    expect(await listPage.isHostEnabled(testDomain)).toBe(false);
+    const res = await request.get(`/api/v1/redirect-hosts/${created.id}`, {
+      headers: { Authorization: `Bearer ${await apiHelper.getToken()}` },
+    });
+    expect((await res.json()).enabled).toBe(false);
+  });
+
+  test('a refused switch goes back and says why', async ({ page }) => {
     const testData = TestDataFactory.createRedirectHost({ enabled: true });
     await apiHelper.createRedirectHost(testData);
     const testDomain = testData.domain_names[0];
 
+    // Only this test's PUT is refused; the list itself loads normally.
+    await page.route('**/api/v1/redirect-hosts/*', (route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"refused for the test"}' })
+        : route.fallback(),
+    );
     await listPage.goto();
-
-    // Toggle disabled
-    await listPage.toggleHostEnabled(testDomain);
-
-    // Verify status changed
-    const isEnabled = await listPage.isHostEnabled(testDomain);
-    // Note: This might be async, so we check it's a boolean
-    expect(typeof isEnabled).toBe('boolean');
+    const toggle = listPage.getHostByDomain(testDomain).getByRole('switch');
+    await toggle.click();
+    await expect(page.getByRole('alert').filter({ hasText: /update|업데이트/i })).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(await listPage.isHostEnabled(testDomain)).toBe(true);
   });
 });
