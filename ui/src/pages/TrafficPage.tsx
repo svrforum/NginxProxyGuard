@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,11 +10,17 @@ import {
 } from '../api/traffic'
 import { fillTrafficBuckets, formatBytes, type TrafficChartPoint } from '../utils/traffic'
 import { TIME, formatDateTime } from '../utils/dateTime'
+import { chartTooltipStyle, useChartColors } from '../utils/chartColors'
+import {
+  Button, Card, CardHeader, DataTable, EmptyState, Field, Input, Notice, PageHeader,
+  SegmentedControl, Select, Spinner, StatCard, cx,
+} from '../components/ui'
 
 type Period = 'hour' | 'day' | 'week' | 'month' | 'custom'
 const PERIOD_HOURS: Record<Exclude<Period, 'custom'>, number> = {
   hour: 1, day: 24, week: 168, month: 720,
 }
+const PERIODS = ['hour', 'day', 'week', 'month', 'custom'] as const
 
 function localInput(date: Date): string {
   const offset = date.getTimezoneOffset() * 60_000
@@ -25,21 +31,36 @@ function formatCount(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 })
 }
 
-const panel = 'rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-800'
-const field = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
-// Recharts draws its tooltip box white, and in dark mode the label took the
-// page's light text, so the date and the host name on it vanished (#370). A
-// dark box reads in both themes, as on the dashboard. Axis labels get a grey
-// per theme: recharts' default is too dark on the dark background.
-const tooltipStyle = {
-  contentStyle: { backgroundColor: 'rgba(15, 23, 42, 0.95)', border: 'none', borderRadius: 8 },
-  labelStyle: { color: '#cbd5e1', fontSize: 12 },
-  itemStyle: { color: '#f1f5f9', fontSize: 12 },
+/** "214.95 KiB" → ["214.95", "KiB"] for a StatCard. */
+function splitUnit(text: string): [string, string] {
+  const at = text.lastIndexOf(' ')
+  return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + 1)]
 }
-const axisTick = { fontSize: 11, className: 'fill-slate-500 dark:fill-slate-400' }
+
+/** "photos.example.com" with a line-break opportunity after each dot. */
+function breakAfterDots(name: string) {
+  const parts = name.split('.')
+  return parts.map((part, i) => (
+    <Fragment key={i}>{part}{i < parts.length - 1 && <>.<wbr /></>}</Fragment>
+  ))
+}
+
+// Host names on the comparison chart's axis are cut to fit its 150px; the full
+// name is in the SVG <title> (hover) and in the table below.
+const AXIS_LABEL_CHARS = 19
+
+function Loading({ text }: { text: string }) {
+  return (
+    <p role="status" className="flex items-center gap-2 text-sm text-fg-subtle">
+      <Spinner size={16} />
+      {text}
+    </p>
+  )
+}
 
 export default function TrafficPage() {
   const { t, i18n } = useTranslation('traffic')
+  const colors = useChartColors()
   const [period, setPeriod] = useState<Period>('day')
   const [anchor, setAnchor] = useState(() => Date.now())
   const [customStart, setCustomStart] = useState(() => localInput(new Date(Date.now() - 24 * 3600_000)))
@@ -134,136 +155,195 @@ export default function TrafficPage() {
     }
   }
 
-  const chart = (data: TrafficChartPoint[], key: 'bytes' | 'requests', dates: boolean, scope: 'live' | 'history') => (
+  const axisTick = { fontSize: 12, fill: colors.axis }
+
+  // One series per chart, in the first data shade; a flat low-opacity fill
+  // instead of the old gradient.
+  const chart = (data: TrafficChartPoint[], key: 'bytes' | 'requests', dates: boolean) => (
     <ResponsiveContainer width="100%" height={240}>
       <AreaChart data={data} margin={{ top: 12, right: 10, left: 6, bottom: 0 }}>
-        <defs>
-          <linearGradient id={`traffic-gradient-${scope}-${key}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={key === 'bytes' ? '#0ea5e9' : '#8b5cf6'} stopOpacity={0.35} />
-            <stop offset="95%" stopColor={key === 'bytes' ? '#0ea5e9' : '#8b5cf6'} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-        <XAxis dataKey="time" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={v => timeLabel(Number(v), dates)} tick={axisTick} minTickGap={30} />
-        <YAxis width={64} tick={axisTick} tickFormatter={v => key === 'bytes' ? formatBytes(v) : formatCount(v)} />
-        <Tooltip {...tooltipStyle} labelFormatter={v => timeLabel(Number(v), true)} formatter={value => [key === 'bytes' ? formatBytes(Number(value)) : formatCount(Number(value)), t(key)]} />
-        <Area type="monotone" dataKey={key} name={t(key)} stroke={key === 'bytes' ? '#0ea5e9' : '#8b5cf6'} fill={`url(#traffic-gradient-${scope}-${key})`} strokeWidth={2} isAnimationActive={false} />
+        <CartesianGrid stroke={colors.grid} vertical={false} />
+        <XAxis dataKey="time" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={v => timeLabel(Number(v), dates)} tick={axisTick} stroke={colors.grid} tickLine={false} minTickGap={30} />
+        <YAxis width={64} tick={axisTick} axisLine={false} tickLine={false} tickFormatter={v => key === 'bytes' ? formatBytes(v) : formatCount(v)} />
+        <Tooltip {...chartTooltipStyle} cursor={{ stroke: colors.axis, strokeWidth: 1, strokeDasharray: '3 3' }} labelFormatter={v => timeLabel(Number(v), true)} formatter={value => [key === 'bytes' ? formatBytes(Number(value)) : formatCount(Number(value)), t(key)]} />
+        <Area type="monotone" dataKey={key} name={t(key)} stroke={colors.data[0]} fill={colors.data[0]} fillOpacity={0.12} strokeWidth={2} isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   )
 
-  return (
-    <div className="space-y-5 text-slate-900 dark:text-slate-100">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold">{t('title')}</h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('description')}</p>
-        </div>
-        <button onClick={onExport} disabled={!range || isExporting} className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">
-          {t('export')}
-        </button>
-      </div>
-      <p className="rounded-lg bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-900 dark:bg-sky-900/20 dark:text-sky-200">{t('measurement')}</p>
-      {exportError && <p role="alert" className="text-sm text-red-600">{exportError}</p>}
+  const chartPair = (data: TrafficChartPoint[], dates: boolean) => (
+    <div className="grid gap-6 @3xl:grid-cols-2">
+      <div className="min-w-0"><h3 className="mb-2 text-label text-fg-muted">{t('bytes')}</h3>{chart(data, 'bytes', dates)}</div>
+      <div className="min-w-0"><h3 className="mb-2 text-label text-fg-muted">{t('requests')}</h3>{chart(data, 'requests', dates)}</div>
+    </div>
+  )
 
-      <section className={panel} aria-label={t('period')}>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold">{t('period')}</span>
-          <div className="flex flex-wrap gap-1" role="group" aria-label={t('period')}>
-            {(['hour', 'day', 'week', 'month', 'custom'] as const).map(p => (
-              <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p}
-                className={`rounded-lg px-3 py-2 text-sm ${period === p ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200'}`}>
-                {t(p)}
-              </button>
-            ))}
-          </div>
+  const loadError = (retry: () => void) => (
+    <Notice role="alert" tone="danger" action={<Button size="sm" onClick={retry}>{t('retry')}</Button>}>
+      {t('error')}
+    </Notice>
+  )
+
+  const withHost = (title: string) => (
+    <>{title} · <span className="break-all">{selectedLabel}</span></>
+  )
+
+  const tiles = [
+    [t('totalBytes'), selectedTotals ? formatBytes(selectedTotals.bytes) : '—'],
+    [t('totalRequests'), selectedTotals ? formatCount(selectedTotals.requests) : '—'],
+    [t('liveRate'), live.data ? `${formatBytes(live.data.bytes_per_second)}/s` : '—'],
+    [t('liveRequests'), live.data ? formatCount(live.data.requests_per_second) : '—'],
+  ] as const
+
+  return (
+    <div className="@container flex flex-col gap-4">
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={
+          <Button onClick={onExport} disabled={!range} loading={isExporting}>
+            {t('export')}
+          </Button>
+        }
+      />
+      <Notice tone="info">{t('measurement')}</Notice>
+      {exportError && <Notice role="alert" tone="danger">{exportError}</Notice>}
+
+      <Card as="section" aria-label={t('period')} className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+          <Field label={t('period')} group className="max-w-full">
+            <SegmentedControl
+              options={PERIODS.map(p => ({ value: p, label: t(p) }))}
+              value={period}
+              onChange={setPeriod}
+            />
+          </Field>
+          <Field label={t('host')} className="w-full @2xl:w-80">
+            <Select value={selectedHost} onChange={e => setSelectedHost(e.target.value)}>
+              <option value="">{t('allHosts')}</option>
+              {hostOptions.map(h => <option key={h.id} value={h.id}>{labelFor(h.domain)}</option>)}
+            </Select>
+          </Field>
         </div>
         {period === 'custom' && (
-          <div className="mt-4 flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs">{t('start')}<input className={field} type="datetime-local" value={customStart} onChange={e => { setCustomStart(e.target.value); setCustomError(false) }} /></label>
-            <label className="flex flex-col gap-1 text-xs">{t('end')}<input className={field} type="datetime-local" value={customEnd} onChange={e => { setCustomEnd(e.target.value); setCustomError(false) }} /></label>
-            <button className="rounded-lg bg-primary-600 px-4 py-2 text-sm text-white" onClick={onApply}>{t('apply')}</button>
-            {customError ? <span role="alert" className="text-sm text-red-600">{t('invalidRange')}</span>
-              : !range && <span role="status" className="text-sm text-slate-500 dark:text-slate-400">{t('customPrompt')}</span>}
+          <div className="flex flex-col gap-2 border-t border-subtle pt-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label={t('start')} className="w-full @lg:w-56">
+                <Input type="datetime-local" value={customStart} invalid={customError} onChange={e => { setCustomStart(e.target.value); setCustomError(false) }} />
+              </Field>
+              <Field label={t('end')} className="w-full @lg:w-56">
+                <Input type="datetime-local" value={customEnd} invalid={customError} onChange={e => { setCustomEnd(e.target.value); setCustomError(false) }} />
+              </Field>
+              <Button variant="primary" onClick={onApply}>{t('apply')}</Button>
+            </div>
+            {customError ? <p role="alert" className="text-caption text-danger">{t('invalidRange')}</p>
+              : !range && <p role="status" className="text-caption text-fg-subtle">{t('customPrompt')}</p>}
           </div>
         )}
-        <label className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-semibold">{t('host')}</span>
-          <select className={`${field} max-w-full`} value={selectedHost} onChange={e => setSelectedHost(e.target.value)}>
-            <option value="">{t('allHosts')}</option>
-            {hostOptions.map(h => <option key={h.id} value={h.id}>{labelFor(h.domain)}</option>)}
-          </select>
-        </label>
-      </section>
+      </Card>
 
-      {summary.isError && <div role="alert" className={`${panel} text-red-600`}>{t('error')} <button className="underline" onClick={() => void summary.refetch()}>{t('retry')}</button></div>}
-      {summary.isPending && range && <p role="status" className="text-sm text-slate-500">{t('loading')}</p>}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {([
-          [t('totalBytes'), selectedTotals ? formatBytes(selectedTotals.bytes) : '—'],
-          [t('totalRequests'), selectedTotals ? formatCount(selectedTotals.requests) : '—'],
-          [t('liveRate'), live.data ? `${formatBytes(live.data.bytes_per_second)}/s` : '—'],
-          [t('liveRequests'), live.data ? formatCount(live.data.requests_per_second) : '—'],
-        ] as const).map(([label, value]) => (
-          <div key={label} className={panel}><div className="text-xs text-slate-500 dark:text-slate-400">{label}{selectedHost ? ` · ${selectedLabel}` : ''}</div><div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div></div>
-        ))}
+      {summary.isError && loadError(() => void summary.refetch())}
+      {summary.isPending && range && <Loading text={t('loading')} />}
+      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-4 @4xl:gap-4">
+        {tiles.map(([label, text]) => {
+          const [value, unit] = splitUnit(text)
+          return (
+            <StatCard
+              key={label}
+              label={label}
+              value={value}
+              unit={unit || undefined}
+              caption={selectedHost ? <span className="block truncate" title={selectedLabel}>{selectedLabel}</span> : undefined}
+            />
+          )
+        })}
       </div>
 
-      <section className={panel}>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-semibold">{t('liveTitle')} · {selectedLabel}</h3><span className="text-xs text-slate-500">{t('liveHint')}</span></div>
-        {live.isError ? <p role="alert" className="text-red-600">{t('error')} <button className="underline" onClick={() => void live.refetch()}>{t('retry')}</button></p>
-          : live.isPending ? <p role="status">{t('loading')}</p>
-          : <div className="grid gap-4 lg:grid-cols-2"><div><h4 className="mb-2 text-sm font-medium">{t('bytes')}</h4>{chart(livePoints, 'bytes', false, 'live')}</div><div><h4 className="mb-2 text-sm font-medium">{t('requests')}</h4>{chart(livePoints, 'requests', false, 'live')}</div></div>}
-        {live.data && <p className="text-right text-xs text-slate-500">{t('updated')}: {timeLabel(live.data.updated_at, true)}</p>}
-      </section>
+      <Card as="section" aria-label={t('liveTitle')} className="flex flex-col gap-4">
+        <CardHeader title={withHost(t('liveTitle'))} action={t('liveHint')} />
+        {live.isError ? loadError(() => void live.refetch())
+          : live.isPending ? <Loading text={t('loading')} />
+          : chartPair(livePoints, false)}
+        {live.data && <p className="text-end text-caption text-fg-subtle">{t('updated')}: {timeLabel(live.data.updated_at, true)}</p>}
+      </Card>
 
-      <section className={panel}>
-        <h3 className="mb-3 text-lg font-semibold">{t('historyTitle')} · {selectedLabel}</h3>
-        {history.isError ? <p role="alert" className="text-red-600">{t('error')} <button className="underline" onClick={() => void history.refetch()}>{t('retry')}</button></p>
-          : !range ? <p role="status">{t('customPrompt')}</p>
-          : history.isPending ? <p role="status">{t('loading')}</p>
-          : historicalPoints.length === 0 ? <p className="text-sm text-slate-500">{t('empty')}</p>
-          : <div className="grid gap-4 lg:grid-cols-2"><div><h4 className="mb-2 text-sm font-medium">{t('bytes')}</h4>{chart(historicalPoints, 'bytes', showDates, 'history')}</div><div><h4 className="mb-2 text-sm font-medium">{t('requests')}</h4>{chart(historicalPoints, 'requests', showDates, 'history')}</div></div>}
-      </section>
+      <Card as="section" aria-label={t('historyTitle')} className="flex flex-col gap-4">
+        <CardHeader title={withHost(t('historyTitle'))} />
+        {history.isError ? loadError(() => void history.refetch())
+          : !range ? <p role="status" className="text-sm text-fg-subtle">{t('customPrompt')}</p>
+          : history.isPending ? <Loading text={t('loading')} />
+          : historicalPoints.length === 0 ? <EmptyState title={t('empty')} className="py-8" />
+          : chartPair(historicalPoints, showDates)}
+      </Card>
 
-      <section className={panel}>
-        <h3 className="mb-3 text-lg font-semibold">{t('compareTitle')}</h3>
-        {(summary.data?.hosts.length ?? 0) === 0 ? <p className="text-sm text-slate-500">{t('empty')}</p> : (
+      <Card as="section" aria-label={t('compareTitle')} className="flex flex-col gap-4">
+        <CardHeader title={t('compareTitle')} />
+        {(summary.data?.hosts.length ?? 0) === 0 ? <EmptyState title={t('empty')} className="py-8" /> : (
           <ResponsiveContainer width="100%" height={Math.max(180, Math.min(12, hostOptions.length) * 35)}>
             <BarChart data={hostOptions.slice(0, 12).map(h => ({ ...h, label: labelFor(h.domain) }))} layout="vertical" margin={{ left: 4, right: 12 }}>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-              <XAxis type="number" tickFormatter={v => formatBytes(Number(v))} tick={axisTick} />
-              <YAxis dataKey="label" type="category" width={150} tick={axisTick} />
-              <Tooltip {...tooltipStyle} formatter={value => [formatBytes(Number(value)), t('bytes')]} />
-              <Bar dataKey="bytes" fill="#0ea5e9" radius={[0, 4, 4, 0]} onClick={data => { if (data?.id) setSelectedHost(String(data.id)) }} />
+              <CartesianGrid stroke={colors.grid} horizontal={false} />
+              <XAxis type="number" tickFormatter={v => formatBytes(Number(v))} tick={axisTick} stroke={colors.grid} tickLine={false} />
+              <YAxis
+                dataKey="label"
+                type="category"
+                width={150}
+                axisLine={false}
+                tickLine={false}
+                tick={({ x, y, payload }) => {
+                  const full = String(payload?.value ?? '')
+                  const short = full.length > AXIS_LABEL_CHARS ? `${full.slice(0, AXIS_LABEL_CHARS - 1)}…` : full
+                  return (
+                    <text x={x} y={y} dx={-6} dy={4} textAnchor="end" fontSize={12} fill={colors.axis}>
+                      <title>{full}</title>
+                      {short}
+                    </text>
+                  )
+                }}
+              />
+              <Tooltip {...chartTooltipStyle} cursor={{ fill: colors.grid, fillOpacity: 0.5 }} formatter={value => [formatBytes(Number(value)), t('bytes')]} />
+              <Bar dataKey="bytes" fill={colors.data[1]} radius={[0, 4, 4, 0]} style={{ cursor: 'pointer' }} onClick={data => { if (data?.id) setSelectedHost(String(data.id)) }} />
             </BarChart>
           </ResponsiveContainer>
         )}
-      </section>
+      </Card>
 
-      <section className={panel}>
-        <h3 className="mb-3 text-lg font-semibold">{t('hostTitle')}</h3>
-        {hostOptions.some(h => h.id === 'unclassified') && (
-          <p className="mb-3 text-xs leading-5 text-amber-800 dark:text-amber-300">{t('unclassifiedHint')}</p>
-        )}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400"><tr>
-              <th scope="col" className="py-3 pr-4">{t('host')}</th>
-              <th scope="col" className="px-3 py-3 text-right">{t('bytes')}</th>
-              <th scope="col" className="px-3 py-3 text-right">{t('requests')}</th>
-              <th scope="col" className="pl-3 py-3 text-right">{t('share')}</th>
-            </tr></thead>
-            <tbody>{hostOptions.map(h => <tr key={h.id} className={`border-b border-slate-100 dark:border-slate-700/50 ${selectedHost === h.id ? 'bg-sky-50 dark:bg-sky-900/20' : ''}`}>
-              <td className="py-3 pr-4"><button className="max-w-xs break-all text-left text-primary-600 hover:underline dark:text-primary-400" onClick={() => setSelectedHost(h.id)} aria-pressed={selectedHost === h.id}>{labelFor(h.domain)}</button></td>
-              <td className="px-3 py-3 text-right tabular-nums">{formatBytes(h.bytes)}</td>
-              <td className="px-3 py-3 text-right tabular-nums">{formatCount(h.requests)}</td>
-              <td className="pl-3 py-3 text-right tabular-nums">{h.percentage.toFixed(1)}%</td>
-            </tr>)}</tbody>
-          </table>
-          {!summary.isPending && hostOptions.length === 0 && <p className="py-8 text-center text-sm text-slate-500">{t('empty')}</p>}
-        </div>
-      </section>
+      <Card as="section" aria-label={t('hostTitle')} className="flex flex-col gap-4">
+        <CardHeader
+          title={t('hostTitle')}
+          description={hostOptions.some(h => h.id === 'unclassified') ? t('unclassifiedHint') : undefined}
+        />
+        {/* Fits at 390px without a sideways scroll: the bytes header may wrap and
+            host names break after their dots, so every column and name stays visible. */}
+        <DataTable wrapperClassName="-mx-3">
+          <thead><tr>
+            <th scope="col" className="whitespace-nowrap">{t('host')}</th>
+            <th scope="col" className="break-keep text-end">{t('bytes')}</th>
+            <th scope="col" className="whitespace-nowrap text-end">{t('requests')}</th>
+            <th scope="col" className="whitespace-nowrap text-end">{t('share')}</th>
+          </tr></thead>
+          <tbody>{hostOptions.map(h => {
+            const selected = selectedHost === h.id
+            return (
+              <tr key={h.id} className={cx(selected && 'bg-chip')}>
+                <td className="max-w-0 w-full">
+                  <button
+                    type="button"
+                    className={cx('block max-w-full text-start text-accent [overflow-wrap:anywhere] hover:underline', selected && 'font-semibold')}
+                    onClick={() => setSelectedHost(h.id)}
+                    aria-pressed={selected}
+                  >
+                    {breakAfterDots(labelFor(h.domain))}
+                  </button>
+                </td>
+                <td className="whitespace-nowrap text-end tabular-nums">{formatBytes(h.bytes)}</td>
+                <td className="whitespace-nowrap text-end tabular-nums">{formatCount(h.requests)}</td>
+                <td className="whitespace-nowrap text-end tabular-nums">{h.percentage.toFixed(1)}%</td>
+              </tr>
+            )
+          })}</tbody>
+        </DataTable>
+        {!summary.isPending && hostOptions.length === 0 && <EmptyState title={t('empty')} className="py-8" />}
+      </Card>
     </div>
   )
 }
