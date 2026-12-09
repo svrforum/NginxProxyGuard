@@ -243,7 +243,7 @@ export function BannedIPList() {
     e.preventDefault()
     if (!newBan.ip_address) return
     const payload: { ip_address: string; reason?: string; ban_time?: number; proxy_host_id?: string } = {
-      ip_address: newBan.ip_address,
+      ip_address: newBan.ip_address.trim(),
       reason: newBan.reason || undefined,
       ban_time: newBan.ban_time,
     }
