@@ -397,12 +397,8 @@
       "retention": {
         "title": "로그 보관 기간 설정",
         "description": "각 로그 유형별로 보관 기간을 설정할 수 있습니다. 보관 기간이 지난 로그는 자동으로 삭제됩니다.",
-        "access": "접근 로그",
-        "accessDesc": "모든 HTTP 요청 (봇 필터, Exploit 차단 포함) · 챌린지(CAPTCHA) 기록에도 적용",
-        "waf": "WAF 이벤트",
-        "wafDesc": "ModSecurity 차단/탐지 이벤트",
-        "error": "에러 로그",
-        "errorDesc": "Nginx 오류 및 경고 로그",
+        "logs": "접근·WAF·에러 로그",
+        "logsDesc": "세 로그는 함께 저장되어 이 기간이 지나면 함께 삭제됩니다. 챌린지(CAPTCHA) 기록에도 적용됩니다.",
         "system": "시스템 로그",
         "systemDesc": "시스템 및 Docker 컨테이너 로그",
         "audit": "관리자 감사",
@@ -1494,9 +1490,7 @@
     "maintenance": {
       "logRetention": "오래된 로그를 자동으로 삭제하여 디스크 공간을 확보합니다. (매일 자정 또는 서비스 재시작 시 실행)",
       "rawLogs": "Nginx 원본 로그(access.log, error.log)를 파일로 저장합니다. 보안 감사나 외부 분석 도구 사용 시 유용합니다.",
-      "access": "모든 HTTP 요청 기록입니다 (봇 필터 및 Exploit 차단 로그 포함). 트래픽 분석에 사용됩니다.",
-      "waf": "ModSecurity 차단/탐지 이벤트 로그입니다.",
-      "error": "Nginx 에러 및 경고 로그입니다.",
+      "logs": "접근 로그(모든 HTTP 요청, 봇 필터·Exploit 차단 포함), WAF 이벤트(ModSecurity 차단/탐지), 에러 로그(Nginx 오류·경고)입니다. 세 로그는 함께 저장되어 이 보관 기간을 함께 따릅니다.",
       "system": "시스템 및 Docker 컨테이너 로그입니다.",
       "audit": "관리자 활동 감사 로그입니다.",
       "stats": "대시보드 차트 및 통계 데이터 보관 기간입니다."

@@ -10,18 +10,14 @@ import { useActionResult } from './settings/useActionResult';
 import { Button, Card, ErrorBanner, Field, Input, Notice, PageHeader, Section, Skeleton } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
 
-type RetentionKey =
-  | 'access_log_retention_days'
-  | 'waf_log_retention_days'
-  | 'error_log_retention_days'
-  | 'system_log_retention_days'
-  | 'audit_log_retention_days';
+// Access, WAF and error logs are one table, pruned by access_log_retention_days
+// alone; waf_/error_log_retention_days are stored but nothing deletes by them,
+// so they are neither shown nor sent.
+type RetentionKey = 'access_log_retention_days' | 'system_log_retention_days' | 'audit_log_retention_days';
 
 /** The log types in today's order: their label key, default and how the span reads. */
 const RETENTION_ROWS: { key: RetentionKey; label: string; def: number; unit: 'years' | 'months' }[] = [
-  { key: 'access_log_retention_days', label: 'access', def: 1095, unit: 'years' },
-  { key: 'waf_log_retention_days', label: 'waf', def: 90, unit: 'months' },
-  { key: 'error_log_retention_days', label: 'error', def: 30, unit: 'months' },
+  { key: 'access_log_retention_days', label: 'logs', def: 1095, unit: 'years' },
   { key: 'system_log_retention_days', label: 'system', def: 30, unit: 'months' },
   { key: 'audit_log_retention_days', label: 'audit', def: 1095, unit: 'years' },
 ];
@@ -31,8 +27,6 @@ const PRESETS: { key: 'default' | 'extended' | 'minimal'; values: Record<Retenti
     key: 'default',
     values: {
       access_log_retention_days: 1095,
-      waf_log_retention_days: 90,
-      error_log_retention_days: 30,
       system_log_retention_days: 30,
       audit_log_retention_days: 1095,
     },
@@ -41,8 +35,6 @@ const PRESETS: { key: 'default' | 'extended' | 'minimal'; values: Record<Retenti
     key: 'extended',
     values: {
       access_log_retention_days: 365,
-      waf_log_retention_days: 180,
-      error_log_retention_days: 90,
       system_log_retention_days: 90,
       audit_log_retention_days: 1825,
     },
@@ -51,8 +43,6 @@ const PRESETS: { key: 'default' | 'extended' | 'minimal'; values: Record<Retenti
     key: 'minimal',
     values: {
       access_log_retention_days: 30,
-      waf_log_retention_days: 30,
-      error_log_retention_days: 7,
       system_log_retention_days: 7,
       audit_log_retention_days: 365,
     },

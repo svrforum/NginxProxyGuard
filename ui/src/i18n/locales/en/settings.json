@@ -397,12 +397,8 @@
       "retention": {
         "title": "Log Retention Settings",
         "description": "Set retention period for each log type. Logs older than this period will be automatically deleted.",
-        "access": "Access Logs",
-        "accessDesc": "All HTTP requests including Bot Filter and Exploit block events · also applies to challenge (CAPTCHA) records",
-        "waf": "WAF Events",
-        "wafDesc": "ModSecurity block/detect events",
-        "error": "Error Logs",
-        "errorDesc": "Nginx errors and warnings",
+        "logs": "Access, WAF and error logs",
+        "logsDesc": "The three are stored together and deleted together after this period. Also applies to challenge (CAPTCHA) records.",
         "system": "System Logs",
         "systemDesc": "System and Docker container logs",
         "audit": "Admin Audit",
@@ -1494,9 +1490,7 @@
     "maintenance": {
       "logRetention": "Older logs are automatically deleted to save disk space. (Runs daily at midnight or on system restart)",
       "rawLogs": "Save raw Nginx access/error logs to disk for external analysis or compliance.",
-      "access": "All HTTP request records including Bot Filter and Exploit block events. Used for traffic analysis.",
-      "waf": "ModSecurity block/detection events.",
-      "error": "Nginx errors and warnings.",
+      "logs": "Access logs (every HTTP request, including Bot Filter and Exploit blocks), WAF events (ModSecurity blocks and detections) and error logs (Nginx errors and warnings). The three are stored together and follow this one retention period.",
       "system": "System and Docker container logs.",
       "audit": "Administrator activity audit logs.",
       "stats": "Retention period for dashboard charts and statistics."

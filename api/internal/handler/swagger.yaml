@@ -13483,6 +13483,28 @@ components:
             GET only. When the stored schedule next fires, read with the
             scheduler's parser. Absent while auto backup is off or when the
             stored schedule cannot be run.
+        access_log_retention_days:
+          type: integer
+          default: 1095
+          description: >-
+            Days the access, WAF and error logs are kept. The three share one
+            table and are deleted together by this period (the daily retention
+            job and POST /logs/cleanup); challenge records follow it too.
+            Below 1: nothing is deleted.
+        waf_log_retention_days:
+          type: integer
+          default: 90
+          description: >-
+            Stored and backed up, but not enforced: WAF events are deleted by
+            access_log_retention_days with the other logs. The UI neither shows
+            nor sends it; a request without it leaves the stored value as is.
+        error_log_retention_days:
+          type: integer
+          default: 30
+          description: >-
+            Stored and backed up, but not enforced: error logs are deleted by
+            access_log_retention_days with the other logs. The UI neither shows
+            nor sends it; a request without it leaves the stored value as is.
         instance_name:
           type: string
           maxLength: 32
