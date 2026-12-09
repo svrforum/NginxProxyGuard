@@ -4345,9 +4345,9 @@ paths:
           A host turns WAF off for itself with `waf_use_global=false` plus
           `waf_enabled=false`.
 
-        ModSecurity rules are not re-parsed by `nginx -s reload`, so a change
-        here only reaches the running WAF after the proxy container restarts.
-        The regenerated `modsec/host_{id}.conf` files are correct immediately.
+        A change here regenerates every inheriting host's `modsec/host_{id}.conf`
+        and reloads nginx, which re-reads those files: it reaches the running WAF
+        without a proxy restart.
       security:
         - BearerAuth: []
       responses:
@@ -4369,7 +4369,8 @@ paths:
 
         On success all proxy host configs are regenerated before the response is
         sent; a regeneration failure returns 500 with the new values already
-        persisted. Applies to the running WAF only after a proxy restart.
+        persisted. The reload that follows applies it to the running WAF; no
+        proxy restart is needed.
       security:
         - BearerAuth: []
       requestBody:
