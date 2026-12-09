@@ -264,7 +264,6 @@
     "userAgent": "User Agent",
     "referer": "Referer",
     "errorMessage": "Error Message",
-    "host": "Host",
     "action": "Action",
     "ruleId": "Rule ID",
     "severity": "Severity",
@@ -788,5 +787,11 @@
     "empty": "No proxy hosts",
     "noMatch": "No host matches the search",
     "readOnly": "Changing the rules needs the permission to change logs."
+  },
+  "method": {
+    "binaryTooltip": "Click to view raw data",
+    "binary": "Binary",
+    "rawData": "Raw Data",
+    "copy": "Copy"
   }
 }

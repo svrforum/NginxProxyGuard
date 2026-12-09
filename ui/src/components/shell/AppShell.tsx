@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
-import { InstanceNameBadge } from '../header/InstanceHeader';
+import { DocumentTitle, InstanceNameBadge } from '../header/InstanceHeader';
 import { findNavLocation } from '../../navigation';
 import { BrandMark, Button, IconButton, IconMenu, IconRefresh, IconX } from '../ui';
 import { SidebarFoot, type SidebarFootProps } from './SidebarFoot';
@@ -57,6 +57,7 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-page lg:flex-row">
+      <DocumentTitle />
       {isDesktop ? (
         <aside
           data-testid="app-sidebar"

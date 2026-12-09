@@ -137,38 +137,6 @@ export async function getPermissions(): Promise<PermissionsResponse> {
   return fetchWithAuth(`${API_BASE}/api-tokens/permissions`);
 }
 
-// Permission labels for display
-export const permissionLabels: Record<string, string> = {
-  '*': 'All Permissions',
-  'proxy:read': 'Proxy Hosts (Read)',
-  'proxy:write': 'Proxy Hosts (Write)',
-  'proxy:delete': 'Proxy Hosts (Delete)',
-  'certificate:read': 'Certificates (Read)',
-  'certificate:write': 'Certificates (Write)',
-  'certificate:delete': 'Certificates (Delete)',
-  'waf:read': 'WAF (Read)',
-  'waf:write': 'WAF (Write)',
-  'logs:read': 'Logs (Read)',
-  'settings:read': 'Settings (Read)',
-  'settings:write': 'Settings (Write)',
-  'backup:read': 'Backups (Read)',
-  'backup:create': 'Backups (Create)',
-  'backup:restore': 'Backups (Restore)',
-  'user:read': 'Users (Read)',
-};
-
-// Permission group labels
-export const permissionGroupLabels: Record<string, { label: string; description: string }> = {
-  read_only: {
-    label: 'Read Only',
-    description: '모든 리소스를 조회할 수 있지만 변경할 수 없습니다.',
-  },
-  operator: {
-    label: 'Operator',
-    description: 'Proxy Host, Certificate, WAF 등을 관리할 수 있습니다.',
-  },
-  admin: {
-    label: 'Full Access',
-    description: '모든 권한을 가집니다.',
-  },
-};
+// The permission groups offered when creating a token, in the order shown.
+// Their names and descriptions are in settings.json under apiTokens.permissionGroups.
+export const permissionGroupKeys = ['read_only', 'operator', 'admin'] as const;

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { permissionGroupLabels } from '../../api/api-tokens';
+import { permissionGroupKeys } from '../../api/api-tokens';
 import { Checkbox, cx } from '../ui';
 
 export interface PermissionsData {
@@ -30,7 +30,7 @@ export function TokenPermissionPicker({
       <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-2 text-label font-semibold text-fg">{t('apiTokens.form.permissionGroups')}</legend>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-          {Object.keys(permissionGroupLabels).map((key) => {
+          {permissionGroupKeys.map((key) => {
             const selected = selectedGroup === key;
             return (
               <button

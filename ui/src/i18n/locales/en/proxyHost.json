@@ -767,7 +767,14 @@
       "hit": "Served from cache",
       "miss": "Not in cache, fetched from origin",
       "expired": "Cache expired, revalidated",
-      "bypass": "Cache bypassed"
+      "bypass": "Cache bypassed",
+      "desc": {
+        "cacheStatus": "Nginx cache status",
+        "cacheControl": "Browser caching directives",
+        "expires": "Expiration date",
+        "etag": "Resource version identifier",
+        "lastModified": "Resource modification date"
+      }
     },
     "security": {
       "score": "Security Headers Score",
@@ -798,7 +805,32 @@
       "lastSync": "Last sync",
       "never": "Not synced yet"
     },
-    "maintenanceNote": "The host is in maintenance mode, so a 503 is expected."
+    "maintenanceNote": "The host is in maintenance mode, so a 503 is expected.",
+    "help": {
+      "responseTime": "How long this server took to get an answer to the test request, connecting and the TLS handshake included; under 500 ms is fast and 2 seconds or more is slow.",
+      "statusCode": "The HTTP status the host returned to the test request; redirects are not followed, so a 301 or 302 shows as is, and anything below 400 is fine.",
+      "protocol": "The HTTP version the test request actually used; HTTP/2 is best, and since it only runs over HTTPS, a host without SSL shows HTTP/1.1.",
+      "ssl": "Whether an HTTPS connection could be made; it does not check that browsers trust the certificate, so see the SSL/TLS tab for its issuer and expiry date.",
+      "sslDetails": {
+        "protocol": "The TLS version this connection used; TLS 1.2 or newer is safe.",
+        "cipherSuite": "The algorithms this connection agreed on with the server; a name with GCM or CHACHA20 in it is a modern one.",
+        "validity": "The day the certificate became valid; it can be used from then until the Valid Until date below.",
+        "daysRemaining": "Days until the certificate expires; certificates with auto-renew are renewed from 30 days before expiry, so with fewer than 30 left, check the renewal status on the Certificates page."
+      },
+      "http": {
+        "http2": "Whether the response to the test request came over HTTP/2, which is only used on HTTPS connections.",
+        "http3": "Judged from the response's Alt-Svc header announcing HTTP/3 (h3); the test does not connect over QUIC itself, and visitors can only use it when UDP port 443 is open as well.",
+        "altSvc": "The response header that tells browsers the site can also be reached over another protocol; when it lists h3, browsers try HTTP/3 for later requests."
+      },
+      "cache": {
+        "status": "The cache result nginx reported in the X-Cache-Status header; HIT on a retest means the cache works, and on a host that caches static assets only, a page showing BYPASS is expected.",
+        "control": "The caching headers in the response: Cache-Control, Expires, ETag and Last-Modified tell browsers how long to keep it and when to check it again."
+      },
+      "security": {
+        "score": "How many of the seven security headers below the response carries; 5 or more is good, 3 or 4 is worth a look, and with fewer, turn on the host's security headers.",
+        "server": "The response's Server header names the web server software; with a version number it helps attackers pick known vulnerabilities, so keep Server Tokens off in Global Settings."
+      }
+    }
   },
   "messages": {
     "createSuccess": "Proxy host created",

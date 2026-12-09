@@ -216,6 +216,16 @@ export function findNavLocation(pathname: string): { section?: NavSection; subPa
   return { section: NAV_SECTIONS.find((s) => s.basePath !== undefined && matchesRoute(s.basePath, pathname)) }
 }
 
+/**
+ * The `navigation` key of the label the sidebar shows for `pathname`: the
+ * sub-page's on a sub-page, otherwise the section's. Undefined for a path no
+ * section claims.
+ */
+export function navLabelKey(pathname: string): string | undefined {
+  const { section, subPage } = findNavLocation(pathname)
+  return (subPage ?? section)?.labelKey
+}
+
 /** True when `pathname` belongs to the section (it is the one expanded in the sidebar). */
 export function isInSection(section: NavSection, pathname: string): boolean {
   return findNavLocation(pathname).section === section
