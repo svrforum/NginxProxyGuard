@@ -25,17 +25,19 @@ import { formatDateTime } from '../utils/dateTime'
 import ModalShell from './common/ModalShell'
 import { Button, ModalBody, ModalHeader, ModalTabs, Notice, Spinner, Tab } from './ui'
 
+export type AccountTab = 'info' | 'password' | '2fa' | 'api-tokens'
+
 interface AccountSettingsProps {
+  /** The tab it opens on (Settings › API tokens opens 'api-tokens'). */
+  initialTab?: AccountTab
   onClose: () => void
   onLogout: () => void
 }
 
-type AccountTab = 'info' | 'password' | '2fa' | 'api-tokens'
-
-export default function AccountSettings({ onClose, onLogout }: AccountSettingsProps) {
+export default function AccountSettings({ initialTab = 'info', onClose, onLogout }: AccountSettingsProps) {
   const { t } = useTranslation(['auth', 'common', 'navigation'])
   const { currentLanguage, changeLanguage, supportedLanguages, languageNames } = useLanguage(true)
-  const [activeTab, setActiveTab] = useState<AccountTab>('info')
+  const [activeTab, setActiveTab] = useState<AccountTab>(initialTab)
   const [accountInfo, setAccountInfo] = useState<AccountInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

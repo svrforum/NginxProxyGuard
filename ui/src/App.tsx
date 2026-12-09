@@ -18,6 +18,7 @@ import { useDarkMode } from './hooks/useDarkMode'
 import { usePermissions } from './hooks/usePermissions'
 import { firstOfferedPage } from './navigation'
 import { SyncProgressModal, SyncAllResult } from './components/SyncProgressModal'
+import type { AccountTab } from './components/AccountSettings'
 
 // Lazy-loaded route components
 const Dashboard = lazy(() => import('./components/Dashboard'))
@@ -66,7 +67,8 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
   const [showForm, setShowForm] = useState(false)
   const [editingHost, setEditingHost] = useState<ProxyHost | null>(null)
   const [initialFormTab, setInitialFormTab] = useState<ProxyHostTabType>('basic')
-  const [showAccountSettings, setShowAccountSettings] = useState(false)
+  // Which tab the account dialog is open on; null while it is closed.
+  const [accountTab, setAccountTab] = useState<AccountTab | null>(null)
   const [isSyncing, setIsSyncing] = useState(false)
   const [showSyncModal, setShowSyncModal] = useState(false)
   const [syncResult, setSyncResult] = useState<SyncAllResult | null>(null)
@@ -155,7 +157,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       onSyncAll={handleSyncAll}
       isDark={isDark}
       onToggleTheme={onToggleTheme}
-      onOpenAccount={() => setShowAccountSettings(true)}
+      onOpenAccount={(tab) => setAccountTab(tab ?? 'info')}
       onLogout={handleLogout}
     >
       <Suspense fallback={<PageSpinner />}>
@@ -233,10 +235,11 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       )}
 
       {/* Account Settings Modal */}
-      {showAccountSettings && (
+      {accountTab && (
         <Suspense fallback={<OverlaySpinner />}>
           <AccountSettings
-            onClose={() => setShowAccountSettings(false)}
+            initialTab={accountTab}
+            onClose={() => setAccountTab(null)}
             onLogout={handleLogout}
           />
         </Suspense>

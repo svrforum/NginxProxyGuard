@@ -49,9 +49,9 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
       closeDrawer();
       foot.onSyncAll();
     },
-    onOpenAccount: () => {
+    onOpenAccount: (tab) => {
       closeDrawer();
-      foot.onOpenAccount();
+      foot.onOpenAccount(tab);
     },
   };
 
@@ -169,7 +169,7 @@ function SidebarBody({ homePath, foot, onNavigate, closeButton, drawer = false }
         {closeButton}
       </div>
       <div ref={scrollRef} data-testid="sidebar-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
-        <SidebarNav onNavigate={onNavigate} drawer={drawer} />
+        <SidebarNav onNavigate={onNavigate} drawer={drawer} onOpenDialog={foot.onOpenAccount} />
       </div>
       <div
         data-more-below={edges.below || undefined}

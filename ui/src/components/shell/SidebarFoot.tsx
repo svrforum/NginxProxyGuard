@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { User } from '../../api/auth';
+import type { NavDialog } from '../../navigation';
 import { HeaderVersion } from '../header/InstanceHeader';
 import { accountRoleLabel } from '../settings/roleLabel';
 import { Button, IconButton, IconMoon, IconRefresh, IconSun } from '../ui';
@@ -13,7 +14,8 @@ export interface SidebarFootProps {
   onSyncAll: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
-  onOpenAccount: () => void;
+  /** Opens the account dialog, on the given tab (from the API tokens entry) or its first. */
+  onOpenAccount: (tab?: NavDialog) => void;
   onLogout: () => void;
 }
 
@@ -61,7 +63,7 @@ export function SidebarFoot({
       <div className="flex items-center gap-1">
         <button
           type="button"
-          onClick={onOpenAccount}
+          onClick={() => onOpenAccount()}
           data-testid="account-button"
           title={t('account.myAccount')}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 py-1 text-start transition-[background-color] duration-150 ease-out hover:bg-hover"

@@ -102,7 +102,8 @@
       "notifications": "알림",
       "trustedProxies": "신뢰 프록시",
       "dnsEntries": "도메인 항목(DDNS)",
-      "errorPages": "에러 페이지"
+      "errorPages": "에러 페이지",
+      "apiTokens": "API 토큰"
     }
   },
   "loading": "로딩 중...",

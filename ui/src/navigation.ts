@@ -31,6 +31,9 @@ export interface NavPermissions {
 
 export type NavPredicate = (perms: NavPermissions) => boolean
 
+/** A dialog a sub-page entry opens in place of a page: the account dialog's tab. */
+export type NavDialog = 'api-tokens'
+
 export interface NavSubPage {
   /** The page wrapper's `subTab` value. */
   key: string
@@ -38,8 +41,11 @@ export interface NavSubPage {
    * The sub-page's own route. It need not start with the section's basePath:
    * a section may list a page that lives under another prefix, and the
    * section still expands for it (matching is by these routes first).
+   * Absent on an entry that opens a dialog: it is never the current page.
    */
-  route: string
+  route?: string
+  /** Opens this dialog instead of a page. */
+  dialog?: NavDialog
   /** Key in the `navigation` namespace. */
   labelKey: string
   /** Hidden when this returns false. Omitted: visible whenever the section is. */
@@ -149,6 +155,7 @@ const SETTINGS_SUB_PAGES: NavSubPage[] = [
   { key: 'users', route: '/settings/users', labelKey: 'subTabs.settings.users', visible: area('user'), groupLabelKey: 'subTabs.settings.groups.access', writeArea: 'user' },
   { key: 'roles', route: '/settings/roles', labelKey: 'subTabs.settings.roles', visible: area('role'), groupLabelKey: 'subTabs.settings.groups.access', writeArea: 'role' },
   { key: 'sso', route: '/settings/sso', labelKey: 'subTabs.settings.sso', visible: area('user'), groupLabelKey: 'subTabs.settings.groups.access', writeArea: 'user' },
+  { key: 'api-tokens', dialog: 'api-tokens', labelKey: 'subTabs.settings.apiTokens', visible: perm('apitoken:read'), groupLabelKey: 'subTabs.settings.groups.access' },
   { key: 'maintenance', route: '/settings/maintenance', labelKey: 'subTabs.settings.maintenance', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.operations', writeArea: 'settings' },
   { key: 'backups', route: '/settings/backups', labelKey: 'subTabs.settings.backups', visible: area('backup'), groupLabelKey: 'subTabs.settings.groups.operations' },
   { key: 'system-logs', route: '/settings/system-logs', labelKey: 'sidebar.items.systemLogCollection', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.operations', writeArea: 'settings' },
@@ -196,8 +203,9 @@ export const NAV_GROUPS: NavGroup[] = [
         labelKey: 'menu.settings',
         icon: IconSettings,
         // Shown when any of its pages is: a hand-kept area list once offered the
-        // section to roles that could open none of them.
-        visible: anyOf(SETTINGS_SUB_PAGES),
+        // section to roles that could open none of them. (The API token entry is
+        // a dialog, also reachable from the account name, so it does not count.)
+        visible: anyOf(SETTINGS_SUB_PAGES.filter((s) => s.route)),
         subPages: SETTINGS_SUB_PAGES,
       },
     ],
@@ -218,7 +226,7 @@ function matchesRoute(route: string, pathname: string): boolean {
  */
 export function findNavLocation(pathname: string): { section?: NavSection; subPage?: NavSubPage } {
   for (const section of NAV_SECTIONS) {
-    const subPage = section.subPages?.find((s) => matchesRoute(s.route, pathname))
+    const subPage = section.subPages?.find((s) => s.route !== undefined && matchesRoute(s.route, pathname))
     if (subPage) return { section, subPage }
   }
   return { section: NAV_SECTIONS.find((s) => s.basePath !== undefined && matchesRoute(s.basePath, pathname)) }
@@ -277,7 +285,7 @@ export function subPageRuns(subPages: NavSubPage[]): NavSubPageRun[] {
  * restricted role is not sent to a page that only says "no permission".
  */
 export function sectionTarget(section: NavSection, perms: NavPermissions): string {
-  return visibleSubPages(section, perms)[0]?.route ?? section.route
+  return visibleSubPages(section, perms).find((s) => s.route)?.route ?? section.route
 }
 
 /**
