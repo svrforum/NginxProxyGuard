@@ -286,7 +286,8 @@ services:
             "forward_scheme": "http",
             "forward_host": "127.0.0.1",
             "forward_port": '$$WHOAMI_PORT',
-            "caching_enabled": false,
+            "enabled": true,
+            "cache_enabled": false,
             "block_exploits": false,
             "waf_enabled": false
           }')
@@ -339,11 +340,11 @@ services:
             "forward_scheme": "http",
             "forward_host": "127.0.0.1",
             "forward_port": '$$WHOAMI_PORT',
-            "caching_enabled": true,
+            "cache_enabled": true,
             "block_exploits": false,
             "waf_enabled": false
           }')
-        if echo "$$UPDATE_RESP" | grep -q '"caching_enabled":true'; then
+        if echo "$$UPDATE_RESP" | grep -q '"cache_enabled":true'; then
           echo "✅ PASS: Proxy host updated successfully"
         else
           echo "❌ FAIL: Failed to update proxy host"
