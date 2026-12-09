@@ -2343,7 +2343,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/BannedIP'
         '400':
-          description: ip_address missing or not a valid IPv4/IPv6/CIDR value, or reason holds a line break or control character
+          description: >-
+            ip_address missing or not a valid IPv4/IPv6/CIDR value, or reason
+            holds a line break or control character. "field" names the refused
+            field (ip_address or reason).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  field:
+                    type: string
+                    enum: [ip_address, reason]
 
     delete:
       tags: [Security]
