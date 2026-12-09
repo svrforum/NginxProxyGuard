@@ -712,5 +712,12 @@
     "saveSuccess": "Global WAF default saved and applied to inheriting hosts",
     "saveFailed": "Failed to save global WAF default",
     "unsavedChanges": "You have unsaved changes"
+  },
+  "globalDefaultsUsage": {
+    "inherit_one": "<b>{{count}}</b> host follows this default",
+    "inherit_other": "<b>{{count}}</b> hosts follow this default",
+    "override_one": "<b>{{count}}</b> uses its own settings",
+    "override_other": "<b>{{count}}</b> use their own settings",
+    "disable": "<b>{{count}}</b> turned it off"
   }
 }

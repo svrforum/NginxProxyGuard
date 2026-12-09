@@ -31,7 +31,8 @@ func resolveGeo(global *model.GlobalGeoRestriction, host *model.GeoRestriction) 
 	}
 
 	// Override: host runs its own geo restriction.
-	if host != nil && host.Enabled {
+	mode := geoMode(host)
+	if mode == modeOverride {
 		geo := *host
 		geo.AllowedDNS = hostDNS
 		return &geo
@@ -39,7 +40,7 @@ func resolveGeo(global *model.GlobalGeoRestriction, host *model.GeoRestriction) 
 
 	// Disable: no geo block for this host, but keep its AllowedIPs alive so the
 	// cloud/bot priority-allow sections still see them.
-	if host != nil && host.DisableGlobal {
+	if mode == modeDisable {
 		if len(hostAllowed) == 0 && len(hostDNS) == 0 {
 			return nil
 		}

@@ -9,6 +9,7 @@ import { dnsNeedsPolling } from './common/dns/dnsName'
 import { DNS_POLL_MS, dnsConfigKey, dnsNamesErrorsOf, type DnsNamesError } from './common/dns/dnsListField'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
+import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
 
 type Draft = UpdateGlobalRateLimitRequest & { enabled: boolean }
 
@@ -78,6 +79,7 @@ export function GlobalRateLimitManager() {
     mutationFn: (draft: Draft) => updateGlobalRateLimit(draft),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['global-rate-limit'] })
+      queryClient.invalidateQueries({ queryKey: GLOBAL_DEFAULTS_USAGE_KEY })
       setDirty(false)
       setNameErrors([])
       showSuccess(t('globalRateLimit.saveSuccess'))
@@ -99,6 +101,7 @@ export function GlobalRateLimitManager() {
 
   return (
     <GlobalDefaultLayout
+      usage="rate_limit"
       title={t('navigation:sidebar.items.globalRateLimit')}
       description={t('globalRateLimit.subtitle')}
       loading={isLoading}

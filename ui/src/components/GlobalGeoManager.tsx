@@ -15,6 +15,7 @@ import { DNS_POLL_MS, dnsConfigKey, dnsNamesErrorsOf, type DnsNamesError } from 
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
 import { Card, EmptyState, IconChevronRight, IconGlobe, Section, buttonClasses } from './ui'
+import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
 
 const EMPTY_GEO: GeoDataState = {
   enabled: false,
@@ -108,6 +109,7 @@ export function GlobalGeoManager() {
     mutationFn: (req: Partial<GlobalGeoRestriction>) => updateGlobalGeo(req),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['global-geo'] })
+      queryClient.invalidateQueries({ queryKey: GLOBAL_DEFAULTS_USAGE_KEY })
       setDirty(false)
       setNameErrors([])
       showSuccess(t('globalGeo.saveSuccess'))
@@ -155,6 +157,7 @@ export function GlobalGeoManager() {
 
   return (
     <GlobalDefaultLayout
+      usage="geo"
       title={t('navigation:sidebar.items.globalGeo')}
       description={t('globalGeo.subtitle')}
       loading={isLoading || permissionsLoading || (canReadGeoIPStatus && geoipLoading)}

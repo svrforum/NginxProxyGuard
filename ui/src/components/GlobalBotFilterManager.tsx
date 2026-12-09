@@ -7,6 +7,7 @@ import { allowedAgentsSaveIssue } from './proxy-host/tabs/security/allowedAgents
 import { usePermissions } from '../hooks/usePermissions'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
+import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
 
 type BotFilterDraft = Omit<GlobalBotFilter, 'id' | 'created_at' | 'updated_at'>
 
@@ -68,6 +69,7 @@ export function GlobalBotFilterManager() {
     mutationFn: () => updateGlobalBotFilter(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['global-bot-filter'] })
+      queryClient.invalidateQueries({ queryKey: GLOBAL_DEFAULTS_USAGE_KEY })
       setDirty(false)
       showSuccess(t('globalBotFilter.saveSuccess'))
     },
@@ -93,6 +95,7 @@ export function GlobalBotFilterManager() {
 
   return (
     <GlobalDefaultLayout
+      usage="bot_filter"
       title={t('navigation:sidebar.items.globalBotFilter')}
       description={t('globalBotFilter.subtitle')}
       loading={isLoading}

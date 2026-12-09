@@ -6,6 +6,7 @@ import { CloudProviderFields } from './proxy-host/tabs/security/CloudProviderFie
 import { usePermissions } from '../hooks/usePermissions'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
+import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
 
 export function GlobalCloudProviderManager() {
   const { t } = useTranslation('waf')
@@ -44,6 +45,7 @@ export function GlobalCloudProviderManager() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['global-cloud-providers'] })
+      queryClient.invalidateQueries({ queryKey: GLOBAL_DEFAULTS_USAGE_KEY })
       setDirty(false)
       showSuccess(t('globalCloudProviders.saveSuccess'))
     },
@@ -59,6 +61,7 @@ export function GlobalCloudProviderManager() {
 
   return (
     <GlobalDefaultLayout
+      usage="cloud_providers"
       title={t('navigation:sidebar.items.globalCloud')}
       description={t('globalCloudProviders.subtitle')}
       loading={isLoading}

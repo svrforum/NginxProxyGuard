@@ -4393,6 +4393,48 @@ paths:
             Config regeneration failed, or the database rejected the values —
             `paranoia_level` must be 1-4 and `anomaly_threshold` 1-100
             (CHECK constraints; the API does not pre-validate them).
+  /settings/global-defaults/usage:
+    get:
+      tags: [Settings]
+      summary: Count the proxy hosts each global security default reaches
+      description: |
+        For each global security default, how many proxy hosts follow it
+        (`inherit`), run their own settings (`override`), or turned the feature
+        off for themselves (`disable`). Each host is classified by the same rule
+        the config generator resolves it with:
+
+        - `waf` — `waf_use_global=true` is inherit; otherwise `waf_enabled`
+          true is override, false is disable.
+        - `geo`, `bot_filter`, `rate_limit`, `security_headers` — a host row with
+          `enabled=true` is override; a row with `disable_global=true` is
+          disable; no row, or a row with neither, is inherit.
+        - `cloud_providers` — a host blocking any provider is override (even
+          with `cloud_disable_global` set); `cloud_disable_global=true` is
+          disable; otherwise inherit.
+
+        Every proxy host is counted, whatever its type or enabled state, so each
+        feature's three numbers add up to `total_hosts`. Fail2ban is not
+        included: a host without its own fail2ban settings has no jail rather
+        than following the global one.
+
+        Role permission `waf:read`, like the global default GETs; API tokens
+        need the `settings:read` scope.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Host counts per global default
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlobalDefaultsUsage'
+        '500':
+          description: Database error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /settings/global-geo:
     get:
       tags: [Settings]
@@ -14589,6 +14631,38 @@ components:
         updated_at:
           type: string
           format: date-time
+    GlobalDefaultUsage:
+      type: object
+      required: [inherit, override, disable]
+      properties:
+        inherit:
+          type: integer
+          description: Hosts that follow the global default.
+        override:
+          type: integer
+          description: Hosts that run their own settings.
+        disable:
+          type: integer
+          description: Hosts that turned the feature off for themselves.
+    GlobalDefaultsUsage:
+      type: object
+      required: [total_hosts, waf, geo, bot_filter, rate_limit, cloud_providers, security_headers]
+      properties:
+        total_hosts:
+          type: integer
+          description: Every proxy host; each feature's three counts add up to it.
+        waf:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        geo:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        bot_filter:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        rate_limit:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        cloud_providers:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        security_headers:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
     GlobalWAF:
       type: object
       description: |

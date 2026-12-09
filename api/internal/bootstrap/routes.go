@@ -843,6 +843,9 @@ func registerSecurityRoutes(v1 *echo.Group, h *handler.SecurityHandler) {
 	v1.PUT("/settings/global-waf", h.UpdateGlobalWAF, settingsWrite)
 	v1.GET("/settings/global-bot-filter", h.GetGlobalBotFilter, settingsRead)
 	v1.PUT("/settings/global-bot-filter", h.UpdateGlobalBotFilter, settingsWrite)
+	// How many hosts each global default above reaches; read by the caption
+	// under each global default page, so it is gated like those pages' GETs.
+	v1.GET("/settings/global-defaults/usage", h.GetGlobalDefaultsUsage, settingsRead)
 
 	// URI block (per proxy host)
 	v1.GET("/uri-blocks", h.ListAllURIBlocks, proxyRead)

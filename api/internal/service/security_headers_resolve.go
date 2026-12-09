@@ -7,12 +7,10 @@ import "nginx-proxy-guard/internal/model"
 // the template reads. Same 3-state as resolveBotFilter (override / disable /
 // inherit). Inherit builds a fresh SecurityHeaders from the global.
 func resolveSecurityHeaders(global *model.GlobalSecurityHeaders, host *model.SecurityHeaders) *model.SecurityHeaders {
-	// Override: host runs its own security headers.
-	if host != nil && host.Enabled {
+	switch securityHeadersMode(host) {
+	case modeOverride: // host runs its own security headers
 		return host
-	}
-	// Disable: host opted out of the global default.
-	if host != nil && host.DisableGlobal {
+	case modeDisable: // host opted out of the global default
 		return nil
 	}
 	// Inherit: use the global default when enabled.

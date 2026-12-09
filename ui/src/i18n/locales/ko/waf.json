@@ -712,5 +712,10 @@
     "saveSuccess": "전역 WAF 기본값이 저장되어 상속 중인 호스트에 적용되었습니다",
     "saveFailed": "전역 WAF 기본값 저장에 실패했습니다",
     "unsavedChanges": "저장되지 않은 변경사항이 있습니다"
+  },
+  "globalDefaultsUsage": {
+    "inherit": "이 기본값을 따르는 호스트 <b>{{count}}</b>개",
+    "override": "자체 설정 <b>{{count}}</b>개",
+    "disable": "사용 안 함 <b>{{count}}</b>개"
   }
 }

@@ -23,14 +23,12 @@ import "nginx-proxy-guard/internal/model"
 // the scope rl:global when it inherits. An overriding host gets a copy of its
 // row: the row is the repository's.
 func resolveRateLimit(global *model.GlobalRateLimit, host *model.RateLimit, hostID string) *model.RateLimit {
-	// Override: host runs its own rate limit.
-	if host != nil && host.Enabled {
+	switch rateLimitMode(host) {
+	case modeOverride: // host runs its own rate limit
 		rl := *host
 		rl.WhitelistDNS = dnsRefs(model.DNSScopeKindRateLimit+":"+host.ProxyHostID, host.WhitelistHostnames)
 		return &rl
-	}
-	// Disable: host opted out of the global default.
-	if host != nil && host.DisableGlobal {
+	case modeDisable: // host opted out of the global default
 		return nil
 	}
 	// Inherit: build a per-host zone from the global values when enabled.
