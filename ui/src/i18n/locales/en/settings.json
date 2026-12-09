@@ -1234,6 +1234,9 @@
       "enableDescription": "Automatically create backups according to the schedule",
       "schedule": "Backup Schedule (Cron)",
       "scheduleHelp": "Default: {{default}} (Daily at 02:00). Format: Minute Hour Day Month DayOfWeek",
+      "scheduleInvalid": "Auto backup cannot run on this schedule. Enter five fields: minute hour day month weekday (e.g. 0 2 * * * = daily at 02:00).",
+      "scheduleNotRunning": "The saved schedule cannot be read, so no automatic backup runs. Enter a valid schedule and save.",
+      "nextRun": "Next run: {{time}}",
       "retentionCount": "Backup Retention Count",
       "retentionHelp": "Oldest backups will be deleted when count is exceeded",
       "count": "files"

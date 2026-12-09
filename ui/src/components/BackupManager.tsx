@@ -22,6 +22,7 @@ import { usePageVisibility } from '../hooks/usePageVisibility';
 import { usePermissions } from '../hooks/usePermissions';
 import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
+import { ApiError } from '../api/client';
 import { Button, ErrorBanner, IconPlus, PageHeader, Pagination, useConfirm } from './ui';
 
 const PER_PAGE = 50;
@@ -52,6 +53,8 @@ export default function BackupManager() {
     description: '',
   });
   const [editedSettings, setEditedSettings] = useState<UpdateSystemSettingsRequest>({});
+  // A schedule the API refuses is shown at the field, the typed text kept.
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [settingsSaveMessage, setSettingsSaveMessage, clearSettingsMessage] = useActionResult();
   const [actionMessage, setActionMessage, clearActionMessage] = useActionResult();
 
@@ -96,11 +99,16 @@ export default function BackupManager() {
       setSettingsSaveMessage({ type: 'success', text: t('backupManager.messages.saveSuccess') });
     },
     onError: (error: Error) => {
+      if (error instanceof ApiError && error.field === 'auto_backup_schedule') {
+        setScheduleError(t('backupManager.autoBackup.scheduleInvalid'));
+        return;
+      }
       setSettingsSaveMessage({ type: 'error', text: t('backupManager.messages.saveFailed', { error: error.message }) });
     },
   });
 
   const handleSettingsChange = (key: keyof UpdateSystemSettingsRequest, value: string | number | boolean | object) => {
+    if (key === 'auto_backup_schedule') setScheduleError(null);
     setEditedSettings((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -321,6 +329,7 @@ export default function BackupManager() {
           isSaving={updateSettingsMutation.isPending}
           saveMessage={settingsSaveMessage}
           onDismissMessage={clearSettingsMessage}
+          scheduleError={scheduleError}
           canWrite={canWriteSettings}
         />
       )}

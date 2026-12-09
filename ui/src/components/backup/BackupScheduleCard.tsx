@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HelpTip } from '../common/HelpTip';
+import { DATE, HOUR_MINUTE, formatDateTime } from '../../utils/dateTime';
 import type { SystemSettings, UpdateSystemSettingsRequest } from '../../types/settings';
 import type { ActionResult } from '../settings/useActionResult';
 import { ResultNotice } from '../settings/ResultNotice';
@@ -14,6 +16,8 @@ interface BackupScheduleCardProps {
   isSaving: boolean;
   saveMessage: ActionResult | null;
   onDismissMessage: () => void;
+  /** The API refused the schedule: shown at the field. */
+  scheduleError?: string | null;
   canWrite: boolean;
 }
 
@@ -35,9 +39,14 @@ export function BackupScheduleCard({
   isSaving,
   saveMessage,
   onDismissMessage,
+  scheduleError,
   canWrite,
 }: BackupScheduleCardProps) {
   const { t } = useTranslation(['settings', 'common']);
+  const scheduleRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (scheduleError) scheduleRef.current?.focus();
+  }, [scheduleError]);
 
   const getValue = <K extends keyof SystemSettings>(key: K): SystemSettings[K] | undefined => {
     if (key in editedSettings) {
@@ -45,6 +54,19 @@ export function BackupScheduleCard({
     }
     return systemSettings?.[key];
   };
+
+  // When the stored schedule next runs, as the API reads it with the
+  // scheduler's parser. Shown while auto backup is on and the schedule is
+  // the stored one; an edit not yet saved has no answer from the server.
+  const showsStored =
+    !('auto_backup_schedule' in editedSettings) && !('auto_backup_enabled' in editedSettings) && !!systemSettings?.auto_backup_enabled;
+  const nextRun = showsStored ? systemSettings?.auto_backup_next_run : undefined;
+  const nextRunLine = nextRun
+    ? t('backupManager.autoBackup.nextRun', { time: formatDateTime(nextRun, { ...DATE, ...HOUR_MINUTE }) })
+    : undefined;
+  // On, and the API cannot read the stored schedule (saved before it was
+  // checked, or restored from an older backup): no backup runs on it.
+  const storedScheduleError = showsStored && !nextRun ? t('backupManager.autoBackup.scheduleNotRunning') : undefined;
 
   return (
     <Section
@@ -81,9 +103,16 @@ export function BackupScheduleCard({
           {/* Schedule */}
           <Field
             label={<HelpLabel text={t('backupManager.autoBackup.schedule')} help="help.backup.schedule" />}
-            hint={t('backupManager.autoBackup.scheduleHelp', { default: '0 2 * * *' })}
+            hint={
+              <>
+                {t('backupManager.autoBackup.scheduleHelp', { default: '0 2 * * *' })}
+                {nextRunLine && <span className="mt-1 block font-medium text-fg-muted tabular-nums">{nextRunLine}</span>}
+              </>
+            }
+            error={scheduleError ?? storedScheduleError}
           >
             <Input
+              ref={scheduleRef}
               type="text"
               value={(editedSettings.auto_backup_schedule ?? systemSettings?.auto_backup_schedule) || '0 2 * * *'}
               onChange={(e) => onSettingsChange('auto_backup_schedule', e.target.value)}
