@@ -39,6 +39,18 @@ interface UseProxyHostSubmitArgs {
   onClose: () => void
 }
 
+/** Request fields only a stream (TCP/UDP) host uses. */
+const STREAM_FIELDS = [
+  'stream_listen_host',
+  'stream_listen_port',
+  'stream_protocol',
+  'stream_ssl_preread',
+  'stream_accept_proxy_protocol',
+  'stream_send_proxy_protocol',
+  'stream_proxy_connect_timeout',
+  'stream_proxy_timeout',
+] as const satisfies readonly (keyof CreateProxyHostRequest)[]
+
 /** Fresh save-progress state — closed modal, no error. */
 const INITIAL_PROGRESS: SaveProgressState = {
   isOpen: false,
@@ -358,7 +370,12 @@ export function useProxyHostSubmit({
       auth_bypass_paths: state.formData.auth_bypass_paths,
     }
 
-    if (data.proxy_type === 'stream') {
+    if (data.proxy_type !== 'stream') {
+      // The stream fields belong to stream hosts only. The form fills them with
+      // defaults (tcp, port 0), which a save of an HTTP host used to write over
+      // whatever the host held; the API keeps an omitted field as it is.
+      for (const key of STREAM_FIELDS) delete data[key]
+    } else {
       const protocol = data.stream_protocol || 'tcp'
       data.forward_scheme = protocol
       // Stream TLS termination (ssl_enabled + certificate) is allowed for TCP and
