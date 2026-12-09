@@ -571,7 +571,18 @@
     },
     "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
     "tabHasErrors": "(고칠 항목 있음)",
-    "discard": "버리기"
+    "discard": "버리기",
+    "globalDefault": {
+      "value": "전역 기본값: <b>{{value}}</b>",
+      "onWith": "켜짐 ({{detail}})",
+      "wafBlocking": "차단 모드",
+      "wafDetection": "탐지 모드",
+      "geoBlock_other": "국가 {{count}}개 차단",
+      "geoAllow_other": "국가 {{count}}개만 허용",
+      "cloudBlocked_other": "제공자 {{count}}곳 차단",
+      "rateLimit": "초당 {{rps}}건, 버스트 {{burst}}",
+      "openLabel": "{{page}} (새 탭에서 열림)"
+    }
   },
   "dockerSelector": {
     "title": "Docker 컨테이너 선택",

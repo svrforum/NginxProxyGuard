@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { HelpTip } from '../../../common/HelpTip'
 import { InheritOverrideControl, type InheritOverrideValue } from '../../../common/InheritOverrideControl'
 import { WAFFields } from './WAFFields'
+import { InheritedDefaultHint } from './InheritedDefaultHint'
 
 interface WAFSettingsProps {
   formData: CreateProxyHostRequest
@@ -41,9 +42,7 @@ export function WAFSettings({ formData, setFormData }: WAFSettingsProps) {
 
       <InheritOverrideControl value={mode} onChange={handleModeChange} label={t('form.waf.title')} />
 
-      {mode === 'inherit' && (
-        <p className="text-caption text-fg-subtle">{t('form.waf.inheritHint')}</p>
-      )}
+      {mode === 'inherit' && <InheritedDefaultHint feature="waf" hint={t('form.waf.inheritHint')} />}
       {mode === 'disable' && (
         <p className="text-caption text-fg-subtle">{t('form.waf.disableHint')}</p>
       )}

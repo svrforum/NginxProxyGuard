@@ -571,7 +571,21 @@
     },
     "discardConfirm": "Discard your unsaved changes and close?",
     "tabHasErrors": "(has fields to fix)",
-    "discard": "Discard"
+    "discard": "Discard",
+    "globalDefault": {
+      "value": "Global default: <b>{{value}}</b>",
+      "onWith": "On ({{detail}})",
+      "wafBlocking": "blocking mode",
+      "wafDetection": "detection mode",
+      "geoBlock_one": "{{count}} country blocked",
+      "geoBlock_other": "{{count}} countries blocked",
+      "geoAllow_one": "only {{count}} country allowed",
+      "geoAllow_other": "only {{count}} countries allowed",
+      "cloudBlocked_one": "{{count}} provider blocked",
+      "cloudBlocked_other": "{{count}} providers blocked",
+      "rateLimit": "{{rps}} requests/s, burst {{burst}}",
+      "openLabel": "{{page}} (opens in a new tab)"
+    }
   },
   "dockerSelector": {
     "title": "Select Docker Container",

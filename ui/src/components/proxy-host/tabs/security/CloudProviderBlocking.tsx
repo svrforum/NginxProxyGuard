@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { HelpTip } from '../../../common/HelpTip'
 import { InheritOverrideControl, type InheritOverrideValue } from '../../../common/InheritOverrideControl'
 import { CloudProviderFields } from './CloudProviderFields'
+import { InheritedDefaultHint } from './InheritedDefaultHint'
 import { Badge } from '../../../ui'
 
 interface CloudProviderBlockingProps {
@@ -74,7 +75,7 @@ export function CloudProviderBlocking({
       />
 
       {mode === 'inherit' && (
-        <p className="text-caption text-fg-subtle">{t('form.security.cloudProvider.inheritHint')}</p>
+        <InheritedDefaultHint feature="cloud" hint={t('form.security.cloudProvider.inheritHint')} />
       )}
       {mode === 'disable' && (
         <p className="text-caption text-fg-subtle">{t('form.security.cloudProvider.disableHint')}</p>
