@@ -62,6 +62,7 @@ export function ActiveFilterTags({ filter, onRemove, onReset, canReset = false }
       'ai_bot': t('bots.aiBot'),
       'suspicious': t('bots.suspicious'),
       'search_engine': t('bots.searchEngine'),
+      'custom': t('bots.custom'),
     };
     tags.push({ key: 'bot_category', label: t('filters.botCategory'), value: botCategoryLabels[filter.bot_category] || filter.bot_category });
   }

@@ -329,6 +329,7 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
               <option value="ai_bot">{t('bots.aiBot')}</option>
               <option value="suspicious">{t('bots.suspicious')}</option>
               <option value="search_engine">{t('bots.searchEngine')}</option>
+              <option value="custom">{t('bots.custom')}</option>
             </Select>
           </FilterField>
         )}

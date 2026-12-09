@@ -169,7 +169,8 @@
     "badBot": "Bad Bot",
     "aiBot": "AI Bot",
     "suspicious": "의심스러움",
-    "searchEngine": "검색 엔진"
+    "searchEngine": "검색 엔진",
+    "custom": "사용자 지정"
   },
   "table": {
     "columns": {
