@@ -169,6 +169,9 @@ services:
         NGINX_PORT=$${NGINX_HTTP_PORT:-28080}
         API_PORT=$${API_HOST_PORT:-29080}
         WHOAMI_PORT=$${WHOAMI_PORT:-28888}
+        # The proxy-host checks carry on after a failure so the host still gets
+        # cleaned up; this remembers that one failed and fails the run at the end.
+        FAILED=0
 
         echo "Testing ports: NGINX=$$NGINX_PORT, API=$$API_PORT, WHOAMI=$$WHOAMI_PORT"
         echo ""
@@ -314,7 +317,7 @@ services:
         else
           echo "❌ FAIL: Proxy routing failed"
           echo "Response: $$PROXY_RESP"
-          # Don't exit, continue to cleanup
+          FAILED=1
         fi
 
         # Get proxy host to verify
@@ -327,6 +330,7 @@ services:
         else
           echo "❌ FAIL: Failed to get proxy host"
           echo "Response: $$GET_RESP"
+          FAILED=1
         fi
 
         # Update proxy host
@@ -349,6 +353,7 @@ services:
         else
           echo "❌ FAIL: Failed to update proxy host"
           echo "Response: $$UPDATE_RESP"
+          FAILED=1
         fi
 
         # Delete proxy host
@@ -363,12 +368,17 @@ services:
         else
           echo "❌ FAIL: Failed to delete proxy host (HTTP $$HTTP_CODE)"
           echo "Response: $$DELETE_RESP"
+          FAILED=1
         fi
 
         # ============================================================
         # Summary
         # ============================================================
         echo ""
+        if [ "$$FAILED" -ne 0 ]; then
+          echo "=== Host Mode Tests FAILED ==="
+          exit 1
+        fi
         echo "=== All Host Mode Tests Passed ==="
 
 # Isolated network for testing
