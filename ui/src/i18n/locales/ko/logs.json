@@ -276,7 +276,8 @@
     "blockReason": "차단 원인",
     "exploitRule": "Exploit 규칙",
     "botCategory": "봇 분류",
-    "matchedURI": "매칭된 URI"
+    "matchedURI": "매칭된 URI",
+    "unrecordedBlock": "차단 사유가 기록되지 않았어요. WAF가 막았다면 <events>WAF 이벤트</events>에 있어요."
   },
   "disableRule": {
     "button": "이 정책 비활성화",

@@ -9,7 +9,8 @@ import { formatBytes } from '../utils';
 import { fetchExploitRules } from '../../../api/exploit-rules';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { StatusCodeBadge, MethodBadge, BlockReasonBadge } from '../badges';
-import { Badge, Button, Field, Input, Section, SegmentedControl, Select } from '../../ui';
+import { Badge, Button, Field, IconInfo, Input, Section, SegmentedControl, Select } from '../../ui';
+import { OfferedLink } from '../../common/OfferedLink';
 import { ActionWell, DetailGrid, DetailItem } from './DetailParts';
 
 // IP Ban Form
@@ -326,8 +327,45 @@ function BlockReasonSummary({ log }: { log: Log }) {
   );
 }
 
+/** How far either side of the request the WAF events link looks. */
+const WAF_EVENTS_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * A 403 NPG answered itself (no upstream) with no reason recorded. ModSecurity
+ * blocks that way: it tags nothing in the access log, and the access line and
+ * its audit event share no id to pair them by. So say what is known and point
+ * at the WAF events of this address and host around that time.
+ */
+function UnrecordedBlockLine({ log, onLeave }: { log: Log; onLeave: (to: string) => void }) {
+  const { t } = useTranslation('logs');
+  if (log.status_code !== 403 || (log.block_reason && log.block_reason !== 'none') || log.upstream_addr) return null;
+  const params = new URLSearchParams();
+  if (log.client_ip) params.set('client_ip', log.client_ip);
+  if (log.host) params.set('host', log.host);
+  const at = new Date(log.timestamp).getTime();
+  if (!Number.isNaN(at)) {
+    params.set('start_time', new Date(at - WAF_EVENTS_WINDOW_MS).toISOString());
+    params.set('end_time', new Date(at + WAF_EVENTS_WINDOW_MS).toISOString());
+  }
+  const to = `/logs/waf-events?${params}`;
+  return (
+    <Section>
+      <p className="flex items-start gap-1.5 text-sm text-fg-muted">
+        <IconInfo size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>
+          <Trans
+            t={t}
+            i18nKey="detail.unrecordedBlock"
+            components={{ events: <OfferedLink to={to} onNavigate={() => onLeave(to)} /> }}
+          />
+        </span>
+      </p>
+    </Section>
+  );
+}
+
 // Access-log specific body: why it was blocked, the response, the backend, the client.
-export function AccessLogBody({ log }: { log: Log }) {
+export function AccessLogBody({ log, onLeave }: { log: Log; onLeave: (to: string) => void }) {
   const { t } = useTranslation('logs');
   const addrParts = (log.upstream_addr || '').split(',').map((p) => p.trim()).filter(Boolean);
   const statusParts = (log.upstream_status || '').split(',').map((p) => p.trim()).filter(Boolean);
@@ -338,6 +376,7 @@ export function AccessLogBody({ log }: { log: Log }) {
   return (
     <>
       <BlockReasonSummary log={log} />
+      <UnrecordedBlockLine log={log} onLeave={onLeave} />
       <Section>
         <DetailGrid>
           <DetailItem label={t('detail.method')}>{log.request_method ? <MethodBadge method={log.request_method} /> : '-'}</DetailItem>

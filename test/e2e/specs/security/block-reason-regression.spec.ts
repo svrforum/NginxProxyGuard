@@ -388,6 +388,40 @@ test.describe('block_reason regression — security layer to log pipeline', () =
     expect(row.bot_category).toBe('custom');
   });
 
+  test('case 15: a WAF 403 to a bot-like client is not labelled bot_filter', async () => {
+    // ModSecurity tags nothing in the access line, and the line shares no id
+    // with the audit event. The collector used to guess bot_filter for any
+    // untagged 403 whose User-Agent was on a bot list, so a SQLi probe sent
+    // with curl showed up as a bot-filter block. Its reason now stays empty;
+    // the WAF event is where the block is recorded.
+    const host = await createIsolatedHost(api, 'waf-curl');
+    await api.enableWAF(host.id, { mode: 'blocking', paranoiaLevel: 1 });
+    const res = await triggerUntil({
+      host: host.domain_names[0],
+      path: "/case15?id=1'%20UNION%20SELECT%20username,password%20FROM%20users--",
+      userAgent: 'curl/8.5.0',
+    }, r => r.status === 403, { describe: 'the SQLi probe to be blocked by ModSecurity' });
+    expect(res.status).toBe(403);
+
+    // The WAF recorded it ...
+    await pollForLog(api, {
+      host: host.domain_names[0],
+      expectedLogType: 'modsec',
+      uriContains: '/case15',
+      timeoutMs: 15_000,
+    });
+    // ... and the access line says nothing it cannot know.
+    const row = await pollForLog(api, {
+      host: host.domain_names[0],
+      expectedLogType: 'access',
+      expectedStatus: 403,
+      uriContains: '/case15',
+      timeoutMs: 15_000,
+    });
+    expect(row.block_reason ?? 'none').toBe('none');
+    expect(row.bot_category ?? '').toBe('');
+  });
+
   // ----- Intentionally skipped -----
   // The plan calls these out as deferred. They depend on data the e2e stack
   // doesn't seed yet; activating them here would either produce false negatives

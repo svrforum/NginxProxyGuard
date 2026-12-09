@@ -1,5 +1,6 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { usePermissions } from '../../../hooks/usePermissions';
@@ -273,6 +274,25 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
     banMutation.isPending || blockURIMutation.isPending || disableMutation.isPending,
   );
 
+  // Links to other pages (the banned-IP list, WAF events) close the dialog
+  // first: the next page may be this same viewer, which would keep it open.
+  // Typed reasons are asked about, as on close.
+  const navigate = useNavigate();
+  const leaveTarget = useRef<string | null>(null);
+  const leave = useDiscardGuard(
+    JSON.stringify([banReason, uriDescription, disableReason]),
+    () => {
+      onClose();
+      if (leaveTarget.current) navigate(leaveTarget.current);
+    },
+    { title: t('detail.discardConfirm'), confirmLabel: t('detail.discard') },
+    banMutation.isPending || blockURIMutation.isPending || disableMutation.isPending,
+  );
+  const leaveTo = (to: string) => {
+    leaveTarget.current = to;
+    leave();
+  };
+
   const resetBanForm = () => {
     setShowBanForm(false);
     setBanReason('');
@@ -379,7 +399,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
                 <ResultNotice result={uriResult} />
               </Section>
 
-              <AccessLogBody log={log} />
+              <AccessLogBody log={log} onLeave={leaveTo} />
             </>
           )}
 

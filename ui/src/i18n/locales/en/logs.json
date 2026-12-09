@@ -276,7 +276,8 @@
     "blockReason": "Block Reason",
     "exploitRule": "Exploit Rule",
     "botCategory": "Bot Category",
-    "matchedURI": "Matched URI"
+    "matchedURI": "Matched URI",
+    "unrecordedBlock": "No block reason was recorded. If the WAF blocked it, it is in the <events>WAF events</events>."
   },
   "disableRule": {
     "button": "Disable This Policy",
