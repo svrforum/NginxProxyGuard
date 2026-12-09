@@ -7,6 +7,7 @@ import type { CreateSecurityHeadersRequest } from '../types/security'
 import { usePermissions } from '../hooks/usePermissions'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
+import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
 
 type Draft = CreateSecurityHeadersRequest
 
@@ -73,6 +74,7 @@ export function GlobalSecurityHeadersManager() {
     mutationFn: () => updateGlobalSecurityHeaders(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['global-security-headers'] })
+      queryClient.invalidateQueries({ queryKey: GLOBAL_DEFAULTS_USAGE_KEY })
       setDirty(false)
       showSuccess(t('globalSecurityHeaders.saveSuccess'))
     },
@@ -86,6 +88,7 @@ export function GlobalSecurityHeadersManager() {
 
   return (
     <GlobalDefaultLayout
+      usage="security_headers"
       title={t('navigation:sidebar.items.globalSecurityHeaders')}
       description={t('globalSecurityHeaders.subtitle')}
       loading={isLoading}

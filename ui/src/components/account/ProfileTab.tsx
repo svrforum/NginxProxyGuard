@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { AccountInfo, ChangeUsernameRequest } from '../../api/auth';
 import { Badge, Button, Field, Input } from '../ui';
+import { accountRoleLabel } from '../settings/roleLabel';
 
 /** id of the new-username input, so the dialog can focus it when a check fails. */
 export const USERNAME_INPUT_ID = 'account-new-username';
@@ -38,6 +39,8 @@ export function ProfileTab({
   children,
 }: ProfileTabProps) {
   const { t } = useTranslation(['auth', 'common', 'navigation']);
+  // Built-in role names are translated where the Roles page translates them.
+  const { t: tRoles } = useTranslation('settings');
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,7 +105,10 @@ export function ProfileTab({
         </div>
         <div className={cell}>
           <dt className={term}>{t('account.info.role')}</dt>
-          <dd className={`${value} capitalize`}>{accountInfo.role}</dd>
+          {/* A custom role is shown as typed; only the legacy fallback is capitalised. */}
+          <dd className={accountInfo.role_name ? value : `${value} capitalize`}>
+            {accountRoleLabel(accountInfo, tRoles)}
+          </dd>
         </div>
         <div className={cell}>
           <dt className={term}>{t('account.info.twoFactorStatus')}</dt>

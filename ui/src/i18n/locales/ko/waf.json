@@ -140,6 +140,8 @@
     "filterSubscriptionBanner": "커뮤니티 블랙리스트(Spamhaus, FireHOL 등)를 구독하면 악성 IP를 자동으로 차단할 수 있습니다.",
     "goToFilterSubscriptions": "필터 구독 관리",
     "noBans": "현재 차단된 IP가 없습니다.",
+    "noSearchResults": "검색 결과가 없습니다",
+    "noSearchResultsDescription": "'{{query}}'에 해당하는 차단 IP가 없습니다",
     "fetchError": "차단된 IP 목록을 불러오는데 실패했습니다.",
     "global": "전역",
     "tabs": {
@@ -183,7 +185,9 @@
       "waf": "WAF 차단",
       "fail2ban": "Fail2ban",
       "rateLimit": "Rate Limit",
-      "showing": "표시: {{count}}건"
+      "showing": "표시: {{count}}건",
+      "search": "IP 주소 검색...",
+      "clearSearch": "검색 초기화"
     },
     "table": {
       "ip": "IP 주소",
@@ -701,13 +705,17 @@
   "globalWAF": {
     "title": "전역 WAF 기본값",
     "subtitle": "모든 프록시 호스트에 기본으로 적용되는 WAF(ModSecurity) 모드·파라노이아·이상탐지 임계값입니다. 각 호스트에서 상속·재정의·비활성화를 선택할 수 있습니다.",
-    "restartNote": "WAF/ModSecurity 규칙 변경은 reload로 반영되지 않습니다. 상속 중인 호스트의 설정 파일은 즉시 다시 생성되지만, 실제 적용은 프록시 컨테이너 재시작(docker restart npg-proxy) 이후입니다.",
     "enableTitle": "전역 WAF",
     "enableDescription": "활성화하면 상속(inherit)으로 설정된 모든 호스트에 이 기본값이 적용됩니다.",
     "infoTitle": "전역 WAF 기본값 작동 방식",
     "infoDesc": "이 기본값은 WAF를 \"상속\"으로 둔 모든 프록시 호스트에 적용됩니다(전역 활성화 여부와 모드·파라노이아·임계값을 그대로 사용). 호스트에서 \"재정의\"를 선택하면 자체 설정을 사용하고, \"비활성화\"를 선택하면 전역 기본값과 무관하게 WAF가 꺼집니다. 저장하면 상속 중인 모든 호스트가 자동으로 다시 생성됩니다.",
-    "saveSuccess": "전역 WAF 기본값이 저장되어 상속 중인 호스트에 적용되었습니다 (재시작 후 실제 반영)",
+    "saveSuccess": "전역 WAF 기본값이 저장되어 상속 중인 호스트에 적용되었습니다",
     "saveFailed": "전역 WAF 기본값 저장에 실패했습니다",
     "unsavedChanges": "저장되지 않은 변경사항이 있습니다"
+  },
+  "globalDefaultsUsage": {
+    "inherit": "이 기본값을 따르는 호스트 <b>{{count}}</b>개",
+    "override": "자체 설정 <b>{{count}}</b>개",
+    "disable": "사용 안 함 <b>{{count}}</b>개"
   }
 }

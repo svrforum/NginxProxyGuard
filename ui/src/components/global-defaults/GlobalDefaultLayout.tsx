@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorBanner, Notice, PageHeader, Section, Spinner, Switch, cx } from '../ui'
+import type { GlobalDefaultFeature } from '../../api/global-defaults-usage'
+import { GlobalDefaultUsageCaption } from './GlobalDefaultUsageCaption'
 import { SaveBar, type SaveBarProps } from './SaveBar'
 
 export interface GlobalDefaultLayoutProps {
   /** The sidebar name of the page. */
   title: string
   description: string
+  /** Which default this page edits: the line under the header counts the hosts it reaches. */
+  usage: GlobalDefaultFeature
   loading: boolean
   /** The stored default could not be read: nothing is shown that could be saved over it. */
   loadFailed: boolean
@@ -39,6 +43,7 @@ export interface GlobalDefaultLayoutProps {
 export function GlobalDefaultLayout({
   title,
   description,
+  usage,
   loading,
   loadFailed,
   onRetry,
@@ -56,7 +61,10 @@ export function GlobalDefaultLayout({
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={title} description={description} />
+      <div className="flex flex-col gap-1.5">
+        <PageHeader title={title} description={description} />
+        <GlobalDefaultUsageCaption feature={usage} />
+      </div>
       {notice}
 
       {loading ? (

@@ -16,12 +16,10 @@ import (
 func resolveCloudProviders(global *model.GlobalCloudProviders, host *repository.CloudProviderBlockingSettings) *repository.CloudProviderBlockingSettings {
 	empty := &repository.CloudProviderBlockingSettings{BlockedProviders: []string{}}
 
-	// Override: host runs its own cloud-provider blocking.
-	if host != nil && len(host.BlockedProviders) > 0 {
+	switch cloudProvidersMode(host) {
+	case modeOverride: // host runs its own cloud-provider blocking
 		return host
-	}
-	// Disable: host opted out of the global default.
-	if host != nil && host.CloudDisableGlobal {
+	case modeDisable: // host opted out of the global default
 		return empty
 	}
 	// Inherit: use the global default when it blocks anything.

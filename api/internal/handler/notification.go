@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 
 	"nginx-proxy-guard/internal/model"
@@ -189,19 +190,41 @@ func (h *NotificationHandler) Test(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]string{"status": "sent"})
 }
 
-// Deliveries answers "why did I not get an alert".
+// deliveriesPerPage is the page size when ?per_page= is absent: the 50 rows
+// the history answered with before it was paged, so a caller that sends no
+// paging parameters still reads the newest 50 under "data".
+const deliveriesPerPage = 50
+
+// maxDeliveriesPage keeps the OFFSET arithmetic far from overflow; the outbox
+// is pruned after 7/30 days and never holds a fraction of this many pages.
+const maxDeliveriesPage = 1_000_000
+
+// Deliveries answers "why did I not get an alert": one page of the channel's
+// delivery history, newest first.
 func (h *NotificationHandler) Deliveries(c echo.Context) error {
 	ctx := c.Request().Context()
+	id := c.Param("id")
+	if _, err := uuid.Parse(id); err != nil || len(id) != 36 {
+		return badRequestError(c, "Invalid notification channel id")
+	}
+	page, perPage := ParsePaginationParamsWithDefaults(c, deliveriesPerPage)
+	if page > maxDeliveriesPage {
+		return badRequestError(c, "page is out of range")
+	}
+	list := model.NotificationDeliveryList{Data: []model.OutboxEntry{}, Page: page, PerPage: perPage}
 	if ok, err := h.repo.TablesExist(ctx); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to list deliveries"})
 	} else if !ok {
-		return c.JSON(http.StatusOK, map[string]any{"data": []model.OutboxEntry{}})
+		return c.JSON(http.StatusOK, list)
 	}
-	entries, err := h.repo.RecentDeliveries(ctx, c.Param("id"), 50)
+	entries, total, err := h.repo.RecentDeliveries(ctx, id, page, perPage)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to list deliveries"})
 	}
-	return c.JSON(http.StatusOK, map[string]any{"data": entries})
+	list.Data = entries
+	list.Total = total
+	list.TotalPages = (total + perPage - 1) / perPage
+	return c.JSON(http.StatusOK, list)
 }
 
 // DetectTelegramChats answers "what is my chat id", which Telegram shows

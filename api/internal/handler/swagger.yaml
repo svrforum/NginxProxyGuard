@@ -2281,6 +2281,19 @@ paths:
           schema:
             type: string
             enum: [all, auto, manual, waf, fail2ban, rate_limit, bot]
+        - name: search
+          in: query
+          description: |
+            Keeps the bans whose address contains this text, case-insensitively — a whole
+            address or any part such as `192.0.2.`. Combined with every other filter; the
+            total, page count and counts describe the searched list. Surrounding spaces are
+            ignored. Only characters an IPv4/IPv6 address or CIDR holds (digits, `a-f`,
+            `.`, `:`, `/`) and at most 45 of them are accepted; anything else is a 400.
+          schema:
+            type: string
+            maxLength: 45
+            pattern: '^[0-9A-Fa-f.:/]*$'
+            example: 192.0.2.
         - name: page
           in: query
           schema:
@@ -2302,6 +2315,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BannedIPListResponse'
+        '400':
+          description: Unknown `type`, or a `search` longer than 45 characters or holding a character no address contains
 
     post:
       tags: [Security]
@@ -2531,6 +2546,19 @@ paths:
       security:
         - BearerAuth: []
       parameters:
+        - name: search
+          in: query
+          description: |
+            Keeps the redirects whose source domains or target contain this text,
+            case-insensitively. The target is matched as the list shows it,
+            `scheme://domain/path` with `auto` shown as `https`. `%`, `_` and `\`
+            are matched literally. Surrounding spaces are ignored; the total and
+            page count describe the matches. More than 255 characters, a control
+            character or text that is not UTF-8 is a 400.
+          schema:
+            type: string
+            maxLength: 255
+            example: old.example.com
         - name: page
           in: query
           schema:
@@ -2551,6 +2579,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RedirectHostListResponse'
+        '400':
+          description: A `search` longer than 255 characters, holding a control character, or not UTF-8
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
     post:
       tags: [Redirect Hosts]
@@ -4330,9 +4364,9 @@ paths:
           A host turns WAF off for itself with `waf_use_global=false` plus
           `waf_enabled=false`.
 
-        ModSecurity rules are not re-parsed by `nginx -s reload`, so a change
-        here only reaches the running WAF after the proxy container restarts.
-        The regenerated `modsec/host_{id}.conf` files are correct immediately.
+        A change here regenerates every inheriting host's `modsec/host_{id}.conf`
+        and reloads nginx, which re-reads those files: it reaches the running WAF
+        without a proxy restart.
       security:
         - BearerAuth: []
       responses:
@@ -4354,7 +4388,8 @@ paths:
 
         On success all proxy host configs are regenerated before the response is
         sent; a regeneration failure returns 500 with the new values already
-        persisted. Applies to the running WAF only after a proxy restart.
+        persisted. The reload that follows applies it to the running WAF; no
+        proxy restart is needed.
       security:
         - BearerAuth: []
       requestBody:
@@ -4377,6 +4412,48 @@ paths:
             Config regeneration failed, or the database rejected the values —
             `paranoia_level` must be 1-4 and `anomaly_threshold` 1-100
             (CHECK constraints; the API does not pre-validate them).
+  /settings/global-defaults/usage:
+    get:
+      tags: [Settings]
+      summary: Count the proxy hosts each global security default reaches
+      description: |
+        For each global security default, how many proxy hosts follow it
+        (`inherit`), run their own settings (`override`), or turned the feature
+        off for themselves (`disable`). Each host is classified by the same rule
+        the config generator resolves it with:
+
+        - `waf` — `waf_use_global=true` is inherit; otherwise `waf_enabled`
+          true is override, false is disable.
+        - `geo`, `bot_filter`, `rate_limit`, `security_headers` — a host row with
+          `enabled=true` is override; a row with `disable_global=true` is
+          disable; no row, or a row with neither, is inherit.
+        - `cloud_providers` — a host blocking any provider is override (even
+          with `cloud_disable_global` set); `cloud_disable_global=true` is
+          disable; otherwise inherit.
+
+        Every proxy host is counted, whatever its type or enabled state, so each
+        feature's three numbers add up to `total_hosts`. Fail2ban is not
+        included: a host without its own fail2ban settings has no jail rather
+        than following the global one.
+
+        Role permission `waf:read`, like the global default GETs; API tokens
+        need the `settings:read` scope.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Host counts per global default
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlobalDefaultsUsage'
+        '500':
+          description: Database error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /settings/global-geo:
     get:
       tags: [Settings]
@@ -6902,13 +6979,15 @@ paths:
       tags: [Notifications]
       summary: List recent deliveries for a channel
       description: |
-        The 50 most recent outbox rows for this channel, newest first. The limit
-        is fixed server-side; there are no query parameters and no paging.
+        One page of this channel's outbox rows, newest first, in the shape of the
+        other paged lists. Without paging parameters this is the 50 most recent
+        rows under `data`, as before paging existed.
 
         Rows are pruned by the dispatch scheduler: `sent` after 7 days,
         everything else after 30.
 
-        If the notification tables are missing, returns `{"data": []}`.
+        If the notification tables are missing, returns an empty page
+        (`data: []`, `total: 0`).
 
         Requires the `settings:read` permission.
       security:
@@ -6920,18 +6999,50 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: page
+          in: query
+          description: Values below 1 mean 1. Above 1000000 is a 400.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: per_page
+          in: query
+          description: Absent, unparseable or below 1 means 50; above 100 means 100.
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 100
       responses:
         '200':
-          description: Recent delivery attempts
+          description: One page of delivery attempts
           content:
             application/json:
               schema:
                 type: object
+                required: [data, total, page, per_page, total_pages]
                 properties:
                   data:
                     type: array
                     items:
                       $ref: '#/components/schemas/NotificationDelivery'
+                  total:
+                    type: integer
+                    description: Every outbox row of the channel, not only this page.
+                  page:
+                    type: integer
+                  per_page:
+                    type: integer
+                  total_pages:
+                    type: integer
+        '400':
+          description: The id is not a UUID, or page is out of range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           description: Failed to list deliveries
           content:
@@ -12293,6 +12404,12 @@ components:
           format: uuid
           nullable: true
           description: Points at the roles table and is the authoritative permission source. Omitted when the account predates RBAC and has no role row.
+        role_name:
+          type: string
+          description: Name of the account's role as Settings › Roles stores it — for a built-in role its key (`builtin.administrator`, `builtin.operator`, `builtin.viewer`), which clients translate; for a custom role the name an administrator typed. Absent when the account has no role or the RBAC tables are missing; clients then fall back to `role`.
+        role_is_builtin:
+          type: boolean
+          description: True when the role is one of the built-in roles. False when `role_name` is absent.
         must_change_password:
           type: boolean
           description: Set on accounts created by an administrator, and set again by an admin password reset (PUT /users/{id}/password). While true every RESOURCE endpoint returns 403 with code `must_change_password`; the self-service /auth/* endpoints are not gated by it. POST /auth/change-password clears the flag.
@@ -14533,6 +14650,38 @@ components:
         updated_at:
           type: string
           format: date-time
+    GlobalDefaultUsage:
+      type: object
+      required: [inherit, override, disable]
+      properties:
+        inherit:
+          type: integer
+          description: Hosts that follow the global default.
+        override:
+          type: integer
+          description: Hosts that run their own settings.
+        disable:
+          type: integer
+          description: Hosts that turned the feature off for themselves.
+    GlobalDefaultsUsage:
+      type: object
+      required: [total_hosts, waf, geo, bot_filter, rate_limit, cloud_providers, security_headers]
+      properties:
+        total_hosts:
+          type: integer
+          description: Every proxy host; each feature's three counts add up to it.
+        waf:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        geo:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        bot_filter:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        rate_limit:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        cloud_providers:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
+        security_headers:
+          $ref: '#/components/schemas/GlobalDefaultUsage'
     GlobalWAF:
       type: object
       description: |
@@ -15222,6 +15371,12 @@ components:
           type: string
           format: uuid
           nullable: true
+        role_name:
+          type: string
+          description: Name of the account's role as Settings › Roles stores it — for a built-in role its key (`builtin.administrator`, `builtin.operator`, `builtin.viewer`), which clients translate; for a custom role the name an administrator typed. Absent when the account has no role or the RBAC tables are missing; clients then fall back to `role`.
+        role_is_builtin:
+          type: boolean
+          description: True when the role is one of the built-in roles. False when `role_name` is absent.
         language:
           type: string
         font_family:
@@ -15290,6 +15445,12 @@ components:
           type: string
         role:
           type: string
+        role_name:
+          type: string
+          description: Name of the account's role as Settings › Roles stores it — for a built-in role its key (`builtin.administrator`, `builtin.operator`, `builtin.viewer`), which clients translate; for a custom role the name an administrator typed. Absent when the account has no role or the RBAC tables are missing; clients then fall back to `role`.
+        role_is_builtin:
+          type: boolean
+          description: True when the role is one of the built-in roles. False when `role_name` is absent.
         language:
           type: string
         font_family:

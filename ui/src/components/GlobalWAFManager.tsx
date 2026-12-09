@@ -6,7 +6,7 @@ import { usePermissions } from '../hooks/usePermissions'
 import { WAFFields } from './proxy-host/tabs/security/WAFFields'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
-import { Notice } from './ui'
+import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
 
 type Draft = {
   enabled: boolean
@@ -59,6 +59,7 @@ export function GlobalWAFManager() {
     mutationFn: () => updateGlobalWAF(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['global-waf'] })
+      queryClient.invalidateQueries({ queryKey: GLOBAL_DEFAULTS_USAGE_KEY })
       setDirty(false)
       showSuccess(t('globalWAF.saveSuccess'))
     },
@@ -72,14 +73,13 @@ export function GlobalWAFManager() {
 
   return (
     <GlobalDefaultLayout
+      usage="waf"
       title={t('navigation:sidebar.items.globalWaf')}
       description={t('globalWAF.subtitle')}
       loading={isLoading}
       loadFailed={isError && !global}
       onRetry={() => refetch()}
       readOnly={readOnly}
-      // WAF/ModSec changes only apply after a proxy restart.
-      notice={<Notice tone="warning">{t('globalWAF.restartNote')}</Notice>}
       card={{
         title: t('globalWAF.enableTitle'),
         description: t('globalWAF.enableDescription'),

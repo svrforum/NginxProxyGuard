@@ -37,7 +37,7 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 		{
 			name: "global tab",
 			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
-				return r.ListGlobalBannedIPs(ctx, "", 1, 50)
+				return r.ListGlobalBannedIPs(ctx, "", "", 1, 50)
 			},
 			where:    "proxy_host_id IS NULL AND " + active,
 			listArgs: []driver.Value{50, 0},
@@ -47,7 +47,7 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 		{
 			name: "hosts tab, every host",
 			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
-				return r.ListHostBannedIPs(ctx, "", 1, 50)
+				return r.ListHostBannedIPs(ctx, "", "", 1, 50)
 			},
 			where:    "proxy_host_id IS NOT NULL AND " + active,
 			listArgs: []driver.Value{50, 0},
@@ -58,7 +58,7 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 		{
 			name: "hosts tab, one host, second page",
 			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
-				return r.ListBannedIPs(ctx, &hostA, "", 2, 50)
+				return r.ListBannedIPs(ctx, &hostA, "", "", 2, 50)
 			},
 			where:     "proxy_host_id = $1 AND " + active,
 			countArgs: []driver.Value{hostA},
@@ -70,7 +70,7 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 		{
 			name: "no filter",
 			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
-				return r.ListBannedIPs(ctx, nil, "", 1, 50)
+				return r.ListBannedIPs(ctx, nil, "", "", 1, 50)
 			},
 			where:    active,
 			listArgs: []driver.Value{50, 0},
@@ -83,7 +83,7 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 		{
 			name: "global tab, manual bans",
 			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
-				return r.ListGlobalBannedIPs(ctx, "manual", 1, 50)
+				return r.ListGlobalBannedIPs(ctx, "manual", "", 1, 50)
 			},
 			where:    "proxy_host_id IS NULL AND " + active + " AND NOT COALESCE(is_auto_banned, false)",
 			listArgs: []driver.Value{50, 0},
@@ -93,7 +93,7 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 		{
 			name: "hosts tab, WAF bans",
 			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
-				return r.ListHostBannedIPs(ctx, "waf", 1, 50)
+				return r.ListHostBannedIPs(ctx, "waf", "", 1, 50)
 			},
 			where:    "proxy_host_id IS NOT NULL AND " + active + " AND (" + bannedIPCategorySQL + ") = 'waf'",
 			listArgs: []driver.Value{50, 0},
@@ -104,7 +104,7 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 		{
 			name: "one host, auto bans",
 			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
-				return r.ListBannedIPs(ctx, &hostA, "auto", 1, 50)
+				return r.ListBannedIPs(ctx, &hostA, "auto", "", 1, 50)
 			},
 			where:     "proxy_host_id = $1 AND " + active + " AND COALESCE(is_auto_banned, false)",
 			countArgs: []driver.Value{hostA},
@@ -112,6 +112,44 @@ func TestBannedIPListCountsComeFromTheAggregateOverTheListPredicate(t *testing.T
 			pageHost:  hostA,
 			groups:    [][]driver.Value{{hostA, 3, 0, 3}},
 			want:      model.BannedIPListResponse{Total: 3, TotalPages: 1, PermanentCount: 0, AutoCount: 3, HostCounts: map[string]int{hostA: 3}},
+		},
+		// The search goes into the same WHERE, so the total and every count
+		// follow it; its placeholder comes after the host's, LIMIT/OFFSET after it.
+		{
+			name: "global tab, searched",
+			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
+				return r.ListGlobalBannedIPs(ctx, "", "192.0.2.", 1, 50)
+			},
+			where:     "proxy_host_id IS NULL AND " + active + ` AND lower(ip_address) LIKE $1 ESCAPE '\'`,
+			countArgs: []driver.Value{"%192.0.2.%"},
+			listArgs:  []driver.Value{"%192.0.2.%", 50, 0},
+			pageHost:  nil,
+			groups:    [][]driver.Value{{nil, 2, 0, 0}},
+			want:      model.BannedIPListResponse{Total: 2, TotalPages: 1, HostCounts: map[string]int{}},
+		},
+		{
+			name: "one host, waf bans, searched",
+			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
+				return r.ListBannedIPs(ctx, &hostA, "waf", "2001:DB8::", 1, 50)
+			},
+			where:     "proxy_host_id = $1 AND " + active + " AND (" + bannedIPCategorySQL + ") = 'waf'" + ` AND lower(ip_address) LIKE $2 ESCAPE '\'`,
+			countArgs: []driver.Value{hostA, "%2001:db8::%"},
+			listArgs:  []driver.Value{hostA, "%2001:db8::%", 50, 0},
+			pageHost:  hostA,
+			groups:    [][]driver.Value{{hostA, 2, 1, 0}},
+			want:      model.BannedIPListResponse{Total: 2, TotalPages: 1, PermanentCount: 1, HostCounts: map[string]int{hostA: 2}},
+		},
+		{
+			name: "per-host tab, searched",
+			list: func(r *RateLimitRepository) (*model.BannedIPListResponse, error) {
+				return r.ListHostBannedIPs(ctx, "", "198.51", 1, 50)
+			},
+			where:     "proxy_host_id IS NOT NULL AND " + active + ` AND lower(ip_address) LIKE $1 ESCAPE '\'`,
+			countArgs: []driver.Value{"%198.51%"},
+			listArgs:  []driver.Value{"%198.51%", 50, 0},
+			pageHost:  hostB,
+			groups:    [][]driver.Value{{hostB, 2, 0, 0}},
+			want:      model.BannedIPListResponse{Total: 2, TotalPages: 1, HostCounts: map[string]int{hostB: 2}},
 		},
 	}
 

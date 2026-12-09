@@ -482,25 +482,27 @@ func (s *SecurityService) GetIPBanHistoryStats(ctx context.Context) (*model.IPBa
 
 // ---- Banned IPs ----
 
-func (s *SecurityService) ListBannedIPs(ctx context.Context, proxyHostID string, filterType string, banType string, page, perPage int) (*model.BannedIPListResponse, error) {
+// search matches the banned address as text and narrows every filter below;
+// the handler has validated it (model.ValidateBannedIPSearch).
+func (s *SecurityService) ListBannedIPs(ctx context.Context, proxyHostID string, filterType string, banType, search string, page, perPage int) (*model.BannedIPListResponse, error) {
 	var result *model.BannedIPListResponse
 	var err error
 
 	switch filterType {
 	case "global":
-		result, err = s.rateLimitRepo.ListGlobalBannedIPs(ctx, banType, page, perPage)
+		result, err = s.rateLimitRepo.ListGlobalBannedIPs(ctx, banType, search, page, perPage)
 	case "host":
 		if proxyHostID != "" {
-			result, err = s.rateLimitRepo.ListBannedIPs(ctx, &proxyHostID, banType, page, perPage)
+			result, err = s.rateLimitRepo.ListBannedIPs(ctx, &proxyHostID, banType, search, page, perPage)
 		} else {
-			result, err = s.rateLimitRepo.ListHostBannedIPs(ctx, banType, page, perPage)
+			result, err = s.rateLimitRepo.ListHostBannedIPs(ctx, banType, search, page, perPage)
 		}
 	default:
 		var proxyHostIDPtr *string
 		if proxyHostID != "" {
 			proxyHostIDPtr = &proxyHostID
 		}
-		result, err = s.rateLimitRepo.ListBannedIPs(ctx, proxyHostIDPtr, banType, page, perPage)
+		result, err = s.rateLimitRepo.ListBannedIPs(ctx, proxyHostIDPtr, banType, search, page, perPage)
 	}
 
 	if err != nil {

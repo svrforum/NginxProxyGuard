@@ -360,6 +360,7 @@ var routePermissions = map[string]string{
 	"PUT /api/v1/settings/global-bot-filter": "waf:write",
 	"GET /api/v1/settings/global-cloud-providers": "waf:read",
 	"PUT /api/v1/settings/global-cloud-providers": "waf:write",
+	"GET /api/v1/settings/global-defaults/usage": "waf:read",
 	"GET /api/v1/settings/global-geo": "waf:read",
 	"PUT /api/v1/settings/global-geo": "waf:write",
 	"POST /api/v1/settings/global-geo/dns-confirm": "waf:write",

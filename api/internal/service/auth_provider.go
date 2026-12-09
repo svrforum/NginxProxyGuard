@@ -65,7 +65,10 @@ func (s *AuthProviderService) resolveContainerURL(ctx context.Context, name, net
 	}
 	ip, err := s.containerResolver.ResolveContainerIP(ctx, *name, net)
 	if err != nil {
-		return "", fmt.Errorf("invalid auth provider container %q: %w", *name, err)
+		// The resolver's own text names the container ("container "x" not found
+		// or not running"). Without the "invalid: " prefix this was a 500, where
+		// the proxy host form answers the same failure with a 400.
+		return "", fmt.Errorf("invalid: %w", err)
 	}
 	url := buildProviderURL(scheme, ip, port)
 	if url == "" {

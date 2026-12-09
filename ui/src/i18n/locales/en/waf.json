@@ -140,6 +140,8 @@
     "filterSubscriptionBanner": "Subscribe to community blocklists (Spamhaus, FireHOL, etc.) to automatically block known malicious IPs.",
     "goToFilterSubscriptions": "Manage Filter Subscriptions",
     "noBans": "No IPs currently banned.",
+    "noSearchResults": "No results found",
+    "noSearchResultsDescription": "No banned IPs match '{{query}}'",
     "fetchError": "Failed to fetch banned IP list.",
     "global": "Global",
     "tabs": {
@@ -183,7 +185,9 @@
       "waf": "WAF Bans",
       "fail2ban": "Fail2ban",
       "rateLimit": "Rate Limit",
-      "showing": "Showing {{count}}"
+      "showing": "Showing {{count}}",
+      "search": "Search IP addresses...",
+      "clearSearch": "Clear search"
     },
     "table": {
       "ip": "IP Address",
@@ -701,13 +705,19 @@
   "globalWAF": {
     "title": "Global WAF Default",
     "subtitle": "WAF (ModSecurity) mode, paranoia level and anomaly threshold applied by default to all proxy hosts. Each host can inherit, override, or disable it.",
-    "restartNote": "WAF/ModSecurity rule changes are not picked up by a reload. Inheriting hosts' config files are regenerated immediately, but the change only takes effect after a proxy container restart (docker restart npg-proxy).",
     "enableTitle": "Global WAF",
     "enableDescription": "When enabled, this default applies to every host set to inherit.",
     "infoTitle": "How the Global WAF Default Works",
     "infoDesc": "This default applies to all proxy hosts that leave WAF set to \"Inherit\" (they use the global enabled flag plus its mode/paranoia/threshold). A host set to \"Override\" uses its own configuration, and one set to \"Disable\" turns WAF off regardless of the global default. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global WAF default saved and applied to inheriting hosts (effective after restart)",
+    "saveSuccess": "Global WAF default saved and applied to inheriting hosts",
     "saveFailed": "Failed to save global WAF default",
     "unsavedChanges": "You have unsaved changes"
+  },
+  "globalDefaultsUsage": {
+    "inherit_one": "<b>{{count}}</b> host follows this default",
+    "inherit_other": "<b>{{count}}</b> hosts follow this default",
+    "override_one": "<b>{{count}}</b> uses its own settings",
+    "override_other": "<b>{{count}}</b> use their own settings",
+    "disable": "<b>{{count}}</b> turned it off"
   }
 }

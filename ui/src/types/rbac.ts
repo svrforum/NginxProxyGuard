@@ -68,6 +68,9 @@ export interface CurrentUser {
   username: string
   role: string
   role_id?: string
+  /** See User.role_name in api/auth.ts. */
+  role_name?: string
+  role_is_builtin?: boolean
   language?: string
   font_family?: string
   is_initial_setup?: boolean

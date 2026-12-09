@@ -419,35 +419,56 @@ func bannedIPTypeCondition(banType string) string {
 	}
 }
 
-func (r *RateLimitRepository) ListBannedIPs(ctx context.Context, proxyHostID *string, banType string, page, perPage int) (*model.BannedIPListResponse, error) {
-	var where, listQuery string
-	var whereArgs, args []interface{}
+// escapeLikePattern makes s match itself literally inside a LIKE pattern
+// whose ESCAPE character is the backslash.
+func escapeLikePattern(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// bannedIPSearchCondition narrows a list to bans whose address contains
+// search as text, case-insensitively (IPv6 hex): a whole address or any part
+// such as the prefix "192.0.2.". It appends its argument to args and numbers
+// the placeholder after the ones already there, so it goes last in a WHERE.
+// The handler has already refused anything that is not address characters
+// (model.ValidateBannedIPSearch); the escaping keeps the text literal anyway.
+func bannedIPSearchCondition(search string, args *[]interface{}) string {
+	if search == "" {
+		return ""
+	}
+	*args = append(*args, "%"+escapeLikePattern(strings.ToLower(search))+"%")
+	return fmt.Sprintf(" AND lower(ip_address) LIKE $%d ESCAPE '\\'", len(*args))
+}
+
+// bannedIPPageArgs returns the WHERE arguments followed by LIMIT and OFFSET, and the
+// clause naming them, numbered after the WHERE's own placeholders.
+func bannedIPPageArgs(whereArgs []interface{}, page, perPage int) (string, []interface{}) {
+	n := len(whereArgs)
+	args := append(append([]interface{}{}, whereArgs...), perPage, (page-1)*perPage)
+	return fmt.Sprintf("LIMIT $%d OFFSET $%d", n+1, n+2), args
+}
+
+func (r *RateLimitRepository) ListBannedIPs(ctx context.Context, proxyHostID *string, banType, search string, page, perPage int) (*model.BannedIPListResponse, error) {
+	var where string
+	var whereArgs []interface{}
 
 	// Only show active bans (permanent or not yet expired)
 	activeCondition := "(is_permanent = TRUE OR expires_at > NOW())"
 
 	if proxyHostID != nil {
 		where = "proxy_host_id = $1 AND " + activeCondition + bannedIPTypeCondition(banType)
-		listQuery = `
-			SELECT id, proxy_host_id, ip_address, reason, fail_count, banned_at, expires_at, is_permanent, COALESCE(is_auto_banned, false), created_at
-			FROM banned_ips
-			WHERE ` + where + `
-			ORDER BY banned_at DESC
-			LIMIT $2 OFFSET $3
-		`
 		whereArgs = []interface{}{*proxyHostID}
-		args = []interface{}{*proxyHostID, perPage, (page - 1) * perPage}
 	} else {
 		where = activeCondition + bannedIPTypeCondition(banType)
-		listQuery = `
+	}
+	where += bannedIPSearchCondition(search, &whereArgs)
+	limit, args := bannedIPPageArgs(whereArgs, page, perPage)
+	listQuery := `
 			SELECT id, proxy_host_id, ip_address, reason, fail_count, banned_at, expires_at, is_permanent, COALESCE(is_auto_banned, false), created_at
 			FROM banned_ips
 			WHERE ` + where + `
 			ORDER BY banned_at DESC
-			LIMIT $1 OFFSET $2
+			` + limit + `
 		`
-		args = []interface{}{perPage, (page - 1) * perPage}
-	}
 
 	counts, err := r.countBannedIPs(ctx, where, whereArgs...)
 	if err != nil {
@@ -500,25 +521,28 @@ func (r *RateLimitRepository) ListBannedIPs(ctx context.Context, proxyHostID *st
 }
 
 // ListGlobalBannedIPs returns only banned IPs where proxy_host_id IS NULL (global bans)
-func (r *RateLimitRepository) ListGlobalBannedIPs(ctx context.Context, banType string, page, perPage int) (*model.BannedIPListResponse, error) {
+func (r *RateLimitRepository) ListGlobalBannedIPs(ctx context.Context, banType, search string, page, perPage int) (*model.BannedIPListResponse, error) {
 	activeCondition := "(is_permanent = TRUE OR expires_at > NOW())"
 
+	var whereArgs []interface{}
 	where := "proxy_host_id IS NULL AND " + activeCondition + bannedIPTypeCondition(banType)
+	where += bannedIPSearchCondition(search, &whereArgs)
+	limit, args := bannedIPPageArgs(whereArgs, page, perPage)
 	listQuery := `
 		SELECT id, proxy_host_id, ip_address, reason, fail_count, banned_at, expires_at, is_permanent, COALESCE(is_auto_banned, false), created_at
 		FROM banned_ips
 		WHERE ` + where + `
 		ORDER BY banned_at DESC
-		LIMIT $1 OFFSET $2
+		` + limit + `
 	`
 
-	counts, err := r.countBannedIPs(ctx, where)
+	counts, err := r.countBannedIPs(ctx, where, whereArgs...)
 	if err != nil {
 		return nil, err
 	}
 	total := counts.total
 
-	rows, err := r.db.QueryContext(ctx, listQuery, perPage, (page-1)*perPage)
+	rows, err := r.db.QueryContext(ctx, listQuery, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -563,25 +587,28 @@ func (r *RateLimitRepository) ListGlobalBannedIPs(ctx context.Context, banType s
 }
 
 // ListHostBannedIPs returns only banned IPs where proxy_host_id IS NOT NULL (per-host bans)
-func (r *RateLimitRepository) ListHostBannedIPs(ctx context.Context, banType string, page, perPage int) (*model.BannedIPListResponse, error) {
+func (r *RateLimitRepository) ListHostBannedIPs(ctx context.Context, banType, search string, page, perPage int) (*model.BannedIPListResponse, error) {
 	activeCondition := "(is_permanent = TRUE OR expires_at > NOW())"
 
+	var whereArgs []interface{}
 	where := "proxy_host_id IS NOT NULL AND " + activeCondition + bannedIPTypeCondition(banType)
+	where += bannedIPSearchCondition(search, &whereArgs)
+	limit, args := bannedIPPageArgs(whereArgs, page, perPage)
 	listQuery := `
 		SELECT id, proxy_host_id, ip_address, reason, fail_count, banned_at, expires_at, is_permanent, COALESCE(is_auto_banned, false), created_at
 		FROM banned_ips
 		WHERE ` + where + `
 		ORDER BY banned_at DESC
-		LIMIT $1 OFFSET $2
+		` + limit + `
 	`
 
-	counts, err := r.countBannedIPs(ctx, where)
+	counts, err := r.countBannedIPs(ctx, where, whereArgs...)
 	if err != nil {
 		return nil, err
 	}
 	total := counts.total
 
-	rows, err := r.db.QueryContext(ctx, listQuery, perPage, (page-1)*perPage)
+	rows, err := r.db.QueryContext(ctx, listQuery, args...)
 	if err != nil {
 		return nil, err
 	}

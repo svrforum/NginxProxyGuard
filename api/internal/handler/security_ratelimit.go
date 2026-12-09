@@ -496,7 +496,7 @@ func (h *SecurityHandler) GetGlobalWAF(c echo.Context) error {
 }
 
 // UpdateGlobalWAF updates the global WAF default and regenerates inheriting
-// hosts (#198 slice 6). WAF changes take effect after a proxy restart.
+// hosts (#198 slice 6). The reload that follows applies them; no proxy restart.
 func (h *SecurityHandler) UpdateGlobalWAF(c echo.Context) error {
 	var req model.UpdateGlobalWAFRequest
 	if err := c.Bind(&req); err != nil {

@@ -1817,7 +1817,6 @@
     "history": "Delivery log",
     "historyTitle": "{{name}} delivery log",
     "noHistory": "Nothing delivered yet.",
-    "historyLatest": "Shows the latest {{count}} deliveries.",
     "historyFailed": "Could not load the delivery history",
     "deliveryStatus": {
       "queued": "Queued",

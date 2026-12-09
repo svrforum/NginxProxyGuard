@@ -7,12 +7,10 @@ import "nginx-proxy-guard/internal/model"
 // Same 3-state as resolveGeo (override / disable / inherit). Bot filter has no
 // side-reference fields, so inherit builds a fresh BotFilter from the global.
 func resolveBotFilter(global *model.GlobalBotFilter, host *model.BotFilter) *model.BotFilter {
-	// Override: host runs its own bot filter.
-	if host != nil && host.Enabled {
+	switch botFilterMode(host) {
+	case modeOverride: // host runs its own bot filter
 		return host
-	}
-	// Disable: host opted out of the global default.
-	if host != nil && host.DisableGlobal {
+	case modeDisable: // host opted out of the global default
 		return nil
 	}
 	// Inherit: use the global default when enabled.

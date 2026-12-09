@@ -67,6 +67,15 @@ export interface NotificationDelivery {
   payload: { event: string; severity: string; text: string; fields: Record<string, string> }
 }
 
+/** GET /notification-channels/:id/deliveries: one page, as the other paged lists answer. */
+export interface NotificationDeliveryPage {
+  data: NotificationDelivery[]
+  total: number
+  page: number
+  per_page: number
+  total_pages: number
+}
+
 /** One conversation a Telegram bot can currently reach. */
 export interface TelegramChat {
   id: string
