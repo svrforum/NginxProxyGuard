@@ -1,4 +1,4 @@
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { fetchDockerContainers, type DockerContainerInfo } from '../../api/docker'
@@ -28,27 +28,29 @@ export function DockerContainerSelector({ isOpen, onClose, onSelect }: DockerCon
   const { t } = useTranslation('proxyHost')
   const [containers, setContainers] = useState<DockerContainerInfo[]>([])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [failed, setFailed] = useState(false)
   const [search, setSearch] = useState('')
 
-  const loadContainers = async () => {
+  // Stable, so the effect below runs when the selector opens and not on every
+  // render. The message is picked when rendering, so it follows the language.
+  const loadContainers = useCallback(async () => {
     setLoading(true)
-    setError('')
+    setFailed(false)
     try {
       const data = await fetchDockerContainers()
       setContainers(data)
     } catch {
-      setError(t('dockerSelector.error'))
+      setFailed(true)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     if (isOpen) {
       loadContainers()
     }
-  }, [isOpen])
+  }, [isOpen, loadContainers])
 
   const titleId = useId()
 
@@ -100,18 +102,18 @@ export function DockerContainerSelector({ isOpen, onClose, onSelect }: DockerCon
           </div>
         )}
 
-        {error && (
+        {failed && (
           <EmptyState
-            title={<span className="text-danger">{error}</span>}
+            title={<span className="text-danger">{t('dockerSelector.error')}</span>}
             action={<Button size="sm" onClick={loadContainers}>{t('dockerSelector.refresh')}</Button>}
           />
         )}
 
-        {!loading && !error && filtered.length === 0 && (
+        {!loading && !failed && filtered.length === 0 && (
           <EmptyState icon={<IconBox />} title={t('dockerSelector.empty')} description={t('dockerSelector.emptyDescription')} />
         )}
 
-        {!loading && !error && filtered.map(container => (
+        {!loading && !failed && filtered.map(container => (
           <ContainerCard key={container.name} container={container} onSelect={handleSelect} />
         ))}
       </ModalBody>

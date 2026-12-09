@@ -2,8 +2,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select } from '../ui';
 
-// Font family options (shared with AccountSettings)
-export const FONT_OPTIONS = [
+// Font family options
+const FONT_OPTIONS = [
   { value: 'system', label: 'System Default', labelKo: '시스템 기본' },
   { value: 'gowun-batang', label: 'Gowun Batang', labelKo: '고운 바탕' },
   { value: 'noto-sans-kr', label: 'Noto Sans KR', labelKo: 'Noto Sans KR' },
