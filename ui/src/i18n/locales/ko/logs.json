@@ -264,7 +264,6 @@
     "userAgent": "User Agent",
     "referer": "Referer",
     "errorMessage": "오류 메시지",
-    "host": "호스트",
     "action": "조치",
     "ruleId": "정책 ID",
     "severity": "심각도",

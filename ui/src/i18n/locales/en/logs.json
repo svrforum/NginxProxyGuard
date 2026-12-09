@@ -264,7 +264,6 @@
     "userAgent": "User Agent",
     "referer": "Referer",
     "errorMessage": "Error Message",
-    "host": "Host",
     "action": "Action",
     "ruleId": "Rule ID",
     "severity": "Severity",
