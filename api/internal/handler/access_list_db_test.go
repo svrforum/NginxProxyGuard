@@ -19,8 +19,9 @@ import (
 
 // openAccessListDB returns a database of its own on the server
 // NPG_TEST_DATABASE_URL names, holding the access list tables as a fresh
-// install creates them (001_init.sql). Skipped without the variable, as in
-// CI.
+// install creates them (001_init.sql): the list, its rules and its basic auth
+// accounts, which create and update write as well. Skipped without the
+// variable, as in CI.
 func openAccessListDB(t *testing.T) *sql.DB {
 	t.Helper()
 	dsn := os.Getenv("NPG_TEST_DATABASE_URL")
@@ -58,6 +59,7 @@ func openAccessListDB(t *testing.T) *sql.DB {
 	for _, re := range []string{
 		`(?s)CREATE TABLE IF NOT EXISTS public\.access_lists \(.*?\n\);`,
 		`(?s)CREATE TABLE IF NOT EXISTS public\.access_list_items \(.*?\n\);`,
+		`(?s)CREATE TABLE IF NOT EXISTS public\.access_list_auth_users \(.*?\n\);`,
 	} {
 		ddl := regexp.MustCompile(re).FindString(string(b))
 		if ddl == "" {
