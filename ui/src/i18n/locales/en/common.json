@@ -214,5 +214,6 @@
     "override": "Override",
     "disable": "Disable"
   },
-  "noPermission": "You do not have permission"
+  "noPermission": "You do not have permission",
+  "readOnly": "Read-only"
 }

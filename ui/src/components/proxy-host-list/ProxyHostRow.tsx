@@ -8,6 +8,7 @@ import {
   IconCheckCircle,
   IconCopy,
   IconEdit,
+  IconEye,
   IconMore,
   IconStar,
   IconTrash,
@@ -116,13 +117,13 @@ function ProxyHostRowImpl({
             className="me-1.5"
           />
         )}
+        {/* A role that may not change hosts can still open one, read-only. */}
         <IconButton
           variant="ghost"
           size="sm"
-          icon={<IconEdit />}
-          aria-label={t('actions.edit')}
-          title={canWrite ? t('actions.edit') : noPermission}
-          disabled={!canWrite}
+          icon={canWrite ? <IconEdit /> : <IconEye />}
+          aria-label={canWrite ? t('actions.edit') : t('common:buttons.view')}
+          title={canWrite ? t('actions.edit') : t('common:buttons.view')}
           onClick={() => onEdit(host)}
         />
         <Menu
