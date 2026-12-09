@@ -345,6 +345,20 @@
     "successGlobal": "IP {{ip}}가 전역 차단되었습니다.",
     "failed": "IP 차단 실패: {{error}}"
   },
+  "bannedPanel": {
+    "banned": "차단 중",
+    "global": "전역 차단",
+    "perHost": "호스트별 차단",
+    "thisHost": "이 호스트에서 차단",
+    "otherHost": "다른 호스트에서 차단",
+    "reason": "사유",
+    "expires": "만료",
+    "permanent": "영구",
+    "viewInList": "차단 IP에서 보기",
+    "viewInListMore": "차단 IP에서 보기 (외 {{count}}건)",
+    "unbanned": "{{ip}}의 차단을 해제했습니다.",
+    "unbanFailed": "차단 해제 실패: {{error}}"
+  },
   "blockURI": {
     "clickToBlock": "클릭하여 이 URI 차단",
     "title": "URI 차단",

@@ -11,6 +11,7 @@ import { fetchLogDetail } from '../../../api/logs';
 import type { Log } from '../../../types/log';
 import type { URIMatchType } from '../../../types/security';
 import { RelatedLogsModal } from './RelatedLogsModal';
+import { useActiveBans } from './activeBans';
 import { LogDetailSummary, LogDetailGeoIP } from './LogDetailHeader';
 import { FilterMatchPanel } from './FilterMatchPanel';
 import {
@@ -53,7 +54,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
   const titleId = useId();
   // Banning, blocking a URI and disabling a rule all need waf:write; a role
   // without it reads the log and sees the buttons disabled with the reason.
-  const { can } = usePermissions();
+  const { can, isLoading: permissionsLoading } = usePermissions();
   const canWaf = can('waf:write');
   const noPermission = canWaf ? undefined : t('common:noPermission');
   const [banResult, setBanResult] = useState<Result>(null);
@@ -67,6 +68,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
     staleTime: Infinity,
   });
   const log = useMemo(() => (detail ? { ...row, ...detail } : row), [row, detail]);
+  const { bans, known: bansKnown } = useActiveBans(log.client_ip);
   const [showRelatedLogs, setShowRelatedLogs] = useState(false);
   const [disableReason, setDisableReason] = useState('');
   // Scope of a per-host rule exclusion (#231). Defaults to host so the
@@ -95,7 +97,11 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
       const response = await api.get<{ id: string }>(`/api/v1/proxy-hosts/by-domain/${encodeURIComponent(log.host)}`);
       return response.id || null;
     },
-    enabled: !!log.host && (showBlockURIForm || showBanForm),
+    // Also when the address has a per-host ban: whether it is this host's
+    // decides if "Ban this IP" is still offered.
+    enabled:
+      !!log.host &&
+      (showBlockURIForm || showBanForm || (!permissionsLoading && can('proxy:read') && bans.some((b) => b.proxy_host_id))),
     staleTime: 60000,
   });
 
@@ -326,6 +332,11 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
             canBan={canWaf}
             banTitle={noPermission}
             banOpen={showBanForm}
+            bans={bans}
+            bansKnown={bansKnown}
+            hostId={proxyHostId ?? undefined}
+            onLeave={leaveTo}
+            onBanResult={setBanResult}
             onBanClick={() => {
               setBanResult(null);
               if (showBanForm) resetBanForm();

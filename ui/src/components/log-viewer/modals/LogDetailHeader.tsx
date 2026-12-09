@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { BannedIP } from '../../../api/banned-ips';
 import type { Log } from '../../../types/log';
 import { formatLogTime } from '../../../utils/logTime';
 import { Button, IconBan, Section } from '../../ui';
+import { BannedIPPanel } from './BannedIPPanel';
 import { DetailGrid, DetailItem } from './DetailParts';
 
 interface LogDetailSummaryProps {
@@ -12,11 +14,20 @@ interface LogDetailSummaryProps {
   canBan: boolean;
   banTitle?: string;
   banOpen: boolean;
+  /** Active bans of the client address; while `bansKnown` is false neither the bans nor the ban button show. */
+  bans: BannedIP[];
+  bansKnown: boolean;
+  /** This request's proxy host, once known; a per-host ban covers it only when it is this one. */
+  hostId?: string;
+  onLeave: (to: string) => void;
+  onBanResult: (result: { tone: 'success' | 'danger'; text: string }) => void;
   children?: ReactNode;
 }
 
 /** When, who and where: the first fields of every log type, in the same order. */
-export function LogDetailSummary({ log, onBanClick, canBan, banTitle, banOpen, children }: LogDetailSummaryProps) {
+export function LogDetailSummary({
+  log, onBanClick, canBan, banTitle, banOpen, bans, bansKnown, hostId, onLeave, onBanResult, children,
+}: LogDetailSummaryProps) {
   const { t, i18n } = useTranslation('logs');
 
   return (
@@ -38,7 +49,12 @@ export function LogDetailSummary({ log, onBanClick, canBan, banTitle, banOpen, c
           </DetailItem>
         )}
       </DetailGrid>
-      {log.client_ip && (
+      {/* A banned address shows its bans and how to lift them; banning it
+          again is offered only while no ban covers this request's host. */}
+      {log.client_ip && bans.length > 0 && (
+        <BannedIPPanel ip={log.client_ip} hostId={hostId} bans={bans} onLeave={onLeave} onResult={onBanResult} />
+      )}
+      {log.client_ip && bansKnown && !bans.some((b) => !b.proxy_host_id || b.proxy_host_id === hostId) && (
         <div>
           <Button
             size="sm"

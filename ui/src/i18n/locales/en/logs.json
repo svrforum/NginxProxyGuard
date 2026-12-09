@@ -345,6 +345,21 @@
     "successGlobal": "IP {{ip}} has been globally banned.",
     "failed": "Failed to ban IP: {{error}}"
   },
+  "bannedPanel": {
+    "banned": "Banned now",
+    "global": "Global ban",
+    "perHost": "Per-host ban",
+    "thisHost": "Banned on this host",
+    "otherHost": "Banned on another host",
+    "reason": "Reason",
+    "expires": "Expires",
+    "permanent": "Permanent",
+    "viewInList": "View in Banned IPs",
+    "viewInListMore_one": "View in Banned IPs ({{count}} more)",
+    "viewInListMore_other": "View in Banned IPs ({{count}} more)",
+    "unbanned": "Unbanned {{ip}}.",
+    "unbanFailed": "Unban failed: {{error}}"
+  },
   "blockURI": {
     "clickToBlock": "Click to block this URI",
     "title": "Block URI",
