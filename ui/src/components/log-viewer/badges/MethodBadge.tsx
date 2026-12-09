@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { IconAlert } from '../../ui';
 
@@ -7,6 +8,7 @@ interface MethodBadgeProps {
 }
 
 const KNOWN_METHODS = new Set(['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']);
+const RAW_PANEL_WIDTH = 288; // w-72
 
 // Check if string contains control characters or non-printable bytes
 function containsControlChars(str: string): boolean {
@@ -35,6 +37,34 @@ function sanitizeMethod(str: string, maxLen = 12): string {
 export function MethodBadge({ method }: MethodBadgeProps) {
   const { t } = useTranslation('logs');
   const [showRaw, setShowRaw] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelPos, setPanelPos] = useState<{ top: number; left: number } | null>(null);
+
+  // The table cell around the badge clips what overflows it, so the raw bytes
+  // open on <body>, under the badge and inside the window. A press outside closes them.
+  useLayoutEffect(() => {
+    if (!showRaw) return;
+    const place = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.min(RAW_PANEL_WIDTH, window.innerWidth - 16);
+      setPanelPos({ top: rect.bottom + 4, left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) });
+    };
+    const closeOutside = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!panelRef.current?.contains(target) && !buttonRef.current?.contains(target)) setShowRaw(false);
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    document.addEventListener('pointerdown', closeOutside);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      document.removeEventListener('pointerdown', closeOutside);
+    };
+  }, [showRaw]);
 
   const isBinary = containsControlChars(method);
   const isValidMethod = KNOWN_METHODS.has(method);
@@ -43,6 +73,7 @@ export function MethodBadge({ method }: MethodBadgeProps) {
     return (
       <span className="relative inline-block">
         <button
+          ref={buttonRef}
           type="button"
           className="inline-flex items-center gap-1 rounded-control-sm font-mono text-caption font-semibold text-warning hover:underline"
           title={t('method.binaryTooltip')}
@@ -56,9 +87,12 @@ export function MethodBadge({ method }: MethodBadgeProps) {
           {isBinary ? t('method.binary') : sanitizeMethod(method)}
         </button>
 
-        {showRaw && (
+        {showRaw && panelPos && createPortal(
           <div
-            className="absolute start-0 top-full z-50 mt-1 w-72 max-w-xs rounded-control bg-inverse p-2 text-caption text-on-inverse shadow-raised"
+            ref={panelRef}
+            className="fixed z-[60] w-72 max-w-[calc(100vw-1rem)] rounded-control bg-inverse p-2 text-caption text-on-inverse shadow-raised"
+            style={{ top: panelPos.top, left: panelPos.left }}
+            // Portal events still bubble through React: keep the row from opening its detail.
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-1 flex items-center justify-between gap-2">
@@ -77,12 +111,13 @@ export function MethodBadge({ method }: MethodBadgeProps) {
               {method.split('').map((char, i) => {
                 const code = char.charCodeAt(0);
                 if (code < 32 || code === 127) {
-                  return <span key={i} className="font-semibold underline">\\x{code.toString(16).padStart(2, '0')}</span>;
+                  return <span key={i} className="font-semibold underline">{'\\x'}{code.toString(16).padStart(2, '0')}</span>;
                 }
                 return char;
               })}
             </code>
-          </div>
+          </div>,
+          document.body,
         )}
       </span>
     );
