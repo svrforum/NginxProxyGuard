@@ -17,7 +17,10 @@ import { ErrorBanner } from './ui'
 import { ToggleConfirmDialog } from './proxy-host-list/ToggleConfirmDialog'
 import { DDNSRemovalConfirmModal } from './proxy-host/DDNSRemovalConfirmModal'
 import { listDNSProviders } from '../api/dns-providers'
+import { hostLabel } from './proxy-host-list/hostActionStatus'
+import { useHostActionResult } from './proxy-host-list/useHostActionResult'
 import { useAccessListNames } from './proxy-host-list/useAccessListNames'
+import { HostActionResultNotice } from './proxy-host-list/HostActionResultNotice'
 import { usePermissions } from '../hooks/usePermissions'
 import { useConfirm } from './ui/useConfirm'
 
@@ -138,6 +141,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
     queryFn: () => fetchProxyHosts(currentPage, perPage, searchQuery, sortBy, sortOrder, filter),
     placeholderData: keepPreviousData,
   })
+  const { result, clearResult, announce, highlightId } = useHostActionResult(data?.data)
   const accessListNames = useAccessListNames(!permissionsLoading && can('access:read'))
 
   // Only used to tell whether the host's DDNS provider supports deleting a
@@ -154,23 +158,25 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: ({ id, ddnsRemoveProvider }: { id: string; ddnsRemoveProvider: boolean }) =>
+    mutationFn: ({ id, ddnsRemoveProvider }: { id: string; ddnsRemoveProvider: boolean; name: string }) =>
       deleteProxyHost(id, ddnsRemoveProvider),
     onMutate: () => setActionError(null),
-    onSuccess: () => {
+    onSuccess: (_, { name }) => {
       queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
+      announce('deleted', name)
     },
     onError: (err) => setActionError({ title: t('messages.deleteFailed'), detail: (err as Error).message }),
   })
 
   const toggleMutation = useMutation({
-    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean; name: string }) =>
       updateProxyHost(id, { enabled }),
     onMutate: () => setActionError(null),
-    onSuccess: () => {
+    onSuccess: (_, { enabled, name }) => {
       queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
+      announce(enabled ? 'enabled' : 'disabled', name)
     },
     onError: (err) => setActionError({ title: t('list.actionFailed'), detail: (err as Error).message }),
   })
@@ -220,6 +226,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
       queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
       queryClient.invalidateQueries({ queryKey: ['certificates'] })
+      announce('cloned', hostLabel(data), data.id)
 
       // If creating new certificate, wait for it to complete
       if (data.isCreatingCert) {
@@ -260,7 +267,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
 
   const confirmToggle = () => {
     if (toggleConfirmHost) {
-      toggleMutation.mutate({ id: toggleConfirmHost.id, enabled: !toggleConfirmHost.enabled })
+      toggleMutation.mutate({ id: toggleConfirmHost.id, enabled: !toggleConfirmHost.enabled, name: hostLabel(toggleConfirmHost) })
       setToggleConfirmHost(null)
     }
   }
@@ -301,9 +308,10 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
     const title = host?.domain_names?.[0]
       ? t('actions.deleteConfirmNamedTitle', { domain: host.domain_names[0] })
       : t('actions.deleteConfirm')
-    if (await confirm({ title, description: t('actions.deleteWarning'), confirmLabel: t('actions.delete'), tone: 'danger' })) {
-      deleteMutation.mutate({ id, ddnsRemoveProvider: false })
-    }
+    // The dialog stays open, its button busy, until the host is gone.
+    const name = host ? hostLabel(host) : ''
+    await confirm({ title, description: t('actions.deleteWarning'), confirmLabel: t('actions.delete'), tone: 'danger',
+      onConfirm: () => deleteMutation.mutateAsync({ id, ddnsRemoveProvider: false, name }) })
   }, [confirm, data?.data, deleteMutation, t])
 
   // Certificate polling function for clone modal
@@ -396,6 +404,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   // Hosts are now sorted server-side. `data` is null (not []) when nothing
   // matches, which a filter makes a routine state — keep the `|| []`.
   const hosts = data?.data || []
+
   const hasFilter =
     (filter.tags?.length ?? 0) > 0 || !!filter.domain || !!filter.upstream || filter.enabled !== undefined
 
@@ -466,6 +475,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         onTagClick={addTagFilter}
         togglePending={toggleMutation.isPending}
         stale={isPlaceholderData}
+        highlightId={highlightId}
         accessListNames={accessListNames}
       />
     )
@@ -491,6 +501,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         <ErrorBanner title={actionError.title} detail={actionError.detail} onDismiss={() => setActionError(null)} />
       )}
 
+      <HostActionResultNotice result={result} onDismiss={clearResult} />
       {body}
 
       {!isLoading && !error && (
@@ -536,7 +547,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         confirmLabel={t('actions.delete')}
         onCancel={() => setDeletingHost(null)}
         onConfirm={(removeProvider) => {
-          if (deletingHost) deleteMutation.mutate({ id: deletingHost.id, ddnsRemoveProvider: removeProvider })
+          if (deletingHost) deleteMutation.mutate({ id: deletingHost.id, ddnsRemoveProvider: removeProvider, name: hostLabel(deletingHost) })
           setDeletingHost(null)
         }}
       />

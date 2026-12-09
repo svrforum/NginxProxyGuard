@@ -20,6 +20,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   // Kept after closing so the text does not vanish during the leave animation.
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
+  // The action's own work (options.onConfirm) is running: nothing closes the dialog.
+  const [busy, setBusy] = useState(false);
   const resolver = useRef<((value: boolean) => void) | null>(null);
   const titleId = useId();
 
@@ -28,6 +30,20 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     resolver.current = null;
     setOpen(false);
   }, []);
+
+  const accept = useCallback(async () => {
+    const run = options?.onConfirm;
+    if (!run) return settle(true);
+    setBusy(true);
+    try {
+      await run();
+    } catch {
+      // Reported by the caller; the dialog only waited for it.
+    } finally {
+      setBusy(false);
+      settle(true);
+    }
+  }, [options, settle]);
 
   const confirm = useCallback<Confirm>((next) => {
     resolver.current?.(false);
@@ -44,8 +60,17 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      <ModalShell isOpen={open} onClose={() => settle(false)} panelClassName="max-w-md" labelledById={titleId}>
-        {options && <ConfirmBody options={options} titleId={titleId} onSettle={settle} />}
+      <ModalShell
+        isOpen={open}
+        onClose={() => {
+          if (!busy) settle(false);
+        }}
+        panelClassName="max-w-md"
+        labelledById={titleId}
+      >
+        {options && (
+          <ConfirmBody options={options} titleId={titleId} busy={busy} onCancel={() => settle(false)} onAccept={accept} />
+        )}
       </ModalShell>
     </ConfirmContext.Provider>
   );
@@ -54,11 +79,15 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 function ConfirmBody({
   options,
   titleId,
-  onSettle,
+  busy,
+  onCancel,
+  onAccept,
 }: {
   options: ConfirmOptions;
   titleId: string;
-  onSettle: (value: boolean) => void;
+  busy: boolean;
+  onCancel: () => void;
+  onAccept: () => void;
 }) {
   const { t } = useTranslation('common');
   const descriptionId = useId();
@@ -85,14 +114,15 @@ function ConfirmBody({
         </div>
       )}
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <Button ref={cancelRef} variant="secondary" data-testid="confirm-dialog-cancel" onClick={() => onSettle(false)}>
+        <Button ref={cancelRef} variant="secondary" data-testid="confirm-dialog-cancel" disabled={busy} onClick={onCancel}>
           {options.cancelLabel ?? t('buttons.cancel')}
         </Button>
         <Button
           ref={acceptRef}
           variant={danger ? 'dangerSolid' : 'primary'}
           data-testid="confirm-dialog-accept"
-          onClick={() => onSettle(true)}
+          loading={busy}
+          onClick={onAccept}
         >
           {options.confirmLabel}
         </Button>

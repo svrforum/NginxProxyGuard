@@ -33,6 +33,8 @@ interface ProxyHostRowProps {
   host: ProxyHost;
   healthStatus: HealthDot;
   togglePending: boolean;
+  /** Just created or cloned: tinted for a moment so the eye finds it. */
+  highlighted?: boolean;
   /** Name of the attached access list, when known. */
   accessListName?: string;
   onEdit: (host: ProxyHost, tab?: TabType) => void;
@@ -49,6 +51,7 @@ function ProxyHostRowImpl({
   host,
   healthStatus,
   togglePending,
+  highlighted = false,
   accessListName,
   onEdit,
   onDelete,
@@ -73,9 +76,14 @@ function ProxyHostRowImpl({
       as="li"
       interactive={false}
       data-testid="proxy-host-row"
+      data-host-id={host.id}
+      data-highlighted={highlighted || undefined}
       className={cx(
         'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 ps-2.5 pe-3',
         '@3xl:grid-cols-[32px_minmax(0,1.5fr)_minmax(0,1.1fr)_96px_auto] @3xl:gap-x-4 @3xl:pe-3.5',
+        // The tint fades out (instantly with reduced motion).
+        'motion-safe:transition-[background-color] motion-safe:duration-700 motion-safe:ease-out',
+        highlighted && 'bg-accent-subtle',
       )}
     >
       {/* -mt aligns the 18px star with the first line of the name. */}

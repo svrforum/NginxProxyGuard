@@ -11,6 +11,13 @@ export interface ConfirmOptions {
   cancelLabel?: string;
   /** `danger` for anything that deletes or cannot be undone. */
   tone?: 'default' | 'danger';
+  /**
+   * The work the action button starts. While it runs the dialog stays open
+   * with the button busy, so the result is not left to a list that may not
+   * change for a while; it closes (answering true) once the promise settles.
+   * A rejection is the caller's to report (its mutation's onError).
+   */
+  onConfirm?: () => Promise<unknown>;
 }
 
 export type Confirm = (options: ConfirmOptions) => Promise<boolean>;

@@ -14,6 +14,7 @@ import { dnsNamesErrorsOf, type DnsNamesError } from '../../common/dns/dnsListFi
 import type { ProxyHostCertificate } from './useProxyHostCertificate'
 import type { ProxyHostExtras } from './useProxyHostExtras'
 import type { ProxyHostFormStateResult } from './useProxyHostFormState'
+import { announceHostAction, hostLabel, type HostActionEvent } from '../../proxy-host-list/hostActionStatus'
 
 /** Save progress modal state. */
 export interface SaveProgressState {
@@ -92,11 +93,15 @@ export function useProxyHostSubmit({
   // DDNS record menu does. (#219)
   const [ddnsConfirmOpen, setDdnsConfirmOpen] = useState(false)
 
-  /** Helper to close the progress modal after a short delay. */
-  function closeProgressWithDelay(delay = 800) {
+  /**
+   * Helper to close the progress modal after a short delay. The list behind
+   * then says what was saved (and brings a new host's row into view).
+   */
+  function closeProgressWithDelay(done: HostActionEvent, delay = 800) {
     setTimeout(() => {
       setSaveProgress(INITIAL_PROGRESS)
       onClose()
+      announceHostAction(done)
     }, delay)
   }
 
@@ -118,7 +123,7 @@ export function useProxyHostSubmit({
    * create answered when nginx refused to load the saved host: the rest still
    * runs, and the refusal is shown as a warning at the end.
    */
-  async function finishCreate(hostId: string, proxyType: string | undefined, refusal?: ApiError) {
+  async function finishCreate(hostId: string, proxyType: string | undefined, name: string, refusal?: ApiError) {
     // Step 1: Additional settings
     setSaveProgress((prev) => ({ ...prev, currentStep: 1 }))
 
@@ -177,7 +182,7 @@ export function useProxyHostSubmit({
       return
     }
     setSaveProgress((prev) => ({ ...prev, currentStep: 2 }))
-    closeProgressWithDelay()
+    closeProgressWithDelay({ action: 'created', name, hostId })
   }
 
   // ───── Create mutation ──────────────────────────────────────────────
@@ -187,12 +192,12 @@ export function useProxyHostSubmit({
       // Step 0: Server processing (DB + config + test + reload)
       setSaveProgress((prev) => ({ ...prev, currentStep: 0 }))
     },
-    onSuccess: (newHost) => finishCreate(newHost.id, newHost.proxy_type),
+    onSuccess: (newHost) => finishCreate(newHost.id, newHost.proxy_type, hostLabel(newHost)),
     onError: async (error, data) => {
       // Saved, but nginx refused to load it: finish the create with the
       // saved host's id. A retry would answer that the domain exists.
       if (isNginxReloadRefusal(error) && error.id) {
-        await finishCreate(error.id, data.proxy_type, error)
+        await finishCreate(error.id, data.proxy_type, hostLabel(data), error)
         return
       }
       setSaveProgress((prev) => ({
@@ -264,7 +269,7 @@ export function useProxyHostSubmit({
       // An edit can add, rename or drop a tag, so the panel's counts move with
       // it — invalidate the buckets alongside the list.
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
-      closeProgressWithDelay()
+      closeProgressWithDelay({ action: 'saved', name: hostLabel(variables.data) })
     },
     onError: (error) => {
       setSaveProgress((prev) => ({
