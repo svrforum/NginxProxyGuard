@@ -37,6 +37,7 @@ import {
   Section,
   Switch,
   Tab,
+  focusField,
   useConfirm,
 } from '../ui'
 
@@ -232,7 +233,7 @@ export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps)
     const invalid = rootRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
     if (invalid) {
       pendingFocusRef.current = null
-      invalid.focus()
+      focusField(invalid)
     }
   }, [errors, activeTab, tabs, isStream])
 
@@ -454,25 +455,25 @@ export function ProxyHostForm({ host, initialTab, onClose }: ProxyHostFormProps)
                 </Button>
               )}
               {!isEditing && !isLastTab && (
-                <Button variant="primary" onClick={goNext} disabled={busy}>
+                <Button onClick={goNext} disabled={busy}>
                   {t('common:buttons.next')}
                 </Button>
               )}
 
-              {/* Save/Create Button (Always visible in Edit mode, or last tab in Create mode) */}
-              {(isEditing || isLastTab) && (
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={busy}
-                  disabled={readOnly}
-                  title={readOnly ? t('common:noPermission') : undefined}
-                >
-                  {certCreating ? t('form.ssl.creatingCertificate') : (
-                    isEditing ? t('common:buttons.save') : t('common:buttons.create')
-                  )}
-                </Button>
-              )}
+              {/* Save/Create is on every tab: the other tabs are optional, so a host
+                  can be created from the first one. It checks every tab and shows
+                  the first field that would refuse the host. */}
+              <Button
+                type="submit"
+                variant="primary"
+                loading={busy}
+                disabled={readOnly}
+                title={readOnly ? t('common:noPermission') : undefined}
+              >
+                {certCreating ? t('form.ssl.creatingCertificate') : (
+                  isEditing ? t('common:buttons.save') : t('common:buttons.create')
+                )}
+              </Button>
             </ModalFooter>
           </form>
 

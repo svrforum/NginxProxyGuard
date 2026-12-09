@@ -46,3 +46,4 @@ export { ModalHeader, ModalTabs, ModalBody, ModalFooter, type ModalHeaderProps, 
 export { ConfirmProvider } from './ConfirmDialog';
 export { ErrorBanner } from './ErrorBanner';
 export { useConfirm, type Confirm, type ConfirmOptions } from './useConfirm';
+export { focusField } from './focusField';
