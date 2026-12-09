@@ -91,7 +91,8 @@
     "editFeatureHint": "Click to edit settings",
     "loadFailed": "Couldn't load proxy hosts. Try again.",
     "actionFailed": "Couldn't apply the change",
-    "editWaf": "Edit WAF settings ({{mode}})"
+    "editWaf": "Edit WAF settings ({{mode}})",
+    "editAccessList": "Edit access list settings ({{name}})"
   },
   "form": {
     "addTitle": "Add Proxy Host",

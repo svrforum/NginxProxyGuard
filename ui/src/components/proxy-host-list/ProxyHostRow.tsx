@@ -33,6 +33,8 @@ interface ProxyHostRowProps {
   host: ProxyHost;
   healthStatus: HealthDot;
   togglePending: boolean;
+  /** Name of the attached access list, when known. */
+  accessListName?: string;
   onEdit: (host: ProxyHost, tab?: TabType) => void;
   onDelete: (id: string) => void;
   onToggle: (host: ProxyHost) => void;
@@ -47,6 +49,7 @@ function ProxyHostRowImpl({
   host,
   healthStatus,
   togglePending,
+  accessListName,
   onEdit,
   onDelete,
   onToggle,
@@ -99,6 +102,7 @@ function ProxyHostRowImpl({
 
       <FeatureBadges
         host={host}
+        accessListName={accessListName}
         onEdit={onEdit}
         className="col-span-2 col-start-2 @3xl:col-span-1 @3xl:col-start-3"
       />

@@ -17,6 +17,7 @@ import { ErrorBanner } from './ui'
 import { ToggleConfirmDialog } from './proxy-host-list/ToggleConfirmDialog'
 import { DDNSRemovalConfirmModal } from './proxy-host/DDNSRemovalConfirmModal'
 import { listDNSProviders } from '../api/dns-providers'
+import { useAccessListNames } from './proxy-host-list/useAccessListNames'
 import { usePermissions } from '../hooks/usePermissions'
 import { useConfirm } from './ui/useConfirm'
 
@@ -137,6 +138,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
     queryFn: () => fetchProxyHosts(currentPage, perPage, searchQuery, sortBy, sortOrder, filter),
     placeholderData: keepPreviousData,
   })
+  const accessListNames = useAccessListNames(!permissionsLoading && can('access:read'))
 
   // Only used to tell whether the host's DDNS provider supports deleting a
   // record, so the delete dialog never promises something it cannot do. (#219)
@@ -464,6 +466,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         onTagClick={addTagFilter}
         togglePending={toggleMutation.isPending}
         stale={isPlaceholderData}
+        accessListNames={accessListNames}
       />
     )
   }

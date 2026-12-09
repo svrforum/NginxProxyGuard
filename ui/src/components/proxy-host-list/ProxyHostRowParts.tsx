@@ -195,7 +195,7 @@ interface Feature {
   title: string;
 }
 
-function features(host: ProxyHost, t: TFunction<'proxyHost'>): Feature[] {
+function features(host: ProxyHost, t: TFunction<'proxyHost'>, accessListName?: string): Feature[] {
   const hint = t('list.editFeatureHint');
   if (isStreamHost(host)) {
     const list: Feature[] = [
@@ -218,13 +218,30 @@ function features(host: ProxyHost, t: TFunction<'proxyHost'>): Feature[] {
   if (host.allow_websocket_upgrade) list.push({ label: 'WS', tab: 'performance', title: hint });
   if (host.cache_enabled) list.push({ label: 'Cache', tab: 'performance', title: hint });
   if (host.block_exploits) list.push({ label: 'Exploits', tab: 'security', title: hint });
+  if (host.access_list_id) {
+    list.push({
+      label: t('form.security.accessList'),
+      tab: 'security',
+      title: accessListName ? t('list.editAccessList', { name: accessListName }) : hint,
+    });
+  }
   return list;
 }
 
 /** Enabled features as grey badges; each opens the form on the tab that sets it. Null when there are none. */
-export function FeatureBadges({ host, onEdit, className }: { host: ProxyHost; onEdit: (host: ProxyHost, tab?: TabType) => void; className?: string }) {
+export function FeatureBadges({
+  host,
+  accessListName,
+  onEdit,
+  className,
+}: {
+  host: ProxyHost;
+  accessListName?: string;
+  onEdit: (host: ProxyHost, tab?: TabType) => void;
+  className?: string;
+}) {
   const { t } = useTranslation('proxyHost');
-  const list = features(host, t);
+  const list = features(host, t, accessListName);
   if (list.length === 0) return null;
   return (
     <div className={cx('flex min-w-0 flex-wrap gap-1.5', className)}>
