@@ -200,11 +200,11 @@ export function CacheTab({ result, host }: { result: ProxyHostTestResult; host: 
       >
         <table className="w-full">
           <tbody className="divide-y divide-subtle">
-            <DetailRow label="X-Cache-Status" value={cache?.cache_status} description="Nginx cache status" />
-            <DetailRow label="Cache-Control" value={cache?.cache_control} description="Browser caching directives" />
-            <DetailRow label="Expires" value={cache?.expires} description="Expiration date" />
-            <DetailRow label="ETag" value={cache?.etag} description="Resource version identifier" />
-            <DetailRow label="Last-Modified" value={cache?.last_modified} description="Resource modification date" />
+            <DetailRow label="X-Cache-Status" value={cache?.cache_status} description={t('test.cache.desc.cacheStatus')} />
+            <DetailRow label="Cache-Control" value={cache?.cache_control} description={t('test.cache.desc.cacheControl')} />
+            <DetailRow label="Expires" value={cache?.expires} description={t('test.cache.desc.expires')} />
+            <DetailRow label="ETag" value={cache?.etag} description={t('test.cache.desc.etag')} />
+            <DetailRow label="Last-Modified" value={cache?.last_modified} description={t('test.cache.desc.lastModified')} />
           </tbody>
         </table>
       </Section>

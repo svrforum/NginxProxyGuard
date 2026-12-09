@@ -767,7 +767,14 @@
       "hit": "Served from cache",
       "miss": "Not in cache, fetched from origin",
       "expired": "Cache expired, revalidated",
-      "bypass": "Cache bypassed"
+      "bypass": "Cache bypassed",
+      "desc": {
+        "cacheStatus": "Nginx cache status",
+        "cacheControl": "Browser caching directives",
+        "expires": "Expiration date",
+        "etag": "Resource version identifier",
+        "lastModified": "Resource modification date"
+      }
     },
     "security": {
       "score": "Security Headers Score",

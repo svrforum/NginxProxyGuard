@@ -767,7 +767,14 @@
       "hit": "캐시에서 제공됨",
       "miss": "캐시에 없음, 원본에서 가져옴",
       "expired": "캐시 만료됨, 재검증",
-      "bypass": "캐시 우회"
+      "bypass": "캐시 우회",
+      "desc": {
+        "cacheStatus": "Nginx 캐시 상태",
+        "cacheControl": "브라우저 캐시 지시어",
+        "expires": "만료 일시",
+        "etag": "리소스 버전 식별자",
+        "lastModified": "리소스 수정 일시"
+      }
     },
     "security": {
       "score": "보안 헤더 점수",
