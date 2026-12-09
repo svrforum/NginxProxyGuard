@@ -48,6 +48,8 @@
 
 **Robust Security, Easy Management** - Reduced Nginx complexity, maximized security
 
+![Proxy host list](./docs/images/proxy-hosts.en.png)
+
 ### 🔒 SSL Automation
 Let's Encrypt integration with automatic renewal. Supports wildcard certificates via DNS-01 challenge. Multiple DNS providers supported: **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud**.
 
@@ -59,14 +61,20 @@ Block 80+ malicious bots and 50+ AI crawlers automatically. Search engine allowl
 ### 📊 Intuitive Dashboard
 Real-time traffic monitoring, security block logs, certificate status, and server health at a glance.
 
+![Dashboard](./docs/images/dashboard.en.png)
+
 ### 🌍 GeoIP Access Control
 Block or allow traffic by country with interactive world map visualization. MaxMind GeoIP2 integration with auto-update.
 
 ### 📝 Log Viewer & Analytics
 Analyze Nginx access/error logs with powerful filtering and exclusion patterns. **TimescaleDB** time-series optimization with automatic compression.
 
+![WAF events log](./docs/images/waf-events.en.png)
+
 ### 🛡️ Web Application Firewall
 ModSecurity v3 with OWASP Core Rule Set v4.26. Paranoia Level 1-4, a global WAF default with per-host override, rule exclusions that are global or per host and can be scoped host-wide, to a URI path, or to a single argument, plus exploit blocking rules.
+
+![Security tab of the proxy host editor](./docs/images/host-security.en.png)
 
 ### ⚡ Rate Limiting
 Protect against DDoS and brute-force attacks with configurable rate limits per IP, URI, or IP+URI combination.

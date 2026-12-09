@@ -48,6 +48,8 @@
 
 **강력한 보안, 쉬운 관리** - Nginx의 복잡함은 줄이고, 보안은 극대화
 
+![프록시 호스트 목록](./docs/images/proxy-hosts.ko.png)
+
 ### 🔒 SSL 자동화
 Let's Encrypt 통합 및 자동 갱신. DNS-01 챌린지를 통한 와일드카드 인증서 지원. **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud** 등 다양한 DNS 프로바이더 지원.
 
@@ -59,14 +61,20 @@ Route 53은 액세스 키 쌍 없이도 사용할 수 있습니다. DNS 프로�
 ### 📊 직관적인 대시보드
 실시간 트래픽 모니터링, 보안 차단 로그, 인증서 상태, 서버 상태를 한눈에 확인.
 
+![대시보드](./docs/images/dashboard.ko.png)
+
 ### 🌍 GeoIP 접근 제어
 국가별 트래픽 차단/허용 및 인터랙티브 세계 지도 시각화. MaxMind GeoIP2 통합 및 자동 업데이트.
 
 ### 📝 로그 뷰어 & 분석
 강력한 필터링과 제외 패턴으로 Nginx 접근/에러 로그 분석. **TimescaleDB** 시계열 최적화 및 자동 압축.
 
+![WAF 이벤트 로그](./docs/images/waf-events.ko.png)
+
 ### 🛡️ 웹 애플리케이션 방화벽
 ModSecurity v3 + OWASP Core Rule Set v4.26. Paranoia Level 1-4, 전역 WAF 기본값 + 호스트별 재정의, 전역/호스트별 룰 제외(호스트 전체·URI 경로·단일 인자 범위 지정 가능), 익스플로잇 차단 규칙.
+
+![프록시 호스트 편집 창의 보안 탭](./docs/images/host-security.ko.png)
 
 ### ⚡ 요청 속도 제한
 IP, URI, 또는 IP+URI 조합별 설정 가능한 속도 제한으로 DDoS 및 무차별 대입 공격 방어.
