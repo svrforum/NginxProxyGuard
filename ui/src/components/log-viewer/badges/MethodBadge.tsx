@@ -45,7 +45,7 @@ export function MethodBadge({ method }: MethodBadgeProps) {
         <button
           type="button"
           className="inline-flex items-center gap-1 rounded-control-sm font-mono text-caption font-semibold text-warning hover:underline"
-          title={t('method.binaryTooltip', { defaultValue: 'Click to view raw data' })}
+          title={t('method.binaryTooltip')}
           aria-expanded={showRaw}
           onClick={(e) => {
             e.stopPropagation();
@@ -53,7 +53,7 @@ export function MethodBadge({ method }: MethodBadgeProps) {
           }}
         >
           <IconAlert size={14} />
-          {isBinary ? t('method.binary', { defaultValue: 'Binary' }) : sanitizeMethod(method)}
+          {isBinary ? t('method.binary') : sanitizeMethod(method)}
         </button>
 
         {showRaw && (
@@ -62,7 +62,7 @@ export function MethodBadge({ method }: MethodBadgeProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="opacity-70">{t('method.rawData', { defaultValue: 'Raw Data' })}</span>
+              <span className="opacity-70">{t('method.rawData')}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -70,7 +70,7 @@ export function MethodBadge({ method }: MethodBadgeProps) {
                 }}
                 className="font-semibold underline-offset-2 hover:underline"
               >
-                {t('method.copy', { defaultValue: 'Copy' })}
+                {t('method.copy')}
               </button>
             </div>
             <code className="block max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono">

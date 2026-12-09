@@ -96,7 +96,7 @@ export function CloudProviderFields({
     return (
       <p className="flex items-center gap-2 py-2 text-sm text-fg-subtle">
         <Spinner size={18} />
-        {t('common:loading')}
+        {t('common:status.loading')}
       </p>
     )
   }
