@@ -144,6 +144,23 @@ test.describe('Dashboard', () => {
   });
 });
 
+// The API serves the dashboard summary from a 90-second cache
+// (dashboardSummaryTTL). On a stack with no hosts an earlier test has cached
+// "0 / 0", so a host created just now shows up only after the cache turns over.
+// With hosts already present the first read passes.
+async function expectHostCountShown(dashboardPage: DashboardPage): Promise<void> {
+  test.setTimeout(150_000);
+  await expect
+    .poll(
+      async () => {
+        await dashboardPage.goto();
+        return dashboardPage.getTotalHostsCount();
+      },
+      { timeout: 110_000, intervals: [0, 10_000] },
+    )
+    .toBeGreaterThanOrEqual(1);
+}
+
 test.describe('Dashboard Statistics', () => {
   test('should show host count', async ({ page, request }) => {
     const dashboardPage = new DashboardPage(page);
@@ -154,11 +171,8 @@ test.describe('Dashboard Statistics', () => {
     const testData = TestDataFactory.createProxyHost();
     await apiHelper.createProxyHost(testData);
 
-    await dashboardPage.goto();
-
     // Should show at least 1 host
-    const totalHosts = await dashboardPage.getTotalHostsCount();
-    expect(totalHosts).toBeGreaterThanOrEqual(1);
+    await expectHostCountShown(dashboardPage);
 
     // Cleanup
     await apiHelper.cleanupTestHosts();
@@ -182,9 +196,7 @@ test.describe('Dashboard Statistics', () => {
     expect(newHosts.length).toBeGreaterThan(initialCount);
 
     // Also verify that the dashboard page shows at least one host
-    await dashboardPage.goto();
-    const displayedCount = await dashboardPage.getTotalHostsCount();
-    expect(displayedCount).toBeGreaterThanOrEqual(1);
+    await expectHostCountShown(dashboardPage);
 
     // Cleanup
     await apiHelper.cleanupTestHosts();

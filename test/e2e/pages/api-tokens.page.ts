@@ -88,7 +88,10 @@ export class ApiTokensPage extends BasePage {
 
     // Status messages
     this.successMessage = page.locator('text=/success|created|generated/i');
-    this.errorMessage = page.locator('[role="alert"]');
+    // Inside the Account Settings dialog only. The dashboard behind it can show
+    // an alert of its own (the disk-space banner), which made save() return at
+    // once and the next check race the token panel.
+    this.errorMessage = page.locator('[role="dialog"]').first().locator('[role="alert"]');
   }
 
   /**
