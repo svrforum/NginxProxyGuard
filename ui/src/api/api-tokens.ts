@@ -137,26 +137,6 @@ export async function getPermissions(): Promise<PermissionsResponse> {
   return fetchWithAuth(`${API_BASE}/api-tokens/permissions`);
 }
 
-// Permission labels for display
-export const permissionLabels: Record<string, string> = {
-  '*': 'All Permissions',
-  'proxy:read': 'Proxy Hosts (Read)',
-  'proxy:write': 'Proxy Hosts (Write)',
-  'proxy:delete': 'Proxy Hosts (Delete)',
-  'certificate:read': 'Certificates (Read)',
-  'certificate:write': 'Certificates (Write)',
-  'certificate:delete': 'Certificates (Delete)',
-  'waf:read': 'WAF (Read)',
-  'waf:write': 'WAF (Write)',
-  'logs:read': 'Logs (Read)',
-  'settings:read': 'Settings (Read)',
-  'settings:write': 'Settings (Write)',
-  'backup:read': 'Backups (Read)',
-  'backup:create': 'Backups (Create)',
-  'backup:restore': 'Backups (Restore)',
-  'user:read': 'Users (Read)',
-};
-
 // The permission groups offered when creating a token, in the order shown.
 // Their names and descriptions are in settings.json under apiTokens.permissionGroups.
 export const permissionGroupKeys = ['read_only', 'operator', 'admin'] as const;
