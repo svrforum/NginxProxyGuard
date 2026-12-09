@@ -143,6 +143,7 @@
       "geoipDatabase": "GeoIP 데이터베이스",
       "botLists": "봇 리스트",
       "systemLogCollection": "시스템 로그 수집"
-    }
+    },
+    "skipToContent": "본문으로 건너뛰기"
   }
 }

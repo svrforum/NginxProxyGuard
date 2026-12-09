@@ -58,6 +58,7 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-page lg:flex-row">
       <DocumentTitle />
+      <SkipLink />
       {isDesktop ? (
         <aside
           data-testid="app-sidebar"
@@ -70,12 +71,42 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 lg:px-8 lg:pt-7 lg:pb-9">{children}</main>
+        {/* tabIndex -1: the skip link moves focus here; it is not a stop of its own. */}
+        <main
+          id={MAIN_ID}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1360px] flex-1 p-4 outline-none lg:px-8 lg:pt-7 lg:pb-9"
+        >
+          {children}
+        </main>
         <AppFooter />
       </div>
 
       {!isDesktop && drawerOpen && <Drawer homePath={homePath} foot={footFromDrawer} onClose={closeDrawer} />}
     </div>
+  );
+}
+
+const MAIN_ID = 'main-content';
+
+/**
+ * The shell's first stop for the keyboard: it jumps past the sidebar (17 stops
+ * or more) to the page. Hidden until it has focus.
+ */
+function SkipLink() {
+  const { t } = useTranslation('navigation');
+  return (
+    <a
+      href={`#${MAIN_ID}`}
+      onClick={(e) => {
+        // Focus only: following the hash would add it to the route's URL.
+        e.preventDefault();
+        document.getElementById(MAIN_ID)?.focus();
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-control focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-fg focus:shadow-raised"
+    >
+      {t('sidebar.skipToContent')}
+    </a>
   );
 }
 
