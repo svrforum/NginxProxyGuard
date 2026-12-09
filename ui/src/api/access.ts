@@ -48,8 +48,18 @@ export async function confirmAccessListDNS(listId: string, body: DNSConfirmReque
 }
 
 // Redirect Hosts
-export async function getRedirectHosts(page = 1, perPage = 20): Promise<{ data: RedirectHost[]; total: number }> {
-  const res = await fetch(`${API_BASE}/redirect-hosts?page=${page}&per_page=${perPage}`, {
+/** What GET /redirect-hosts accepts in ?search=: at most 255 characters and no
+ *  control characters. The server answers anything else with 400. */
+export function isUsableRedirectSearch(search: string): boolean {
+  // eslint-disable-next-line no-control-regex
+  return [...search].length <= 255 && !/[\u0000-\u001f\u007f-\u009f]/.test(search);
+}
+
+export async function getRedirectHosts(page = 1, perPage = 20, search = ''): Promise<{ data: RedirectHost[]; total: number }> {
+  const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+  // Part of a source domain or of the target; the total counts the matches.
+  if (search) params.set('search', search);
+  const res = await fetch(`${API_BASE}/redirect-hosts?${params}`, {
     headers: getAuthHeaders(),
   });
   if (!res.ok) throw new Error('Failed to fetch redirect hosts');

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/lib/pq"
@@ -98,21 +99,43 @@ func (r *RedirectHostRepository) GetByID(ctx context.Context, id string) (*model
 }
 
 func (r *RedirectHostRepository) List(ctx context.Context, page, perPage int) ([]model.RedirectHost, int, error) {
+	return r.Search(ctx, page, perPage, "")
+}
+
+// redirectHostSearchCondition keeps the redirects whose source domains or
+// target contain $1, case-insensitively. The target is matched as the list
+// shows it (scheme://domain/path, "auto" shown as https), so a target copied
+// from the screen finds its row.
+const redirectHostSearchCondition = ` WHERE (array_to_string(domain_names, ' ') ILIKE $1 ESCAPE '\'
+	OR ((CASE WHEN forward_scheme = 'auto' THEN 'https' ELSE forward_scheme END)
+		|| '://' || forward_domain_name || COALESCE(forward_path, '')) ILIKE $1 ESCAPE '\')`
+
+// Search is List narrowed by search (GET /redirect-hosts?search=); the total
+// counts the matching redirects. An empty search lists every redirect. The
+// text is matched literally: LIKE's %, _ and \ in it are escaped.
+func (r *RedirectHostRepository) Search(ctx context.Context, page, perPage int, search string) ([]model.RedirectHost, int, error) {
+	where := ""
+	var args []interface{}
+	if search != "" {
+		where = redirectHostSearchCondition
+		args = append(args, "%"+escapeLikePattern(search)+"%")
+	}
+
 	var total int
-	err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM redirect_hosts`).Scan(&total)
+	err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM redirect_hosts`+where, args...).Scan(&total)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	offset := (page - 1) * perPage
+	n := len(args)
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, domain_names, forward_scheme, forward_domain_name, forward_path,
 			preserve_path, redirect_code, ssl_enabled, certificate_id,
 			ssl_force_https, enabled, block_exploits, meta, created_at, updated_at
-		FROM redirect_hosts
+		FROM redirect_hosts`+where+`
 		ORDER BY created_at DESC
-		LIMIT $1 OFFSET $2
-	`, perPage, offset)
+		LIMIT $`+strconv.Itoa(n+1)+` OFFSET $`+strconv.Itoa(n+2), append(args, perPage, offset)...)
 	if err != nil {
 		return nil, 0, err
 	}

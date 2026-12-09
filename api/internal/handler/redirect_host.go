@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/labstack/echo/v4"
 
@@ -29,8 +30,14 @@ func NewRedirectHostHandler(repo *repository.RedirectHostRepository, nginxManage
 
 func (h *RedirectHostHandler) List(c echo.Context) error {
 	page, perPage := ParsePaginationParams(c)
+	// Part of a source domain or of the target; text the database could not
+	// take is refused here rather than failing there as a 500.
+	search := strings.TrimSpace(c.QueryParam("search"))
+	if err := model.ValidateRedirectHostSearch(search); err != nil {
+		return badRequestError(c, trimInvalidInputPrefix(err))
+	}
 
-	hosts, total, err := h.repo.List(c.Request().Context(), page, perPage)
+	hosts, total, err := h.repo.Search(c.Request().Context(), page, perPage, search)
 	if err != nil {
 		return databaseError(c, "list redirect hosts", err)
 	}

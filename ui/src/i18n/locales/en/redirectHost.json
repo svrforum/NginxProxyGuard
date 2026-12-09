@@ -14,7 +14,11 @@
         "edit": "Edit",
         "delete": "Delete",
         "more": "More actions",
-        "toggleEnable": "Toggle Enable/Disable"
+        "toggleEnable": "Toggle Enable/Disable",
+        "search": "Search domains and targets...",
+        "clearSearch": "Clear search",
+        "noResults": "No results found",
+        "noResultsDescription": "No redirect hosts match '{{query}}'"
     },
     "form": {
         "newTitle": "New Redirect Host",

@@ -2,13 +2,26 @@ import { useCallback, useEffect, useState } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { getRedirectHosts, deleteRedirectHost, updateRedirectHost } from '../api/access';
+import { getRedirectHosts, deleteRedirectHost, isUsableRedirectSearch, updateRedirectHost } from '../api/access';
 import type { RedirectHost } from '../types/access';
 import { usePermissions } from '../hooks/usePermissions';
 import { RedirectHostForm } from './redirect-host/RedirectHostForm';
 import { RedirectHostPager } from './redirect-host/RedirectHostPager';
 import { RedirectHostListSkeleton, RedirectHostRow } from './redirect-host/RedirectHostRow';
-import { Button, Card, EmptyState, ErrorBanner, IconPlus, IconRedirect, List, PageHeader, cx, useConfirm } from './ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  IconPlus,
+  IconRedirect,
+  IconSearch,
+  List,
+  PageHeader,
+  SearchInput,
+  cx,
+  useConfirm,
+} from './ui';
 
 const DEFAULT_PER_PAGE = 20;
 // The API's ceiling (handler.MaxPerPage); a larger number in the URL means it.
@@ -49,12 +62,38 @@ export default function RedirectHostManager() {
     [searchParams, setSearchParams],
   );
 
+  // The search, as on the proxy host list: what is typed, and what is asked
+  // for once typing pauses. A new search starts again at page 1.
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = searchInput.trim();
+      if (next !== search) {
+        setSearch(next);
+        if (page !== 1) setPaging(1, perPage);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, page, perPage, setPaging]);
+  const clearSearch = () => {
+    setSearchInput('');
+    setSearch('');
+    if (page !== 1) setPaging(1, perPage);
+  };
+  // Text the server would refuse matches nothing: shown as no results without a request.
+  const searchUsable = isUsableRedirectSearch(search);
+
   // The previous page stays on screen (dimmed) while the next one loads.
-  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
-    queryKey: ['redirect-hosts', page, perPage],
-    queryFn: () => getRedirectHosts(page, perPage),
+  const listKey = ['redirect-hosts', page, perPage, search];
+  const { data: fetched, isLoading, isPlaceholderData, error, refetch } = useQuery({
+    queryKey: listKey,
+    queryFn: () => getRedirectHosts(page, perPage, search),
     placeholderData: keepPreviousData,
+    enabled: searchUsable,
   });
+  // The page left over from an earlier search is not an answer to this one.
+  const data = searchUsable ? fetched : undefined;
 
   // Past the last page — its last row was deleted, or the URL was old — go to
   // the last page that has rows, in place of this history entry.
@@ -75,7 +114,6 @@ export default function RedirectHostManager() {
 
   // The switch moves at once and is busy until the server answers; a refusal
   // puts it back and says why.
-  const listKey = ['redirect-hosts', page, perPage];
   type ListPage = Awaited<ReturnType<typeof getRedirectHosts>>;
   const toggleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => updateRedirectHost(id, { enabled }),
@@ -141,7 +179,18 @@ export default function RedirectHostManager() {
 
   // The header stays put while the list loads or fails; only the body changes.
   let body;
-  if (isLoading || pastEnd) {
+  if (search !== '' && (!searchUsable || (data && hosts.length === 0))) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon={<IconSearch />}
+          title={t('list.noResults')}
+          description={t('list.noResultsDescription', { query: search })}
+          action={<Button onClick={clearSearch}>{t('list.clearSearch')}</Button>}
+        />
+      </Card>
+    );
+  } else if (isLoading || pastEnd) {
     body = <RedirectHostListSkeleton />;
   } else if (error) {
     body = (
@@ -194,7 +243,27 @@ export default function RedirectHostManager() {
 
   return (
     <div className="@container flex flex-col gap-4">
-      <PageHeader title={t('list.title')} count={data ? data.total : undefined} actions={addButton} />
+      <PageHeader
+        title={t('list.title')}
+        count={data ? data.total : undefined}
+        actions={
+          <>
+            <SearchInput
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={clearSearch}
+              clearLabel={t('list.clearSearch')}
+              aria-label={t('list.search')}
+              placeholder={t('list.search')}
+              maxLength={255}
+              spellCheck={false}
+              autoComplete="off"
+              className="w-full @xl:w-60"
+            />
+            {addButton}
+          </>
+        }
+      />
 
       {actionError && (
         <ErrorBanner title={actionError.title} detail={actionError.detail} onDismiss={() => setActionError(null)} />

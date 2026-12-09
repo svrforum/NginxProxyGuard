@@ -2546,6 +2546,19 @@ paths:
       security:
         - BearerAuth: []
       parameters:
+        - name: search
+          in: query
+          description: |
+            Keeps the redirects whose source domains or target contain this text,
+            case-insensitively. The target is matched as the list shows it,
+            `scheme://domain/path` with `auto` shown as `https`. `%`, `_` and `\`
+            are matched literally. Surrounding spaces are ignored; the total and
+            page count describe the matches. More than 255 characters, a control
+            character or text that is not UTF-8 is a 400.
+          schema:
+            type: string
+            maxLength: 255
+            example: old.example.com
         - name: page
           in: query
           schema:
@@ -2566,6 +2579,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RedirectHostListResponse'
+        '400':
+          description: A `search` longer than 255 characters, holding a control character, or not UTF-8
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
     post:
       tags: [Redirect Hosts]
