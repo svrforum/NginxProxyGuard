@@ -175,7 +175,11 @@ export function Destination({ host, health, onCheckHealth, onTagClick }: Destina
           onClick={() => onCheckHealth(host.id)}
           aria-label={t('list.refreshStatus')}
           title={t('list.refreshStatus')}
-          className="grid size-6 shrink-0 place-items-center rounded-control-sm text-fg-subtle transition-[background-color,color] duration-150 ease-out hover:bg-hover hover:text-fg"
+          className={cx(
+            'relative grid size-6 shrink-0 place-items-center rounded-control-sm text-fg-subtle transition-[background-color,color] duration-150 ease-out hover:bg-hover hover:text-fg',
+            // A finger gets 40x40 without the 24px button growing.
+            'pointer-coarse:before:absolute pointer-coarse:before:-inset-2',
+          )}
         >
           <IconRefresh size={14} />
         </button>

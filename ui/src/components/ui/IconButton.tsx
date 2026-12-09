@@ -30,7 +30,13 @@ export function IconButton({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cx(buttonClasses({ variant, size, iconOnly: true }), className)}
+      className={cx(
+        buttonClasses({ variant, size, iconOnly: true }),
+        // A finger gets a 40x40 target; the 32px button is drawn and laid out as before
+        // (5px: the pseudo-element starts inside the 1px border).
+        size === 'sm' && 'relative pointer-coarse:before:absolute pointer-coarse:before:-inset-[5px]',
+        className,
+      )}
     >
       <span aria-hidden="true" className="inline-flex shrink-0 [&>svg]:size-[18px]">
         {loading ? <Spinner size={16} /> : icon}
