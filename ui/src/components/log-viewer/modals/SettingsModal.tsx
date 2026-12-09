@@ -91,7 +91,7 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
             <Trans
               t={t}
               i18nKey="settings.autoDeleteHint"
-              components={{ link: <OfferedLink to={MAINTENANCE_ROUTE} onNavigate={onClose} /> }}
+              components={{ maintenance: <OfferedLink to={MAINTENANCE_ROUTE} onNavigate={onClose} /> }}
             />
           </span>
         </p>
