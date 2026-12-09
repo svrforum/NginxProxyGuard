@@ -537,18 +537,17 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         title={t('actions.deleteTitle')}
         message={t('actions.deleteDdnsMessage', { domain: deletingHost?.domain_names?.[0] ?? '' })}
         hostnames={deletingHost?.domain_names ?? []}
-        providerCanDelete={
-          dnsProvidersData
-            ? dnsProvidersData.data?.find((p) => p.id === deletingHost?.ddns_provider_id)
-              ?.provider_type === 'cloudflare'
-            : undefined
-        }
+        providerCanDelete={dnsProvidersData
+          ? dnsProvidersData.data?.find((p) => p.id === deletingHost?.ddns_provider_id)?.provider_type === 'cloudflare'
+          : undefined}
         defaultRemoveProvider={false}
         confirmLabel={t('actions.delete')}
+        busy={deleteMutation.isPending}
         onCancel={() => setDeletingHost(null)}
         onConfirm={(removeProvider) => {
-          if (deletingHost) deleteMutation.mutate({ id: deletingHost.id, ddnsRemoveProvider: removeProvider, name: hostLabel(deletingHost) })
-          setDeletingHost(null)
+          if (!deletingHost) return
+          deleteMutation.mutateAsync({ id: deletingHost.id, ddnsRemoveProvider: removeProvider, name: hostLabel(deletingHost) })
+            .catch(() => undefined).finally(() => setDeletingHost(null))
         }}
       />
 

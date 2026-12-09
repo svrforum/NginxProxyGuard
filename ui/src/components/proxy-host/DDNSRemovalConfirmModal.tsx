@@ -21,6 +21,8 @@ interface DDNSRemovalConfirmModalProps {
   /** Initial checkbox state — see the call sites for why they differ. */
   defaultRemoveProvider: boolean
   confirmLabel: string
+  /** The confirmed action is running: the dialog stays, its buttons wait. */
+  busy?: boolean
   onCancel: () => void
   onConfirm: (removeProvider: boolean) => void
 }
@@ -38,6 +40,7 @@ export function DDNSRemovalConfirmModal({
   providerCanDelete,
   defaultRemoveProvider,
   confirmLabel,
+  busy = false,
   onCancel,
   onConfirm,
 }: DDNSRemovalConfirmModalProps) {
@@ -52,7 +55,7 @@ export function DDNSRemovalConfirmModal({
   return (
     <ModalShell
       isOpen={isOpen}
-      onClose={onCancel}
+      onClose={busy ? () => undefined : onCancel}
       closeOnBackdrop={false}
       panelClassName="max-w-md"
       labelledById="ddns-removal-title"
@@ -84,9 +87,10 @@ export function DDNSRemovalConfirmModal({
         )}
       </ModalBody>
       <ModalFooter className="border-t-0 pt-0 pb-5">
-        <Button onClick={onCancel}>{t('common:buttons.cancel')}</Button>
+        <Button onClick={onCancel} disabled={busy}>{t('common:buttons.cancel')}</Button>
         <Button
           variant={providerCanDelete && removeProvider ? 'dangerSolid' : 'primary'}
+          loading={busy}
           onClick={() => onConfirm(!!providerCanDelete && removeProvider)}
         >
           {confirmLabel}
