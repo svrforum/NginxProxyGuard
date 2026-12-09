@@ -353,13 +353,16 @@ export class ProxyHostFormPage {
       .waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
 
     // If save/create button is not visible, we're in create mode on a non-last tab.
-    // Click "Next" until we reach the last tab where "Create" appears.
+    // Click "Next" until we reach the last tab where "Create" appears. Next
+    // checks the tab it leaves and stays there with the errors shown, which
+    // is where a save of an incomplete form ends.
     let attempts = 0;
     while (!(await this.saveButton.isVisible()) && attempts < 6) {
       const nextBtn = this.nextButton;
       if (await nextBtn.isVisible()) {
         await nextBtn.click();
         await this.page.waitForTimeout(300);
+        if (await this.modal.locator('[aria-invalid="true"]').count() > 0) return;
       } else {
         break;
       }
