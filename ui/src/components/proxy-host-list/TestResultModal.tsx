@@ -70,7 +70,7 @@ export function TestResultModal({
       </ModalHeader>
 
       {showResult && (
-        <ModalTabs aria-label={t('test.title')}>
+        <ModalTabs overflow="scroll" aria-label={t('test.title')}>
           {tabs.map((tab) => (
             <Tab
               key={tab.id}
