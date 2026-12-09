@@ -8128,7 +8128,7 @@ paths:
         Takes no body. Deletes now what the daily retention job would delete on
         its next run, through the same function: the access, WAF and error logs
         (one table) older than the maintenance access log retention
-        (`access_log_retention_days` in `GET /settings/system`, also returned as
+        (`access_log_retention_days` in `GET /system-settings`, also returned as
         `cleanup_retention_days` by `GET /logs/settings`). A retention below 1
         keeps everything. `retention_days` in `GET /logs/settings` is not used.
       security:
