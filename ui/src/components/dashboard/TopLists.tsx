@@ -1,8 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import type { DashboardSummary, UserAgentStat } from '../../types/settings';
-import { Badge, Card, CardHeader, Switch, type BadgeTone } from '../ui';
+import { Badge, Card, CardHeader, Switch, cx, type BadgeTone } from '../ui';
 import { formatNumber } from './format';
+import type { DashboardLinks } from './links';
 
 const SHOW_LOCAL_IPS_KEY = 'npg_dashboard_local_ips';
 
@@ -27,23 +29,49 @@ function RankCard({ title, action, children }: { title: string; action?: ReactNo
   );
 }
 
-/** Name left (truncated, full value in the tooltip), number right. */
-function RankRow({ name, title, extra, value, mono = false }: {
+/**
+ * Name left (truncated, full value in the tooltip), number right. With `to`
+ * the whole row is a link to the list behind it, named by `label`; the name
+ * turns blue and underlined on hover and keyboard focus.
+ */
+function RankRow({ name, title, extra, value, mono = false, to, label }: {
   name: ReactNode;
   title?: string;
   extra?: ReactNode;
   value: ReactNode;
   mono?: boolean;
+  to?: string;
+  label?: string;
 }) {
-  return (
-    <li className="flex min-h-[34px] items-center justify-between gap-3">
+  const row = 'flex min-h-[34px] items-center justify-between gap-3';
+  const content = (
+    <>
       <span className="flex min-w-0 items-center gap-2">
-        <span className={mono ? 'min-w-0 truncate font-mono text-sm text-fg' : 'min-w-0 truncate text-fg'} title={title}>
+        <span
+          className={cx(
+            mono ? 'min-w-0 truncate font-mono text-sm text-fg' : 'min-w-0 truncate text-fg',
+            to && 'decoration-2 underline-offset-4 group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline',
+          )}
+          title={title}
+        >
           {name}
         </span>
         {extra}
       </span>
       <span className="shrink-0 font-bold text-fg tabular-nums">{value}</span>
+    </>
+  );
+  if (!to) return <li className={row}>{content}</li>;
+  return (
+    <li>
+      {/* Pulled out by its padding, so the text lines up with the rows that are not links. */}
+      <Link
+        to={to}
+        aria-label={label}
+        className={cx(row, 'group -mx-2 rounded-control-sm px-2 transition-[background-color] duration-150 ease-out hover:bg-hover')}
+      >
+        {content}
+      </Link>
     </li>
   );
 }
@@ -53,7 +81,7 @@ function Empty() {
   return <p className="py-2 text-sm text-fg-subtle">{t('topLists.noData')}</p>;
 }
 
-export default function TopLists({ dashboard }: { dashboard?: DashboardSummary }) {
+export default function TopLists({ dashboard, links }: { dashboard?: DashboardSummary; links: DashboardLinks }) {
   const { t } = useTranslation('dashboard');
 
   // Local addresses come as a list of their own; adding them to Top IPs is a
@@ -84,7 +112,14 @@ export default function TopLists({ dashboard }: { dashboard?: DashboardSummary }
         {topHosts.length > 0 ? (
           <ul className="flex flex-col gap-0.5">
             {topHosts.slice(0, 5).map((host, i) => (
-              <RankRow key={i} name={host.domain} title={host.domain} value={formatNumber(host.requests)} />
+              <RankRow
+                key={i}
+                name={host.domain}
+                title={host.domain}
+                value={formatNumber(host.requests)}
+                to={links.logs({ host: host.domain })}
+                label={t('links.hostLogs', { host: host.domain, count: host.requests })}
+              />
             ))}
           </ul>
         ) : (
@@ -106,6 +141,8 @@ export default function TopLists({ dashboard }: { dashboard?: DashboardSummary }
                 title={ip.ip}
                 extra={ip.local && <Badge>{t('topLists.localBadge')}</Badge>}
                 value={formatNumber(ip.count)}
+                to={links.logs({ client_ip: ip.ip })}
+                label={t('links.ipLogs', { ip: ip.ip, count: ip.count })}
               />
             ))}
           </ul>
@@ -126,6 +163,8 @@ export default function TopLists({ dashboard }: { dashboard?: DashboardSummary }
             <RankRow
               name={<Badge tone="warning" dot>{t('hosts.expiringSoon')}</Badge>}
               value={<span className="text-warning">{expiring}</span>}
+              to={links.certificates}
+              label={t('links.expiring', { count: expiring })}
             />
           )}
         </ul>

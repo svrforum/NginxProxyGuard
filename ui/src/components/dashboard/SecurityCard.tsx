@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import type { DashboardSummary } from '../../types/settings';
 import { Card, CardHeader, cx } from '../ui';
 import { formatNumber } from './format';
+import type { DashboardLinks } from './links';
+import { StatLink } from './StatLink';
 
 /**
  * Blocked requests of the last 24 hours, with a stacked bar of what blocked
@@ -10,7 +12,7 @@ import { formatNumber } from './format';
  * The banned IP count is a current number, not a share of the requests, so it
  * stands with the headline figures instead of in the bar.
  */
-export default function SecurityCard({ dashboard }: { dashboard?: DashboardSummary }) {
+export default function SecurityCard({ dashboard, links }: { dashboard?: DashboardSummary; links: DashboardLinks }) {
   const { t } = useTranslation('dashboard');
   const blocked = dashboard?.blocked_requests_24h || 0;
   const parts = [
@@ -29,10 +31,32 @@ export default function SecurityCard({ dashboard }: { dashboard?: DashboardSumma
   const whole = Math.max(blocked, named);
   const barLabel = `${t('stats.blockedRequests')}: ${segments.map((s) => `${s.label} ${s.value}`).join(', ')}`;
 
+  const blockedIps = dashboard?.blocked_unique_ips_24h || 0;
+  const banned = dashboard?.banned_ips || 0;
+  // Each figure opens its list. The log viewer cannot be pre-filtered to
+  // blocked requests from its URL, so both log links open the same 24 hours.
   const headline = [
-    { key: 'requests', label: t('stats.blockedRequests'), value: formatNumber(blocked) },
-    { key: 'ips', label: t('stats.blockedIps'), value: String(dashboard?.blocked_unique_ips_24h || 0) },
-    { key: 'banned', label: t('security.bannedIps'), value: String(dashboard?.banned_ips || 0) },
+    {
+      key: 'requests',
+      label: t('stats.blockedRequests'),
+      value: formatNumber(blocked),
+      to: links.logs(),
+      linkLabel: t('links.blockedRequests', { count: blocked }),
+    },
+    {
+      key: 'ips',
+      label: t('stats.blockedIps'),
+      value: String(blockedIps),
+      to: links.logs(),
+      linkLabel: t('links.blockedIps', { count: blockedIps }),
+    },
+    {
+      key: 'banned',
+      label: t('security.bannedIps'),
+      value: String(banned),
+      to: links.bannedIps,
+      linkLabel: t('links.bannedIps', { count: banned }),
+    },
   ];
 
   return (
@@ -42,7 +66,11 @@ export default function SecurityCard({ dashboard }: { dashboard?: DashboardSumma
         {headline.map((item) => (
           <div key={item.key} className="flex flex-col-reverse">
             <dt className="text-sm font-medium text-fg-muted">{item.label}</dt>
-            <dd className="text-display text-fg tabular-nums">{item.value}</dd>
+            <dd className="text-display text-fg tabular-nums">
+              <StatLink to={item.to} label={item.linkLabel}>
+                {item.value}
+              </StatLink>
+            </dd>
           </div>
         ))}
       </dl>

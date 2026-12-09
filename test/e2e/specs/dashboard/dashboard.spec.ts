@@ -97,6 +97,18 @@ test.describe('Dashboard', () => {
 
     await expect(page).toHaveURL(/\/waf/);
   });
+
+  test('should open the access logs of the last 24 hours from the error rate', async ({ page }) => {
+    await dashboardPage.goto();
+    const link = page.getByRole('link', { name: /^Error rate .*%: view logs$/ });
+    await expect(link).toBeVisible({ timeout: TIMEOUTS.medium });
+    await link.click();
+
+    await expect(page).toHaveURL(/\/logs\/access\?start_time=/);
+    // The window starts about 24 hours before the figure was read.
+    const start = new Date(new URL(page.url()).searchParams.get('start_time') ?? '').getTime();
+    expect(Math.abs(Date.now() - 24 * 3600_000 - start)).toBeLessThan(10 * 60_000);
+  });
 });
 
 test.describe('Dashboard Statistics', () => {
