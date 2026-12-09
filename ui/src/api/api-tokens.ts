@@ -157,18 +157,6 @@ export const permissionLabels: Record<string, string> = {
   'user:read': 'Users (Read)',
 };
 
-// Permission group labels
-export const permissionGroupLabels: Record<string, { label: string; description: string }> = {
-  read_only: {
-    label: 'Read Only',
-    description: '모든 리소스를 조회할 수 있지만 변경할 수 없습니다.',
-  },
-  operator: {
-    label: 'Operator',
-    description: 'Proxy Host, Certificate, WAF 등을 관리할 수 있습니다.',
-  },
-  admin: {
-    label: 'Full Access',
-    description: '모든 권한을 가집니다.',
-  },
-};
+// The permission groups offered when creating a token, in the order shown.
+// Their names and descriptions are in settings.json under apiTokens.permissionGroups.
+export const permissionGroupKeys = ['read_only', 'operator', 'admin'] as const;
