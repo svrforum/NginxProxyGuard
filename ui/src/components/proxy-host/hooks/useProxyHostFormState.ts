@@ -127,24 +127,35 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
   const [cloudDisableGlobal, setCloudDisableGlobal] = useState(false)
 
   // ───── Queries ────────────────────────────────────────────────────────
+  // The lists behind the pickers sit under their own areas: a role that may
+  // edit hosts but not read, say, certificates got a 403 for each on every
+  // form open. Without the right the list stays empty and the host's own
+  // choice (certificate_id, access_list_id, ...) is kept as it is.
+  const { can, isLoading: permissionsLoading } = usePermissions()
+  const mayRead = (area: string) => !permissionsLoading && can(`${area}:read`)
+
   const { data: certificatesData } = useQuery({
     queryKey: ['certificates'],
     queryFn: () => listCertificates(),
+    enabled: mayRead('certificate'),
   })
 
   const { data: accessListsData } = useQuery({
     queryKey: ['accessLists'],
     queryFn: getAllAccessLists,
+    enabled: mayRead('access'),
   })
 
   const { data: authProvidersData } = useQuery({
     queryKey: ['authProviders'],
     queryFn: () => getAuthProviders(1, 100),
+    enabled: mayRead('authprovider'),
   })
 
   const { data: dnsProvidersData } = useQuery({
     queryKey: ['dnsProviders'],
     queryFn: () => listDNSProviders(1, 100),
+    enabled: mayRead('dnsprovider'),
   })
 
   const { data: existingBotFilter } = useQuery({
@@ -155,7 +166,6 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
 
   // The status sits under system settings: a role without settings:read got a
   // 403 on every form open. Without it GeoIP reads as not available.
-  const { can } = usePermissions()
   const { data: geoipStatus } = useQuery({
     queryKey: ['geoipStatus'],
     queryFn: getGeoIPStatus,

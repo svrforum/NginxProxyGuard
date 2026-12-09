@@ -3,6 +3,7 @@ import type { CreateProxyHostRequest } from '../../../types/proxy-host'
 import type { CreateCertificateRequest } from '../../../types/certificate'
 import type { CertificateState } from '../types'
 import { useTranslation } from 'react-i18next'
+import { usePermissions } from '../../../hooks/usePermissions'
 import { HelpTip } from '../../common/HelpTip'
 import { KeyTypeSelect } from '../../certificate/KeyTypeSelect'
 import {
@@ -63,6 +64,9 @@ export function SSLTabContent({
 }: SSLTabProps) {
   const { t } = useTranslation('proxyHost')
   const fid = useId()
+  // Without certificate:read the list is not fetched: say so where the choice
+  // would be. The host's certificate stays as it is on save.
+  const canReadCerts = usePermissions().can('certificate:read')
   const { mode: certMode, data: newCertData, creating: certCreating, error: certError, success: certSuccess, progress: certProgress, elapsedTime: certElapsedTime } = certState
 
   return (
@@ -101,7 +105,7 @@ export function SSLTabContent({
                 <HelpTip contentKey="help.ssl.certificate" />
               </span>
             }
-            action={
+            action={canReadCerts && (
               <SegmentedControl
                 size="sm"
                 aria-label={t('form.ssl.certificate')}
@@ -120,9 +124,14 @@ export function SSLTabContent({
                   }
                 }}
               />
-            }
+            )}
           >
-            {certMode === 'select' ? (
+            {!canReadCerts ? (
+              <>
+                <Notice>{t('common:noPermission')}</Notice>
+                {errors.certificate_id && <p className="text-caption text-danger">{errors.certificate_id}</p>}
+              </>
+            ) : certMode === 'select' ? (
               <>
                 <Field error={errors.certificate_id}>
                   <Select

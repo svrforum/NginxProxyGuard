@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePermissions } from '../../../../hooks/usePermissions'
 import type { StreamProtocol } from '../../../../types/proxy-host'
 import { formatHostPort } from '../../../common/hostPort'
 import { Field, IconChevronRight, Input, Notice, Section, Select } from '../../../ui'
@@ -23,6 +24,7 @@ export function StreamListenerSection({
   clearPortError,
 }: StreamListenerSectionProps) {
   const { t } = useTranslation('proxyHost')
+  const canReadCerts = usePermissions().can('certificate:read')
   const fid = useId()
   const streamProtocol = formData.stream_protocol || 'tcp'
   const isUdp = streamProtocol === 'udp'
@@ -132,7 +134,9 @@ export function StreamListenerSection({
         </Select>
       </Field>
 
-      {streamTlsMode === 'terminate' && (
+      {/* Without certificate:read there is no list to choose from; the host keeps its certificate. */}
+      {streamTlsMode === 'terminate' && !canReadCerts && <Notice>{t('common:noPermission')}</Notice>}
+      {streamTlsMode === 'terminate' && canReadCerts && (
         <Field label={t('form.stream.tlsMode.certLabel')} error={errors.certificate_id}>
           <Select
             value={formData.certificate_id || ''}
@@ -152,7 +156,7 @@ export function StreamListenerSection({
           </Select>
         </Field>
       )}
-      {streamTlsMode === 'terminate' && availableCerts.length === 0 && (
+      {streamTlsMode === 'terminate' && canReadCerts && availableCerts.length === 0 && (
         <Notice tone="warning">{t('form.ssl.noCertificate')}</Notice>
       )}
 
