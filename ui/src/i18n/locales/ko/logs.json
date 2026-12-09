@@ -277,7 +277,7 @@
     "exploitRule": "Exploit 규칙",
     "botCategory": "봇 분류",
     "matchedURI": "매칭된 URI",
-    "unrecordedBlock": "차단 사유가 기록되지 않았어요. WAF가 막았다면 <events>WAF 이벤트</events>에 있어요."
+    "unrecordedBlock": "차단 사유가 기록되지 않았습니다. WAF가 막았다면 <events>WAF 이벤트</events>에서 확인할 수 있습니다."
   },
   "disableRule": {
     "button": "이 정책 비활성화",
