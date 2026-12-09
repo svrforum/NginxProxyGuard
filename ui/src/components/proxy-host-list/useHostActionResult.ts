@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProxyHost } from '../../types/proxy-host'
-import { useActionResult } from '../settings/useActionResult'
 import { onHostAction, type HostAction } from './hostActionStatus'
 
+/** The last host action in words; `id` tells two equal sentences apart. */
+export interface HostActionResult {
+  text: string
+  id: number
+}
+
 /**
- * What the last create, save, clone, switch or delete did, in words (it fades
- * like a settings page's "saved"). A new host's row is brought into view and
+ * What the last create, save, clone, switch or delete did, in words (the
+ * toast that shows it goes by itself). A new host's row is brought into view and
  * marked for a moment once the refreshed list holds it, since the sort may
  * place it out of sight; a host that never shows up here (another page, a
  * filter) drops the mark later. The host form, a dialog over the list,
@@ -14,11 +19,12 @@ import { onHostAction, type HostAction } from './hostActionStatus'
  */
 export function useHostActionResult(hosts: ProxyHost[] | undefined) {
   const { t } = useTranslation('proxyHost')
-  const [result, setResult, clearResult] = useActionResult()
+  const [result, setResult] = useState<HostActionResult | null>(null)
+  const clearResult = useCallback(() => setResult(null), [])
   const [highlightId, setHighlightId] = useState<string | null>(null)
 
   const announce = useCallback((action: HostAction, name: string, hostId?: string) => {
-    setResult({ type: 'success', text: t(`list.result.${action}`, { name }) })
+    setResult({ text: t(`list.result.${action}`, { name }), id: Date.now() })
     if (hostId) setHighlightId(hostId)
   }, [setResult, t])
   useEffect(() => onHostAction((e) => announce(e.action, e.name, e.hostId)), [announce])

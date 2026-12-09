@@ -1,34 +1,22 @@
 import { useTranslation } from 'react-i18next'
-import type { ActionResult } from '../settings/useActionResult'
-import { IconButton, IconX, Notice } from '../ui'
+import { Toast } from '../ui'
+import type { HostActionResult } from './useHostActionResult'
 
 /**
- * The last host action in words. The status line is always in the page, so
- * screen readers hear the change (a live region inserted together with its
- * text is often not read); the visible notice can be dismissed.
+ * The last host action in words. The status line is always in the page, so a
+ * screen reader hears the change once (a live region inserted together with
+ * its text is often not read); the toast shows the same sentence where it
+ * stays in sight, since the list may scroll to a new row.
  */
-export function HostActionResultNotice({ result, onDismiss }: { result: ActionResult | null; onDismiss: () => void }) {
+export function HostActionResultNotice({ result, onDismiss }: { result: HostActionResult | null; onDismiss: () => void }) {
   const { t } = useTranslation('common')
   return (
     <>
       <p role="status" className="sr-only">{result?.text ?? ''}</p>
       {result && (
-        <Notice
-          tone="success"
-          data-testid="host-action-result"
-          action={
-            <IconButton
-              variant="ghost"
-              size="sm"
-              icon={<IconX />}
-              aria-label={t('buttons.close')}
-              title={t('buttons.close')}
-              onClick={onDismiss}
-            />
-          }
-        >
+        <Toast id={result.id} onDismiss={onDismiss} dismissLabel={t('buttons.close')} data-testid="host-action-result">
           {result.text}
-        </Notice>
+        </Toast>
       )}
     </>
   )
