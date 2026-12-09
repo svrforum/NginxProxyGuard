@@ -102,6 +102,8 @@ export function useLogQuery({ logType, defaultBlockReason }: UseLogQueryArgs) {
       ...(defaultBlockReason ? { block_reason: defaultBlockReason } : {}),
       ...fromUrl,
     });
+    // The fresh filter carries no search, so the box must not keep showing one.
+    setSearchInput('');
     setPage(1);
     setCursor(undefined);
   }, [urlSearch, defaultBlockReason]);

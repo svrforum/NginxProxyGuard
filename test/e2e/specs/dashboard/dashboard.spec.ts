@@ -120,7 +120,10 @@ test.describe('Dashboard', () => {
     const statuses = await table.evaluate((el) => {
       const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
       const col = heads.findIndex((h) => h.startsWith('Status'));
-      return [...el.querySelectorAll('tbody tr')].map((tr) => tr.children[col]?.textContent?.trim() ?? '');
+      // Data rows only: with nothing to list the body holds one "No logs found" row.
+      return [...el.querySelectorAll('tbody tr')]
+        .filter((tr) => tr.children.length > col)
+        .map((tr) => tr.children[col]?.textContent?.trim() ?? '');
     });
     if (rate > 0) expect(statuses.length).toBeGreaterThan(0);
     for (const status of statuses) expect(Number(status)).toBeGreaterThanOrEqual(400);

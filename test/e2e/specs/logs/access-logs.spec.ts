@@ -77,6 +77,25 @@ test.describe('WAF Event Logs', () => {
 
     await expect(page.locator('main')).toBeVisible();
   });
+
+  test('a link that brings its own filter does not leave the old search in the box', async ({ page }) => {
+    await page.goto(ROUTES.logsAccess);
+    const search = page.locator('main').getByRole('searchbox').first();
+    const searched = page.waitForRequest((r) => r.url().includes('/logs') && r.url().includes('search=typed-before-the-link'));
+    await search.fill('typed-before-the-link');
+    await searched;
+
+    // The access log and the WAF events share one viewer, which stays mounted
+    // when an in-app link (the log detail's "WAF events") moves between them.
+    await page.evaluate(() => {
+      history.pushState(history.state, '', '/logs/waf-events?client_ip=192.0.2.9');
+      dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+    });
+    await expect(page).toHaveURL(/\/logs\/waf-events\?client_ip=/);
+    await expect(page.getByTestId('active-filters')).toContainText('192.0.2.9');
+    // The link's filter carries no search, so the box must not keep showing one.
+    await expect(page.locator('main').getByRole('searchbox').first()).toHaveValue('');
+  });
 });
 
 test.describe('System Logs', () => {
