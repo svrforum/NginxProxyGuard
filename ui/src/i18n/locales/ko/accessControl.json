@@ -69,7 +69,11 @@
         "search": "이름·항목 검색...",
         "clearSearch": "검색 초기화",
         "noResults": "검색 결과가 없습니다",
-        "noResultsDescription": "'{{query}}'에 해당하는 접근 목록이 없습니다"
+        "noResultsDescription": "'{{query}}'에 해당하는 접근 목록이 없습니다",
+        "usedBy_other": "사용 중: 호스트 {{count}}개",
+        "unused": "사용 중인 호스트 없음",
+        "moreHosts": "+{{count}}",
+        "usedByTitle": "이 목록을 쓰는 호스트"
     },
     "messages": {
         "deleteConfirm": "이 접근 목록을 삭제하시겠습니까?",
@@ -83,7 +87,9 @@
         "fixUsers": "표시된 사용자를 고친 뒤 다시 저장하세요.",
         "deleteConfirmNamed": "'{{name}}' 접근 목록을 삭제할까요?",
         "deleteWarning": "이 목록을 쓰던 호스트는 이 목록의 제한 없이 열립니다. 되돌릴 수 없습니다.",
-        "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?"
+        "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
+        "deleteUsedBy_other": "지금 이 목록을 쓰는 호스트 {{count}}개:",
+        "deleteUnused": "지금 이 목록을 쓰는 호스트는 없습니다."
     },
     "errors": {
         "hostname_needs_kind": "도메인은 도메인 항목으로 넣으세요.",

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { AccessListPage } from '../../pages';
 import { TestDataFactory } from '../../utils/test-data-factory';
-import { APIHelper, AccessListData } from '../../utils/api-helper';
+import { APIHelper, AccessListData, CreateProxyHostData } from '../../utils/api-helper';
 import { TIMEOUTS } from '../../fixtures/test-data';
 
 /**
@@ -23,6 +23,8 @@ test.describe('Access List Management', () => {
   });
 
   test.afterEach(async () => {
+    // Hosts first: a host created here may still point at one of the lists.
+    await apiHelper.cleanupTestHosts();
     // Cleanup test access lists
     await apiHelper.cleanupTestAccessLists();
   });
@@ -197,6 +199,28 @@ test.describe('Access List Management', () => {
       // Verify it's gone
       const exists = await accessListPage.listExists(testData.name);
       expect(exists).toBeFalsy();
+    });
+
+    test('should name the hosts that use a list, on the card and before deleting', async ({ page }) => {
+      const list = await apiHelper.createAccessList(TestDataFactory.createAccessList());
+      const host = await apiHelper.createProxyHost(TestDataFactory.createProxyHost());
+      await apiHelper.updateProxyHost(host.id, { access_list_id: list.id } as Partial<CreateProxyHostData>);
+      const domain = host.domain_names[0];
+
+      await accessListPage.goto();
+      const card = accessListPage.getListByName(list.name);
+      await expect(card).toContainText('Used by 1 host');
+      await expect(card).toContainText(domain);
+
+      // The delete question names the host, and cancelling keeps the list.
+      await card.getByRole('button', { name: /more actions|더보기/i }).click();
+      await page.getByRole('menuitem', { name: /^(delete|삭제)$/i }).click();
+      const confirm = page.getByTestId('confirm-dialog');
+      await expect(confirm).toContainText('1 host uses this list now:');
+      await expect(confirm.getByText(domain, { exact: true })).toBeVisible();
+      await page.getByTestId('confirm-dialog-cancel').click();
+      await expect(confirm).toBeHidden();
+      await expect(card).toBeVisible();
     });
   });
 

@@ -70,7 +70,12 @@
         "search": "Search names and entries...",
         "clearSearch": "Clear search",
         "noResults": "No results found",
-        "noResultsDescription": "No access lists match '{{query}}'"
+        "noResultsDescription": "No access lists match '{{query}}'",
+        "usedBy_one": "Used by {{count}} host",
+        "usedBy_other": "Used by {{count}} hosts",
+        "unused": "Not used by any host",
+        "moreHosts": "+{{count}}",
+        "usedByTitle": "Hosts using this list"
     },
     "messages": {
         "deleteConfirm": "Are you sure you want to delete this access list?",
@@ -84,7 +89,10 @@
         "fixUsers": "Fix the marked users and save again.",
         "deleteConfirmNamed": "Delete access list '{{name}}'?",
         "deleteWarning": "Hosts that use this list are no longer restricted by it. This cannot be undone.",
-        "discardConfirm": "Discard your unsaved changes and close?"
+        "discardConfirm": "Discard your unsaved changes and close?",
+        "deleteUsedBy_one": "{{count}} host uses this list now:",
+        "deleteUsedBy_other": "{{count}} hosts use this list now:",
+        "deleteUnused": "No host uses this list now."
     },
     "errors": {
         "hostname_needs_kind": "Add a domain as a domain entry.",
