@@ -8104,9 +8104,14 @@ paths:
   /logs/cleanup:
     post:
       tags: [Logs]
-      summary: Delete logs older than the configured retention
+      summary: Delete logs older than the maintenance retention
       description: |
-        Takes no body — the cut-off is `retention_days` from `GET /logs/settings`.
+        Takes no body. Deletes now what the daily retention job would delete on
+        its next run, through the same function: the access, WAF and error logs
+        (one table) older than the maintenance access log retention
+        (`access_log_retention_days` in `GET /settings/system`, also returned as
+        `cleanup_retention_days` by `GET /logs/settings`). A retention below 1
+        keeps everything. `retention_days` in `GET /logs/settings` is not used.
       security:
         - BearerAuth: []
       responses:
@@ -8120,6 +8125,10 @@ paths:
                   deleted:
                     type: integer
                     format: int64
+                    description: Partitions and chunks dropped (not rows)
+                  retention_days:
+                    type: integer
+                    description: The retention the clean-up deleted by
                   message:
                     type: string
   /logs/{id}:
@@ -14637,7 +14646,17 @@ components:
           format: uuid
         retention_days:
           type: integer
-          description: Age cut-off used by POST /logs/cleanup and the cleanup scheduler
+          description: |
+            Stored and returned for compatibility; nothing deletes by it.
+            POST /logs/cleanup and the daily retention job use
+            `cleanup_retention_days`.
+        cleanup_retention_days:
+          type: integer
+          description: |
+            GET only. The maintenance access log retention
+            (`access_log_retention_days`). The access, WAF and error logs share
+            one table and are deleted by this one period, by the daily retention
+            job and by POST /logs/cleanup. Below 1: nothing is deleted.
         max_logs_per_type:
           type: integer
           format: int64

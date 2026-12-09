@@ -28,7 +28,7 @@ func createLog(t *testing.T, body string, expect func(sqlmock.Sqlmock)) *httptes
 	if expect != nil {
 		expect(mock)
 	}
-	h := NewLogHandler(repository.NewLogRepository(&database.DB{DB: db}), nil, nil)
+	h := NewLogHandler(repository.NewLogRepository(&database.DB{DB: db}), nil, nil, nil)
 	rec := httptest.NewRecorder()
 	h.Create(rec, httptest.NewRequest(http.MethodPost, "/api/v1/logs", strings.NewReader(body)))
 	if err := mock.ExpectationsWereMet(); err != nil {
