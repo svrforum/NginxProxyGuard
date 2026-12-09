@@ -1643,8 +1643,11 @@ paths:
             dns_entry_settings is refused, and nothing is saved, when it is not
             an object or has an unknown key, a value of the wrong type or a
             number outside its range ("dns_entry_settings.max_total must be
-            between 1 and 256 (got 999)"). The body carries the reason in
-            "error".
+            between 1 and 256 (got 999)"). auto_backup_schedule is refused
+            when the backup scheduler cannot run it (not five cron fields or
+            a descriptor such as @daily, or a date that never comes); the body
+            then also carries "field": "auto_backup_schedule". The body
+            carries the reason in "error".
           content:
             application/json:
               schema:
@@ -1652,6 +1655,9 @@ paths:
                 properties:
                   error:
                     type: string
+                  field:
+                    type: string
+                    description: The request field refused, when one is named
   /dns-entries:
     get:
       tags: [Settings]
@@ -13445,6 +13451,25 @@ components:
     SystemSettings:
       type: object
       properties:
+        auto_backup_enabled:
+          type: boolean
+        auto_backup_schedule:
+          type: string
+          default: "0 2 * * *"
+          description: >-
+            When automatic backups run, in the backup scheduler's cron syntax:
+            five fields (minute hour day month weekday) or a descriptor such as
+            @daily; empty means the default. A schedule the scheduler cannot
+            run is refused with 400. One that reaches the table another way
+            (an older backup restored) never replaces the schedule running.
+        auto_backup_next_run:
+          type: string
+          format: date-time
+          readOnly: true
+          description: >-
+            GET only. When the stored schedule next fires, read with the
+            scheduler's parser. Absent while auto backup is off or when the
+            stored schedule cannot be run.
         instance_name:
           type: string
           maxLength: 32
