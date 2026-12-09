@@ -19,7 +19,7 @@ import { usePermissions } from '../../../hooks/usePermissions'
 import { DnsLoginBypassWarning } from '../../common/dns/DnsLoginBypassWarning'
 import { advancedConfigHasAuth } from '../../common/dns/advancedConfigAuth'
 import type { DnsNamesError } from '../../common/dns/dnsListField'
-import { Field, IconChevronRight, Section, Select, Spinner, Switch } from '../../ui'
+import { Field, IconChevronRight, Notice, Section, Select, Spinner, Switch } from '../../ui'
 import { OptionCheckbox } from '../OptionCheckbox'
 
 interface SecurityTabProps {
@@ -93,6 +93,10 @@ export function SecurityTabContent({
   const fid = useId()
   const queryClient = useQueryClient()
   const { can } = usePermissions()
+  // The form does not fetch a list the role may not read; the host's own choice
+  // is kept on save, so say why there is nothing to pick instead of "none".
+  const canReadAccessLists = can('access:read')
+  const canReadAuthProviders = can('authprovider:read')
 
   // ForwardAuth and managed challenges (geo/cloud CAPTCHA) both emit an
   // auth_request in `location /`; nginx allows only one. Enforce mutual
@@ -264,9 +268,12 @@ export function SecurityTabContent({
       {/* Access Control */}
       <CollapsibleSection
         title={t('form.security.accessList')}
-        summary={selectedAccessList?.name ?? t('form.security.noAccessList')}
+        summary={canReadAccessLists ? selectedAccessList?.name ?? t('form.security.noAccessList') : t('common:noPermission')}
       >
-        {/* The section title is the label; the select is named after it. */}
+        {!canReadAccessLists ? (
+          <Notice>{t('common:noPermission')}</Notice>
+        ) : (
+        /* The section title is the label; the select is named after it. */
         <Field
           htmlFor={`${fid}-access-list`}
           hint={
@@ -295,6 +302,7 @@ export function SecurityTabContent({
             ))}
           </Select>
         </Field>
+        )}
       </CollapsibleSection>
 
       {domainsSkipLogin && <DnsLoginBypassWarning forThisHost />}
@@ -302,8 +310,11 @@ export function SecurityTabContent({
       {/* Auth Provider (ForwardAuth / SSO) */}
       <CollapsibleSection
         title={t('form.security.authProvider', 'Auth Provider (SSO)')}
-        summary={selectedAuthProvider?.name ?? t('authProvider:list.none')}
+        summary={canReadAuthProviders ? selectedAuthProvider?.name ?? t('authProvider:list.none') : t('common:noPermission')}
       >
+        {!canReadAuthProviders ? (
+          <Notice>{t('common:noPermission')}</Notice>
+        ) : (
         <AuthProviderSettings
           availableAuthProviders={availableAuthProviders}
           selectedProviderId={formData.auth_provider_id || ''}
@@ -316,6 +327,7 @@ export function SecurityTabContent({
             setFormData((prev) => ({ ...prev, auth_bypass_paths: paths }))
           }
         />
+        )}
       </CollapsibleSection>
 
       {/* Bot Filter Settings */}

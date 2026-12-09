@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from './cx';
 import { IconButton } from './IconButton';
@@ -30,6 +30,9 @@ export interface ToastProps {
  */
 export function Toast({ children, id, onDismiss, dismissLabel, duration = 5000, ...rest }: ToastProps) {
   const [held, setHeld] = useState(false);
+  // Where focus was before it came into the toast, so closing from the
+  // keyboard hands it back instead of dropping it on the page body.
+  const returnTo = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (held) return;
@@ -37,12 +40,23 @@ export function Toast({ children, id, onDismiss, dismissLabel, duration = 5000, 
     return () => clearTimeout(timer);
   }, [id, held, duration, onDismiss]);
 
+  const dismissAndReturnFocus = () => {
+    const back = returnTo.current;
+    onDismiss();
+    if (back?.isConnected) back.focus();
+  };
+
   return createPortal(
     <div
       {...rest}
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
+      onFocus={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null) && e.relatedTarget instanceof HTMLElement) {
+          returnTo.current = e.relatedTarget;
+        }
+        setHeld(true);
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false);
       }}
@@ -59,7 +73,7 @@ export function Toast({ children, id, onDismiss, dismissLabel, duration = 5000, 
         <IconCheckCircle />
       </span>
       <p className="min-w-0 flex-1 py-1 break-words">{children}</p>
-      <IconButton variant="ghost" size="sm" icon={<IconX />} aria-label={dismissLabel} title={dismissLabel} onClick={onDismiss} />
+      <IconButton variant="ghost" size="sm" icon={<IconX />} aria-label={dismissLabel} title={dismissLabel} onClick={dismissAndReturnFocus} />
     </div>,
     document.body,
   );
