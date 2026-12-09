@@ -31,4 +31,5 @@ export { LogsPage } from './logs.page';
 export { AccountSettingsPage } from './account-settings.page';
 export { ApiTokensPage } from './api-tokens.page';
 export { BackupPage } from './backup.page';
+export { ErrorPagesPage } from './error-pages.page';
 export { GlobalSettingsPage } from './global-settings.page';
