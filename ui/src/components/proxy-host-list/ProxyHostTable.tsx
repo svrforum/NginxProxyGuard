@@ -23,6 +23,10 @@ interface ProxyHostTableProps {
   togglePending: boolean
   /** The rows are the previous query's while the next one loads. */
   stale?: boolean
+  /** A host just created or cloned: its row is marked for a moment. */
+  highlightId?: string | null
+  /** Access list names by id, for the row's access list badge. */
+  accessListNames?: Record<string, string>
 }
 
 // The host list: one white card, one row per host, no table lines.
@@ -39,6 +43,8 @@ export function ProxyHostTable({
   onTagClick,
   togglePending,
   stale = false,
+  highlightId = null,
+  accessListNames,
 }: ProxyHostTableProps) {
   const { t } = useTranslation('proxyHost')
 
@@ -55,6 +61,8 @@ export function ProxyHostTable({
           host={host}
           healthStatus={healthStatus[host.id] ?? 'unknown'}
           togglePending={togglePending}
+          highlighted={host.id === highlightId}
+          accessListName={host.access_list_id ? accessListNames?.[host.access_list_id] : undefined}
           onEdit={onEdit}
           onDelete={onDelete}
           onToggle={onToggle}

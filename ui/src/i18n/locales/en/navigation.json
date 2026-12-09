@@ -102,7 +102,8 @@
       "notifications": "Notifications",
       "trustedProxies": "Trusted Proxies",
       "dnsEntries": "Domain entries (DDNS)",
-      "errorPages": "Error Pages"
+      "errorPages": "Error Pages",
+      "apiTokens": "API Tokens"
     }
   },
   "loading": "Loading...",
@@ -143,6 +144,7 @@
       "geoipDatabase": "GeoIP database",
       "botLists": "Bot lists",
       "systemLogCollection": "System log collection"
-    }
+    },
+    "skipToContent": "Skip to main content"
   }
 }

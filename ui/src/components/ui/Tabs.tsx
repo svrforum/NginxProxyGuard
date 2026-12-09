@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cx } from './cx';
+import { IconChevronLeft, IconChevronRight } from './icons';
 
 export interface TabsProps extends HTMLAttributes<HTMLDivElement> {
   /**
@@ -18,8 +19,8 @@ export interface TabsProps extends HTMLAttributes<HTMLDivElement> {
   kind?: 'tablist' | 'nav';
   /**
    * `wrap` (default): tabs that do not fit continue on a second line, so none is ever hidden.
-   * `scroll`: one line that scrolls sideways with a visible scrollbar and a faded edge —
-   * only for rows where a second line would cost more than a swipe.
+   * `scroll`: one line that scrolls sideways with a visible scrollbar, a faded edge and a
+   * chevron on each clipped edge — only for rows where a second line would cost more than a swipe.
    */
   overflow?: 'wrap' | 'scroll';
 }
@@ -29,7 +30,9 @@ const FADE = 32;
 /**
  * Underlined tab row. By default it wraps, so every tab stays visible at any width.
  * With `overflow="scroll"` it stays on one line: the scrollbar is visible, the clipped
- * edge fades, and the selected tab is scrolled into view.
+ * edge fades, and the selected tab is scrolled into view. A phone hides scrollbars, so
+ * each clipped edge also carries a chevron; tapping it scrolls that way. The chevrons
+ * are for pointers only: arrow keys already move between tabs and bring each into view.
  */
 export function Tabs({ kind = 'tablist', overflow = 'wrap', className, style, children, onKeyDown, ...rest }: TabsProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -93,21 +96,67 @@ export function Tabs({ kind = 'tablist', overflow = 'wrap', className, style, ch
       : undefined;
 
   const Comp = kind === 'nav' ? 'nav' : 'div';
+  const hairline = 'shadow-[inset_0_-1px_0_var(--border-subtle)]';
+  if (!scrolls) {
+    return (
+      <Comp
+        {...rest}
+        ref={ref}
+        role={kind === 'tablist' ? 'tablist' : undefined}
+        onKeyDown={handleKeyDown}
+        style={style}
+        className={cx('flex min-w-0 flex-wrap gap-x-0.5', hairline, className)}
+      >
+        {children}
+      </Comp>
+    );
+  }
+
+  const scrollToward = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    const smooth = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.6, 120), behavior: smooth ? 'smooth' : 'auto' });
+  };
+
+  // The caller's classes (width, padding) go on the outer box with the hairline; the
+  // row scrolls inside it, and the chevrons sit over its faded edges.
   return (
-    <Comp
-      {...rest}
-      ref={ref}
-      role={kind === 'tablist' ? 'tablist' : undefined}
-      onKeyDown={handleKeyDown}
-      style={{ ...style, maskImage: mask, WebkitMaskImage: mask }}
+    <div style={style} className={cx('relative flex min-w-0', hairline, className)}>
+      <Comp
+        {...rest}
+        ref={ref}
+        role={kind === 'tablist' ? 'tablist' : undefined}
+        onKeyDown={handleKeyDown}
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
+        className="flex min-w-0 flex-1 gap-x-0.5 overflow-x-auto [scrollbar-width:thin]"
+      >
+        {children}
+      </Comp>
+      {edges.start && <ScrollCue side="start" onClick={() => scrollToward(-1)} />}
+      {edges.end && <ScrollCue side="end" onClick={() => scrollToward(1)} />}
+    </div>
+  );
+}
+
+/**
+ * Chevron over a clipped edge of a scrolling tab row. Not a focus stop (a
+ * span): it disappears once its edge is reached, which would drop focus.
+ */
+function ScrollCue({ side, onClick }: { side: 'start' | 'end'; onClick: () => void }) {
+  const Icon = side === 'start' ? IconChevronLeft : IconChevronRight;
+  return (
+    <span
+      aria-hidden="true"
+      data-scroll-cue={side}
+      onClick={onClick}
       className={cx(
-        'flex min-w-0 gap-x-0.5 shadow-[inset_0_-1px_0_var(--border-subtle)]',
-        scrolls ? 'overflow-x-auto [scrollbar-width:thin]' : 'flex-wrap',
-        className,
+        'absolute top-0 bottom-px flex w-9 cursor-pointer items-center bg-surface text-fg-muted',
+        side === 'start' ? 'start-0 justify-start ps-2' : 'end-0 justify-end pe-2',
       )}
     >
-      {children}
-    </Comp>
+      <Icon size={18} />
+    </span>
   );
 }
 

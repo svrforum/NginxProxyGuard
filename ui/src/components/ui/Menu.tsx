@@ -44,15 +44,22 @@ const MenuContext = createContext<(() => void) | null>(null);
 const GAP = 4;
 const MARGIN = 8;
 
+const enabledItems = (menu: HTMLElement | null) =>
+  Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
+
 /**
  * Popover menu (role="menu"), rendered in a portal so overflow-hidden parents
  * and modals cannot clip it. Opens below the trigger (above when there is no
- * room), arrow keys move between items, Esc/Tab/outside click close it, and
- * focus goes back to the trigger.
+ * room). Focus moves to the first item once the menu is placed (ArrowUp on the
+ * trigger: the last), arrow keys and Home/End move between items, Enter/Space
+ * activate, Esc/Tab/outside click close it, and focus goes back to the trigger.
  */
 export function Menu({ trigger, children, align = 'end', className }: MenuProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  // Which item takes focus once the menu is placed. Focus cannot move earlier:
+  // until then the panel is visibility:hidden, and hidden elements refuse focus.
+  const focusOnPlace = useRef<'first' | 'last' | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const autoId = useId();
@@ -80,11 +87,26 @@ export function Menu({ trigger, children, align = 'end', className }: MenuProps)
   }, [align]);
 
   useLayoutEffect(() => {
-    if (!open) return;
-    place();
-    const first = menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)');
-    first?.focus({ preventScroll: true });
+    if (open) place();
   }, [open, place]);
+
+  const items = () => enabledItems(menuRef.current);
+
+  // Runs after the render that made the panel visible. With every item
+  // disabled the panel itself takes focus, so Esc and Tab still work.
+  useLayoutEffect(() => {
+    const which = focusOnPlace.current;
+    if (!open || !pos || !which) return;
+    focusOnPlace.current = null;
+    const list = enabledItems(menuRef.current);
+    const target = which === 'last' ? list[list.length - 1] : list[0];
+    (target ?? menuRef.current)?.focus({ preventScroll: true });
+  }, [open, pos]);
+
+  const openMenu = (which: 'first' | 'last') => {
+    focusOnPlace.current = which;
+    setOpen(true);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -102,9 +124,6 @@ export function Menu({ trigger, children, align = 'end', className }: MenuProps)
       window.removeEventListener('scroll', place, true);
     };
   }, [open, close, place]);
-
-  const items = () =>
-    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
 
   const onMenuKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const list = items();
@@ -130,13 +149,24 @@ export function Menu({ trigger, children, align = 'end', className }: MenuProps)
       trigger.props.onClick?.(e);
       if (e.defaultPrevented) return;
       if (open) close(false);
-      else setOpen(true);
+      else openMenu('first');
     },
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
       trigger.props.onKeyDown?.(e);
-      if (!e.defaultPrevented && !open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      if (e.defaultPrevented) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        setOpen(true);
+        const which = e.key === 'ArrowUp' ? 'last' : 'first';
+        if (!open) openMenu(which);
+        else {
+          const list = items();
+          list[which === 'last' ? list.length - 1 : 0]?.focus({ preventScroll: true });
+        }
+      } else if (open && e.key === 'Escape') {
+        // Open by pointer with focus still here: Esc closes the menu, not the page's dialog.
+        e.preventDefault();
+        e.stopPropagation();
+        close();
       }
     },
   });
@@ -151,12 +181,13 @@ export function Menu({ trigger, children, align = 'end', className }: MenuProps)
               ref={menuRef}
               id={menuId}
               role="menu"
+              tabIndex={-1}
               aria-labelledby={triggerId}
               onKeyDown={onMenuKeyDown}
               style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: 'hidden' }}
               className={cx(
                 'surface fixed z-[60] flex max-h-[min(24rem,calc(100dvh-16px))] min-w-52 max-w-[calc(100vw-16px)] flex-col overflow-y-auto',
-                'rounded-[14px] border border-transparent bg-raised p-1.5 text-fg shadow-raised',
+                'rounded-[14px] border border-transparent bg-raised p-1.5 text-fg shadow-raised outline-none',
                 className,
               )}
             >

@@ -91,7 +91,16 @@
     "editFeatureHint": "클릭하여 설정 편집",
     "loadFailed": "프록시 호스트 목록을 불러오지 못했습니다. 다시 시도하세요.",
     "actionFailed": "변경 사항을 적용하지 못했습니다",
-    "editWaf": "WAF 설정 편집 ({{mode}})"
+    "editWaf": "WAF 설정 편집 ({{mode}})",
+    "editAccessList": "접근 목록 설정 편집 ({{name}})",
+    "result": {
+      "created": "'{{name}}' 호스트를 만들었습니다.",
+      "saved": "'{{name}}' 호스트를 저장했습니다.",
+      "cloned": "복제한 '{{name}}' 호스트를 만들었습니다.",
+      "enabled": "'{{name}}' 호스트를 활성화했습니다.",
+      "disabled": "'{{name}}' 호스트를 비활성화했습니다.",
+      "deleted": "'{{name}}' 호스트를 삭제했습니다."
+    }
   },
   "form": {
     "addTitle": "프록시 호스트 추가",

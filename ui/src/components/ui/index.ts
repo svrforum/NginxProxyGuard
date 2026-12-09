@@ -30,6 +30,7 @@ export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Chip, type ChipProps } from './Chip';
 export { Tabs, Tab, type TabsProps, type TabProps } from './Tabs';
 export { Notice, type NoticeProps, type NoticeTone } from './Notice';
+export { Toast, type ToastProps } from './Toast';
 export { Menu, MenuItem, MenuSeparator, type MenuProps, type MenuItemProps } from './Menu';
 
 export { PageHeader, type PageHeaderProps } from './PageHeader';
@@ -46,3 +47,4 @@ export { ModalHeader, ModalTabs, ModalBody, ModalFooter, type ModalHeaderProps, 
 export { ConfirmProvider } from './ConfirmDialog';
 export { ErrorBanner } from './ErrorBanner';
 export { useConfirm, type Confirm, type ConfirmOptions } from './useConfirm';
+export { focusField } from './focusField';

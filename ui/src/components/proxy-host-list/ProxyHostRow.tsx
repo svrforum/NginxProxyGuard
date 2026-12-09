@@ -8,6 +8,7 @@ import {
   IconCheckCircle,
   IconCopy,
   IconEdit,
+  IconEye,
   IconMore,
   IconStar,
   IconTrash,
@@ -32,6 +33,10 @@ interface ProxyHostRowProps {
   host: ProxyHost;
   healthStatus: HealthDot;
   togglePending: boolean;
+  /** Just created or cloned: tinted for a moment so the eye finds it. */
+  highlighted?: boolean;
+  /** Name of the attached access list, when known. */
+  accessListName?: string;
   onEdit: (host: ProxyHost, tab?: TabType) => void;
   onDelete: (id: string) => void;
   onToggle: (host: ProxyHost) => void;
@@ -46,6 +51,8 @@ function ProxyHostRowImpl({
   host,
   healthStatus,
   togglePending,
+  highlighted = false,
+  accessListName,
   onEdit,
   onDelete,
   onToggle,
@@ -69,9 +76,14 @@ function ProxyHostRowImpl({
       as="li"
       interactive={false}
       data-testid="proxy-host-row"
+      data-host-id={host.id}
+      data-highlighted={highlighted || undefined}
       className={cx(
         'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 ps-2.5 pe-3',
         '@3xl:grid-cols-[32px_minmax(0,1.5fr)_minmax(0,1.1fr)_96px_auto] @3xl:gap-x-4 @3xl:pe-3.5',
+        // The tint fades out (instantly with reduced motion).
+        'motion-safe:transition-[background-color] motion-safe:duration-700 motion-safe:ease-out',
+        highlighted && 'bg-accent-subtle',
       )}
     >
       {/* -mt aligns the 18px star with the first line of the name. */}
@@ -98,6 +110,7 @@ function ProxyHostRowImpl({
 
       <FeatureBadges
         host={host}
+        accessListName={accessListName}
         onEdit={onEdit}
         className="col-span-2 col-start-2 @3xl:col-span-1 @3xl:col-start-3"
       />
@@ -116,13 +129,13 @@ function ProxyHostRowImpl({
             className="me-1.5"
           />
         )}
+        {/* A role that may not change hosts can still open one, read-only. */}
         <IconButton
           variant="ghost"
           size="sm"
-          icon={<IconEdit />}
-          aria-label={t('actions.edit')}
-          title={canWrite ? t('actions.edit') : noPermission}
-          disabled={!canWrite}
+          icon={canWrite ? <IconEdit /> : <IconEye />}
+          aria-label={canWrite ? t('actions.edit') : t('common:buttons.view')}
+          title={canWrite ? t('actions.edit') : t('common:buttons.view')}
           onClick={() => onEdit(host)}
         />
         <Menu

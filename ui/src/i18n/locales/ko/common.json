@@ -214,5 +214,6 @@
     "override": "재정의",
     "disable": "비활성화"
   },
-  "noPermission": "권한이 없습니다"
+  "noPermission": "권한이 없습니다",
+  "readOnly": "읽기 전용"
 }

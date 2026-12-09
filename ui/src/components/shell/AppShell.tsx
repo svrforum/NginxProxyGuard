@@ -49,15 +49,16 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
       closeDrawer();
       foot.onSyncAll();
     },
-    onOpenAccount: () => {
+    onOpenAccount: (tab) => {
       closeDrawer();
-      foot.onOpenAccount();
+      foot.onOpenAccount(tab);
     },
   };
 
   return (
     <div className="flex min-h-dvh flex-col bg-page lg:flex-row">
       <DocumentTitle />
+      <SkipLink />
       {isDesktop ? (
         <aside
           data-testid="app-sidebar"
@@ -70,7 +71,14 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 lg:px-8 lg:pt-7 lg:pb-9">{children}</main>
+        {/* tabIndex -1: the skip link moves focus here; it is not a stop of its own. */}
+        <main
+          id={MAIN_ID}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1360px] flex-1 p-4 outline-none lg:px-8 lg:pt-7 lg:pb-9"
+        >
+          {children}
+        </main>
         <AppFooter />
       </div>
 
@@ -79,15 +87,39 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
   );
 }
 
+const MAIN_ID = 'main-content';
+
+/**
+ * The shell's first stop for the keyboard: it jumps past the sidebar (17 stops
+ * or more) to the page. Hidden until it has focus.
+ */
+function SkipLink() {
+  const { t } = useTranslation('navigation');
+  return (
+    <a
+      href={`#${MAIN_ID}`}
+      onClick={(e) => {
+        // Focus only: following the hash would add it to the route's URL.
+        e.preventDefault();
+        document.getElementById(MAIN_ID)?.focus();
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-control focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-fg focus:shadow-raised"
+    >
+      {t('sidebar.skipToContent')}
+    </a>
+  );
+}
+
 /**
  * Brand at the top, the section tree in the middle (the only part that
  * scrolls), the foot pinned at the bottom. Shared by the sidebar and the drawer.
  */
-function SidebarBody({ homePath, foot, onNavigate, closeButton }: {
+function SidebarBody({ homePath, foot, onNavigate, closeButton, drawer = false }: {
   homePath: string;
   foot: SidebarFootProps;
   onNavigate?: () => void;
   closeButton?: ReactNode;
+  drawer?: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ above: false, below: false });
@@ -137,7 +169,7 @@ function SidebarBody({ homePath, foot, onNavigate, closeButton }: {
         {closeButton}
       </div>
       <div ref={scrollRef} data-testid="sidebar-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
-        <SidebarNav onNavigate={onNavigate} />
+        <SidebarNav onNavigate={onNavigate} drawer={drawer} onOpenDialog={foot.onOpenAccount} />
       </div>
       <div
         data-more-below={edges.below || undefined}
@@ -274,6 +306,7 @@ function Drawer({ homePath, foot, onClose }: { homePath: string; foot: SidebarFo
           homePath={homePath}
           foot={foot}
           onNavigate={onClose}
+          drawer
           closeButton={
             <IconButton variant="ghost" icon={<IconX />} aria-label={t('common:buttons.close')} title={t('common:buttons.close')} onClick={onClose} />
           }

@@ -91,7 +91,16 @@
     "editFeatureHint": "Click to edit settings",
     "loadFailed": "Couldn't load proxy hosts. Try again.",
     "actionFailed": "Couldn't apply the change",
-    "editWaf": "Edit WAF settings ({{mode}})"
+    "editWaf": "Edit WAF settings ({{mode}})",
+    "editAccessList": "Edit access list settings ({{name}})",
+    "result": {
+      "created": "Created the host '{{name}}'.",
+      "saved": "Saved the host '{{name}}'.",
+      "cloned": "Created the copy '{{name}}'.",
+      "enabled": "Enabled the host '{{name}}'.",
+      "disabled": "Disabled the host '{{name}}'.",
+      "deleted": "Deleted the host '{{name}}'."
+    }
   },
   "form": {
     "addTitle": "Add Proxy Host",
