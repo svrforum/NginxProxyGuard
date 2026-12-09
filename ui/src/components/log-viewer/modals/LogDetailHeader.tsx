@@ -4,7 +4,7 @@ import type { BannedIP } from '../../../api/banned-ips';
 import type { Log } from '../../../types/log';
 import { formatLogTime } from '../../../utils/logTime';
 import { Button, IconBan, Section } from '../../ui';
-import { BannedIPPanel } from './BannedIPPanel';
+import { BannedIPPanel, UnnamedBanNote } from './BannedIPPanel';
 import { DetailGrid, DetailItem } from './DetailParts';
 
 interface LogDetailSummaryProps {
@@ -17,6 +17,8 @@ interface LogDetailSummaryProps {
   /** Active bans of the client address; while `bansKnown` is false neither the bans nor the ban button show. */
   bans: BannedIP[];
   bansKnown: boolean;
+  /** The ban lookup ran and answered (false for a role that may not read bans). */
+  bansChecked: boolean;
   /** This request's proxy host, once known; a per-host ban covers it only when it is this one. */
   hostId?: string;
   onLeave: (to: string) => void;
@@ -26,9 +28,12 @@ interface LogDetailSummaryProps {
 
 /** When, who and where: the first fields of every log type, in the same order. */
 export function LogDetailSummary({
-  log, onBanClick, canBan, banTitle, banOpen, bans, bansKnown, hostId, onLeave, onBanResult, children,
+  log, onBanClick, canBan, banTitle, banOpen, bans, bansKnown, bansChecked, hostId, onLeave, onBanResult, children,
 }: LogDetailSummaryProps) {
   const { t, i18n } = useTranslation('logs');
+  // Refused as banned, yet no ban names the address: say what can cover it
+  // rather than suggest banning an address that is already refused.
+  const unnamedBan = log.block_reason === 'banned_ip' && bansChecked && bans.length === 0;
 
   return (
     <Section>
@@ -54,11 +59,12 @@ export function LogDetailSummary({
       {log.client_ip && bans.length > 0 && (
         <BannedIPPanel ip={log.client_ip} hostId={hostId} bans={bans} onLeave={onLeave} onResult={onBanResult} />
       )}
+      {log.client_ip && unnamedBan && <UnnamedBanNote onLeave={onLeave} />}
       {log.client_ip && bansKnown && !bans.some((b) => !b.proxy_host_id || b.proxy_host_id === hostId) && (
         <div>
           <Button
             size="sm"
-            variant="danger"
+            variant={unnamedBan ? 'secondary' : 'danger'}
             leadingIcon={<IconBan />}
             aria-expanded={banOpen}
             onClick={onBanClick}

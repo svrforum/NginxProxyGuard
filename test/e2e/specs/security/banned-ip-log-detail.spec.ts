@@ -88,6 +88,37 @@ test.describe('Banned IP in the log detail', () => {
     banIds.splice(0);
   });
 
+  test('a refusal by a range ban says so and links to the whole list', async ({ page, request }) => {
+    // A per-host range on this spec's own host, so no other request is refused.
+    const host = await api.createProxyHost({
+      domain_names: [TestDataFactory.generateDomain('ban-range')],
+      forward_scheme: 'http',
+      forward_host: '127.0.0.1',
+      forward_port: 1,
+      enabled: true,
+    });
+    const domain = host.domain_names[0];
+    const client = '203.0.113.210';
+    const res = await request.post(`${API}/banned-ips`, {
+      headers,
+      data: { ip_address: '203.0.113.208/29', reason: 'e2e range ban', ban_time: 3600, proxy_host_id: host.id },
+    });
+    expect(res.status(), await res.text()).toBe(201);
+    banIds.push((await res.json()).id);
+
+    await triggerUntil({ host: domain, path: '/ban-range', xForwardedFor: client }, (r) => r.status === 403, {
+      describe: 'the address in the banned range to be refused',
+    });
+    await pollForLog(api, { host: domain, expectedBlockReason: 'banned_ip', uriContains: '/ban-range' });
+
+    await page.goto(`/logs/access?host=${encodeURIComponent(domain)}&client_ip=${client}`);
+    await page.getByRole('row').filter({ hasText: '/ban-range' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Log Details' });
+    await expect(dialog.getByText('No active ban names this address.', { exact: false })).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'View in Banned IPs' })).toHaveAttribute('href', '/waf/banned-ips');
+    await expect(dialog.getByRole('button', { name: 'Unban' })).toHaveCount(0);
+  });
+
   test('the add-ban dialog refuses a bad address at its field', async ({ page }) => {
     await page.goto('/waf/banned-ips');
     await page.getByRole('button', { name: 'Add IP Ban' }).first().click();

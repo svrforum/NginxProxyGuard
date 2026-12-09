@@ -356,6 +356,7 @@
     "permanent": "영구",
     "viewInList": "차단 IP에서 보기",
     "viewInListMore": "차단 IP에서 보기 (외 {{count}}건)",
+    "noExactBan": "지금 이 주소를 직접 지정한 차단은 없습니다. 대역(CIDR) 차단에 포함되었거나, 그 뒤에 차단이 해제·만료되었을 수 있습니다.",
     "unbanned": "{{ip}}의 차단을 해제했습니다.",
     "unbanFailed": "차단 해제 실패: {{error}}"
   },

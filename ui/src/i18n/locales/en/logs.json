@@ -357,6 +357,7 @@
     "viewInList": "View in Banned IPs",
     "viewInListMore_one": "View in Banned IPs ({{count}} more)",
     "viewInListMore_other": "View in Banned IPs ({{count}} more)",
+    "noExactBan": "No active ban names this address. A range (CIDR) ban may cover it, or its ban has since been lifted or has expired.",
     "unbanned": "Unbanned {{ip}}.",
     "unbanFailed": "Unban failed: {{error}}"
   },

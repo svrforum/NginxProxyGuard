@@ -19,6 +19,7 @@ export function bannedListPath(ip: string, bans: BannedIP[]): string {
  * The active bans of exactly this address (global and per-host), as the banned
  * IP list has them. `known` is false while they load; a role that may not
  * read bans gets none and `known` true, so the dialog offers what it did before.
+ * `checked` is true only once the lookup ran and answered.
  */
 export function useActiveBans(ip: string | undefined) {
   const { can, isLoading: permissionsLoading } = usePermissions();
@@ -33,5 +34,5 @@ export function useActiveBans(ip: string | undefined) {
     staleTime: 30_000,
   });
   const bans = useMemo(() => (ip ? (data?.data ?? []).filter((b) => sameAddress(b.ip_address, ip)) : []), [data, ip]);
-  return { bans, known: !enabled ? !permissionsLoading : !!data || isError };
+  return { bans, known: !enabled ? !permissionsLoading : !!data || isError, checked: enabled && !!data };
 }

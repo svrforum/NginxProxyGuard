@@ -11,6 +11,27 @@ import { DetailGrid, DetailItem } from './DetailParts';
 /** Bans shown at once; the banned-IP list has the rest. */
 const SHOWN_BANS = 3;
 
+/**
+ * A request refused for a banned address when no active ban names the address
+ * itself: a range (CIDR) ban covers it, or the ban has since been lifted or
+ * run out. The banned-IP list is linked unfiltered, since a search for the
+ * address finds nothing. (Filter subscriptions record their own reason.)
+ */
+export function UnnamedBanNote({ onLeave }: { onLeave: (to: string) => void }) {
+  const { t } = useTranslation('logs');
+  const to = '/waf/banned-ips';
+  return (
+    <div className="flex flex-col gap-2 rounded-section bg-well p-4">
+      <p className="text-sm text-fg-muted">{t('bannedPanel.noExactBan')}</p>
+      <p className="text-sm">
+        <OfferedLink to={to} onNavigate={() => onLeave(to)}>
+          {t('bannedPanel.viewInList')}
+        </OfferedLink>
+      </p>
+    </div>
+  );
+}
+
 interface BannedIPPanelProps {
   ip: string;
   /** The request's proxy host, to say whether a per-host ban is this host's. */

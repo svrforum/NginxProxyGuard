@@ -68,7 +68,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
     staleTime: Infinity,
   });
   const log = useMemo(() => (detail ? { ...row, ...detail } : row), [row, detail]);
-  const { bans, known: bansKnown } = useActiveBans(log.client_ip);
+  const { bans, known: bansKnown, checked: bansChecked } = useActiveBans(log.client_ip);
   const [showRelatedLogs, setShowRelatedLogs] = useState(false);
   const [disableReason, setDisableReason] = useState('');
   // Scope of a per-host rule exclusion (#231). Defaults to host so the
@@ -334,6 +334,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
             banOpen={showBanForm}
             bans={bans}
             bansKnown={bansKnown}
+            bansChecked={bansChecked}
             hostId={proxyHostId ?? undefined}
             onLeave={leaveTo}
             onBanResult={setBanResult}
