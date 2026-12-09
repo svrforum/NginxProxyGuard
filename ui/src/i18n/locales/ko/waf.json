@@ -669,7 +669,8 @@
     "saveFailed": "전역 봇 필터 기본값 저장에 실패했습니다",
     "saveFailedWithReason": "전역 봇 필터 기본값 저장에 실패했습니다: {{reason}}",
     "allowedAgentsInvalid": "저장하기 전에 예외 User-Agent 목록을 고치세요. {{line}}번째 줄: {{reason}}",
-    "unsavedChanges": "저장되지 않은 변경사항이 있습니다"
+    "unsavedChanges": "저장되지 않은 변경사항이 있습니다",
+    "botListsLink": "차단할 봇 목록은 <lists>설정 › 봇 리스트</lists>에서 고칩니다."
   },
   "globalSecurityHeaders": {
     "title": "전역 보안 헤더 기본값",

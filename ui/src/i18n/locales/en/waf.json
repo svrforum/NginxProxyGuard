@@ -669,7 +669,8 @@
     "saveFailed": "Failed to save global bot filter default",
     "saveFailedWithReason": "Failed to save global bot filter default: {{reason}}",
     "allowedAgentsInvalid": "Fix the allowed User-Agents list before saving. Line {{line}}: {{reason}}",
-    "unsavedChanges": "You have unsaved changes"
+    "unsavedChanges": "You have unsaved changes",
+    "botListsLink": "The lists of bots to block are edited in <lists>Settings › Bot lists</lists>."
   },
   "globalSecurityHeaders": {
     "title": "Global Security Headers Default",
