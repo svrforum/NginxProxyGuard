@@ -276,7 +276,7 @@
           "pathTooLong": "path \"{{path}}\" is longer than {{max}} characters"
         },
         "allowedAgentsInvalidSave": "Bot filter allowed User-Agents, line {{line}}: {{reason}}",
-        "settingsLink": "Bot lists can be customized in <1>Settings &rarr; Bot Filter</1>",
+        "settingsLink": "Bot lists can be customized in <1>Settings › Bot lists</1>",
         "inheritHint": "This host uses the global bot filter default.",
         "disableHint": "This host gets no bot filter (the global default is ignored too)."
       },
