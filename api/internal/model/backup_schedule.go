@@ -28,7 +28,7 @@ func ParseBackupSchedule(spec string) (sched cron.Schedule, err error) {
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			sched, err = nil, fmt.Errorf("unreadable schedule: %v", r)
+			sched, err = nil, fmt.Errorf("unreadable schedule (a TZ= prefix needs the five fields after it)")
 		}
 	}()
 	sched, err = cron.ParseStandard(spec)
