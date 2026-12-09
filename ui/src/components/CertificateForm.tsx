@@ -39,7 +39,8 @@ export default function CertificateForm({ onClose, onSuccess }: CertificateFormP
   const { t } = useTranslation(['certificates', 'common'])
   const fid = useId()
   const titleId = `${fid}-title`
-  const [provider, setProvider] = useState<ProviderType>('selfsigned')
+  // Let's Encrypt is the recommended choice, and the host form's "new certificate" starts there too.
+  const [provider, setProvider] = useState<ProviderType>('letsencrypt')
   const [challengeType, setChallengeType] = useState<ChallengeType>('http')
   const [domainNames, setDomainNames] = useState('')
   const [dnsProviderId, setDnsProviderId] = useState('')

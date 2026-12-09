@@ -50,6 +50,14 @@ test.describe('Certificate Management', () => {
       await expect(formPage.letsEncryptOption).toBeVisible();
     });
 
+    test('should start on Let\'s Encrypt (the recommended provider)', async () => {
+      await certificatesPage.goto();
+      await certificatesPage.clickAddCertificate();
+
+      // Only looks: nothing is submitted.
+      await expect(formPage.letsEncryptRadio).toBeChecked();
+    });
+
     test('should select Let\'s Encrypt certificate type', async () => {
       await certificatesPage.goto();
       await certificatesPage.clickAddCertificate();
@@ -73,7 +81,9 @@ test.describe('Certificate Management', () => {
     test('should validate required fields', async () => {
       await certificatesPage.goto();
       await certificatesPage.clickAddCertificate();
-      await formPage.selectLetsEncrypt();
+      // This test presses Create: never with Let's Encrypt selected, which
+      // would make the API contact the real CA if the check let it through.
+      await formPage.selectSelfSigned();
 
       // Try to save without filling required fields
       await formPage.saveButton.click();
