@@ -48,3 +48,19 @@ func splitAreaVerb(p string) (string, string, bool) {
 	}
 	return "", "", false
 }
+
+// Dropping a host's geo or challenge row turns a setting off or hands it back
+// to the global default: an edit of the host, not its removal. A role that
+// may edit hosts but not delete them could not set geo back to "inherit".
+// Deleting the host itself stays proxy:delete.
+func TestHostSettingResetIsAnEdit(t *testing.T) {
+	for route, want := range map[string]string{
+		"DELETE /api/v1/proxy-hosts/:id/geo":       "proxy:write",
+		"DELETE /api/v1/proxy-hosts/:id/challenge": "proxy:write",
+		"DELETE /api/v1/proxy-hosts/:id":           "proxy:delete",
+	} {
+		if got := routePermissions[route]; got != want {
+			t.Errorf("%s needs %q, want %q", route, got, want)
+		}
+	}
+}

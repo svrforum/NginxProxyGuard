@@ -920,8 +920,8 @@ paths:
       summary: Delete the geo restriction
       description: |
         Removes the host's geo row entirely. The host then falls back to
-        inheriting the global geo default. Requires the `proxy:delete` scope when
-        called with an API token.
+        inheriting the global geo default. Requires the `proxy:write` scope when
+        called with an API token (`proxy:delete` before v2.75.0).
       security:
         - BearerAuth: []
       parameters:
@@ -3311,7 +3311,7 @@ paths:
     delete:
       tags: [Challenge]
       summary: Delete the CAPTCHA challenge config for a proxy host
-      description: Requires the `proxy:delete` scope when called with an API token.
+      description: Requires the `proxy:write` scope when called with an API token (`proxy:delete` before v2.75.0).
       security:
         - BearerAuth: []
       parameters:

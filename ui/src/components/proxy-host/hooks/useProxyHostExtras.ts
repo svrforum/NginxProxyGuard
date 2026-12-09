@@ -208,9 +208,7 @@ export function useProxyHostExtras() {
           } else if (existingGeoRestriction?.id) {
             // Inherit: no local geo, no opt-out → drop the record so the host
             // falls back to the global default. A host without a record reads
-            // back as defaults without an id: nothing to delete (the DELETE
-            // also needs proxy:delete, so it refused every save of a role
-            // that may only edit hosts).
+            // back as defaults without an id: nothing to delete.
             await deleteGeoRestriction(hostId, true)
           }
           queryClient.invalidateQueries({ queryKey: ['geoRestriction', hostId] })
