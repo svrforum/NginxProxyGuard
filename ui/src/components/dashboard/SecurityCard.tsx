@@ -40,14 +40,14 @@ export default function SecurityCard({ dashboard, links }: { dashboard?: Dashboa
       key: 'requests',
       label: t('stats.blockedRequests'),
       value: formatNumber(blocked),
-      to: links.logs(),
+      to: links.logs({ block_reason: 'blocked' }),
       linkLabel: t('links.blockedRequests', { count: blocked }),
     },
     {
       key: 'ips',
       label: t('stats.blockedIps'),
       value: String(blockedIps),
-      to: links.logs(),
+      to: links.logs({ block_reason: 'blocked' }),
       linkLabel: t('links.blockedIps', { count: blockedIps }),
     },
     {

@@ -169,7 +169,7 @@ export default function Dashboard() {
             </span>
           }
           value={
-            <StatLink to={links.logs()} label={t('links.errorRate', { value: errorRate.toFixed(2) })}>
+            <StatLink to={links.logs({ status_classes: ['4xx', '5xx'] })} label={t('links.errorRate', { value: errorRate.toFixed(2) })}>
               {errorRate.toFixed(2)}
             </StatLink>
           }
@@ -201,7 +201,7 @@ export default function Dashboard() {
 
       <TopLists dashboard={dashboard} links={links} />
 
-      <GeoSection geoIPStats={geoIPStats} geoIPLoading={geoIPLoading} dashboard={dashboard} />
+      <GeoSection geoIPStats={geoIPStats} geoIPLoading={geoIPLoading} dashboard={dashboard} links={links} />
     </div>
   );
 }

@@ -98,16 +98,49 @@ test.describe('Dashboard', () => {
     await expect(page).toHaveURL(/\/waf/);
   });
 
-  test('should open the access logs of the last 24 hours from the error rate', async ({ page }) => {
+  test('should open the 4xx and 5xx access logs of the last 24 hours from the error rate', async ({ page }) => {
     await dashboardPage.goto();
     const link = page.getByRole('link', { name: /^Error rate .*%: view logs$/ });
     await expect(link).toBeVisible({ timeout: TIMEOUTS.medium });
+    const rate = parseFloat((await link.getAttribute('aria-label'))?.match(/([\d.]+)%/)?.[1] ?? '0');
     await link.click();
 
-    await expect(page).toHaveURL(/\/logs\/access\?start_time=/);
+    await expect(page).toHaveURL(/\/logs\/access\?/);
+    const params = new URL(page.url()).searchParams;
+    expect(params.getAll('status_classes')).toEqual(['4xx', '5xx']);
     // The window starts about 24 hours before the figure was read.
-    const start = new Date(new URL(page.url()).searchParams.get('start_time') ?? '').getTime();
+    const start = new Date(params.get('start_time') ?? '').getTime();
     expect(Math.abs(Date.now() - 24 * 3600_000 - start)).toBeLessThan(10 * 60_000);
+
+    // The filter is on screen, and the list holds only 4xx and 5xx responses.
+    const chips = page.getByTestId('active-filters');
+    await expect(chips).toContainText('4xx, 5xx');
+    const table = page.locator('main table').first();
+    if (rate > 0) await expect(table.locator('tbody tr').first()).toBeVisible({ timeout: TIMEOUTS.medium });
+    const statuses = await table.evaluate((el) => {
+      const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
+      const col = heads.findIndex((h) => h.startsWith('Status'));
+      return [...el.querySelectorAll('tbody tr')].map((tr) => tr.children[col]?.textContent?.trim() ?? '');
+    });
+    if (rate > 0) expect(statuses.length).toBeGreaterThan(0);
+    for (const status of statuses) expect(Number(status)).toBeGreaterThanOrEqual(400);
+
+    // The operator can take the filter off.
+    await chips.getByRole('button', { name: /^Remove: Class 4xx, 5xx$/ }).click();
+    await expect(chips).not.toContainText('4xx, 5xx');
+  });
+
+  test('should open the blocked access logs of the last 24 hours from the blocked requests', async ({ page }) => {
+    await dashboardPage.goto();
+    const link = page.getByRole('link', { name: /^View logs of .* blocked requests?$/ });
+    await expect(link).toBeVisible({ timeout: TIMEOUTS.medium });
+    await link.click();
+
+    await expect(page).toHaveURL(/\/logs\/access\?/);
+    const params = new URL(page.url()).searchParams;
+    expect(params.get('block_reason')).toBe('blocked');
+    expect(params.get('start_time')).toBeTruthy();
+    await expect(page.getByTestId('active-filters')).toContainText('Blocked (any reason)');
   });
 });
 

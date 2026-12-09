@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { GeoIPStatsResponse } from '../../api/settings';
 import type { DashboardSummary } from '../../types/settings';
-import { usePermissions } from '../../hooks/usePermissions';
 import { useCountryName } from '../../utils/countryName';
 import WorldMapVisualization from '../WorldMapVisualization';
 import { Card, CardHeader, IconChevronRight, IconGlobe } from '../ui';
 import { formatNumber } from './format';
+import type { DashboardLinks } from './links';
 
 const isCountryCode = (code: string | undefined) => !!code && /^[A-Z]{2}$/i.test(code);
 
@@ -33,15 +33,17 @@ export default function GeoSection({
   geoIPStats,
   geoIPLoading,
   dashboard,
+  links,
 }: {
   geoIPStats?: GeoIPStatsResponse;
   geoIPLoading: boolean;
   dashboard?: DashboardSummary;
+  links: DashboardLinks;
 }) {
   const { t } = useTranslation('dashboard');
   const navigate = useNavigate();
-  // A country opens the access logs filtered to it (#367), for those who may read them.
-  const canReadLogs = usePermissions().can('logs:read');
+  // A country opens the access logs of the same 24 hours filtered to it (#367), for those who may read them.
+  const canReadLogs = links.logs() !== undefined;
   const countryName = useCountryName();
 
   // Requests without a country (private and LAN addresses, which GeoIP leaves
@@ -94,7 +96,10 @@ export default function GeoSection({
                   {canReadLogs ? (
                     <button
                       type="button"
-                      onClick={() => navigate(`/logs/access?geo_country_code=${encodeURIComponent(country.country_code)}`)}
+                      onClick={() => {
+                        const to = links.logs({ geo_country_code: country.country_code });
+                        if (to) navigate(to);
+                      }}
                       title={t('geo.showLogs', { country: name })}
                       className={`${rowClass} w-full text-start transition-[background-color] duration-150 ease-out hover:bg-hover`}
                     >
