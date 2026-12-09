@@ -10,6 +10,9 @@ import SecurityCard from './dashboard/SecurityCard';
 import TopLists from './dashboard/TopLists';
 import GeoSection from './dashboard/GeoSection';
 import { formatNumber, splitBytes } from './dashboard/format';
+import { useDashboardLinks } from './dashboard/links';
+import { StatLink } from './dashboard/StatLink';
+import { HelpTip } from './common/HelpTip';
 import { Badge, Button, Card, IconButton, IconRefresh, Notice, PageHeader, Skeleton, StatCard } from './ui';
 
 // Error rate counts 4xx as well as 5xx, and scanners alone keep a public home
@@ -37,11 +40,13 @@ export default function Dashboard() {
   const chartsId = useId();
   const [showCharts, setShowCharts] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const { data: dashboard, isLoading, error, refetch } = useQuery({
+  const { data: dashboard, isLoading, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: ['dashboard'],
     queryFn: getDashboard,
     refetchInterval: 60000,
   });
+  // The numbers cover the 24 hours before they were read; their links open that span.
+  const links = useDashboardLinks(dataUpdatedAt);
 
   const { data: selfCheck, isFetching: checking, isError: checkFailed, refetch: runCheck } = useQuery({
     queryKey: ['selfCheck'],
@@ -157,8 +162,17 @@ export default function Dashboard() {
           caption={t('stats.last24h')}
         />
         <StatCard
-          label={t('stats.errorRate')}
-          value={errorRate.toFixed(2)}
+          label={
+            <span className="inline-flex items-center">
+              {t('stats.errorRate')}
+              <HelpTip contentKey="stats.errorRateHelp" ns="dashboard" />
+            </span>
+          }
+          value={
+            <StatLink to={links.logs({ status_classes: ['4xx', '5xx'] })} label={t('links.errorRate', { value: errorRate.toFixed(2) })}>
+              {errorRate.toFixed(2)}
+            </StatLink>
+          }
           unit="%"
           tone={errorRateHigh ? 'warning' : 'default'}
           badge={errorRateHigh && <Badge tone="warning">{t('common:status.warning')}</Badge>}
@@ -167,7 +181,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid items-stretch gap-4 @4xl:grid-cols-2">
-        <SecurityCard dashboard={dashboard} />
+        <SecurityCard dashboard={dashboard} links={links} />
         {dashboard?.system_health && (
           <HostResourcesSection
             systemHealth={dashboard.system_health}
@@ -185,9 +199,9 @@ export default function Dashboard() {
         <ContainerStatsSection containerStats={containerStats} />
       )}
 
-      <TopLists dashboard={dashboard} />
+      <TopLists dashboard={dashboard} links={links} />
 
-      <GeoSection geoIPStats={geoIPStats} geoIPLoading={geoIPLoading} dashboard={dashboard} />
+      <GeoSection geoIPStats={geoIPStats} geoIPLoading={geoIPLoading} dashboard={dashboard} links={links} />
     </div>
   );
 }

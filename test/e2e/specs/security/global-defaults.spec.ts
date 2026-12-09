@@ -89,6 +89,37 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
     expect(created.id).toBeTruthy();
   });
 
+  // ---------- Inherit says what the global default is ----------
+  // The host form shows the default's current value under Inherit, with a link
+  // to its page (a new tab, so the open form keeps its input). Reading it
+  // sends nothing: the form only looks at the global default.
+  test('per-host Inherit shows the global WAF default and links to its page', async ({ page }) => {
+    await apiHelper.setGlobalWAF({ enabled: true, mode: 'detection' });
+
+    const data = TestDataFactory.createProxyHost();
+    await apiHelper.createProxyHost(data);
+
+    await listPage.goto();
+    await listPage.clickHost(data.domain_names[0]);
+    const writes: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() !== 'GET' && new URL(r.url()).pathname.startsWith('/api/')) writes.push(`${r.method()} ${r.url()}`);
+    });
+    await formPage.setWAF('inherit');
+
+    await expect(formPage.wafCard).toContainText('Global default: On (detection mode)');
+    const link = formPage.wafCard.getByRole('link', { name: /Global defaults › WAF/ });
+    await expect(link).toHaveAttribute('href', ROUTES.wafGlobalWaf);
+    await expect(link).toHaveAttribute('target', '_blank');
+
+    // Override hides it: the host's own settings apply then.
+    await formPage.setWAF('override');
+    await expect(formPage.wafCard).not.toContainText('Global default:');
+
+    expect(writes).toEqual([]);
+    await formPage.cancel();
+  });
+
   // ---------- Regression #202: enabling global WAF for an ALREADY-inheriting host ----------
   // The order that broke in the wild: a host is set to Inherit FIRST (while the
   // global default is off → no modsec file), THEN the operator enables the global

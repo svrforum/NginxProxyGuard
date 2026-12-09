@@ -3,6 +3,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import { HelpTip } from '../../../common/HelpTip'
 import { InheritOverrideControl, type InheritOverrideValue } from '../../../common/InheritOverrideControl'
 import { BotFilterFields } from './BotFilterFields'
+import { InheritedDefaultHint } from './InheritedDefaultHint'
 import { IconInfo } from '../../../ui'
 
 interface BotFilterSettingsProps {
@@ -43,7 +44,7 @@ export function BotFilterSettings({ botFilterData, setBotFilterData }: BotFilter
       </div>
 
       {mode === 'inherit' && (
-        <p className="text-caption text-fg-subtle">{t('form.security.botFilter.inheritHint')}</p>
+        <InheritedDefaultHint feature="botFilter" hint={t('form.security.botFilter.inheritHint')} />
       )}
       {mode === 'disable' && (
         <p className="text-caption text-fg-subtle">{t('form.security.botFilter.disableHint')}</p>

@@ -30,6 +30,24 @@ interface AccessListCardProps {
   canWrite: boolean;
   /** Opens "Allow again" for a domain of this list. */
   onConfirmDns: (hostname: string) => void;
+  /** Names of the hosts using the list; undefined when the role may not read hosts or they are not loaded. */
+  usedBy?: string[];
+}
+
+/** Hosts named on the closed card; the rest are counted, and all are listed in the open panel. */
+const USED_BY_SHOWN = 3;
+
+/** Every host name, as chips in a box that scrolls on its own. `chip` is the chip's background for the surface it sits on. */
+export function HostNames({ names, className, chip = 'bg-surface' }: { names: string[]; className?: string; chip?: string }) {
+  return (
+    <ul className={cx('flex flex-wrap gap-1.5 overflow-y-auto pe-1', className)}>
+      {names.map((name, i) => (
+        <li key={`${name}-${i}`} title={name} className={cx('max-w-full truncate rounded-badge px-1.5 py-0.5 font-mono text-caption text-fg', chip)}>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
@@ -38,7 +56,7 @@ interface AccessListCardProps {
  * Edit and the row menu sit on the right. Without access:write they are not
  * shown at all, as before.
  */
-export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, deleting, canWrite, onConfirmDns }: AccessListCardProps) {
+export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, deleting, canWrite, onConfirmDns, usedBy }: AccessListCardProps) {
   const { t } = useTranslation(['accessControl', 'dnsEntries']);
   const panelId = useId();
   const items = list.items ?? [];
@@ -49,6 +67,8 @@ export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, delet
   const userCount = list.auth_users?.length ?? 0;
   const bypass = list.login_bypass_hosts;
   const editLabel = t('actions.edit');
+  const usedShown = usedBy?.slice(0, USED_BY_SHOWN) ?? [];
+  const usedMore = (usedBy?.length ?? 0) - usedShown.length;
 
   return (
     <li data-testid="access-list-row" className="flex min-w-0 flex-col">
@@ -87,6 +107,21 @@ export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, delet
               {userCount > 0 && <Badge className="tabular-nums">{t('list.authUsers', { count: userCount })}</Badge>}
               {list.pass_auth && <Badge>{t('list.passAuth')}</Badge>}
             </span>
+            {usedBy && (
+              <span className="flex min-w-0 items-center gap-1.5 text-sm text-fg-muted">
+                <span className="shrink-0 tabular-nums">
+                  {usedBy.length > 0 ? t('list.usedBy', { count: usedBy.length }) : t('list.unused')}
+                </span>
+                {usedShown.length > 0 && (
+                  <span title={usedShown.join(', ')} className="min-w-0 truncate font-mono text-caption text-fg-subtle">
+                    {usedShown.join(', ')}
+                  </span>
+                )}
+                {usedMore > 0 && (
+                  <span className="shrink-0 text-caption text-fg-subtle tabular-nums">{t('list.moreHosts', { count: usedMore })}</span>
+                )}
+              </span>
+            )}
           </span>
         </button>
 
@@ -167,6 +202,12 @@ export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, delet
               </div>
             )}
             {bypass && <DnsLoginBypassWarning count={bypass.count} hosts={bypass.hosts} />}
+            {usedBy && usedBy.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h3 className="text-label text-fg-muted">{t('list.usedByTitle')}</h3>
+                <HostNames names={usedBy} className="max-h-48" />
+              </div>
+            )}
           </div>
         </div>
       </div>

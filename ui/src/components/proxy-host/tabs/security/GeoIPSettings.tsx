@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { HelpTip } from '../../../common/HelpTip'
 import { InheritOverrideControl, type InheritOverrideValue } from '../../../common/InheritOverrideControl'
 import { GeoRestrictionFields } from './GeoRestrictionFields'
+import { InheritedDefaultHint } from './InheritedDefaultHint'
 import { Badge, IconGlobe } from '../../../ui'
 
 interface GeoIPSettingsProps {
@@ -67,9 +68,7 @@ export function GeoIPSettings({
         <HelpTip contentKey="help.security.geoip" />
       </div>
 
-      {mode === 'inherit' && (
-        <p className="text-caption text-fg-subtle">{t('form.security.geoip.inheritHint')}</p>
-      )}
+      {mode === 'inherit' && <InheritedDefaultHint feature="geo" hint={t('form.security.geoip.inheritHint')} />}
       {mode === 'disable' && (
         <p className="text-caption text-fg-subtle">{t('form.security.geoip.disableHint')}</p>
       )}

@@ -15,6 +15,8 @@ export class CertificateFormPage {
 
   // Certificate type selection
   readonly letsEncryptOption: Locator;
+  readonly letsEncryptRadio: Locator;
+  readonly selfSignedOption: Locator;
   readonly customOption: Locator;
 
   // Domain field (textarea in the actual form)
@@ -51,6 +53,8 @@ export class CertificateFormPage {
     // visually hidden radio; clicking the card selects it)
     const card = (name: RegExp) => modal.locator('label').filter({ has: page.getByRole('radio', { name }) }).first();
     this.letsEncryptOption = card(/let.*encrypt/i);
+    this.letsEncryptRadio = modal.getByRole('radio', { name: /let.*encrypt/i }).first();
+    this.selfSignedOption = card(/self-signed/i);
     this.customOption = card(/custom|upload/i);
 
     // Domain field - the form uses a textarea for domain input
@@ -93,6 +97,16 @@ export class CertificateFormPage {
    */
   async selectLetsEncrypt(): Promise<void> {
     await this.letsEncryptOption.click();
+    await this.page.waitForTimeout(300);
+  }
+
+  /**
+   * Select Self-signed. The form opens on Let's Encrypt, so a test that submits
+   * the form picks this (or Custom) first: a submitted Let's Encrypt request
+   * would make the API contact the real CA.
+   */
+  async selectSelfSigned(): Promise<void> {
+    await this.selfSignedOption.click();
     await this.page.waitForTimeout(300);
   }
 
@@ -171,36 +185,13 @@ export class CertificateFormPage {
   }
 
   /**
-   * Request Let's Encrypt certificate.
-   */
-  async requestLetsEncryptCertificate(config: {
-    domains: string[];
-    email?: string;
-    dnsProvider?: string;
-    wildcard?: boolean;
-  }): Promise<void> {
-    await this.selectLetsEncrypt();
-    await this.fillDomains(config.domains);
-
-    if (config.email) {
-      await this.fillEmail(config.email);
-    }
-
-    if (config.dnsProvider) {
-      await this.selectDnsProvider(config.dnsProvider);
-    }
-
-    if (config.wildcard !== undefined) {
-      await this.toggleWildcard(config.wildcard);
-    }
-
-    await this.save();
-  }
-
-  /**
    * Save/submit the form.
    */
   async save(): Promise<void> {
+    // Tests never submit a Let's Encrypt request: the API would contact the real CA.
+    if (await this.letsEncryptRadio.isChecked()) {
+      throw new Error('CertificateFormPage.save(): Let\'s Encrypt is selected; choose Self-signed or Custom first');
+    }
     await this.saveButton.click();
     await Promise.race([
       this.modal.waitFor({ state: 'hidden', timeout: TIMEOUTS.long }),

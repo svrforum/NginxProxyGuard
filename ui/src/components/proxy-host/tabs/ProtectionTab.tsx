@@ -72,6 +72,7 @@ import { dnsNeedsPolling } from '../../common/dns/dnsName'
 import { DNS_POLL_MS, dnsNamesErrorsOf } from '../../common/dns/dnsListField'
 import { SecurityHeadersFields } from './security/SecurityHeadersFields'
 import { RateLimitFields } from './security/RateLimitFields'
+import { InheritedDefaultHint } from './security/InheritedDefaultHint'
 
 interface ProtectionTabProps {
   hostId: string
@@ -219,7 +220,7 @@ function SecurityHeadersSection({ hostId }: { hostId: string }) {
       }
     >
       {mode === 'inherit' && (
-        <p className="text-caption text-fg-subtle">{t('form.protection.securityHeaders.inheritHint')}</p>
+        <InheritedDefaultHint feature="securityHeaders" hint={t('form.protection.securityHeaders.inheritHint')} />
       )}
       {mode === 'disable' && (
         <p className="text-caption text-fg-subtle">{t('form.protection.securityHeaders.disableHint')}</p>
@@ -350,7 +351,7 @@ function RateLimitSection({ hostId }: { hostId: string }) {
       }
     >
       {mode === 'inherit' && (
-        <p className="text-caption text-fg-subtle">{t('form.protection.rateLimit.inheritHint')}</p>
+        <InheritedDefaultHint feature="rateLimit" hint={t('form.protection.rateLimit.inheritHint')} />
       )}
       {mode === 'disable' && (
         <p className="text-caption text-fg-subtle">{t('form.protection.rateLimit.disableHint')}</p>

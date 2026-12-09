@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getGlobalBotFilter, updateGlobalBotFilter, type GlobalBotFilter } from '../api/global-bot-filter'
 import { BotFilterFields } from './proxy-host/tabs/security/BotFilterFields'
@@ -8,6 +8,8 @@ import { usePermissions } from '../hooks/usePermissions'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
 import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
+import { OfferedLink } from './common/OfferedLink'
+import { IconInfo } from './ui'
 
 type BotFilterDraft = Omit<GlobalBotFilter, 'id' | 'created_at' | 'updated_at'>
 
@@ -122,6 +124,13 @@ export function GlobalBotFilterManager() {
         onDismissFeedback: clear,
       }}
     >
+      {/* The bots behind each category are edited elsewhere; say where, on or off. */}
+      <p className="flex items-center gap-1.5 text-caption text-fg-subtle">
+        <IconInfo size={14} />
+        <span>
+          <Trans t={t} i18nKey="globalBotFilter.botListsLink" components={{ lists: <OfferedLink to="/settings/botfilter" /> }} />
+        </span>
+      </p>
       {data.enabled && <BotFilterFields data={data} setData={setDataDirty} />}
     </GlobalDefaultLayout>
   )

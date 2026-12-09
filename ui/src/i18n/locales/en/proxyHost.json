@@ -276,7 +276,7 @@
           "pathTooLong": "path \"{{path}}\" is longer than {{max}} characters"
         },
         "allowedAgentsInvalidSave": "Bot filter allowed User-Agents, line {{line}}: {{reason}}",
-        "settingsLink": "Bot lists can be customized in <1>Settings &rarr; Bot Filter</1>",
+        "settingsLink": "Bot lists can be customized in <1>Settings › Bot lists</1>",
         "inheritHint": "This host uses the global bot filter default.",
         "disableHint": "This host gets no bot filter (the global default is ignored too)."
       },
@@ -571,7 +571,21 @@
     },
     "discardConfirm": "Discard your unsaved changes and close?",
     "tabHasErrors": "(has fields to fix)",
-    "discard": "Discard"
+    "discard": "Discard",
+    "globalDefault": {
+      "value": "Global default: <b>{{value}}</b>",
+      "onWith": "On ({{detail}})",
+      "wafBlocking": "blocking mode",
+      "wafDetection": "detection mode",
+      "geoBlock_one": "{{count}} country blocked",
+      "geoBlock_other": "{{count}} countries blocked",
+      "geoAllow_one": "only {{count}} country allowed",
+      "geoAllow_other": "only {{count}} countries allowed",
+      "cloudBlocked_one": "{{count}} provider blocked",
+      "cloudBlocked_other": "{{count}} providers blocked",
+      "rateLimit": "{{rps}} requests/s, burst {{burst}}",
+      "openLabel": "{{page}} (opens in a new tab)"
+    }
   },
   "dockerSelector": {
     "title": "Select Docker Container",

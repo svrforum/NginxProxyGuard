@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { confirmAccessListDNS, deleteAccessList, getAllAccessLists } from '../../api/access';
 import { ApiError, isNginxReloadRefusal } from '../../api/client';
 import type { AccessList } from '../../types/access';
+import type { ProxyHost } from '../../types/proxy-host';
+import { ALL_PROXY_HOSTS_KEY, fetchAllProxyHosts } from '../waf-settings/allProxyHosts';
 import { usePermissions } from '../../hooks/usePermissions';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 import { DnsConfirmDialog } from '../common/dns/DnsConfirmDialog';
@@ -24,7 +26,7 @@ import {
   SearchInput,
   useConfirm,
 } from '../ui';
-import { AccessListCard, AccessListSkeleton } from './AccessListCard';
+import { AccessListCard, AccessListSkeleton, HostNames } from './AccessListCard';
 import { AccessListForm } from './AccessListForm';
 import { itemKind } from './accessListItems';
 import type { AccessListSaved } from './useAccessListForm';
@@ -36,6 +38,9 @@ interface ResultNotice {
 }
 
 const POLL_MS = 10000;
+
+/** A host's name in the "used by" lines: its first domain. */
+const hostName = (host: ProxyHost) => host.domain_names?.[0] || host.id;
 
 /** A list matches when its name or one of its entries (address or note) contains the text. */
 function matchesSearch(list: AccessList, needle: string): boolean {
@@ -49,8 +54,11 @@ export default function AccessListManager() {
   const { t } = useTranslation(['accessControl', 'common']);
   const confirm = useConfirm();
   // Hiding is a convenience; the API refuses writes without access:write.
-  const { can } = usePermissions();
+  const { can, isLoading: permissionsLoading } = usePermissions();
   const canWrite = can('access:write');
+  // Which hosts use each list. Only for a role that may read hosts; without
+  // that the cards and the delete question say nothing about hosts, as before.
+  const canReadHosts = !permissionsLoading && can('proxy:read');
   const queryClient = useQueryClient();
   const isVisible = usePageVisibility();
   const [showForm, setShowForm] = useState(false);
@@ -80,6 +88,26 @@ export default function AccessListManager() {
     },
   });
 
+  const { data: allHosts } = useQuery({
+    queryKey: ALL_PROXY_HOSTS_KEY,
+    queryFn: fetchAllProxyHosts,
+    enabled: canReadHosts,
+  });
+  // List id → names of the hosts using it, sorted. Undefined while unknown.
+  const hostsByList = useMemo(() => {
+    if (!canReadHosts || !allHosts) return undefined;
+    const byList = new Map<string, string[]>();
+    for (const host of allHosts) {
+      if (!host.access_list_id) continue;
+      const names = byList.get(host.access_list_id) ?? [];
+      names.push(hostName(host));
+      byList.set(host.access_list_id, names);
+    }
+    for (const names of byList.values()) names.sort((a, b) => a.localeCompare(b));
+    return byList;
+  }, [allHosts, canReadHosts]);
+  const usedBy = (id: string) => (hostsByList ? (hostsByList.get(id) ?? []) : undefined);
+
   // A 409 nginx_reload_rejected means the change is saved but the running nginx
   // refused it: say so in amber with nginx's own line, and show the saved state.
   const refusalNotice = (key: string, err: ApiError): ResultNotice => ({ tone: 'warning', text: t(key), details: err.details });
@@ -98,9 +126,25 @@ export default function AccessListManager() {
   });
 
   const handleDelete = async (list: AccessList) => {
+    const hosts = usedBy(list.id);
     const ok = await confirm({
       title: list.name ? t('messages.deleteConfirmNamed', { name: list.name }) : t('messages.deleteConfirm'),
-      description: t('messages.deleteWarning'),
+      // Names the hosts that open up, when the role may read hosts.
+      description: hosts ? (
+        <>
+          <p>{t('messages.deleteWarning')}</p>
+          {hosts.length > 0 ? (
+            <div className="mt-3 flex flex-col gap-1.5">
+              <p className="font-semibold text-fg">{t('messages.deleteUsedBy', { count: hosts.length })}</p>
+              <HostNames names={hosts} className="max-h-40" chip="bg-chip" />
+            </div>
+          ) : (
+            <p className="mt-2">{t('messages.deleteUnused')}</p>
+          )}
+        </>
+      ) : (
+        t('messages.deleteWarning')
+      ),
       confirmLabel: t('actions.delete'),
       tone: 'danger',
     });
@@ -188,6 +232,7 @@ export default function AccessListManager() {
             onToggle={() => setExpandedId(expandedId === list.id ? null : list.id)}
             onEdit={() => handleEdit(list)}
             onDelete={() => handleDelete(list)}
+            usedBy={usedBy(list.id)}
             deleting={deleteMutation.isPending}
             canWrite={canWrite}
             onConfirmDns={(hostname) => setConfirming({ listId: list.id, hostname })}

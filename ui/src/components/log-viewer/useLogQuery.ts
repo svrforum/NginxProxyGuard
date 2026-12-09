@@ -8,6 +8,13 @@ import { usePageVisibility } from '../../hooks/usePageVisibility';
 
 export const AUTO_REFRESH_INTERVAL = 15000;
 
+// Values a link may put in the URL; anything else there is ignored.
+const URL_STATUS_CLASSES: ReadonlySet<string> = new Set(['1xx', '2xx', '3xx', '4xx', '5xx']);
+const URL_BLOCK_REASONS: ReadonlySet<string> = new Set<NonNullable<LogFilter['block_reason']>>([
+  'blocked', 'none', 'waf', 'bot_filter', 'rate_limit', 'geo_block', 'exploit_block', 'banned_ip',
+  'uri_block', 'cloud_provider_challenge', 'cloud_provider_block', 'access_denied', 'filter_subscription',
+]);
+
 interface UseLogQueryArgs {
   logType?: 'access' | 'error' | 'modsec' | 'stream';
   defaultBlockReason?: BlockReason;
@@ -34,6 +41,11 @@ export function useLogQuery({ logType, defaultBlockReason }: UseLogQueryArgs) {
     if (searchParams.get('uri')) initialFilter.uri = searchParams.get('uri') || undefined;
     // The dashboard's country list links here (#367).
     if (searchParams.get('geo_country_code')) initialFilter.geo_country_code = searchParams.get('geo_country_code') || undefined;
+    // The dashboard's error rate (4xx, 5xx) and blocked counts (blocked) link here.
+    const statusClasses = [...new Set(searchParams.getAll('status_classes'))].filter((c) => URL_STATUS_CLASSES.has(c));
+    if (statusClasses.length) initialFilter.status_classes = statusClasses;
+    const blockReason = searchParams.get('block_reason');
+    if (blockReason && URL_BLOCK_REASONS.has(blockReason)) initialFilter.block_reason = blockReason as LogFilter['block_reason'];
 
     return initialFilter;
   });
@@ -57,8 +69,13 @@ export function useLogQuery({ logType, defaultBlockReason }: UseLogQueryArgs) {
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, 300);
 
-  // Reset page and filter when logType or defaultBlockReason changes
+  // Reset page and filter when logType or defaultBlockReason changes. Not on
+  // mount: the first filter already carries them, and a block reason from the
+  // URL must survive.
+  const resetFor = useRef({ logType, defaultBlockReason });
   useEffect(() => {
+    if (resetFor.current.logType === logType && resetFor.current.defaultBlockReason === defaultBlockReason) return;
+    resetFor.current = { logType, defaultBlockReason };
     setPage(1);
     setCursor(undefined);
     setFilter((prev) => ({
