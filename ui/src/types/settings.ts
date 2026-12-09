@@ -373,6 +373,8 @@ export interface SystemSettings {
   backup_retention_count: number;
   auto_backup_enabled: boolean;
   auto_backup_schedule: string;
+  /** When the stored schedule next runs; absent while auto backup is off or the schedule cannot be run. */
+  auto_backup_next_run?: string;
 
   // Log Retention Settings (per log type)
   access_log_retention_days: number; // Default: 1095 (3 years)

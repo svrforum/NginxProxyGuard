@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchBannedIPs, isUsableBanSearch, unbanIP, unbanIPsBulk, banIP } from '../api/banned-ips'
 import type { BannedIP } from '../api/banned-ips'
@@ -42,6 +42,8 @@ const EMPTY_BAN = { ip_address: '', reason: '', ban_time: 3600, proxy_host_id: '
 
 type BanTab = 'global' | 'hosts' | 'history'
 
+const tabFromURL = (value: string | null): BanTab => (value === 'hosts' || value === 'history' ? value : 'global')
+
 export function BannedIPList() {
   const { t } = useTranslation(['waf', 'common'])
   // A role without waf:write (viewer) reads the bans; every control that would
@@ -63,15 +65,32 @@ export function BannedIPList() {
   // Unban failures used to leave the list unchanged with no word of why.
   const [actionError, setActionError] = useState<{ title: string; detail?: string } | null>(null)
 
+  // A link can open the list on a tab and searched for an address
+  // (?tab=hosts&search=192.0.2.6, from a log detail); a later link with
+  // other values replaces them.
+  const [searchParams] = useSearchParams()
+  const urlTab = tabFromURL(searchParams.get('tab'))
+  const urlSearch = (searchParams.get('search') ?? '').trim()
+
   // Tab state - global first, then per-host, then history
-  const [activeTab, setActiveTab] = useState<BanTab>('global')
+  const [activeTab, setActiveTab] = useState<BanTab>(urlTab)
 
   // Filters
   const [hostFilter, setHostFilter] = useState<string>('all')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   // The IP search: what is typed, and what is asked for once typing pauses.
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
+  const [searchInput, setSearchInput] = useState(urlSearch)
+  const [search, setSearch] = useState(urlSearch)
+  const urlKey = `${urlTab}\n${urlSearch}`
+  const [appliedURL, setAppliedURL] = useState(urlKey)
+  if (urlKey !== appliedURL) {
+    setAppliedURL(urlKey)
+    setActiveTab(urlTab)
+    setSearchInput(urlSearch)
+    setSearch(urlSearch)
+    setPage(1)
+    setSelectedIds(new Set())
+  }
   useEffect(() => {
     const timer = setTimeout(() => {
       const next = searchInput.trim()
@@ -224,7 +243,7 @@ export function BannedIPList() {
     e.preventDefault()
     if (!newBan.ip_address) return
     const payload: { ip_address: string; reason?: string; ban_time?: number; proxy_host_id?: string } = {
-      ip_address: newBan.ip_address,
+      ip_address: newBan.ip_address.trim(),
       reason: newBan.reason || undefined,
       ban_time: newBan.ban_time,
     }

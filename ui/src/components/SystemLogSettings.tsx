@@ -112,7 +112,7 @@ export default function SystemLogSettings() {
           <Trans
             t={t}
             i18nKey="system.systemlogs.retentionHint"
-            components={{ link: <OfferedLink to="/settings/maintenance" /> }}
+            components={{ maint: <OfferedLink to="/settings/maintenance" /> }}
           />
         </span>
       </p>

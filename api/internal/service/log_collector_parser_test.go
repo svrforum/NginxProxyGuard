@@ -85,19 +85,23 @@ func TestParseAccessLog_429FromUpstreamIsNotTaggedRateLimit(t *testing.T) {
 	}
 }
 
-// A 403 is labelled bot_filter only when nginx answered it itself. A site's
-// own 403s to the AdSense crawler carried an upstream and were shown as NPG
-// bot-filter blocks. The bot filter never blocks a search engine either, so a
-// search engine's 403 is never its doing.
-func TestApplyBlockReasonFallback_403BotLabel(t *testing.T) {
-	c := &LogCollector{botMatcher: NewBotMatcher()}
+// An untagged 403 is never labelled bot_filter. The bot filter tags its own
+// blocks in nginx; what reaches the fallback untagged is something else — a
+// ModSecurity block (nginx answers it, no upstream) or the site's own 403
+// (upstream). Guessing from the User-Agent showed a WAF block of curl as a
+// bot-filter block, also on a host whose bot filter is off, and a site's own
+// 403s to the AdSense crawler as NPG blocking it.
+func TestApplyBlockReasonFallback_Untagged403StaysUnlabelled(t *testing.T) {
+	c := &LogCollector{}
 	cases := []struct {
-		name, ua, upstream, wantReason, wantCategory string
+		name, ua, upstream string
 	}{
-		{"bad bot answered by nginx", "AhrefsBot/7.0", "-", "bot_filter", "bad_bot"},
-		{"ad crawler answered by the site", "Mediapartners-Google", "192.0.2.6:80", "", ""},
-		{"bad bot answered by the site", "AhrefsBot/7.0", "192.0.2.6:80", "", ""},
-		{"search engine answered by nginx", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "-", "", ""},
+		{"WAF block of curl, bot filter off", "curl/8.5.0", "-"},
+		{"WAF block of okhttp", "okhttp/4.12.0", "-"},
+		{"bad bot answered by nginx", "AhrefsBot/7.0", "-"},
+		{"ad crawler answered by the site", "Mediapartners-Google", "192.0.2.6:80"},
+		{"bad bot answered by the site", "AhrefsBot/7.0", "192.0.2.6:80"},
+		{"search engine answered by nginx", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "-"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -105,7 +109,7 @@ func TestApplyBlockReasonFallback_403BotLabel(t *testing.T) {
 			if tc.upstream != "-" {
 				us = "403"
 			}
-			line := fmt.Sprintf(`192.0.2.10 - - [25/Nov/2026:00:00:00 +0900] "app.example.com" "GET /member HTTP/1.1" 403 0 "-" "%s" "-" rt=0.010 uct="-" uht="-" urt="-" ua="%s" us="%s" geo="-" asn="-" block="-" bot="-" exploit_rule="-"`, tc.ua, tc.upstream, us)
+			line := fmt.Sprintf(`192.0.2.10 - - [25/Nov/2026:00:00:00 +0900] "app.example.com" "GET /?id=1%%27%%20OR%%201=1 HTTP/1.1" 403 0 "-" "%s" "-" rt=0.010 uct="-" uht="-" urt="-" ua="%s" us="%s" geo="-" asn="-" block="-" bot="-" exploit_rule="-"`, tc.ua, tc.upstream, us)
 			logReq, err := c.parseAccessLog(line)
 			if err != nil {
 				t.Fatalf("parseAccessLog: %v", err)
@@ -114,10 +118,25 @@ func TestApplyBlockReasonFallback_403BotLabel(t *testing.T) {
 				t.Fatalf("test line's ua= did not parse as intended: %q", logReq.UpstreamAddr)
 			}
 			c.applyBlockReasonFallback(logReq)
-			if string(logReq.BlockReason) != tc.wantReason || logReq.BotCategory != tc.wantCategory {
-				t.Errorf("got reason %q category %q, want %q %q", logReq.BlockReason, logReq.BotCategory, tc.wantReason, tc.wantCategory)
+			if logReq.BlockReason != "" || logReq.BotCategory != "" {
+				t.Errorf("got reason %q category %q, want both empty", logReq.BlockReason, logReq.BotCategory)
 			}
 		})
+	}
+}
+
+// The bot filter's own blocks keep their label: nginx writes it, the parser
+// reads it, the fallback leaves it alone.
+func TestApplyBlockReasonFallback_TaggedBotFilterKept(t *testing.T) {
+	c := &LogCollector{}
+	const line = `192.0.2.10 - - [25/Nov/2026:00:00:00 +0900] "app.example.com" "GET / HTTP/1.1" 403 0 "-" "curl/8.5.0" "-" rt=0.000 uct="-" uht="-" urt="-" ua="-" us="-" geo="-" asn="-" block="bot_filter" bot="suspicious" exploit_rule="-"`
+	logReq, err := c.parseAccessLog(line)
+	if err != nil {
+		t.Fatalf("parseAccessLog: %v", err)
+	}
+	c.applyBlockReasonFallback(logReq)
+	if logReq.BlockReason != model.BlockReasonBotFilter || logReq.BotCategory != "suspicious" {
+		t.Errorf("got reason %q category %q, want bot_filter suspicious", logReq.BlockReason, logReq.BotCategory)
 	}
 }
 

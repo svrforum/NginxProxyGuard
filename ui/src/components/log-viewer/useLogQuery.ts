@@ -15,6 +15,24 @@ const URL_BLOCK_REASONS: ReadonlySet<string> = new Set<NonNullable<LogFilter['bl
   'uri_block', 'cloud_provider_challenge', 'cloud_provider_block', 'access_denied', 'filter_subscription',
 ]);
 
+/** The filters a link can carry in the URL. */
+function filterFromParams(searchParams: URLSearchParams): Partial<LogFilter> {
+  const fromUrl: Partial<LogFilter> = {};
+  if (searchParams.get('start_time')) fromUrl.start_time = searchParams.get('start_time') || undefined;
+  if (searchParams.get('end_time')) fromUrl.end_time = searchParams.get('end_time') || undefined;
+  if (searchParams.get('client_ip')) fromUrl.client_ip = searchParams.get('client_ip') || undefined;
+  if (searchParams.get('host')) fromUrl.host = searchParams.get('host') || undefined;
+  if (searchParams.get('uri')) fromUrl.uri = searchParams.get('uri') || undefined;
+  // The dashboard's country list links here (#367).
+  if (searchParams.get('geo_country_code')) fromUrl.geo_country_code = searchParams.get('geo_country_code') || undefined;
+  // The dashboard's error rate (4xx, 5xx) and blocked counts (blocked) link here.
+  const statusClasses = [...new Set(searchParams.getAll('status_classes'))].filter((c) => URL_STATUS_CLASSES.has(c));
+  if (statusClasses.length) fromUrl.status_classes = statusClasses;
+  const blockReason = searchParams.get('block_reason');
+  if (blockReason && URL_BLOCK_REASONS.has(blockReason)) fromUrl.block_reason = blockReason as LogFilter['block_reason'];
+  return fromUrl;
+}
+
 interface UseLogQueryArgs {
   logType?: 'access' | 'error' | 'modsec' | 'stream';
   defaultBlockReason?: BlockReason;
@@ -28,27 +46,11 @@ export function useLogQuery({ logType, defaultBlockReason }: UseLogQueryArgs) {
   const [searchParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(50);
-  const [filter, setFilter] = useState<LogFilter>(() => {
-    const initialFilter: LogFilter = {
-      ...getDefaultDateRange(),
-      ...(defaultBlockReason ? { block_reason: defaultBlockReason } : {}),
-    };
-
-    if (searchParams.get('start_time')) initialFilter.start_time = searchParams.get('start_time') || undefined;
-    if (searchParams.get('end_time')) initialFilter.end_time = searchParams.get('end_time') || undefined;
-    if (searchParams.get('client_ip')) initialFilter.client_ip = searchParams.get('client_ip') || undefined;
-    if (searchParams.get('host')) initialFilter.host = searchParams.get('host') || undefined;
-    if (searchParams.get('uri')) initialFilter.uri = searchParams.get('uri') || undefined;
-    // The dashboard's country list links here (#367).
-    if (searchParams.get('geo_country_code')) initialFilter.geo_country_code = searchParams.get('geo_country_code') || undefined;
-    // The dashboard's error rate (4xx, 5xx) and blocked counts (blocked) link here.
-    const statusClasses = [...new Set(searchParams.getAll('status_classes'))].filter((c) => URL_STATUS_CLASSES.has(c));
-    if (statusClasses.length) initialFilter.status_classes = statusClasses;
-    const blockReason = searchParams.get('block_reason');
-    if (blockReason && URL_BLOCK_REASONS.has(blockReason)) initialFilter.block_reason = blockReason as LogFilter['block_reason'];
-
-    return initialFilter;
-  });
+  const [filter, setFilter] = useState<LogFilter>(() => ({
+    ...getDefaultDateRange(),
+    ...(defaultBlockReason ? { block_reason: defaultBlockReason } : {}),
+    ...filterFromParams(searchParams),
+  }));
   const [autoRefresh, setAutoRefresh] = useState(true);
   const isVisible = usePageVisibility();
   // Pause polling on hidden tabs. React Query keeps the cache warm so the
@@ -83,6 +85,26 @@ export function useLogQuery({ logType, defaultBlockReason }: UseLogQueryArgs) {
       block_reason: defaultBlockReason || undefined,
     }));
   }, [logType, defaultBlockReason]);
+
+  // A link with filters in the URL can arrive while this viewer is mounted:
+  // the access log and WAF event routes render the same viewer, which keeps
+  // its state (the log detail links to the WAF events of an address). Such a
+  // link starts from a fresh filter, as a first visit does.
+  const urlSearch = searchParams.toString();
+  const appliedSearch = useRef(urlSearch);
+  useEffect(() => {
+    if (urlSearch === appliedSearch.current) return;
+    appliedSearch.current = urlSearch;
+    const fromUrl = filterFromParams(new URLSearchParams(urlSearch));
+    if (Object.keys(fromUrl).length === 0) return;
+    setFilter({
+      ...getDefaultDateRange(),
+      ...(defaultBlockReason ? { block_reason: defaultBlockReason } : {}),
+      ...fromUrl,
+    });
+    setPage(1);
+    setCursor(undefined);
+  }, [urlSearch, defaultBlockReason]);
 
   // Apply debounced search to filter
   useEffect(() => {

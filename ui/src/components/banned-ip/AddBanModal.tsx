@@ -1,7 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
+import { ApiError } from '../../api/client'
 import { fetchProxyHosts } from '../../api/proxy-hosts'
+import { isIPOrCIDR } from '../proxy-host/tabs/security/priorityAllowEntries'
 import { BAN_DURATIONS } from './banDurations'
 import { HelpTip } from '../common/HelpTip'
 import { useDiscardGuard } from '../../hooks/useDiscardGuard'
@@ -68,6 +70,40 @@ export function AddBanModal({ newBan, error, isPending, onChange, onClose, onSub
     isPending,
   )
 
+  // An address the API would refuse is pointed out at its field before the
+  // request; a refusal the API names a field for (400 with "field") is shown
+  // at that field too, translated, until the value is changed.
+  const ipRef = useRef<HTMLInputElement>(null)
+  const reasonRef = useRef<HTMLInputElement>(null)
+  const [ipChecked, setIpChecked] = useState<string | null>(null)
+  const [submitted, setSubmitted] = useState<NewBan | null>(null)
+  const refusedField = error instanceof ApiError && submitted ? error.field : undefined
+  const ipError =
+    ipChecked !== null && ipChecked === newBan.ip_address
+      ? t('bannedIp.modal.ipInvalid')
+      : refusedField === 'ip_address' && submitted?.ip_address === newBan.ip_address
+        ? t('bannedIp.modal.ipInvalid')
+        : undefined
+  const reasonError =
+    refusedField === 'reason' && submitted?.reason === newBan.reason ? t('bannedIp.modal.reasonInvalid') : undefined
+  const fieldRefused = refusedField === 'ip_address' || refusedField === 'reason'
+  useEffect(() => {
+    if (refusedField === 'ip_address') ipRef.current?.focus()
+    else if (refusedField === 'reason') reasonRef.current?.focus()
+  }, [error, refusedField])
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!isIPOrCIDR(newBan.ip_address.trim())) {
+      setIpChecked(newBan.ip_address)
+      ipRef.current?.focus()
+      return
+    }
+    setIpChecked(null)
+    setSubmitted(newBan)
+    onSubmit(e)
+  }
+
   return (
     <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
       <ModalHeader
@@ -76,7 +112,7 @@ export function AddBanModal({ newBan, error, isPending, onChange, onClose, onSub
         onClose={requestClose}
         closeLabel={t('common:buttons.close')}
       />
-      <form onSubmit={onSubmit}>
+      <form onSubmit={handleSubmit}>
         <ModalBody variant="surface">
           <Field
             label={
@@ -85,8 +121,10 @@ export function AddBanModal({ newBan, error, isPending, onChange, onClose, onSub
                 <HelpTip contentKey="help.bannedIp.ip" ns="waf" />
               </span>
             }
+            error={ipError}
           >
             <Input
+              ref={ipRef}
               type="text"
               value={newBan.ip_address}
               onChange={(e) => onChange({ ...newBan, ip_address: e.target.value })}
@@ -133,8 +171,10 @@ export function AddBanModal({ newBan, error, isPending, onChange, onClose, onSub
                 <HelpTip contentKey="help.bannedIp.reason" ns="waf" />
               </span>
             }
+            error={reasonError}
           >
             <Input
+              ref={reasonRef}
               type="text"
               value={newBan.reason}
               onChange={(e) => onChange({ ...newBan, reason: e.target.value })}
@@ -160,7 +200,7 @@ export function AddBanModal({ newBan, error, isPending, onChange, onClose, onSub
               ))}
             </Select>
           </Field>
-          {error && (
+          {error && !fieldRefused && (
             <Notice tone="danger" role="alert">
               <p className="font-semibold">{t('bannedIp.messages.saveFailed')}</p>
               {error.message && <p className="mt-0.5 text-caption break-all">{error.message}</p>}

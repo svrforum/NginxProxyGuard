@@ -1,19 +1,15 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { updateLogSettings, cleanupLogs } from '../../../api/logs';
+import { cleanupLogs } from '../../../api/logs';
 import type { LogSettings } from '../../../types/log';
-import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { ModalShell } from '../../common/ModalShell';
 import { OfferedLink } from '../../common/OfferedLink';
 import {
   Button,
-  Field,
   IconInfo,
   IconTrash,
-  Input,
   ModalBody,
   ModalFooter,
   ModalHeader,
@@ -35,21 +31,14 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
   const titleId = useId();
   const { can } = usePermissions();
   const canWrite = can('logs:write');
-  const noPermission = canWrite ? undefined : t('common:noPermission');
-  // Kept as typed so the field can be emptied while editing; saved as before
-  // (an empty or invalid value falls back to 30). The stored
-  // auto_cleanup_enabled flag is read by nothing and is left out of the
-  // request, so the handler keeps whatever it was.
-  const [retentionDays, setRetentionDays] = useState(String(settings.retention_days));
-  const navigate = useNavigate();
-
-  const updateMutation = useMutation({
-    mutationFn: updateLogSettings,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['log-settings'] });
-      onClose();
-    },
-  });
+  // The clean-up deletes by the maintenance access log retention, as the
+  // daily job does: access, WAF and error logs share it. Below one day keeps
+  // everything, and the clean-up has nothing to do.
+  const days = settings.cleanup_retention_days ?? 0;
+  const keepsAll = days < 1;
+  let cleanupTitle: string | undefined;
+  if (!canWrite) cleanupTitle = t('common:noPermission');
+  else if (keepsAll) cleanupTitle = t('settings.keepForeverHint');
 
   const cleanupMutation = useMutation({
     mutationFn: cleanupLogs,
@@ -59,63 +48,50 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
     },
   });
 
-  const discardLabels = { title: t('detail.discardConfirm'), confirmLabel: t('detail.discard') };
-  const requestClose = useDiscardGuard(retentionDays, onClose, discardLabels, updateMutation.isPending);
-  // The Maintenance link leaves the page, so it asks the same question first.
-  const openMaintenance = useDiscardGuard(
-    retentionDays,
-    () => {
-      onClose();
-      navigate(MAINTENANCE_ROUTE);
-    },
-    discardLabels,
-    updateMutation.isPending,
-  );
-
-  const handleSave = () => {
-    updateMutation.mutate({
-      retention_days: parseInt(retentionDays) || 30,
-    });
-  };
-
   const handleCleanup = async () => {
     const ok = await confirm({
       title: t('settings.cleanupConfirm'),
-      description: t('settings.cleanupConfirmDesc', { days: settings.retention_days }),
+      description: t('settings.cleanupConfirmDesc', { days: days.toLocaleString() }),
       confirmLabel: t('common:buttons.delete'),
       tone: 'danger',
     });
     if (ok) cleanupMutation.mutate();
   };
 
+  let cleanupResult: string | undefined;
+  if (cleanupMutation.isSuccess) {
+    const { deleted, retention_days: usedDays = days } = cleanupMutation.data;
+    cleanupResult = deleted > 0
+      ? t('messages.cleanupDone', { days: usedDays.toLocaleString(), count: deleted })
+      : t('messages.cleanupNothing', { days: usedDays.toLocaleString() });
+  }
+
   return (
-    <ModalShell isOpen onClose={requestClose} panelClassName="max-w-md" labelledById={titleId} closeOnBackdrop={false}>
+    <ModalShell isOpen onClose={onClose} panelClassName="max-w-md" labelledById={titleId}>
       <ModalHeader
         title={t('settings.title')}
         titleId={titleId}
-        onClose={requestClose}
+        onClose={onClose}
         closeLabel={t('common:buttons.close')}
       />
       <ModalBody variant="surface">
-        <Field label={t('settings.retention')} hint={t('settings.retentionDesc')}>
-          <Input
-            type="number"
-            inputMode="numeric"
-            value={retentionDays}
-            onChange={(e) => setRetentionDays(e.target.value)}
-            min={1}
-            max={365}
-            disabled={!canWrite}
-            className="tabular-nums"
-          />
-        </Field>
+        {/* Read-only: the period is set in Settings › Maintenance. */}
+        <div className="flex flex-col gap-1">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-label text-fg">{t('settings.retention')}</span>
+            <span className="text-body font-semibold text-fg tabular-nums">
+              {keepsAll ? t('settings.keepForever') : t('settings.retentionValue', { days: days.toLocaleString() })}
+            </span>
+          </div>
+          <p className="text-caption text-fg-subtle">{t('settings.retentionAppliesTo')}</p>
+        </div>
         <p className="flex items-start gap-1.5 text-caption text-fg-subtle">
           <IconInfo size={14} className="mt-px shrink-0" aria-hidden="true" />
           <span>
             <Trans
               t={t}
               i18nKey="settings.autoDeleteHint"
-              components={{ link: <OfferedLink to={MAINTENANCE_ROUTE} onNavigate={openMaintenance} /> }}
+              components={{ maintenance: <OfferedLink to={MAINTENANCE_ROUTE} onNavigate={onClose} /> }}
             />
           </span>
         </p>
@@ -127,14 +103,15 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
             leadingIcon={<IconTrash />}
             onClick={handleCleanup}
             loading={cleanupMutation.isPending}
-            disabled={!canWrite}
-            title={noPermission}
+            disabled={!canWrite || keepsAll}
+            title={cleanupTitle}
           >
             {cleanupMutation.isPending ? t('settings.cleaning') : t('settings.cleanupNow')}
           </Button>
-          {cleanupMutation.isSuccess && (
+          {keepsAll && <p className="text-caption text-fg-subtle">{t('settings.keepForeverHint')}</p>}
+          {cleanupResult && (
             <Notice tone="success" role="status">
-              {t('messages.cleanupSuccess', { count: cleanupMutation.data.deleted })}
+              {cleanupResult}
             </Notice>
           )}
           {cleanupMutation.isError && (
@@ -143,23 +120,9 @@ export function SettingsModal({ settings, onClose }: SettingsModalProps) {
             </Notice>
           )}
         </div>
-        {updateMutation.isError && (
-          <Notice tone="danger" role="alert">
-            {(updateMutation.error as Error).message}
-          </Notice>
-        )}
       </ModalBody>
       <ModalFooter>
-        <Button onClick={onClose}>{t('settings.cancel')}</Button>
-        <Button
-          variant="primary"
-          onClick={handleSave}
-          loading={updateMutation.isPending}
-          disabled={!canWrite}
-          title={noPermission}
-        >
-          {updateMutation.isPending ? t('settings.saving') : t('settings.save')}
-        </Button>
+        <Button onClick={onClose}>{t('common:buttons.close')}</Button>
       </ModalFooter>
     </ModalShell>
   );

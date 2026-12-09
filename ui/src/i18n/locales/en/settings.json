@@ -143,7 +143,7 @@
     "systemlogs": {
       "title": "System Log Collection",
       "description": "Configure which logs are collected from the system containers. Reducing log level can improve performance.",
-      "retentionHint": "How long collected system logs are kept is set in <link>Settings › Maintenance</link>.",
+      "retentionHint": "How long collected system logs are kept is set in <maint>Settings › Maintenance</maint>.",
       "enable": {
         "label": "Enable System Log Collection",
         "description": "Collect logs from docker containers"
@@ -1234,6 +1234,9 @@
       "enableDescription": "Automatically create backups according to the schedule",
       "schedule": "Backup Schedule (Cron)",
       "scheduleHelp": "Default: {{default}} (Daily at 02:00). Format: Minute Hour Day Month DayOfWeek",
+      "scheduleInvalid": "Auto backup cannot run on this schedule. Enter five fields: minute hour day month weekday (e.g. 0 2 * * * = daily at 02:00).",
+      "scheduleNotRunning": "The saved schedule cannot be read, so no automatic backup runs. Enter a valid schedule and save.",
+      "nextRun": "Next run: {{time}}",
       "retentionCount": "Backup Retention Count",
       "retentionHelp": "Oldest backups will be deleted when count is exceeded",
       "count": "files"

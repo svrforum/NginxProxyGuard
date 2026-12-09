@@ -276,7 +276,8 @@
     "blockReason": "Block Reason",
     "exploitRule": "Exploit Rule",
     "botCategory": "Bot Category",
-    "matchedURI": "Matched URI"
+    "matchedURI": "Matched URI",
+    "unrecordedBlock": "No block reason was recorded. If the WAF blocked it, it is in the <events>WAF events</events>."
   },
   "disableRule": {
     "button": "Disable This Policy",
@@ -344,6 +345,21 @@
     "successGlobal": "IP {{ip}} has been globally banned.",
     "failed": "Failed to ban IP: {{error}}"
   },
+  "bannedPanel": {
+    "banned": "Banned now",
+    "global": "Global ban",
+    "perHost": "Per-host ban",
+    "thisHost": "Banned on this host",
+    "otherHost": "Banned on another host",
+    "reason": "Reason",
+    "expires": "Expires",
+    "permanent": "Permanent",
+    "viewInList": "View in Banned IPs",
+    "viewInListMore_one": "View in Banned IPs ({{count}} more)",
+    "viewInListMore_other": "View in Banned IPs ({{count}} more)",
+    "unbanned": "Unbanned {{ip}}.",
+    "unbanFailed": "Unban failed: {{error}}"
+  },
   "blockURI": {
     "clickToBlock": "Click to block this URI",
     "title": "Block URI",
@@ -384,23 +400,25 @@
   },
   "settings": {
     "title": "Log Settings",
-    "retention": "Retention Period (days)",
-    "retentionDesc": "\"Cleanup Old Logs Now\" below deletes logs older than this",
-    "autoDeleteHint": "Automatic deletion follows the log retention in <link>Settings › Maintenance</link>.",
+    "retention": "Retention period",
+    "retentionValue": "{{days}} days",
+    "retentionAppliesTo": "Applies to access logs, WAF events and error logs alike. The three are stored together and follow the access log retention.",
+    "keepForever": "Keep forever",
+    "keepForeverHint": "The retention is set to keep logs forever, so there is nothing to clean up.",
+    "autoDeleteHint": "Automatic deletion and the cleanup below both follow the access log retention in <maintenance>Settings › Maintenance</maintenance>.",
     "cleanupNow": "Cleanup Old Logs Now",
     "cleaning": "Cleaning...",
     "cleanupConfirm": "Delete old logs now?",
-    "cleanupConfirmDesc": "Logs older than the saved retention period ({{days}} days) are deleted. This cannot be undone.",
-    "cancel": "Cancel",
-    "save": "Save",
-    "saving": "Saving..."
+    "cleanupConfirmDesc": "Access logs, WAF events and error logs older than {{days}} days are deleted. This cannot be undone."
   },
   "messages": {
     "ruleDisabled": "Rule {{ruleId}} has been disabled for {{host}}",
     "ruleDisabledGlobal": "Rule {{ruleId}} has been globally disabled",
     "ruleDisableFailed": "Failed to disable rule: {{error}}",
     "cannotDisable": "Cannot disable rule: Host information is missing.",
-    "cleanupSuccess": "Successfully deleted {{count}} old logs.",
+    "cleanupDone_one": "Deleted logs older than {{days}} days ({{count}} storage chunk).",
+    "cleanupDone_other": "Deleted logs older than {{days}} days ({{count}} storage chunks).",
+    "cleanupNothing": "No logs were older than {{days}} days; nothing was deleted.",
     "disabledReasonDefault": "Disabled from log viewer",
     "ruleDisabledScoped": "Rule {{ruleId}} is now skipped for {{scope}} on {{host}}. It still applies to every other request.",
     "rulesDisabledMany": "Disabled {{done}} rules on {{host}} ({{already}} were already disabled).",

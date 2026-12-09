@@ -1643,8 +1643,11 @@ paths:
             dns_entry_settings is refused, and nothing is saved, when it is not
             an object or has an unknown key, a value of the wrong type or a
             number outside its range ("dns_entry_settings.max_total must be
-            between 1 and 256 (got 999)"). The body carries the reason in
-            "error".
+            between 1 and 256 (got 999)"). auto_backup_schedule is refused
+            when the backup scheduler cannot run it (not five cron fields or
+            a descriptor such as @daily, or a date that never comes); the body
+            then also carries "field": "auto_backup_schedule". The body
+            carries the reason in "error".
           content:
             application/json:
               schema:
@@ -1652,6 +1655,9 @@ paths:
                 properties:
                   error:
                     type: string
+                  field:
+                    type: string
+                    description: The request field refused, when one is named
   /dns-entries:
     get:
       tags: [Settings]
@@ -2337,7 +2343,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/BannedIP'
         '400':
-          description: ip_address missing or not a valid IPv4/IPv6/CIDR value, or reason holds a line break or control character
+          description: >-
+            ip_address missing or not a valid IPv4/IPv6/CIDR value, or reason
+            holds a line break or control character. "field" names the refused
+            field (ip_address or reason).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  field:
+                    type: string
+                    enum: [ip_address, reason]
 
     delete:
       tags: [Security]
@@ -8104,9 +8123,14 @@ paths:
   /logs/cleanup:
     post:
       tags: [Logs]
-      summary: Delete logs older than the configured retention
+      summary: Delete logs older than the maintenance retention
       description: |
-        Takes no body — the cut-off is `retention_days` from `GET /logs/settings`.
+        Takes no body. Deletes now what the daily retention job would delete on
+        its next run, through the same function: the access, WAF and error logs
+        (one table) older than the maintenance access log retention
+        (`access_log_retention_days` in `GET /system-settings`, also returned as
+        `cleanup_retention_days` by `GET /logs/settings`). A retention below 1
+        keeps everything. `retention_days` in `GET /logs/settings` is not used.
       security:
         - BearerAuth: []
       responses:
@@ -8120,6 +8144,10 @@ paths:
                   deleted:
                     type: integer
                     format: int64
+                    description: Partitions and chunks dropped (not rows)
+                  retention_days:
+                    type: integer
+                    description: The retention the clean-up deleted by
                   message:
                     type: string
   /logs/{id}:
@@ -13436,6 +13464,25 @@ components:
     SystemSettings:
       type: object
       properties:
+        auto_backup_enabled:
+          type: boolean
+        auto_backup_schedule:
+          type: string
+          default: "0 2 * * *"
+          description: >-
+            When automatic backups run, in the backup scheduler's cron syntax:
+            five fields (minute hour day month weekday) or a descriptor such as
+            @daily; empty means the default. A schedule the scheduler cannot
+            run is refused with 400. One that reaches the table another way
+            (an older backup restored) never replaces the schedule running.
+        auto_backup_next_run:
+          type: string
+          format: date-time
+          readOnly: true
+          description: >-
+            GET only. When the stored schedule next fires, read with the
+            scheduler's parser. Absent while auto backup is off or when the
+            stored schedule cannot be run.
         instance_name:
           type: string
           maxLength: 32
@@ -14637,7 +14684,17 @@ components:
           format: uuid
         retention_days:
           type: integer
-          description: Age cut-off used by POST /logs/cleanup and the cleanup scheduler
+          description: |
+            Stored and returned for compatibility; nothing deletes by it.
+            POST /logs/cleanup and the daily retention job use
+            `cleanup_retention_days`.
+        cleanup_retention_days:
+          type: integer
+          description: |
+            GET only. The maintenance access log retention
+            (`access_log_retention_days`). The access, WAF and error logs share
+            one table and are deleted by this one period, by the daily retention
+            job and by POST /logs/cleanup. Below 1: nothing is deleted.
         max_logs_per_type:
           type: integer
           format: int64
