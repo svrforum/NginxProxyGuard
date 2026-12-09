@@ -16,7 +16,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/svrforum/NginxProxyGuard?style=for-the-badge&logo=github&color=gold)](https://github.com/svrforum/NginxProxyGuard/stargazers)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/u/svrforum)
 
-[![Nginx](https://img.shields.io/badge/Nginx-1.30.4-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
+[![Nginx](https://img.shields.io/badge/Nginx-1.30.7-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
 [![ModSecurity](https://img.shields.io/badge/ModSecurity-v3.0.15-red?style=for-the-badge)](https://modsecurity.org/)
 [![OWASP CRS](https://img.shields.io/badge/OWASP_CRS-v4.26.0-orange?style=for-the-badge)](https://coreruleset.org/)
 [![HTTP/3](https://img.shields.io/badge/HTTP/3-QUIC-blue?style=for-the-badge)]()
@@ -79,9 +79,9 @@ IP, URI, 또는 IP+URI 조합별 설정 가능한 속도 제한으로 DDoS 및 �
 
 **Stream 보안 범위** — `stream`은 L4(TCP/UDP)에서 동작하므로 HTTP 계층 보호는 **적용되지 않습니다**: ModSecurity(WAF), exploit 차단, bot filter, URI 차단, rate limit, access list는 모두 HTTP 전용입니다. IP 기반 차단(banned IPs)은 L4에서도 동작해 자동 주입됩니다. fail2ban과 GeoIP의 stream 적용은 follow-up으로 분리되어 있습니다.
 
-> Stream 트래픽은 nginx 컨테이너 안의 `/var/log/nginx/stream_access.log`(+`stream_error.log`)에 기록됩니다. LogCollector가 stream 트래픽을 NPG 대시보드로 수집하는 기능은 follow-up으로 추적 중이며, 지금은 `docker logs npg-proxy` 또는 파일을 직접 확인하세요.
+> Stream 세션은 NPG 로그(**로그 → 스트림**)에 수집됩니다. nginx 컨테이너 안에서는 `/etc/nginx/logs/stream_raw.log`(오류는 `/var/log/nginx/stream_error.log`)에 기록됩니다.
 
-> `worker_connections`는 HTTP와 stream 리스너가 공유합니다. 장기 stream 세션이 많으면 HTTP 처리 용량에 영향을 줄 수 있으니, 무거운 stream 워크로드가 있으면 `worker_connections`를 늘리세요 (설정 → 글로벌 → "권장 설정 적용"으로 8192까지 자동 적용).
+> `worker_connections`는 HTTP와 stream 리스너가 공유합니다. 장기 stream 세션이 많으면 HTTP 처리 용량에 영향을 줄 수 있으니, 무거운 stream 워크로드가 있으면 `worker_connections`를 늘리세요 (설정 → 전역 설정 → "권장 설정 적용"으로 8192까지 자동 적용).
 
 > `CustomStreamConfig`(고급 탭)는 임의의 nginx `stream` directive를 받으며 임의의 인터페이스/포트에 바인딩 가능합니다. 관리자 전용 기능으로 다루세요.
 
@@ -165,7 +165,7 @@ Cloudflare나 다른 프록시 뒤에서 운영한다면 설정 → 신뢰 프�
 
 | 기술 | 용도 |
 |------|------|
-| **Nginx 1.30.4** | HTTP/3 & QUIC을 지원하는 고성능 HTTP 및 stream 리버스 프록시 코어 |
+| **Nginx 1.30.7** | HTTP/3 & QUIC을 지원하는 고성능 HTTP 및 stream 리버스 프록시 코어 |
 | **TimescaleDB (PostgreSQL 17)** | 로그 자동 압축을 위한 시계열 최적화 데이터베이스 |
 | **Valkey 9** | Redis 호환 고속 캐싱 및 세션 관리 (선택 — 없으면 API가 크기 제한이 있는 자체 메모리에 캐시) |
 | **Go 1.26 (Echo v4)** | 효율적인 리소스 관리와 동시성 처리 백엔드 API |
