@@ -25,7 +25,7 @@ ARG CLOUDFLARED_VERSION=2026.10.5
 # =============================================================================
 # Stage 1: Build Stage
 # =============================================================================
-FROM alpine:3.24 AS builder
+FROM alpine:3.25 AS builder
 
 ARG NGINX_VERSION
 ARG MODSECURITY_VERSION
@@ -182,7 +182,7 @@ RUN echo "Downloading OWASP CRS ${OWASP_CRS_VERSION}..." \
 # =============================================================================
 # Stage 2: Runtime Stage
 # =============================================================================
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG TARGETARCH
 
