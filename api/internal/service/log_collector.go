@@ -64,72 +64,6 @@ func validateRequestTime(value float64, rawValue string) float64 {
 	return value
 }
 
-// BotMatcher helps detect bot filter blocks from access logs
-type BotMatcher struct {
-	badBotPatterns         []string
-	aiBotPatterns          []string
-	suspiciousPatterns     []string
-	searchEnginePatterns   []string
-	mu                     sync.RWMutex
-}
-
-func lowercaseSlice(src []string) []string {
-	dst := make([]string, len(src))
-	for i, s := range src {
-		dst[i] = strings.ToLower(s)
-	}
-	return dst
-}
-
-func NewBotMatcher() *BotMatcher {
-	return &BotMatcher{
-		badBotPatterns:       lowercaseSlice(model.KnownBadBots),
-		aiBotPatterns:        lowercaseSlice(model.AIBots),
-		suspiciousPatterns:   lowercaseSlice(model.SuspiciousClients),
-		searchEnginePatterns: lowercaseSlice(model.SearchEngineBots),
-	}
-}
-
-// MatchBot checks if a user agent matches any bot category
-// Returns (category, matched) where category is "bad_bot", "ai_bot", "suspicious", "search_engine", or ""
-func (m *BotMatcher) MatchBot(userAgent string) (string, bool) {
-	if userAgent == "" {
-		return "", false
-	}
-
-	ua := strings.ToLower(userAgent)
-
-	// Check bad bots first
-	for _, pattern := range m.badBotPatterns {
-		if strings.Contains(ua, pattern) {
-			return "bad_bot", true
-		}
-	}
-
-	// Check AI bots
-	for _, pattern := range m.aiBotPatterns {
-		if strings.Contains(ua, pattern) {
-			return "ai_bot", true
-		}
-	}
-
-	// Check suspicious clients
-	for _, pattern := range m.suspiciousPatterns {
-		if strings.Contains(ua, pattern) {
-			return "suspicious", true
-		}
-	}
-
-	// Check search engines (usually allowed, but log for reference)
-	for _, pattern := range m.searchEnginePatterns {
-		if strings.Contains(ua, pattern) {
-			return "search_engine", true
-		}
-	}
-
-	return "", false
-}
-
 type LogCollector struct {
 	logRepo         *repository.LogRepository
 	proxyHostRepo   *repository.ProxyHostRepository
@@ -147,7 +81,6 @@ type LogCollector struct {
 	// domain entries out of the host's fail2ban count (#320). Optional: nil
 	// counts every failure, as before.
 	fail2banExemption Fail2banExemption
-	botMatcher      *BotMatcher
 	redisCache      *cache.RedisClient
 	nginxContainer  string
 	accessLogPath   string // Path to nginx access_raw.log (file-tail source)
@@ -208,7 +141,6 @@ func NewLogCollector(logRepo *repository.LogRepository, nginxContainer string, a
 	return &LogCollector{
 		logRepo:        logRepo,
 		geoIP:          geoIP,
-		botMatcher:     NewBotMatcher(),
 		redisCache:     redisCache,
 		nginxContainer: nginxContainer,
 		accessLogPath:  accessLogPath,
@@ -959,26 +891,24 @@ func (c *LogCollector) addLogToMemoryBuffer(logReq model.CreateLogRequest) {
 
 // applyBlockReasonFallback labels lines that nginx itself did not tag.
 //
-// The 403 branch only labels what nginx answered itself. A 403 that reached an
-// upstream is the application's answer, and the bot filter never blocks a
-// search engine: labelling either "bot_filter" made a site's own 403s to the
-// AdSense crawler look like NPG had blocked it.
+// Only the 429 branch is left, and it is deliberately narrow. nginx rejects at
+// the PREACCESS phase, so a request blocked by its own limit_req never reaches
+// an upstream and logs ua="-", which the parser turns into an empty
+// UpstreamAddr. A 429 that DOES carry an upstream address came from the backend
+// application — including NPG's own API rate limiter when the admin panel is
+// proxied through NPG — and calling that "rate_limit" pointed issue #258 at the
+// wrong subsystem entirely.
 //
-// The 429 branch is deliberately narrow. nginx rejects at the PREACCESS phase,
-// so a request blocked by its own limit_req never reaches an upstream and logs
-// ua="-", which the parser turns into an empty UpstreamAddr. A 429 that DOES
-// carry an upstream address came from the backend application — including NPG's
-// own API rate limiter when the admin panel is proxied through NPG — and calling
-// that "rate_limit" pointed issue #258 at the wrong subsystem entirely.
+// A 403 is never guessed. The bot filter tags every block it makes
+// (block="bot_filter" with its category, _security.conf.tmpl), so an untagged
+// 403 is something else: most often ModSecurity, which answers 403 itself and
+// tags nothing. Labelling it "bot_filter" because the User-Agent was curl or
+// okhttp showed WAF blocks as bot-filter blocks, also on hosts whose bot
+// filter is off. Before that the guess also took a site's own 403s to a
+// crawler for NPG's (6efbc541). Such a 403 stays without a reason.
 func (c *LogCollector) applyBlockReasonFallback(logReq *model.CreateLogRequest) {
 	if logReq == nil || logReq.BlockReason != "" {
 		return
-	}
-	if logReq.StatusCode == 403 && logReq.HTTPUserAgent != "" && logReq.UpstreamAddr == "" {
-		if category, matched := c.botMatcher.MatchBot(logReq.HTTPUserAgent); matched && category != "search_engine" {
-			logReq.BlockReason = model.BlockReasonBotFilter
-			logReq.BotCategory = category
-		}
 	}
 	if logReq.StatusCode == 429 && logReq.UpstreamAddr == "" {
 		logReq.BlockReason = model.BlockReasonRateLimit

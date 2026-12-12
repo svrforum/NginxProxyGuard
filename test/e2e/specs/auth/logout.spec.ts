@@ -116,16 +116,17 @@ test.describe('Logout', () => {
 
     // Should be logged in successfully
     await expect(page).toHaveURL(/\/(dashboard|proxy-hosts)/);
-    await expect(page.locator('header')).toContainText(TEST_CREDENTIALS.username);
+    await expect(page.getByTestId('account-button')).toContainText(TEST_CREDENTIALS.username);
   });
 
   test('should show username in header before logout', async ({ page }) => {
-    // Verify username is displayed
-    await expect(page.locator('header')).toContainText(TEST_CREDENTIALS.username);
+    // Verify username is displayed in the sidebar's account row
+    const account = page.getByTestId('account-button');
+    await expect(account).toContainText(TEST_CREDENTIALS.username);
 
     // Also verify role might be displayed
-    const headerText = await page.locator('header').textContent();
-    expect(headerText).toBeTruthy();
+    const accountText = await account.textContent();
+    expect(accountText).toBeTruthy();
   });
 
   test('should handle logout when on settings page', async ({ page }) => {

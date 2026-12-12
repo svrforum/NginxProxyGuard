@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSystemSettings, updateSystemSettings } from '../../api/settings';
+import { ResultNotice } from '../settings/ResultNotice';
+import { useActionResult } from '../settings/useActionResult';
+import { Button, Field, Select } from '../ui';
+import { SettingGroup } from './SettingFields';
 
 const ERROR_PAGE_LANGUAGE_OPTIONS = [
   { value: 'auto', label: 'Auto (browser language)', labelKo: '자동 (브라우저 언어)' },
@@ -19,10 +24,11 @@ const ERROR_PAGE_LANGUAGE_OPTIONS = [
  * Global Settings form.
  */
 export default function ErrorPageLanguageSection() {
-  const { t, i18n } = useTranslation('settings');
+  const { t, i18n } = useTranslation(['settings', 'common']);
+  const canWrite = usePermissions().can('settings:write');
   const queryClient = useQueryClient();
   const [editedValue, setEditedValue] = useState<string | null>(null);
-  const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [saveMessage, setSaveMessage, clearMessage] = useActionResult();
 
   const { data: systemSettings } = useQuery({
     queryKey: ['systemSettings'],
@@ -45,11 +51,9 @@ export default function ErrorPageLanguageSection() {
       queryClient.invalidateQueries({ queryKey: ['systemSettings'] });
       setEditedValue(null);
       setSaveMessage({ type: 'success', text: t('messages.saveSuccess') });
-      setTimeout(() => setSaveMessage(null), 3000);
     },
     onError: (err: Error) => {
       setSaveMessage({ type: 'error', text: `${t('messages.saveFailed')}: ${err.message}` });
-      setTimeout(() => setSaveMessage(null), 5000);
     },
   });
 
@@ -60,60 +64,39 @@ export default function ErrorPageLanguageSection() {
   };
 
   return (
-    <div className="border-t border-slate-200 dark:border-slate-700 pt-6">
-      <div className="flex items-center gap-2 mb-4">
-        <svg className="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
-        </svg>
-        <h3 className="text-base font-semibold text-slate-800 dark:text-white">
-          {t('global.advanced.errorPageLanguage.title')}
-        </h3>
-      </div>
-      <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-        {t('global.advanced.errorPageLanguage.description')}
-      </p>
-      <div className="bg-slate-50 dark:bg-slate-700/30 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-        <div className="flex items-end gap-3">
-          <div className="flex-1">
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-              {t('global.advanced.errorPageLanguage.label')}
-            </label>
-            <select
+    <SettingGroup
+      divided
+      title={t('global.advanced.errorPageLanguage.title')}
+      description={t('global.advanced.errorPageLanguage.description')}
+    >
+      <Field label={t('global.advanced.errorPageLanguage.label')} hint={t('global.advanced.errorPageLanguage.help')}>
+        {(control) => (
+          <div className="flex gap-2">
+            <Select
+              {...control}
+              className="min-w-0 flex-1"
               value={currentValue}
               onChange={(e) => setEditedValue(e.target.value)}
-              disabled={saveMutation.isPending}
-              className="w-full px-3 py-2 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
+              disabled={!canWrite || saveMutation.isPending}
             >
               {ERROR_PAGE_LANGUAGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {i18n.language === 'ko' ? opt.labelKo : opt.label}
                 </option>
               ))}
-            </select>
-          </div>
-          <button
-            onClick={handleSave}
-            disabled={!isModified || saveMutation.isPending}
-            className="px-4 py-2 text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {saveMutation.isPending ? t('global.buttons.saving') : t('global.buttons.save')}
-          </button>
-        </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
-          {t('global.advanced.errorPageLanguage.help')}
-        </p>
-        {saveMessage && (
-          <div
-            className={`mt-3 px-3 py-2 rounded-lg text-xs font-medium ${
-              saveMessage.type === 'success'
-                ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800'
-                : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
-            }`}
-          >
-            {saveMessage.text}
+            </Select>
+            <Button
+              onClick={handleSave}
+              disabled={!isModified || !canWrite}
+              title={canWrite ? undefined : t('common:noPermission')}
+              loading={saveMutation.isPending}
+            >
+              {t('common:buttons.save')}
+            </Button>
           </div>
         )}
-      </div>
-    </div>
+      </Field>
+      <ResultNotice result={saveMessage} onDismiss={clearMessage} />
+    </SettingGroup>
   );
 }

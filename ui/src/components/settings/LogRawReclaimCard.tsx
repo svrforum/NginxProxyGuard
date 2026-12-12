@@ -1,12 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getRawLogReclaimStatus, startRawLogReclaim, stopRawLogReclaim } from '../../api/rawLogReclaim';
 import { ApiError } from '../../api/client';
 import type { LogRawReclaimStatus, RawLogReclaimJobStatus } from '../../types/rawLogReclaim';
 import { usePermissions } from '../../hooks/usePermissions';
-import { ModalShell } from '../common/ModalShell';
 import { HOUR_MINUTE, formatDateTime } from '../../utils/dateTime';
+import {
+  Badge,
+  Button,
+  Field,
+  Input,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalShell,
+  Notice,
+  Section,
+  Skeleton,
+  type BadgeTone,
+} from '../ui';
+import { ResultNotice } from './ResultNotice';
+import { useActionResult } from './useActionResult';
 
 const QUERY_KEY = ['rawLogReclaim'];
 
@@ -30,13 +45,23 @@ function timeOf(iso: string, lang: string): string {
   return formatDateTime(iso, HOUR_MINUTE, lang);
 }
 
-const STATUS_TONE: Record<RawLogReclaimJobStatus, string> = {
-  idle: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-  running: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  paused: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  done: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
-  failed: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+const STATUS_TONE: Record<RawLogReclaimJobStatus, BadgeTone> = {
+  idle: 'neutral',
+  running: 'accent',
+  paused: 'warning',
+  done: 'success',
+  failed: 'danger',
 };
+
+/** One figure: label, value, a line under it. */
+function Figure({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-control bg-well p-4">
+      <p className="text-caption font-medium text-fg-subtle">{label}</p>
+      {children}
+    </div>
+  );
+}
 
 /**
  * Settings > Maintenance: the opt-in removal of the raw_log copies kept in old
@@ -50,7 +75,8 @@ export default function LogRawReclaimCard() {
   const canWrite = can('settings:write');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [maxChunks, setMaxChunks] = useState('');
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [message, setMessage, clearMessage] = useActionResult();
+  const titleId = useId();
   const k = (key: string) => `system.maintenance.rawReclaim.${key}`;
 
   const { data: st, isLoading, error } = useQuery({
@@ -74,10 +100,7 @@ export default function LogRawReclaimCard() {
     }
   }, [st, queryClient]);
 
-  const showMessage = (type: 'success' | 'error', text: string) => {
-    setMessage({ type, text });
-    setTimeout(() => setMessage(null), type === 'success' ? 3000 : 8000);
-  };
+  const showMessage = (type: 'success' | 'error', text: string) => setMessage({ type, text });
 
   const errorText = (err: unknown): string => {
     if (err instanceof ApiError && err.code) {
@@ -109,17 +132,18 @@ export default function LogRawReclaimCard() {
 
   if (isLoading) {
     return (
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
-        <div className="h-24 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700/50" />
-      </div>
+      <Section title={t(k('title'))}>
+        <Skeleton className="h-24" />
+      </Section>
     );
   }
   if (error || !st) {
     return (
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
-        <h3 className="text-base font-semibold text-slate-800 dark:text-white">{t(k('title'))}</h3>
-        <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errorText(error)}</p>
-      </div>
+      <Section title={t(k('title'))}>
+        <p role="alert" className="text-body text-danger">
+          {errorText(error)}
+        </p>
+      </Section>
     );
   }
 
@@ -138,96 +162,88 @@ export default function LogRawReclaimCard() {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 transition-colors">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <div className="flex items-center gap-2">
-          <svg className="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
-          <h3 className="text-base font-semibold text-slate-800 dark:text-white">{t(k('title'))}</h3>
-        </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_TONE[st.status] ?? STATUS_TONE.idle}`}>
+    <Section
+      title={t(k('title'))}
+      description={t(k('description'))}
+      action={
+        <Badge tone={STATUS_TONE[st.status] ?? 'neutral'} dot>
           {t(k(`status.${st.status}`))}
-        </span>
-      </div>
-      <p className="text-sm text-slate-500 dark:text-slate-400">{t(k('description'))}</p>
-      <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">{t(k('irreversible'))}</p>
+        </Badge>
+      }
+    >
+      <p className="-mt-2 text-caption font-medium text-warning">{t(k('irreversible'))}</p>
 
-      {message && (
-        <div className={`mt-4 px-4 py-3 rounded-lg text-sm font-medium ${message.type === 'success'
-          ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800'
-          : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800'}`}>
-          {message.text}
-        </div>
-      )}
+      <ResultNotice result={message} onDismiss={clearMessage} />
 
       {!st.supported && (
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        <Notice tone="warning">
           <p className="font-semibold">{t(k('unsupported'))}</p>
           {st.unsupported_reason && <p className="mt-1">{t(k(`unsupportedReasons.${st.unsupported_reason}`))}</p>}
-        </div>
+        </Notice>
       )}
 
       {/* Figures */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-600 dark:bg-slate-700/50">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t(k('estimate'))}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Figure label={t(k('estimate'))}>
           {st.estimated_reclaimable_bytes === undefined ? (
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{st.supported ? t(k('estimating')) : '—'}</p>
+            <p className="mt-1 text-body text-fg-subtle">{st.supported ? t(k('estimating')) : '—'}</p>
           ) : st.estimated_reclaimable_bytes === 0 ? (
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t(k('estimateNone'))}</p>
+            <p className="mt-1 text-body text-fg-muted">{t(k('estimateNone'))}</p>
           ) : (
             <>
-              <p className="mt-1 text-lg font-semibold text-slate-800 dark:text-white">{formatBytes(st.estimated_reclaimable_bytes)}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{t(k('estimateDays'), { count: st.estimate_chunks ?? 0 })}</p>
+              <p className="mt-1 text-title-2 font-bold text-fg">{formatBytes(st.estimated_reclaimable_bytes)}</p>
+              <p className="text-caption text-fg-subtle">{t(k('estimateDays'), { count: st.estimate_chunks ?? 0 })}</p>
             </>
           )}
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-600 dark:bg-slate-700/50">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t(k('modsecKept'))}</p>
-          <p className="mt-1 text-lg font-semibold text-slate-800 dark:text-white">
+        </Figure>
+        <Figure label={t(k('modsecKept'))}>
+          <p className="mt-1 text-title-2 font-bold text-fg">
             {st.modsec_raw_bytes === undefined ? '—' : formatBytes(st.modsec_raw_bytes)}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t(k('modsecKeptHint'))}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-600 dark:bg-slate-700/50">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t(k('freeSpace'))}</p>
-          <p className={`mt-1 text-lg font-semibold ${short ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-white'}`}>
+          <p className="text-caption text-fg-subtle">{t(k('modsecKeptHint'))}</p>
+        </Figure>
+        <Figure label={t(k('freeSpace'))}>
+          <p className={`mt-1 text-title-2 font-bold ${short ? 'text-danger' : 'text-fg'}`}>
             {freeKnown ? formatBytes(st.free_bytes) : t(k('freeUnknownShort'))}
           </p>
           {st.required_free_bytes > 0 && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t(k('required'), { size: formatBytes(st.required_free_bytes) })}</p>
+            <p className="text-caption text-fg-subtle">{t(k('required'), { size: formatBytes(st.required_free_bytes) })}</p>
           )}
-        </div>
+        </Figure>
       </div>
 
       {/* Progress */}
       {st.chunks_total > 0 && (
-        <div className="mt-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium text-slate-700 dark:text-slate-300">{t(k('progress'))}</span>
-            <span className="text-slate-500 dark:text-slate-400">
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-body">
+            <span className="font-medium text-fg-muted">{t(k('progress'))}</span>
+            <span className="text-fg-subtle">
               {t(k('progressDays'), { done: st.chunks_done, total: st.chunks_total })}
               {' · '}
               {t(k('reclaimed'), { size: formatBytes(st.reclaimed_bytes) })}
             </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" role="progressbar"
-            aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct}>
-            <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${progressPct}%` }} />
+          <div
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-well"
+            role="progressbar"
+            aria-label={t(k('progress'))}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPct}
+          >
+            <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${progressPct}%` }} />
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-subtle">
             {st.remaining_raw_bytes > 0 && <span>{t(k('remaining'), { size: formatBytes(st.remaining_raw_bytes) })}</span>}
             {st.chunks_skipped > 0 && <span>{t(k('skipped'), { count: st.chunks_skipped })}</span>}
-            {st.chunks_failed > 0 && <span className="text-red-600 dark:text-red-400">{t(k('failedDays'), { count: st.chunks_failed })}</span>}
+            {st.chunks_failed > 0 && <span className="text-danger">{t(k('failedDays'), { count: st.chunks_failed })}</span>}
           </div>
         </div>
       )}
 
       {/* Current day and step */}
       {running && (
-        <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
+        <Notice tone="info">
           {st.resume_at ? (
             <p>{t(k('resumeAt'), { time: timeOf(st.resume_at, i18n.language) })}</p>
           ) : st.current_chunk ? (
@@ -235,53 +251,43 @@ export default function LogRawReclaimCard() {
               <p className="font-medium">{t(k('current'), { day: dayOf(st.current_chunk.range_start) })}</p>
               <p className="mt-0.5">
                 {t(k(`steps.${st.current_chunk.step}`))}
-                <span className="ml-2 text-xs opacity-75">{t(k('since'), { time: timeOf(st.current_chunk.since, i18n.language) })}</span>
+                <span className="ml-2 text-caption">{t(k('since'), { time: timeOf(st.current_chunk.since, i18n.language) })}</span>
               </p>
             </>
           ) : (
             <p>{t(k('preparing'))}</p>
           )}
-        </div>
+        </Notice>
       )}
 
       {st.last_error && (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+        <Notice tone="danger">
           <p className="font-semibold">{t(k('lastError'))}</p>
           <p className="mt-1 break-words">{st.last_error}</p>
-        </div>
+        </Notice>
       )}
 
       {st.supported && !running && !freeKnown && st.estimated_at && (
-        <p className="mt-4 text-sm text-amber-700 dark:text-amber-400">{t(k('freeUnknown'))}</p>
+        <p className="text-body text-warning">{t(k('freeUnknown'))}</p>
       )}
       {st.supported && !running && short && (
-        <p className="mt-4 text-sm text-red-600 dark:text-red-400">
+        <p className="text-body text-danger">
           {t(k('needSpace'), { required: formatBytes(st.required_free_bytes), free: formatBytes(st.free_bytes) })}
         </p>
       )}
 
       {/* Actions */}
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        {!canWrite && <span className="text-xs text-slate-500 dark:text-slate-400">{t(k('readOnly'))}</span>}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {!canWrite && <span className="text-caption text-fg-subtle">{t(k('readOnly'))}</span>}
         {canWrite && running && (
-          <button
-            type="button"
-            onClick={() => stopMutation.mutate()}
-            disabled={stopMutation.isPending}
-            className="px-4 py-2 text-[13px] font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
-          >
+          <Button onClick={() => stopMutation.mutate()} loading={stopMutation.isPending}>
             {stopMutation.isPending ? t(k('stopping')) : t(k('stop'))}
-          </button>
+          </Button>
         )}
         {canWrite && !running && (
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            disabled={startDisabled}
-            className="px-4 py-2 text-[13px] font-semibold bg-red-600 text-white hover:bg-red-700 rounded-lg disabled:opacity-50 disabled:bg-slate-300 dark:disabled:bg-slate-600 transition-colors"
-          >
+          <Button variant="danger" onClick={() => setConfirmOpen(true)} disabled={startDisabled}>
             {resumable ? t(k('resume')) : t(k('start'))}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -290,14 +296,18 @@ export default function LogRawReclaimCard() {
         onClose={() => !startMutation.isPending && setConfirmOpen(false)}
         closeOnBackdrop={false}
         panelClassName="max-w-lg"
-        labelledById="raw-reclaim-confirm-title"
+        labelledById={titleId}
+        bodyScroll
       >
-        <div className="p-6">
-          <h3 id="raw-reclaim-confirm-title" className="text-lg font-semibold text-slate-900 dark:text-white">
-            {t(k('confirm.title'))}
-          </h3>
-          <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">{t(k('confirm.intro'))}</p>
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+        <ModalHeader
+          titleId={titleId}
+          title={t(k('confirm.title'))}
+          onClose={() => !startMutation.isPending && setConfirmOpen(false)}
+          closeLabel={t('common:buttons.close')}
+        />
+        <ModalBody variant="surface">
+          <p className="text-body text-fg-muted">{t(k('confirm.intro'))}</p>
+          <Notice tone="danger">
             <p className="font-medium">{t(k('confirm.removedTitle'))}</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-5">
               <li>{t(k('confirm.removedUser'))}</li>
@@ -305,45 +315,27 @@ export default function LogRawReclaimCard() {
               <li>{t(k('confirm.removedAsn'))}</li>
               <li>{t(k('confirm.removedPrefix'))}</li>
             </ul>
-          </div>
-          <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">{t(k('confirm.kept'))}</p>
-          <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">{t(k('confirm.files'))}</p>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{t(k('confirm.wait'))}</p>
-
-          <label className="mt-4 block text-sm font-medium text-slate-700 dark:text-slate-300" htmlFor="raw-reclaim-max">
-            {t(k('confirm.maxChunks'))}
-          </label>
-          <input
-            id="raw-reclaim-max"
-            type="number"
-            min={1}
-            value={maxChunks}
-            onChange={(e) => setMaxChunks(e.target.value)}
-            placeholder="—"
-            className="mt-1 w-32 px-3 py-2 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t(k('confirm.maxChunksHint'))}</p>
-
-          <div className="mt-6 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmOpen(false)}
-              disabled={startMutation.isPending}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700 disabled:opacity-50"
-            >
-              {t('common:buttons.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={confirmStart}
-              disabled={startMutation.isPending}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50"
-            >
-              {startMutation.isPending ? t(k('starting')) : t(k('confirm.confirm'))}
-            </button>
-          </div>
-        </div>
+          </Notice>
+          <p className="text-body text-fg-muted">{t(k('confirm.kept'))}</p>
+          <p className="text-body font-medium text-fg">{t(k('confirm.files'))}</p>
+          <p className="text-body text-fg-subtle">{t(k('confirm.wait'))}</p>
+          <Field label={t(k('confirm.maxChunks'))} hint={t(k('confirm.maxChunksHint'))}>
+            {(control) => (
+              <div className="w-32">
+                <Input {...control} type="number" min={1} value={maxChunks} onChange={(e) => setMaxChunks(e.target.value)} placeholder="—" />
+              </div>
+            )}
+          </Field>
+        </ModalBody>
+        <ModalFooter>
+          <Button onClick={() => setConfirmOpen(false)} disabled={startMutation.isPending}>
+            {t('common:buttons.cancel')}
+          </Button>
+          <Button variant="dangerSolid" onClick={confirmStart} loading={startMutation.isPending}>
+            {startMutation.isPending ? t(k('starting')) : t(k('confirm.confirm'))}
+          </Button>
+        </ModalFooter>
       </ModalShell>
-    </div>
+    </Section>
   );
 }

@@ -36,7 +36,8 @@
     "blockIo": "블록 I/O",
     "totalCpu": "전체 CPU",
     "totalMemory": "전체 메모리",
-    "cloudflareTunnel": "Cloudflare Tunnel"
+    "cloudflareTunnel": "Cloudflare Tunnel",
+    "storage": "저장 공간"
   },
   "stats": {
     "blockedRequests": "차단된 요청",
@@ -46,7 +47,8 @@
     "requests": "요청",
     "bandwidth": "대역폭",
     "avgResponseTime": "평균 응답 시간",
-    "errorRate": "오류율"
+    "errorRate": "오류율",
+    "errorRateHelp": "최근 24시간 동안 4xx·5xx 상태로 응답한 요청의 비율입니다(시간별 집계 기준). NPG가 차단한 요청(403·429 등)과 없는 경로(404)도 들어가므로, 스캐너가 자주 찾는 공개 서버에서는 높게 나옵니다."
   },
   "security": {
     "title": "보안 (24시간)",
@@ -91,7 +93,17 @@
     "intensity": "강도",
     "low": "낮음",
     "high": "높음",
-    "legendTotal": "총 요청"
+    "legendTotal": "총 요청",
+    "regions": {
+      "northAmerica": "북미",
+      "southAmerica": "남미",
+      "europe": "유럽",
+      "russia": "러시아",
+      "africa": "아프리카",
+      "middleEast": "중동",
+      "asia": "아시아",
+      "oceania": "오세아니아"
+    }
   },
   "storage": {
     "banner": {
@@ -134,5 +146,14 @@
       "docker_unavailable": "API에서 Docker에 접근할 수 없습니다"
     },
     "stalled": "응답이 없어 측정하지 못했습니다(네트워크 마운트 멈춤?): {{disks}}"
+  },
+  "links": {
+    "errorRate": "오류율 {{value}}% 로그 보기",
+    "blockedRequests_other": "차단된 요청 {{count, number}}건 로그 보기",
+    "blockedIps_other": "차단된 고유 IP {{count, number}}개 로그 보기",
+    "bannedIps_other": "차단된 IP {{count, number}}개 목록 보기",
+    "hostLogs_other": "{{host}} 요청 {{count, number}}건 로그 보기",
+    "ipLogs_other": "{{ip}} 요청 {{count, number}}건 로그 보기",
+    "expiring_other": "만료 임박 인증서 {{count, number}}개 보기"
   }
 }

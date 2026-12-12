@@ -2,7 +2,7 @@ import { apiGet, apiPost, apiPut, apiDelete } from './client'
 import type {
   NotificationChannel,
   NotificationChannelRequest,
-  NotificationDelivery,
+  NotificationDeliveryPage,
   NotificationEvent,
   TelegramChat,
 } from '../types/notification'
@@ -40,8 +40,10 @@ export async function testNotificationChannel(id: string, eventKey?: string): Pr
   return apiPost(`${API_BASE}/notification-channels/${id}/test`, { event: eventKey ?? '' })
 }
 
-export async function listNotificationDeliveries(id: string): Promise<{ data: NotificationDelivery[] }> {
-  return apiGet(`${API_BASE}/notification-channels/${id}/deliveries`)
+/** One page of a channel's delivery history, newest first. */
+export async function listNotificationDeliveries(id: string, page = 1, perPage = 50): Promise<NotificationDeliveryPage> {
+  const params = new URLSearchParams({ page: String(page), per_page: String(perPage) })
+  return apiGet(`${API_BASE}/notification-channels/${id}/deliveries?${params}`)
 }
 
 /** Asks Telegram which conversations the bot can currently see. Telegram shows

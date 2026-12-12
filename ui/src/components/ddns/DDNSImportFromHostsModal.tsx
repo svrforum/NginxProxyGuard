@@ -1,11 +1,13 @@
-import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useId, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { importDDNSFromHosts } from '../../api/ddns'
 import { fetchProxyHosts } from '../../api/proxy-hosts'
-import { listDNSProviders } from '../../api/dns-providers'
+import { listAllDNSProviders } from '../../api/dns-providers'
 import { ModalShell } from '../common/ModalShell'
+import { useDiscardGuard } from '../../hooks/useDiscardGuard'
 import type { DNSProvider } from '../../types/certificate'
+import { Badge, Button, Checkbox, Field, ModalBody, ModalFooter, ModalHeader, Notice, Pagination, Section, Select, Skeleton } from '../ui'
 
 interface DDNSImportFromHostsModalProps {
   onClose: () => void
@@ -21,19 +23,24 @@ export default function DDNSImportFromHostsModal({ onClose, onSuccess }: DDNSImp
   const [selectedHostIds, setSelectedHostIds] = useState<string[]>([])
   const [dnsProviderId, setDnsProviderId] = useState('')
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ hosts?: string; provider?: string }>({})
+  const titleId = useId()
+  // Hosts come 100 a page; the selection is kept while paging, so an install
+  // with more than 100 hosts can reach all of them.
+  const [hostPage, setHostPage] = useState(1)
 
-  // Fetch up to 100 proxy hosts for selection (existing proxy-hosts API).
   const { data: hostsData, isLoading: hostsLoading } = useQuery({
-    queryKey: ['proxy-hosts', 'ddns-import'],
-    queryFn: () => fetchProxyHosts(1, 100),
+    queryKey: ['proxy-hosts', 'ddns-import', hostPage],
+    queryFn: () => fetchProxyHosts(hostPage, 100),
+    placeholderData: keepPreviousData,
   })
 
   const { data: providersData } = useQuery({
-    queryKey: ['dns-providers'],
-    queryFn: () => listDNSProviders(),
+    queryKey: ['dns-providers', 'all'],
+    queryFn: listAllDNSProviders,
   })
 
-  const supportedProviders = (providersData?.data ?? []).filter((p) =>
+  const supportedProviders = (providersData ?? []).filter((p) =>
     SUPPORTED_PROVIDER_TYPES.includes(p.provider_type)
   )
 
@@ -52,14 +59,12 @@ export default function DDNSImportFromHostsModal({ onClose, onSuccess }: DDNSImp
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (selectedHostIds.length === 0) {
-      setError(t('importNoHostsSelected'))
-      return
+    const errors = {
+      hosts: selectedHostIds.length === 0 ? t('importNoHostsSelected') : undefined,
+      provider: dnsProviderId ? undefined : t('providerRequired'),
     }
-    if (!dnsProviderId) {
-      setError(t('providerRequired'))
-      return
-    }
+    setFieldErrors(errors)
+    if (errors.hosts || errors.provider) return
     importMutation.mutate()
   }
 
@@ -70,124 +75,116 @@ export default function DDNSImportFromHostsModal({ onClose, onSuccess }: DDNSImp
   const handleClose = () => {
     if (!isPending) onClose()
   }
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([selectedHostIds, dnsProviderId]),
+    onClose,
+    { title: t('discardConfirm'), confirmLabel: t('discard') },
+    isPending,
+  )
+
+  const hostsLabelId = `${titleId}-hosts`
+  const hostsErrorId = `${titleId}-hosts-error`
+  const totalPages = hostsData?.total_pages ?? 1
 
   return (
-    <ModalShell isOpen onClose={handleClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById="ddns-import-title">
-      <div>
-        <div className="p-6 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center justify-between">
-            <h2 id="ddns-import-title" className="text-xl font-semibold text-slate-900 dark:text-white">
-              {t('importFromHosts')}
-            </h2>
-            <button
-              onClick={onClose}
-              disabled={isPending}
-              aria-label={t('common:buttons.close')}
-              className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
+      <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
+        <ModalHeader
+          title={t('importFromHosts')}
+          subtitle={t('importHint')}
+          titleId={titleId}
+          onClose={requestClose}
+          closeLabel={t('common:buttons.close')}
+        />
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <ModalBody>
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4 text-red-700 dark:text-red-400 text-sm">
-              {error}
-            </div>
+            <Notice role="alert" tone="danger">
+              <span className="break-words">{error}</span>
+            </Notice>
           )}
 
-          <p className="text-sm text-slate-600 dark:text-slate-400">{t('importHint')}</p>
-
-          {/* Proxy host multi-select */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              {t('selectHosts')}
-            </label>
-            {hostsLoading ? (
-              <div className="flex justify-center items-center h-24">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600"></div>
-              </div>
-            ) : hosts.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400 py-4">{t('importNoHosts')}</p>
-            ) : (
-              <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-600 divide-y divide-slate-100 dark:divide-slate-700">
-                {hosts.map((host) => (
-                  <label
-                    key={host.id}
-                    className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedHostIds.includes(host.id)}
-                      onChange={() => toggleHost(host.id)}
-                      className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-slate-700 dark:text-slate-300 truncate">
-                      {host.domain_names.join(', ')}
-                    </span>
-                    {host.ddns_enabled && (
-                      <span className="ml-auto px-2 py-0.5 text-xs font-medium rounded-full bg-cyan-100 dark:bg-cyan-900/30 text-cyan-800 dark:text-cyan-300">
-                        {t('ddnsAlreadyEnabled')}
-                      </span>
-                    )}
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Provider */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              {t('provider')}
-            </label>
-            <select
-              value={dnsProviderId}
-              onChange={(e) => setDnsProviderId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white"
-            >
-              <option value="">{t('selectProvider')}</option>
-              {supportedProviders.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.provider_type})
-                </option>
-              ))}
-            </select>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('providerHint')}</p>
-            {supportedProviders.length === 0 && (
-              <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{t('noProviders')}</p>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isPending}
-              className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-            >
-              {t('cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-colors flex items-center gap-2"
-            >
-              {isPending && (
-                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
+          <Section>
+            {/* Proxy host multi-select */}
+            <div role="group" aria-labelledby={hostsLabelId} aria-describedby={fieldErrors.hosts ? hostsErrorId : undefined} className="flex min-w-0 flex-col gap-1.5">
+              <span id={hostsLabelId} className="text-label text-fg-muted">
+                {t('selectHosts')}
+                {selectedHostIds.length > 0 && <span className="ms-2 font-normal text-fg-subtle tabular-nums">({selectedHostIds.length})</span>}
+              </span>
+              {hostsLoading ? (
+                <div className="flex flex-col gap-2 py-2" aria-hidden="true">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-4 w-3/5" />
+                </div>
+              ) : hosts.length === 0 ? (
+                <p className="py-4 text-sm text-fg-subtle">{t('importNoHosts')}</p>
+              ) : (
+                <ul className="max-h-64 divide-y divide-subtle overflow-y-auto rounded-control border border-subtle">
+                  {hosts.map((host) => (
+                    <li key={host.id} className="flex items-center gap-3 px-3.5 py-2.5">
+                      <Checkbox
+                        checked={selectedHostIds.includes(host.id)}
+                        onChange={() => toggleHost(host.id)}
+                        className="min-w-0 flex-1"
+                        label={<span className="break-all">{host.domain_names.join(', ')}</span>}
+                      />
+                      {host.ddns_enabled && <Badge className="shrink-0">{t('ddnsAlreadyEnabled')}</Badge>}
+                    </li>
+                  ))}
+                </ul>
               )}
-              {t('importAction')}
-            </button>
-          </div>
-        </form>
-      </div>
+              {totalPages > 1 && (
+                <Pagination
+                  page={hostPage}
+                  totalPages={totalPages}
+                  onPageChange={setHostPage}
+                  labels={{
+                    nav: t('common:pagination.page'),
+                    previous: t('common:buttons.previous'),
+                    next: t('common:buttons.next'),
+                  }}
+                />
+              )}
+              {fieldErrors.hosts && (
+                <p id={hostsErrorId} className="text-caption text-danger">
+                  {fieldErrors.hosts}
+                </p>
+              )}
+            </div>
+
+            <Field
+              label={t('provider')}
+              error={fieldErrors.provider}
+              hint={
+                <>
+                  {t('providerHint')}
+                  {supportedProviders.length === 0 && <span className="mt-1 block text-warning">{t('noProviders')}</span>}
+                </>
+              }
+            >
+              <Select value={dnsProviderId} onChange={(e) => setDnsProviderId(e.target.value)}>
+                <option value="">{t('selectProvider')}</option>
+                {supportedProviders.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.provider_type})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </Section>
+        </ModalBody>
+
+        <ModalFooter>
+          <Button onClick={handleClose} disabled={isPending}>
+            {t('cancel')}
+          </Button>
+          <Button type="submit" variant="primary" loading={isPending}>
+            {t('importAction')}
+          </Button>
+        </ModalFooter>
+      </form>
     </ModalShell>
   )
 }

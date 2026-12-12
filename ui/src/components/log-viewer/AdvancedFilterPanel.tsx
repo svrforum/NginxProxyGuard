@@ -1,15 +1,15 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import DatePicker from 'react-datepicker';
 import { ko } from 'date-fns/locale';
-import { HelpTip } from '../common/HelpTip';
 import {
   fetchDistinctHosts, fetchDistinctIPs, fetchDistinctUserAgents,
   fetchDistinctCountries, fetchDistinctURIs, fetchDistinctMethods
 } from '../../api/logs';
 import type { LogFilter, CountryStat } from '../../types/log';
-import { TagInput, StatusCodeFilter } from './filters';
+import { TagInput, StatusCodeFilter, FilterField, ExcludeFilters } from './filters';
+import { Button, Card, IconButton, IconX, Input, Select } from '../ui';
 import { LogFilterPresets } from './LogFilterPresets';
 import { getDefaultDateRange } from './utils';
 
@@ -23,11 +23,7 @@ interface AdvancedFilterPanelProps {
 export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }: AdvancedFilterPanelProps) {
   const { t, i18n } = useTranslation('logs');
   const [localFilter, setLocalFilter] = useState<LogFilter>(filter);
-  const [showExcludeFilters, setShowExcludeFilters] = useState(
-    !!(filter.exclude_ips?.length || filter.exclude_user_agents?.length ||
-      filter.exclude_uris?.length || filter.exclude_hosts?.length || filter.exclude_countries?.length ||
-      filter.exclude_status_codes?.length || filter.exclude_status_classes?.length)
-  );
+  const id = useId();
 
   const countriesQuery = useQuery({
     queryKey: ['log-countries'],
@@ -81,15 +77,41 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
   // fixed list made impossible.
   const quickStatusCodes = logType === 'stream' ? [200, 400, 403, 500, 502, 503] : [200, 301, 302, 304, 400, 401, 403, 404, 429, 499, 500, 502, 503, 504];
 
+  const list = (key: keyof LogFilter) => (values: string[]) => updateFilter(key, values.length > 0 ? values : undefined);
+
+  // Typed dates keep working: the field takes "yyyy-MM-dd HH:mm" from the keyboard.
+  const datePicker = (key: 'start_time' | 'end_time', placeholder: string) => (
+    <DatePicker
+      id={`${id}${key}`}
+      selected={localFilter[key] ? new Date(localFilter[key] as string) : null}
+      onChange={(date: Date | null) => updateFilter(key, date ? date.toISOString() : undefined)}
+      showTimeSelect
+      timeFormat="HH:mm"
+      timeIntervals={15}
+      dateFormat="yyyy-MM-dd HH:mm"
+      locale={i18n.language === 'ko' ? ko : undefined}
+      placeholderText={placeholder}
+      isClearable
+      ariaLabelClose={t('common:buttons.clear')}
+      wrapperClassName="block w-full"
+      {...(key === 'start_time'
+        ? { maxDate: localFilter.end_time ? new Date(localFilter.end_time) : undefined }
+        : { minDate: localFilter.start_time ? new Date(localFilter.start_time) : undefined })}
+    />
+  );
+
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-4 mb-4 transition-colors">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t('viewer.advancedFilters')}</h3>
-        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+    <Card padding="md" data-testid="advanced-filters">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className="text-title-2 text-fg">{t('viewer.advancedFilters')}</h3>
+        <IconButton
+          variant="ghost"
+          size="sm"
+          icon={<IconX />}
+          onClick={onClose}
+          aria-label={t('common:buttons.close')}
+          title={t('common:buttons.close')}
+        />
       </div>
 
       <LogFilterPresets
@@ -98,141 +120,78 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
         onLoad={(f) => { setLocalFilter(f); onFilterChange(f); }}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Date Range */}
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.startDate')}
-            <HelpTip content={t('filters.startDateHelp')} />
-          </label>
-          <DatePicker
-            selected={localFilter.start_time ? new Date(localFilter.start_time) : null}
-            onChange={(date: Date | null) => updateFilter('start_time', date ? date.toISOString() : undefined)}
-            showTimeSelect
-            timeFormat="HH:mm"
-            timeIntervals={15}
-            dateFormat="yyyy-MM-dd HH:mm"
-            locale={i18n.language === 'ko' ? ko : undefined}
-            placeholderText={t('filters.startDate')}
-            isClearable
-            maxDate={localFilter.end_time ? new Date(localFilter.end_time) : undefined}
-            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.endDate')}
-            <HelpTip content={t('filters.endDateHelp')} />
-          </label>
-          <DatePicker
-            selected={localFilter.end_time ? new Date(localFilter.end_time) : null}
-            onChange={(date: Date | null) => updateFilter('end_time', date ? date.toISOString() : undefined)}
-            showTimeSelect
-            timeFormat="HH:mm"
-            timeIntervals={15}
-            dateFormat="yyyy-MM-dd HH:mm"
-            locale={i18n.language === 'ko' ? ko : undefined}
-            placeholderText={t('filters.endDate')}
-            isClearable
-            minDate={localFilter.start_time ? new Date(localFilter.start_time) : undefined}
-            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
-          />
-        </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <FilterField id={`${id}start_time`} label={t('filters.startDate')} help={t('filters.startDateHelp')}>
+          {datePicker('start_time', t('filters.startDate'))}
+        </FilterField>
+        <FilterField id={`${id}end_time`} label={t('filters.endDate')} help={t('filters.endDateHelp')}>
+          {datePicker('end_time', t('filters.endDate'))}
+        </FilterField>
 
-        {/* Host with Multi-select */}
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.host')}
-            <HelpTip content={t('filters.hostHelp')} />
-          </label>
+        <FilterField id={`${id}hosts`} label={t('filters.host')} help={t('filters.hostHelp')}>
           <TagInput
+            id={`${id}hosts`}
             values={localFilter.hosts || []}
-            onChange={(values) => updateFilter('hosts', values.length > 0 ? values : undefined)}
+            onChange={list('hosts')}
             placeholder={t('filters.hostPlaceholder')}
             fetchSuggestions={fetchDistinctHosts}
-            className="border-slate-300"
             helpText={t('filters.tagInputHelp')}
           />
-        </div>
+        </FilterField>
 
-        {/* Client IP with Multi-select */}
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.clientIp')}
-            <HelpTip content={t('filters.clientIpHelp')} />
-          </label>
+        <FilterField id={`${id}ips`} label={t('filters.clientIp')} help={t('filters.clientIpHelp')}>
           <TagInput
+            id={`${id}ips`}
             values={localFilter.client_ips || []}
-            onChange={(values) => updateFilter('client_ips', values.length > 0 ? values : undefined)}
+            onChange={list('client_ips')}
             placeholder={t('filters.ipPlaceholder')}
             fetchSuggestions={fetchDistinctIPs}
-            className="border-slate-300"
             helpText={t('filters.tagInputHelp')}
           />
-        </div>
+        </FilterField>
 
-        {/* URI with Multi-select */}
-        {logType !== 'stream' && <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.uri')}
-            <HelpTip content={t('filters.uriHelp')} />
-          </label>
-          <TagInput
-            values={localFilter.uris || []}
-            onChange={(values) => updateFilter('uris', values.length > 0 ? values : undefined)}
-            placeholder={t('filters.uriPlaceholder')}
-            fetchSuggestions={fetchDistinctURIs}
-            className="border-slate-300"
-            helpText={t('filters.tagInputHelp')}
-          />
-        </div>}
+        {logType !== 'stream' && (
+          <FilterField id={`${id}uris`} label={t('filters.uri')} help={t('filters.uriHelp')}>
+            <TagInput
+              id={`${id}uris`}
+              values={localFilter.uris || []}
+              onChange={list('uris')}
+              placeholder={t('filters.uriPlaceholder')}
+              fetchSuggestions={fetchDistinctURIs}
+              helpText={t('filters.tagInputHelp')}
+            />
+          </FilterField>
+        )}
 
-        {/* User Agent with Multi-select */}
-        {logType !== 'stream' && <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.userAgent')}
-            <HelpTip content={t('filters.userAgentHelp')} />
-          </label>
-          <TagInput
-            values={localFilter.user_agents || []}
-            onChange={(values) => updateFilter('user_agents', values.length > 0 ? values : undefined)}
-            placeholder={t('filters.userAgentPlaceholder')}
-            fetchSuggestions={fetchDistinctUserAgents}
-            className="border-slate-300"
-            helpText={t('filters.tagInputHelp')}
-          />
-        </div>}
+        {logType !== 'stream' && (
+          <FilterField id={`${id}ua`} label={t('filters.userAgent')} help={t('filters.userAgentHelp')}>
+            <TagInput
+              id={`${id}ua`}
+              values={localFilter.user_agents || []}
+              onChange={list('user_agents')}
+              placeholder={t('filters.userAgentPlaceholder')}
+              fetchSuggestions={fetchDistinctUserAgents}
+              helpText={t('filters.tagInputHelp')}
+            />
+          </FilterField>
+        )}
 
-        {/* HTTP Method */}
         {logType === 'access' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.method')}
-              <HelpTip content={t('filters.methodHelp')} />
-            </label>
-            <select
-              value={localFilter.method || ''}
-              onChange={(e) => updateFilter('method', e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
-            >
+          <FilterField id={`${id}method`} label={t('filters.method')} help={t('filters.methodHelp')}>
+            <Select id={`${id}method`} value={localFilter.method || ''} onChange={(e) => updateFilter('method', e.target.value)}>
               <option value="">{t('filters.allMethods')}</option>
               {methodsQuery.data?.map(method => (
                 <option key={method} value={method}>{method}</option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </FilterField>
         )}
 
-        {/* GeoIP Country */}
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.country')}
-            <HelpTip content={t('filters.countryHelp')} />
-          </label>
-          <select
+        <FilterField id={`${id}country`} label={t('filters.country')} help={t('filters.countryHelp')}>
+          <Select
+            id={`${id}country`}
             value={localFilter.geo_country_code || ''}
             onChange={(e) => updateFilter('geo_country_code', e.target.value)}
-            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
           >
             <option value="">{t('filters.allCountries')}</option>
             {countriesQuery.data?.map((c: CountryStat) => (
@@ -240,18 +199,14 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
                 {c.country_code} - {c.country} ({c.count.toLocaleString()})
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </FilterField>
 
-        {/* Rule ID Filter (for modsec logs only) */}
         {logType === 'modsec' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.ruleId')}
-              <HelpTip content={t('filters.ruleIdHelp')} />
-            </label>
-            <input
-              type="text"
+          <FilterField id={`${id}rule`} label={t('filters.ruleId')} help={t('filters.ruleIdHelp')}>
+            <Input
+              id={`${id}rule`}
+              inputMode="numeric"
               value={localFilter.rule_id || ''}
               onChange={(e) => {
                 const value = e.target.value;
@@ -261,19 +216,20 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
                 }
               }}
               placeholder={t('filters.ruleIdPlaceholder')}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
             />
-          </div>
+          </FilterField>
         )}
 
-        {/* Status Codes — classes, common codes, or anything typed */}
+        {/* Status codes: classes, common codes, or anything typed */}
         {(logType === 'access' || logType === 'stream') && (
-          <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.statusCodes')}
-              <HelpTip content={t('filters.statusCodesHelp')} />
-            </label>
+          <FilterField
+            id={`${id}status`}
+            label={t('filters.statusCodes')}
+            help={t('filters.statusCodesHelp')}
+            className="md:col-span-2"
+          >
             <StatusCodeFilter
+              inputId={`${id}status`}
               codes={localFilter.status_codes || []}
               classes={localFilter.status_classes || []}
               quickCodes={quickStatusCodes}
@@ -282,157 +238,107 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
                 updateFilter('status_classes', classes.length ? classes : undefined);
               }}
             />
-          </div>
+          </FilterField>
         )}
 
-        {/* Size Range */}
         {logType === 'access' && (
           <>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('filters.minSize')}
-                <HelpTip content={t('filters.minSizeHelp')} />
-              </label>
-              <input
+            <FilterField id={`${id}min`} label={t('filters.minSize')} help={t('filters.minSizeHelp')}>
+              <Input
+                id={`${id}min`}
                 type="number"
                 value={localFilter.min_size || ''}
                 onChange={(e) => updateFilter('min_size', e.target.value ? parseInt(e.target.value) : undefined)}
                 placeholder="0"
                 min="0"
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('filters.maxSize')}
-                <HelpTip content={t('filters.maxSizeHelp')} />
-              </label>
-              <input
+            </FilterField>
+            <FilterField id={`${id}max`} label={t('filters.maxSize')} help={t('filters.maxSizeHelp')}>
+              <Input
+                id={`${id}max`}
                 type="number"
                 value={localFilter.max_size || ''}
                 onChange={(e) => updateFilter('max_size', e.target.value ? parseInt(e.target.value) : undefined)}
                 placeholder={t('filters.noLimit')}
                 min="0"
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
               />
-            </div>
+            </FilterField>
+            {/* Slow requests */}
+            <FilterField id={`${id}rt`} label={t('filters.minRequestTime')} help={t('filters.requestTimeHelp')}>
+              <Input
+                id={`${id}rt`}
+                type="number"
+                step="0.1"
+                value={localFilter.min_request_time || ''}
+                onChange={(e) => updateFilter('min_request_time', e.target.value ? parseFloat(e.target.value) : undefined)}
+                placeholder="0"
+                min="0"
+              />
+            </FilterField>
+            {/* Upstream address and status (#109) */}
+            <FilterField id={`${id}ua-addr`} label={t('filters.upstreamAddr')} help={t('filters.upstreamAddrHelp')}>
+              <Input
+                id={`${id}ua-addr`}
+                value={localFilter.upstream_addr || ''}
+                onChange={(e) => updateFilter('upstream_addr', e.target.value || undefined)}
+                placeholder={t('filters.upstreamAddrPlaceholder')}
+              />
+            </FilterField>
+            <FilterField id={`${id}ua-status`} label={t('filters.upstreamStatus')} help={t('filters.upstreamStatusHelp')}>
+              <Input
+                id={`${id}ua-status`}
+                value={localFilter.upstream_status || ''}
+                onChange={(e) => updateFilter('upstream_status', e.target.value || undefined)}
+                placeholder={t('filters.upstreamStatusPlaceholder')}
+              />
+            </FilterField>
+            <FilterField id={`${id}block`} label={t('filters.blockReason')} help={t('filters.blockReasonHelp')}>
+              <Select
+                id={`${id}block`}
+                value={localFilter.block_reason || ''}
+                onChange={(e) => updateFilter('block_reason', e.target.value || undefined)}
+              >
+                <option value="">{t('filters.allRequests')}</option>
+                <option value="blocked">{t('filters.blockedAny')}</option>
+                <option value="none">{t('reasons.none')}</option>
+                <option value="waf">{t('reasons.waf')}</option>
+                <option value="bot_filter">{t('reasons.botFilter')}</option>
+                <option value="rate_limit">{t('reasons.rateLimit')}</option>
+                <option value="geo_block">{t('reasons.geoBlock')}</option>
+                <option value="banned_ip">{t('reasons.bannedIp')}</option>
+                <option value="exploit_block">{t('reasons.exploitBlock')}</option>
+                <option value="uri_block">{t('reasons.uriBlock')}</option>
+                <option value="access_denied">{t('reasons.accessDenied')}</option>
+                <option value="cloud_provider_challenge">{t('filters.cloudChallengeReason')}</option>
+                <option value="cloud_provider_block">{t('filters.cloudBlockReason')}</option>
+                <option value="filter_subscription">{t('reasons.filterSubscription')}</option>
+              </Select>
+            </FilterField>
           </>
         )}
 
-        {/* Min Request Time (Slow Requests) */}
-        {logType === 'access' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.minRequestTime')}
-              <HelpTip content={t('filters.requestTimeHelp')} />
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              value={localFilter.min_request_time || ''}
-              onChange={(e) => updateFilter('min_request_time', e.target.value ? parseFloat(e.target.value) : undefined)}
-              placeholder="0"
-              min="0"
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
-            />
-          </div>
-        )}
-
-        {/* Upstream Address (Issue #109) */}
-        {logType === 'access' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.upstreamAddr')}
-              <HelpTip content={t('filters.upstreamAddrHelp')} />
-            </label>
-            <input
-              type="text"
-              value={localFilter.upstream_addr || ''}
-              onChange={(e) => updateFilter('upstream_addr', e.target.value || undefined)}
-              placeholder={t('filters.upstreamAddrPlaceholder')}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
-            />
-          </div>
-        )}
-
-        {/* Upstream Status (Issue #109) */}
-        {logType === 'access' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.upstreamStatus')}
-              <HelpTip content={t('filters.upstreamStatusHelp')} />
-            </label>
-            <input
-              type="text"
-              value={localFilter.upstream_status || ''}
-              onChange={(e) => updateFilter('upstream_status', e.target.value || undefined)}
-              placeholder={t('filters.upstreamStatusPlaceholder')}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
-            />
-          </div>
-        )}
-
-        {/* Block Reason Filter */}
-        {logType === 'access' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.blockReason')}
-              <HelpTip content={t('filters.blockReasonHelp')} />
-            </label>
-            <select
-              value={localFilter.block_reason || ''}
-              onChange={(e) => updateFilter('block_reason', e.target.value || undefined)}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
-            >
-              <option value="">{t('filters.allRequests')}</option>
-              <option value="blocked">{t('filters.blockedAny')}</option>
-              <option value="none">{t('reasons.none')}</option>
-              <option value="waf">{t('reasons.waf')}</option>
-              <option value="bot_filter">{t('reasons.botFilter')}</option>
-              <option value="rate_limit">{t('reasons.rateLimit')}</option>
-              <option value="geo_block">{t('reasons.geoBlock')}</option>
-              <option value="banned_ip">{t('reasons.bannedIp')}</option>
-              <option value="exploit_block">{t('reasons.exploitBlock')}</option>
-              <option value="uri_block">{t('reasons.uriBlock')}</option>
-              <option value="access_denied">{t('reasons.accessDenied')}</option>
-              <option value="cloud_provider_challenge">{t('filters.cloudChallengeReason')}</option>
-              <option value="cloud_provider_block">{t('filters.cloudBlockReason')}</option>
-              <option value="filter_subscription">{t('reasons.filterSubscription')}</option>
-            </select>
-          </div>
-        )}
-
-        {/* Bot Category Filter */}
         {logType === 'access' && localFilter.block_reason === 'bot_filter' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-              {t('filters.botCategory')}
-              <HelpTip content={t('filters.botCategoryHelp')} />
-            </label>
-            <select
+          <FilterField id={`${id}bot`} label={t('filters.botCategory')} help={t('filters.botCategoryHelp')}>
+            <Select
+              id={`${id}bot`}
               value={localFilter.bot_category || ''}
               onChange={(e) => updateFilter('bot_category', e.target.value || undefined)}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
             >
               <option value="">{t('filters.allBots')}</option>
               <option value="bad_bot">{t('bots.badBot')}</option>
               <option value="ai_bot">{t('bots.aiBot')}</option>
               <option value="suspicious">{t('bots.suspicious')}</option>
               <option value="search_engine">{t('bots.searchEngine')}</option>
-            </select>
-          </div>
+              <option value="custom">{t('bots.custom')}</option>
+            </Select>
+          </FilterField>
         )}
 
-        {/* Sort Options */}
-        <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            {t('filters.sortBy')}
-            <HelpTip content={t('filters.sortByHelp')} />
-          </label>
-          <select
+        <FilterField id={`${id}sort`} label={t('filters.sortBy')} help={t('filters.sortByHelp')}>
+          <Select
+            id={`${id}sort`}
             value={localFilter.sort_by || 'timestamp'}
             onChange={(e) => updateFilter('sort_by', e.target.value as LogFilter['sort_by'])}
-            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
           >
             <option value="timestamp">{t('sort.time')}</option>
             <option value="body_bytes_sent">{t('sort.size')}</option>
@@ -440,169 +346,34 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
             <option value="status_code">{t('sort.statusCode')}</option>
             <option value="client_ip">{t('sort.clientIp')}</option>
             <option value="host">{t('sort.host')}</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1 flex items-center gap-1">
-            {t('filters.sortOrder')}
-            <HelpTip content={t('filters.sortOrderHelp')} />
-          </label>
-          <select
+          </Select>
+        </FilterField>
+        <FilterField id={`${id}order`} label={t('filters.sortOrder')} help={t('filters.sortOrderHelp')}>
+          <Select
+            id={`${id}order`}
             value={localFilter.sort_order || 'desc'}
             onChange={(e) => updateFilter('sort_order', e.target.value as 'asc' | 'desc')}
-            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 dark:text-white"
           >
             <option value="desc">{t('sort.desc')}</option>
             <option value="asc">{t('sort.asc')}</option>
-          </select>
-        </div>
+          </Select>
+        </FilterField>
       </div>
 
-      {/* Exclude Filters Section */}
-      <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
-        <button
-          type="button"
-          onClick={() => setShowExcludeFilters(!showExcludeFilters)}
-          className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-        >
-          <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-          </svg>
-          {t('filters.excludeFilters')}
-          <svg className={`w-4 h-4 transition-transform ${showExcludeFilters ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-          {(localFilter.exclude_ips?.length || localFilter.exclude_user_agents?.length ||
-            localFilter.exclude_uris?.length || localFilter.exclude_hosts?.length || localFilter.exclude_countries?.length ||
-            localFilter.exclude_status_codes?.length || localFilter.exclude_status_classes?.length) && (
-              <span className="px-1.5 py-0.5 bg-red-500 text-white rounded-full text-xs">
-                {(localFilter.exclude_ips?.length ? 1 : 0) + (localFilter.exclude_user_agents?.length ? 1 : 0) +
-                  (localFilter.exclude_uris?.length ? 1 : 0) + (localFilter.exclude_hosts?.length ? 1 : 0) +
-                  (localFilter.exclude_countries?.length ? 1 : 0) +
-                  ((localFilter.exclude_status_codes?.length || localFilter.exclude_status_classes?.length) ? 1 : 0)}
-              </span>
-            )}
-        </button>
-        {showExcludeFilters && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
-            {/* Exclude IPs */}
-            <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('filters.excludeIps')}
-                <HelpTip content={t('filters.excludeIpsHelp')} />
-              </label>
-              <TagInput
-                values={localFilter.exclude_ips || []}
-                onChange={(values) => updateFilter('exclude_ips', values.length > 0 ? values : undefined)}
-                placeholder={t('filters.placeholders.ipExample')}
-                fetchSuggestions={fetchDistinctIPs}
-                className="border-slate-300"
-                helpText={t('filters.tagInputHelp')}
-              />
-            </div>
+      <ExcludeFilters
+        filter={localFilter}
+        update={updateFilter}
+        logType={logType}
+        quickStatusCodes={quickStatusCodes}
+        fetchCountryCodes={fetchCountryCodes}
+      />
 
-            {/* Exclude User Agents */}
-            {logType !== 'stream' && <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('filters.excludeUserAgents')}
-                <HelpTip content={t('filters.excludeUserAgentsHelp')} />
-              </label>
-              <TagInput
-                values={localFilter.exclude_user_agents || []}
-                onChange={(values) => updateFilter('exclude_user_agents', values.length > 0 ? values : undefined)}
-                placeholder={t('filters.placeholders.userAgentExample')}
-                fetchSuggestions={fetchDistinctUserAgents}
-                className="border-slate-300"
-                helpText={t('filters.containsMatch')}
-              />
-            </div>}
-
-            {/* Exclude URIs */}
-            {logType !== 'stream' && <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('filters.excludeUris')}
-                <HelpTip content={t('filters.excludeUrisHelp')} />
-              </label>
-              <TagInput
-                values={localFilter.exclude_uris || []}
-                onChange={(values) => updateFilter('exclude_uris', values.length > 0 ? values : undefined)}
-                placeholder={t('filters.placeholders.uriExample')}
-                fetchSuggestions={fetchDistinctURIs}
-                className="border-slate-300"
-                helpText={t('filters.containsMatch')}
-              />
-            </div>}
-
-            {/* Exclude Hosts */}
-            <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('filters.excludeHosts')}
-                <HelpTip content={t('filters.excludeHostsHelp')} />
-              </label>
-              <TagInput
-                values={localFilter.exclude_hosts || []}
-                onChange={(values) => updateFilter('exclude_hosts', values.length > 0 ? values : undefined)}
-                placeholder={t('filters.placeholders.hostExample')}
-                fetchSuggestions={fetchDistinctHosts}
-                className="border-slate-300"
-                helpText={t('filters.tagInputHelp')}
-              />
-            </div>
-
-            {/* Exclude Countries */}
-            <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                {t('filters.excludeCountries')}
-                <HelpTip content={t('filters.excludeCountriesHelp')} />
-              </label>
-              <TagInput
-                values={localFilter.exclude_countries || []}
-                onChange={(values) => updateFilter('exclude_countries', values.length > 0 ? values.map(v => v.toUpperCase()) : undefined)}
-                placeholder={t('filters.placeholders.countryCodeExample')}
-                fetchSuggestions={fetchCountryCodes}
-                className="border-slate-300"
-                helpText={t('filters.countryCodes')}
-              />
-            </div>
-
-            {/* Exclude Status Codes */}
-            {(logType === 'access' || logType === 'stream') && (
-              <div className="md:col-span-2 lg:col-span-3">
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-                  {t('filters.excludeStatusCodes')}
-                  <HelpTip content={t('filters.excludeStatusCodesHelp')} />
-                </label>
-                <StatusCodeFilter
-                  variant="exclude"
-                  codes={localFilter.exclude_status_codes || []}
-                  classes={localFilter.exclude_status_classes || []}
-                  quickCodes={quickStatusCodes}
-                  onChange={(codes, classes) => {
-                    updateFilter('exclude_status_codes', codes.length ? codes : undefined);
-                    updateFilter('exclude_status_classes', classes.length ? classes : undefined);
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
-        <button
-          onClick={handleReset}
-          className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500"
-        >
-          {t('filters.reset')}
-        </button>
-        <button
-          onClick={handleApply}
-          className="px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-slate-800"
-        >
+      <div className="mt-5 flex justify-end gap-2 border-t border-subtle pt-4">
+        <Button onClick={handleReset}>{t('filters.reset')}</Button>
+        <Button variant="primary" onClick={handleApply}>
           {t('filters.apply')}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

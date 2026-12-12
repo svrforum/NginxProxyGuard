@@ -21,10 +21,14 @@ type LogHandler struct {
 	logRepo       *repository.LogRepository
 	redisCache    *cache.RedisClient
 	rateLimitRepo *repository.RateLimitRepository
+	// The manual clean-up reads the maintenance retention from retention
+	// and deletes through pruner (log_cleanup.go).
+	retention logRetentionReader
+	pruner    logPruner
 }
 
-func NewLogHandler(logRepo *repository.LogRepository, redisCache *cache.RedisClient, rateLimitRepo *repository.RateLimitRepository) *LogHandler {
-	return &LogHandler{logRepo: logRepo, redisCache: redisCache, rateLimitRepo: rateLimitRepo}
+func NewLogHandler(logRepo *repository.LogRepository, redisCache *cache.RedisClient, rateLimitRepo *repository.RateLimitRepository, systemSettingsRepo *repository.SystemSettingsRepository) *LogHandler {
+	return &LogHandler{logRepo: logRepo, redisCache: redisCache, rateLimitRepo: rateLimitRepo, retention: systemSettingsRepo, pruner: logRepo}
 }
 
 // limitArray limits the size of a string slice to prevent DoS
@@ -337,19 +341,6 @@ func (h *LogHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(stats)
 }
 
-func (h *LogHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-
-	settings, err := h.logRepo.GetSettings(ctx)
-	if err != nil {
-		httpJSONErrorWithDetails(w, "Failed to get settings", http.StatusInternalServerError, SafeErrorDetail(err))
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(settings)
-}
-
 func (h *LogHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -367,29 +358,6 @@ func (h *LogHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(settings)
-}
-
-func (h *LogHandler) Cleanup(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-
-	// Get retention days from settings
-	settings, err := h.logRepo.GetSettings(ctx)
-	if err != nil {
-		httpJSONErrorWithDetails(w, "Failed to get settings", http.StatusInternalServerError, SafeErrorDetail(err))
-		return
-	}
-
-	deleted, err := h.logRepo.DeleteOld(ctx, settings.RetentionDays)
-	if err != nil {
-		httpJSONErrorWithDetails(w, "Failed to cleanup logs", http.StatusInternalServerError, SafeErrorDetail(err))
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"deleted": deleted,
-		"message": "Old logs cleaned up successfully",
-	})
 }
 
 // Create allows manual log ingestion via API

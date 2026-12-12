@@ -4,6 +4,26 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getGlobalFail2ban, updateGlobalFail2ban } from '../api/global-fail2ban'
 import { HelpTip } from './common/HelpTip'
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations'
+import { Button, Checkbox, ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Skeleton, Switch } from './ui'
+import { usePermissions } from '../hooks/usePermissions'
+
+/** The blast-radius text marks its key phrase with **…**; render it bold. */
+function withBold(text: string) {
+  return text.split('**').map((part, i) => (i % 2 === 1 ? <strong key={i} className="font-semibold">{part}</strong> : part))
+}
+
+/** A setting that is one line of text and a switch at the end. */
+function SwitchRow({ title, help, checked, onChange }: { title: string; help: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-fg">{title}</p>
+        <p className="mt-0.5 text-caption text-fg-subtle">{help}</p>
+      </div>
+      <Switch checked={checked} onChange={onChange} aria-label={title} />
+    </div>
+  )
+}
 
 /**
  * The global jail acts on requests that matched no configured host — the
@@ -19,8 +39,9 @@ import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/ba
 export function GlobalFail2banManager() {
   const { t } = useTranslation(['fail2ban', 'common', 'waf'])
   const queryClient = useQueryClient()
+  const canWrite = usePermissions().can('waf:write')
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['global-fail2ban'],
     queryFn: getGlobalFail2ban,
   })
@@ -100,231 +121,223 @@ export function GlobalFail2banManager() {
   }
 
   if (isLoading) {
-    return <div className="text-slate-500 dark:text-slate-400">{t('common:status.loading')}</div>
+    return (
+      <div className="flex flex-col gap-4" aria-busy="true">
+        <PageHeader title={t('navigation:sidebar.items.globalFail2ban')} description={t('global.subtitle')} />
+        <Skeleton className="h-40 rounded-section" />
+        <Skeleton className="h-64 rounded-section" />
+      </div>
+    )
+  }
+
+  if (loadError || !data) {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader title={t('navigation:sidebar.items.globalFail2ban')} description={t('global.subtitle')} />
+        <ErrorBanner
+          title={t('common:messages.loadingError')}
+          detail={loadError instanceof Error ? loadError.message : undefined}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
   }
 
   const customBanTime = customDuration || isCustomDuration(banTime)
+  // One save, and only once something differs from what is stored. Ticking the
+  // no-proxy confirmation is a change of its own: it is sent with the save.
+  const dirty =
+    enabled !== data.enabled ||
+    maxRetries !== data.max_retries ||
+    findTime !== data.find_time ||
+    banTime !== data.ban_time ||
+    failCodes !== data.fail_codes ||
+    action !== data.action ||
+    ignorePrivate !== (data.ignore_private_ips ?? false) ||
+    countBinary !== (data.count_binary_requests ?? false) ||
+    ((needsConfirm || inert) && confirmNoProxy)
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t('global.title')}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('global.subtitle')}</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('navigation:sidebar.items.globalFail2ban')} description={t('global.subtitle')} />
 
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-6 space-y-5">
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t('global.intro')}</p>
+      <Section>
+        <p className="text-sm text-fg-muted">{t('global.intro')}</p>
+        <Notice tone="warning">{withBold(t('global.blastRadius'))}</Notice>
+        <p className="text-caption text-fg-subtle">{t('global.excluded')}</p>
+      </Section>
 
-        <div className="p-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
-          <p className="text-sm text-amber-800 dark:text-amber-200">{t('global.blastRadius')}</p>
-        </div>
-
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t('global.excluded')}</p>
-
-        {/* Enable */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('global.enable')}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('global.enableHelp')}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setEnabled(!enabled)}
-            role="switch"
-            aria-checked={enabled}
-            aria-label={t('global.enable')}
-            className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${enabled ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'}`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${enabled ? 'translate-x-6' : ''}`}
-            />
-          </button>
-        </div>
-
-        {/* Trusted Proxies is empty: right for a server reached directly, wrong behind a CDN (#400) */}
-        {(needsConfirm || inert) && (
-          <div className="p-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
-            {inert && <p className="text-sm font-medium text-amber-900 dark:text-amber-100 mb-3">{t('global.inert')}</p>}
-            <div className="flex items-start gap-3">
-              <input
-                ref={confirmRef}
-                id={confirmId}
-                type="checkbox"
-                checked={confirmNoProxy}
-                onChange={(e) => {
-                  setConfirmNoProxy(e.target.checked)
-                  if (e.target.checked) setError(null)
-                }}
-                aria-invalid={error !== null && confirmMissing}
-                aria-describedby={error !== null && confirmMissing ? errorId : undefined}
-                className="mt-0.5 w-4 h-4 flex-shrink-0 rounded border-slate-300 text-primary-600 focus:ring-2 focus:ring-primary-500"
-              />
-              <div>
-                <label htmlFor={confirmId} className="text-sm font-medium text-amber-900 dark:text-amber-100">
-                  {t('global.confirmNoProxy')}
-                </label>
-                <p className="text-xs text-amber-800 dark:text-amber-200 mt-1">{t('global.confirmNoProxyHelp')}</p>
+      {/* A role without waf:write (viewer) reads the settings; the fieldset disables every control. (#222) */}
+      <fieldset disabled={!canWrite} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        <Section>
+          <div className="flex flex-col divide-y divide-subtle">
+            <div className="flex flex-col gap-3 pb-3.5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-fg">{t('global.enable')}</p>
+                  <p className="mt-0.5 text-caption text-fg-subtle">{t('global.enableHelp')}</p>
+                </div>
+                <Switch checked={enabled} onChange={setEnabled} aria-label={t('global.enable')} />
               </div>
+
+              {/* Trusted Proxies is empty: right for a server reached directly, wrong behind a CDN (#400) */}
+              {(needsConfirm || inert) && (
+                <Notice tone="warning">
+                  {inert && <p className="mb-3 font-semibold">{t('global.inert')}</p>}
+                  <div className="flex items-start gap-3">
+                    <Checkbox
+                      ref={confirmRef}
+                      id={confirmId}
+                      checked={confirmNoProxy}
+                      onChange={(e) => {
+                        setConfirmNoProxy(e.target.checked)
+                        if (e.target.checked) setError(null)
+                      }}
+                      aria-invalid={error !== null && confirmMissing}
+                      aria-describedby={error !== null && confirmMissing ? errorId : undefined}
+                      className="mt-px"
+                    />
+                    <div className="min-w-0">
+                      <label htmlFor={confirmId} className="cursor-pointer font-semibold">
+                        {t('global.confirmNoProxy')}
+                      </label>
+                      <p className="mt-1 text-caption">{t('global.confirmNoProxyHelp')}</p>
+                    </div>
+                  </div>
+                </Notice>
+              )}
             </div>
+
+            {/* Leave LAN addresses alone — every jail, per-host ones included (#384) */}
+            <SwitchRow title={t('global.ignorePrivate')} help={t('global.ignorePrivateHelp')} checked={ignorePrivate} onChange={setIgnorePrivate} />
+
+            {/* Binary junk logged with no host, such as TLS sent to port 80 (#411) */}
+            <SwitchRow title={t('global.countBinary')} help={t('global.countBinaryHelp')} checked={countBinary} onChange={setCountBinary} />
           </div>
-        )}
+        </Section>
 
-        {/* Leave LAN addresses alone — every jail, per-host ones included (#384) */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('global.ignorePrivate')}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('global.ignorePrivateHelp')}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIgnorePrivate(!ignorePrivate)}
-            role="switch"
-            aria-checked={ignorePrivate}
-            aria-label={t('global.ignorePrivate')}
-            className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${ignorePrivate ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'}`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${ignorePrivate ? 'translate-x-6' : ''}`}
-            />
-          </button>
-        </div>
+        <Section>
+          <p className="text-caption text-fg-subtle">{t('global.hostsFollow')}</p>
 
-        {/* Binary junk logged with no host, such as TLS sent to port 80 (#411) */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('global.countBinary')}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('global.countBinaryHelp')}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCountBinary(!countBinary)}
-            role="switch"
-            aria-checked={countBinary}
-            aria-label={t('global.countBinary')}
-            className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${countBinary ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'}`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${countBinary ? 'translate-x-6' : ''}`}
-            />
-          </button>
-        </div>
-
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t('global.hostsFollow')}</p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-              {t('settings.maxRetries')}
-              <HelpTip content={t('global.maxRetriesHelp')} />
-            </label>
-            <input
-              type="number"
-              min={1}
-              value={maxRetries}
-              onChange={(e) => setMaxRetries(Number(e.target.value))}
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-              {t('settings.findTime')}
-              <HelpTip content={t('settings.findTimeHelp')} />
-            </label>
-            <input
-              type="number"
-              min={1}
-              value={findTime}
-              onChange={(e) => setFindTime(Number(e.target.value))}
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-              {t('settings.banTime')}
-              <HelpTip content={t('settings.banTimeHelp')} />
-            </label>
-            <select
-              value={customBanTime ? CUSTOM_DURATION : banTime}
-              onChange={(e) => {
-                const v = Number(e.target.value)
-                if (v === CUSTOM_DURATION) {
-                  setCustomDuration(true)
-                  return
-                }
-                setCustomDuration(false)
-                setBanTime(v)
-              }}
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.maxRetries')}
+                  <HelpTip content={t('global.maxRetriesHelp')} />
+                </span>
+              }
             >
-              {BAN_DURATIONS.map((d) => (
-                <option key={d.key} value={d.seconds}>
-                  {t(`bannedIp.durations.${d.key}`, { ns: 'waf' })}
-                </option>
-              ))}
-              <option value={CUSTOM_DURATION}>{t('settings.banTimeCustom')}</option>
-            </select>
-            {customBanTime && (
-              <input
-                type="number"
-                min={0}
-                value={banTime}
-                onChange={(e) => setBanTime(Number(e.target.value))}
-                placeholder={t('settings.banTimeSecondsPlaceholder')}
-                aria-label={t('settings.banTimeCustom')}
-                className="mt-2 w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            )}
-          </div>
+              <Input type="number" min={1} value={maxRetries} onChange={(e) => setMaxRetries(Number(e.target.value))} />
+            </Field>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-              {t('settings.action')}
-              <HelpTip content={t('global.actionHelp')} />
-            </label>
-            <select
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.findTime')}
+                  <HelpTip content={t('settings.findTimeHelp')} />
+                </span>
+              }
             >
-              <option value="log">{t('settings.actionOptions.log')}</option>
-              <option value="notify">{t('settings.actionOptions.notify')}</option>
-              <option value="block">{t('settings.actionOptions.block')}</option>
-            </select>
+              <Input type="number" min={1} value={findTime} onChange={(e) => setFindTime(Number(e.target.value))} />
+            </Field>
+
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.banTime')}
+                  <HelpTip content={t('settings.banTimeHelp')} />
+                </span>
+              }
+            >
+              {(control) => (
+                <div className="flex flex-col gap-2">
+                  <Select
+                    {...control}
+                    value={customBanTime ? CUSTOM_DURATION : banTime}
+                    onChange={(e) => {
+                      const v = Number(e.target.value)
+                      if (v === CUSTOM_DURATION) {
+                        setCustomDuration(true)
+                        return
+                      }
+                      setCustomDuration(false)
+                      setBanTime(v)
+                    }}
+                  >
+                    {BAN_DURATIONS.map((d) => (
+                      <option key={d.key} value={d.seconds}>
+                        {t(`bannedIp.durations.${d.key}`, { ns: 'waf' })}
+                      </option>
+                    ))}
+                    <option value={CUSTOM_DURATION}>{t('settings.banTimeCustom')}</option>
+                  </Select>
+                  {customBanTime && (
+                    <Input
+                      type="number"
+                      min={0}
+                      value={banTime}
+                      onChange={(e) => setBanTime(Number(e.target.value))}
+                      placeholder={t('settings.banTimeSecondsPlaceholder')}
+                      aria-label={t('settings.banTimeCustom')}
+                    />
+                  )}
+                </div>
+              )}
+            </Field>
+
+            <Field
+              label={
+                <span className="inline-flex items-center">
+                  {t('settings.action')}
+                  <HelpTip content={t('global.actionHelp')} />
+                </span>
+              }
+            >
+              <Select value={action} onChange={(e) => setAction(e.target.value)}>
+                <option value="log">{t('settings.actionOptions.log')}</option>
+                <option value="notify">{t('settings.actionOptions.notify')}</option>
+                <option value="block">{t('settings.actionOptions.block')}</option>
+              </Select>
+            </Field>
           </div>
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-            {t('settings.failCodes')}
-            <HelpTip content={t('global.failCodesHelp')} />
-          </label>
-          <input
-            type="text"
-            value={failCodes}
-            onChange={(e) => setFailCodes(e.target.value)}
-            className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-primary-500"
-          />
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('global.failCodesNote')}</p>
-        </div>
-
-        {error && (
-          <div className="p-3 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20">
-            <p id={errorId} role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>
-          </div>
-        )}
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={save}
-            disabled={mutation.isPending}
-            className="px-4 py-2 rounded-lg font-medium bg-primary-600 hover:bg-primary-700 text-white transition-colors disabled:opacity-50"
+          <Field
+            label={
+              <span className="inline-flex items-center">
+                {t('settings.failCodes')}
+                <HelpTip content={t('global.failCodesHelp')} />
+              </span>
+            }
+            hint={t('global.failCodesNote')}
           >
-            {mutation.isPending ? t('common:status.saving') : t('common:buttons.save')}
-          </button>
-          {saved && <span className="text-sm text-green-600 dark:text-green-400">{t('global.saved')}</span>}
-        </div>
+            <Input type="text" className="font-mono" value={failCodes} onChange={(e) => setFailCodes(e.target.value)} />
+          </Field>
+        </Section>
+      </fieldset>
+
+      {error && (
+        <Notice tone="danger" role="alert" id={errorId}>
+          {error}
+        </Notice>
+      )}
+
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {saved && (
+          <span role="status" className="text-sm text-success">
+            {t('global.saved')}
+          </span>
+        )}
+        {!canWrite && <p className="me-auto text-caption text-fg-subtle">{t('common:noPermission')}</p>}
+        <Button
+          variant="primary"
+          onClick={save}
+          disabled={!dirty || !canWrite}
+          title={canWrite ? undefined : t('common:noPermission')}
+          loading={mutation.isPending}
+        >
+          {t('common:buttons.save')}
+        </Button>
       </div>
     </div>
   )

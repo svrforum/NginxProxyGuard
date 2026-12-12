@@ -3,6 +3,8 @@ import { useTranslation, Trans } from 'react-i18next'
 import { HelpTip } from '../../../common/HelpTip'
 import { InheritOverrideControl, type InheritOverrideValue } from '../../../common/InheritOverrideControl'
 import { BotFilterFields } from './BotFilterFields'
+import { InheritedDefaultHint } from './InheritedDefaultHint'
+import { IconInfo } from '../../../ui'
 
 interface BotFilterSettingsProps {
   botFilterData: BotFilterState
@@ -33,39 +35,37 @@ export function BotFilterSettings({ botFilterData, setBotFilterData }: BotFilter
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
-          {t('form.security.botFilter.title')}
-          <HelpTip contentKey="help.security.botFilter" />
-        </span>
+    <>
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <InheritOverrideControl value={mode} onChange={handleModeChange} label={t('form.security.botFilter.title')} />
+        </div>
+        <HelpTip contentKey="help.security.botFilter" />
       </div>
 
-      <InheritOverrideControl value={mode} onChange={handleModeChange} />
-
       {mode === 'inherit' && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.security.botFilter.inheritHint')}</p>
+        <InheritedDefaultHint feature="botFilter" hint={t('form.security.botFilter.inheritHint')} />
       )}
       {mode === 'disable' && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.security.botFilter.disableHint')}</p>
+        <p className="text-caption text-fg-subtle">{t('form.security.botFilter.disableHint')}</p>
       )}
 
       {mode === 'override' && (
-        <div className="p-4 rounded-lg border-2 bg-orange-50 dark:bg-orange-900/10 border-orange-200 dark:border-orange-800 transition-colors space-y-3">
+        <>
           {/* Settings link */}
-          <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <Trans
-              ns="proxyHost"
-              i18nKey="form.security.botFilter.settingsLink"
-              components={{ 1: <span className="font-medium text-primary-600" /> }}
-            />
+          <p className="flex items-center gap-1.5 text-caption text-fg-subtle">
+            <IconInfo size={14} />
+            <span>
+              <Trans
+                ns="proxyHost"
+                i18nKey="form.security.botFilter.settingsLink"
+                components={{ 1: <span className="font-semibold text-fg-muted" /> }}
+              />
+            </span>
           </p>
           <BotFilterFields data={botFilterData} setData={setBotFilterData} />
-        </div>
+        </>
       )}
-    </div>
+    </>
   )
 }

@@ -64,7 +64,7 @@ func InitHandlers(
 	h.ProxyHost.SetAccessLists(repos.AccessList)
 	h.DNSProvider = handler.NewDNSProviderHandler(svcs.DNSProvider)
 	h.Certificate = handler.NewCertificateHandler(svcs.Certificate, svcs.Audit)
-	h.Log = handler.NewLogHandler(repos.Log, redisCache, repos.RateLimit)
+	h.Log = handler.NewLogHandler(repos.Log, redisCache, repos.RateLimit, repos.SystemSettings)
 	h.WAFTest = handler.NewWAFTestHandler()
 	h.WAF = handler.NewWAFHandler(repos.WAF, repos.ProxyHost, repos.Geo, repos.GlobalWAF, nginxManager, repos.Log)
 	h.ExploitBlockRule = handler.NewExploitBlockRuleHandler(repos.ExploitBlockRule, repos.ProxyHost, svcs.ProxyHost)

@@ -1,423 +1,285 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { getRedirectHosts, createRedirectHost, updateRedirectHost, deleteRedirectHost } from '../api/access';
-import { listCertificates } from '../api/certificates';
-import type { RedirectHost, CreateRedirectHostRequest } from '../types/access';
+import { useCallback, useEffect, useState } from 'react';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { HelpTip } from './common/HelpTip';
-import { ModalShell } from './common/ModalShell';
+import { useSearchParams } from 'react-router-dom';
+import { getRedirectHosts, deleteRedirectHost, isUsableRedirectSearch, updateRedirectHost } from '../api/access';
+import type { RedirectHost } from '../types/access';
+import { usePermissions } from '../hooks/usePermissions';
+import { RedirectHostForm } from './redirect-host/RedirectHostForm';
+import { RedirectHostPager } from './redirect-host/RedirectHostPager';
+import { RedirectHostListSkeleton, RedirectHostRow } from './redirect-host/RedirectHostRow';
 import {
-  IconButton,
-  AddButton,
+  Button,
+  Card,
   EmptyState,
-  StatusPill,
-  EntityCard,
-  PencilIcon,
-  TrashIcon,
-  ChevronRightIcon,
-} from './common/listui';
+  ErrorBanner,
+  IconPlus,
+  IconRedirect,
+  IconSearch,
+  List,
+  PageHeader,
+  SearchInput,
+  cx,
+  useConfirm,
+} from './ui';
 
-interface RedirectHostFormProps {
-  redirectHost: RedirectHost | null;
-  onClose: () => void;
-  onSuccess: () => void;
-}
+const DEFAULT_PER_PAGE = 20;
+// The API's ceiling (handler.MaxPerPage); a larger number in the URL means it.
+const MAX_PER_PAGE = 100;
 
-function RedirectHostForm({ redirectHost, onClose, onSuccess }: RedirectHostFormProps) {
-  const { t } = useTranslation('redirectHost');
-  const [domainNames, setDomainNames] = useState(redirectHost?.domain_names?.join('\n') || '');
-  const [forwardScheme, setForwardScheme] = useState(redirectHost?.forward_scheme || 'auto');
-  const [forwardDomainName, setForwardDomainName] = useState(redirectHost?.forward_domain_name || '');
-  const [forwardPath, setForwardPath] = useState(redirectHost?.forward_path || '');
-  const [preservePath, setPreservePath] = useState(redirectHost?.preserve_path ?? true);
-  const [redirectCode, setRedirectCode] = useState(redirectHost?.redirect_code || 301);
-  const [sslEnabled, setSslEnabled] = useState(redirectHost?.ssl_enabled || false);
-  const [certificateId, setCertificateId] = useState(redirectHost?.certificate_id || '');
-  const [sslForceHttps, setSslForceHttps] = useState(redirectHost?.ssl_force_https || false);
-  const [enabled, setEnabled] = useState(redirectHost?.enabled ?? true);
-  const [blockExploits, setBlockExploits] = useState(redirectHost?.block_exploits || false);
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const { data: certificates } = useQuery({
-    queryKey: ['certificates'],
-    queryFn: () => listCertificates(),
-  });
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsSubmitting(true);
-
-    try {
-      const domains = domainNames.split('\n').map(d => d.trim()).filter(Boolean);
-      if (domains.length === 0) {
-        throw new Error(t('messages.domainRequired'));
-      }
-
-      const data: CreateRedirectHostRequest = {
-        domain_names: domains,
-        forward_scheme: forwardScheme,
-        forward_domain_name: forwardDomainName,
-        forward_path: forwardPath || undefined,
-        preserve_path: preservePath,
-        redirect_code: redirectCode,
-        ssl_enabled: sslEnabled,
-        certificate_id: sslEnabled && certificateId ? certificateId : undefined,
-        ssl_force_https: sslForceHttps,
-        enabled: enabled,
-        block_exploits: blockExploits,
-      };
-
-      if (redirectHost) {
-        await updateRedirectHost(redirectHost.id, data);
-      } else {
-        await createRedirectHost(data);
-      }
-      onSuccess();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('messages.saveError'));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-2xl" labelledById="redirect-host-form-title">
-        <div className="p-6">
-          <h3 id="redirect-host-form-title" className="text-lg font-semibold mb-4 text-slate-900 dark:text-white">
-            {redirectHost ? t('form.editTitle') : t('form.newTitle')}
-          </h3>
-
-          {error && (
-            <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded mb-4">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-                {t('form.domainNames')}
-                <HelpTip contentKey="help.domainNames" ns="redirectHost" />
-              </label>
-              <textarea
-                value={domainNames}
-                onChange={(e) => setDomainNames(e.target.value)}
-                required
-                rows={3}
-                className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
-                placeholder="example.com&#10;www.example.com"
-              />
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-                  {t('form.scheme')}
-                  <HelpTip contentKey="help.scheme" ns="redirectHost" />
-                </label>
-                <select
-                  value={forwardScheme}
-                  onChange={(e) => setForwardScheme(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white"
-                >
-                  <option value="auto">{t('form.schemeAuto')}</option>
-                  <option value="http">HTTP</option>
-                  <option value="https">HTTPS</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-                  {t('form.targetDomain')}
-                  <HelpTip contentKey="help.targetDomain" ns="redirectHost" />
-                </label>
-                <input
-                  type="text"
-                  value={forwardDomainName}
-                  onChange={(e) => setForwardDomainName(e.target.value)}
-                  required
-                  className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
-                  placeholder="target.example.com"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('form.redirectCode')}</label>
-                <select
-                  value={redirectCode}
-                  onChange={(e) => setRedirectCode(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white"
-                >
-                  <option value={301}>301 ({t('form.redirectCodePermanent')})</option>
-                  <option value={302}>302 ({t('form.redirectCodeFound')})</option>
-                  <option value={307}>307 ({t('form.redirectCodeTemporary')})</option>
-                  <option value={308}>308 ({t('form.redirectCodePermanent')})</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-                  {t('form.forwardPath')}
-                  <HelpTip contentKey="help.forwardPath" ns="redirectHost" />
-                </label>
-                <input
-                  type="text"
-                  value={forwardPath}
-                  onChange={(e) => setForwardPath(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
-                  placeholder="/optional/path"
-                />
-              </div>
-              <div className="flex items-end pb-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={preservePath}
-                    onChange={(e) => setPreservePath(e.target.checked)}
-                    className="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 dark:bg-slate-700"
-                  />
-                  <span className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                    {t('form.preservePath')}
-                    <HelpTip contentKey="help.preservePath" ns="redirectHost" />
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 p-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">{t('form.sslConfig')}</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="flex items-center gap-2 mb-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sslEnabled}
-                      onChange={(e) => setSslEnabled(e.target.checked)}
-                      className="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 dark:bg-slate-700"
-                    />
-                    <span className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      {t('form.enableSsl')}
-                      <HelpTip contentKey="help.enableSsl" ns="redirectHost" />
-                    </span>
-                  </label>
-                  {sslEnabled && (
-                    <select
-                      value={certificateId}
-                      onChange={(e) => setCertificateId(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white"
-                    >
-                      <option value="">{t('form.selectCertificate')}</option>
-                      {certificates?.data?.map((cert) => (
-                        <option key={cert.id} value={cert.id}>
-                          {cert.domain_names?.join(', ')}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-                <div className="flex items-start">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sslForceHttps}
-                      onChange={(e) => setSslForceHttps(e.target.checked)}
-                      disabled={!sslEnabled}
-                      className="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 dark:bg-slate-700 disabled:opacity-50"
-                    />
-                    <span className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      {t('form.forceHttps')}
-                      <HelpTip contentKey="help.forceHttps" ns="redirectHost" />
-                    </span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 px-4 py-3">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={enabled}
-                  onChange={(e) => setEnabled(e.target.checked)}
-                  className="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 dark:bg-slate-700"
-                />
-                <span className="text-sm text-slate-700 dark:text-slate-300">{t('form.enabled')}</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={blockExploits}
-                  onChange={(e) => setBlockExploits(e.target.checked)}
-                  className="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 dark:bg-slate-700"
-                />
-                <span className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                  {t('form.blockExploits')}
-                  <HelpTip contentKey="help.blockExploits" ns="redirectHost" />
-                </span>
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
-              >
-                {t('form.cancel')}
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg shadow-sm hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-              >
-                {isSubmitting ? t('form.saving') : redirectHost ? t('form.update') : t('form.create')}
-              </button>
-            </div>
-          </form>
-        </div>
-    </ModalShell>
-  );
-}
-
-function RedirectCodeBadge({ code }: { code: number }) {
-  const colors: Record<number, string> = {
-    301: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-    302: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
-    307: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
-    308: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
-  };
-
-  return (
-    <span className={`px-2 py-0.5 text-xs font-medium rounded ${colors[code] || 'bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300'}`}>
-      {code}
-    </span>
-  );
-}
-
-interface RedirectCardProps {
-  host: RedirectHost;
-  targetUrl: string;
-  onEdit: () => void;
-  onDelete: () => void;
-  deleting: boolean;
-}
-
-function RedirectCard({ host, targetUrl, onEdit, onDelete, deleting }: RedirectCardProps) {
-  const { t } = useTranslation('redirectHost');
-  return (
-    <EntityCard>
-      <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg>
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-              {host.domain_names?.join(', ')}
-            </span>
-            <RedirectCodeBadge code={host.redirect_code} />
-            {host.ssl_enabled && (
-              <span className="inline-flex items-center rounded-md bg-green-50 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-green-700 dark:bg-green-900/20 dark:text-green-300">
-                SSL
-              </span>
-            )}
-            {host.block_exploits && (
-              <span className="inline-flex items-center rounded-md bg-orange-50 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-orange-700 dark:bg-orange-900/20 dark:text-orange-300">
-                WAF
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 min-w-0">
-            <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
-            <span className="truncate font-mono text-xs text-slate-500 dark:text-slate-400">{targetUrl}</span>
-          </div>
-        </div>
-
-        <StatusPill active={host.enabled}>
-          {host.enabled ? t('badges.active') : t('badges.disabled')}
-        </StatusPill>
-
-        <div className="flex items-center gap-0.5">
-          <IconButton onClick={onEdit} title={t('list.edit')}>
-            <PencilIcon />
-          </IconButton>
-          <IconButton onClick={onDelete} title={t('list.delete')} variant="danger" disabled={deleting}>
-            <TrashIcon />
-          </IconButton>
-        </div>
-      </div>
-    </EntityCard>
-  );
+function positiveInt(raw: string | null, fallback: number): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 ? n : fallback;
 }
 
 export default function RedirectHostManager() {
-  const { t } = useTranslation('redirectHost');
+  const { t } = useTranslation(['redirectHost', 'common']);
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
+  // The server decides; the UI only stops offering what it will refuse.
+  const { can } = usePermissions();
+  const canWrite = can('redirect:write');
+  const canDelete = can('redirect:delete');
   const [showForm, setShowForm] = useState(false);
   const [editingHost, setEditingHost] = useState<RedirectHost | null>(null);
+  // A failed delete used to leave the row in place with no word about why.
+  const [actionError, setActionError] = useState<{ title: string; detail: string } | null>(null);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['redirect-hosts'],
-    queryFn: () => getRedirectHosts(),
+  // The page lives in the URL (?page=2&per_page=50), so a reload, a bookmark
+  // and back/forward keep it. Defaults stay out of the URL.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = positiveInt(searchParams.get('page'), 1);
+  const perPage = Math.min(positiveInt(searchParams.get('per_page'), DEFAULT_PER_PAGE), MAX_PER_PAGE);
+  const setPaging = useCallback(
+    (nextPage: number, nextPerPage: number, replace = false) => {
+      const p = new URLSearchParams(searchParams);
+      if (nextPage > 1) p.set('page', String(nextPage));
+      else p.delete('page');
+      if (nextPerPage !== DEFAULT_PER_PAGE) p.set('per_page', String(nextPerPage));
+      else p.delete('per_page');
+      setSearchParams(p, { replace });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  // The search, as on the proxy host list: what is typed, and what is asked
+  // for once typing pauses. A new search starts again at page 1.
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = searchInput.trim();
+      if (next !== search) {
+        setSearch(next);
+        if (page !== 1) setPaging(1, perPage);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, page, perPage, setPaging]);
+  const clearSearch = () => {
+    setSearchInput('');
+    setSearch('');
+    if (page !== 1) setPaging(1, perPage);
+  };
+  // Text the server would refuse matches nothing: shown as no results without a request.
+  const searchUsable = isUsableRedirectSearch(search);
+
+  // The previous page stays on screen (dimmed) while the next one loads.
+  const listKey = ['redirect-hosts', page, perPage, search];
+  const { data: fetched, isLoading, isPlaceholderData, error, refetch } = useQuery({
+    queryKey: listKey,
+    queryFn: () => getRedirectHosts(page, perPage, search),
+    placeholderData: keepPreviousData,
+    enabled: searchUsable,
   });
+  // The page left over from an earlier search is not an answer to this one.
+  const data = searchUsable ? fetched : undefined;
+
+  // Past the last page — its last row was deleted, or the URL was old — go to
+  // the last page that has rows, in place of this history entry.
+  const lastPage = data ? Math.max(1, Math.ceil(data.total / perPage)) : 1;
+  const pastEnd = !!data && !isPlaceholderData && page > lastPage;
+  useEffect(() => {
+    if (pastEnd) setPaging(lastPage, perPage, true);
+  }, [pastEnd, lastPage, perPage, setPaging]);
 
   const deleteMutation = useMutation({
     mutationFn: deleteRedirectHost,
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['redirect-hosts'] });
     },
+    onError: (err) => setActionError({ title: t('common:messages.deleteFailed'), detail: (err as Error).message }),
   });
 
-  const handleDelete = (id: string) => {
-    if (confirm(t('messages.deleteConfirm'))) {
-      deleteMutation.mutate(id);
-    }
-  };
+  // The switch moves at once and is busy until the server answers; a refusal
+  // puts it back and says why.
+  type ListPage = Awaited<ReturnType<typeof getRedirectHosts>>;
+  const toggleMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => updateRedirectHost(id, { enabled }),
+    onMutate: async ({ id, enabled }) => {
+      setActionError(null);
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previous = queryClient.getQueryData<ListPage>(listKey);
+      queryClient.setQueryData<ListPage>(listKey, (old) =>
+        old && { ...old, data: old.data.map((h) => (h.id === id ? { ...h, enabled } : h)) },
+      );
+      return { previous };
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(listKey, context.previous);
+      setActionError({ title: t('common:messages.updateFailed'), detail: (err as Error).message });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['redirect-hosts'] }),
+  });
+  const toggleHost = toggleMutation.mutate;
+  const handleToggle = useCallback(
+    (host: RedirectHost) => toggleHost({ id: host.id, enabled: !host.enabled }),
+    [toggleHost],
+  );
+  const togglingId = toggleMutation.isPending ? toggleMutation.variables?.id : undefined;
 
-  const handleEdit = (host: RedirectHost) => {
+  const deleteHost = deleteMutation.mutate;
+  const handleDelete = useCallback(
+    async (host: RedirectHost) => {
+      const name = host.domain_names?.[0];
+      const ok = await confirm({
+        title: name ? t('messages.deleteConfirmNamed', { name }) : t('messages.deleteConfirm'),
+        description: t('messages.deleteWarning'),
+        confirmLabel: t('list.delete'),
+        tone: 'danger',
+      });
+      if (ok) deleteHost(host.id);
+    },
+    [confirm, deleteHost, t],
+  );
+
+  const handleEdit = useCallback((host: RedirectHost) => {
     setEditingHost(host);
     setShowForm(true);
-  };
+  }, []);
 
   const handleFormClose = () => {
     setShowForm(false);
     setEditingHost(null);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-      </div>
+  const hosts = data?.data ?? [];
+  const addButton = (
+    <Button
+      variant="primary"
+      leadingIcon={<IconPlus />}
+      onClick={() => setShowForm(true)}
+      disabled={!canWrite}
+      title={canWrite ? undefined : t('common:noPermission')}
+    >
+      {t('list.addNew')}
+    </Button>
+  );
+
+  // The header stays put while the list loads or fails; only the body changes.
+  let body;
+  if (search !== '' && (!searchUsable || (data && hosts.length === 0))) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon={<IconSearch />}
+          title={t('list.noResults')}
+          description={t('list.noResultsDescription', { query: search })}
+          action={<Button onClick={clearSearch}>{t('list.clearSearch')}</Button>}
+        />
+      </Card>
+    );
+  } else if (isLoading || pastEnd) {
+    body = <RedirectHostListSkeleton />;
+  } else if (error) {
+    body = (
+      <ErrorBanner title={t('messages.loadError')} detail={(error as Error).message} onRetry={() => refetch()} />
+    );
+  } else if (hosts.length === 0) {
+    body = (
+      <Card padding="none">
+        <EmptyState
+          icon={<IconRedirect />}
+          title={t('list.empty')}
+          description={t('list.emptyDescription')}
+          action={
+            <Button
+              leadingIcon={<IconPlus />}
+              onClick={() => setShowForm(true)}
+              disabled={!canWrite}
+              title={canWrite ? undefined : t('common:noPermission')}
+            >
+              {t('list.addNew')}
+            </Button>
+          }
+        />
+      </Card>
+    );
+  } else {
+    body = (
+      <List
+        as="ul"
+        aria-label={t('list.title')}
+        aria-busy={isPlaceholderData || undefined}
+        className={cx('transition-opacity duration-150 ease-out', isPlaceholderData && 'opacity-60')}
+      >
+        {hosts.map((host) => (
+          <RedirectHostRow
+            key={host.id}
+            host={host}
+            canWrite={canWrite}
+            canDelete={canDelete}
+            deleting={deleteMutation.isPending}
+            toggling={togglingId === host.id}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onToggle={handleToggle}
+          />
+        ))}
+      </List>
     );
   }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded">
-        {t('messages.loadError')}
-      </div>
-    );
-  }
-
-  const buildRedirectUrl = (host: RedirectHost) => {
-    let url = host.forward_scheme === 'auto' ? '' : `${host.forward_scheme}://`;
-    if (host.forward_scheme === 'auto') url = 'https://';
-    url += host.forward_domain_name;
-    if (host.forward_path) url += host.forward_path;
-    if (host.preserve_path) url += '$uri';
-    return url;
-  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{t('list.title')}</h2>
-        <AddButton onClick={() => setShowForm(true)}>{t('list.addNew')}</AddButton>
-      </div>
+    <div className="@container flex flex-col gap-4">
+      <PageHeader
+        title={t('list.title')}
+        count={data ? data.total : undefined}
+        actions={
+          <>
+            <SearchInput
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onClear={clearSearch}
+              clearLabel={t('list.clearSearch')}
+              aria-label={t('list.search')}
+              placeholder={t('list.search')}
+              maxLength={255}
+              spellCheck={false}
+              autoComplete="off"
+              className="w-full @xl:w-60"
+            />
+            {addButton}
+          </>
+        }
+      />
+
+      {actionError && (
+        <ErrorBanner title={actionError.title} detail={actionError.detail} onDismiss={() => setActionError(null)} />
+      )}
+
+      {body}
+
+      {data && !error && !pastEnd && (
+        <RedirectHostPager
+          page={page}
+          perPage={perPage}
+          total={data.total}
+          onPageChange={(next) => setPaging(next, perPage)}
+          onPerPageChange={(next) => setPaging(1, next)}
+        />
+      )}
 
       {showForm && (
         <RedirectHostForm
@@ -428,29 +290,6 @@ export default function RedirectHostManager() {
             queryClient.invalidateQueries({ queryKey: ['redirect-hosts'] });
           }}
         />
-      )}
-
-      {!data?.data?.length ? (
-        <EmptyState
-          icon={
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg>
-          }
-        >
-          {t('list.empty')}. {t('list.emptyDescription')}
-        </EmptyState>
-      ) : (
-        <div className="space-y-3">
-          {data?.data?.map((host) => (
-            <RedirectCard
-              key={host.id}
-              host={host}
-              targetUrl={buildRedirectUrl(host)}
-              onEdit={() => handleEdit(host)}
-              onDelete={() => handleDelete(host.id)}
-              deleting={deleteMutation.isPending}
-            />
-          ))}
-        </div>
       )}
     </div>
   );

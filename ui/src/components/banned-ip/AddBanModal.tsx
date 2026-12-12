@@ -1,7 +1,16 @@
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
+import { ApiError } from '../../api/client'
+import { fetchProxyHosts } from '../../api/proxy-hosts'
+import { isIPOrCIDR } from '../proxy-host/tabs/security/priorityAllowEntries'
 import { BAN_DURATIONS } from './banDurations'
 import { HelpTip } from '../common/HelpTip'
-import { ModalShell } from '../common/ModalShell'
+import { useDiscardGuard } from '../../hooks/useDiscardGuard'
+import { Button, Field, Input, ModalBody, ModalFooter, ModalHeader, ModalShell, Notice, Radio, SearchInput, Select } from '../ui'
+
+/** Hosts listed at once; the search reaches the rest. */
+const HOST_PICKER_SIZE = 100
 
 interface NewBan {
   ip_address: string
@@ -10,123 +19,201 @@ interface NewBan {
   proxy_host_id: string
 }
 
-interface ProxyHost {
-  id: string
-  domain_names: string[]
-}
-
 interface AddBanModalProps {
   newBan: NewBan
-  proxyHosts: ProxyHost[]
-  isError: boolean
+  /** The last attempt's failure, or null. */
+  error: Error | null
   isPending: boolean
   onChange: (next: NewBan) => void
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
 }
 
-export function AddBanModal({ newBan, proxyHosts, isError, isPending, onChange, onClose, onSubmit }: AddBanModalProps) {
-  const { t } = useTranslation(['waf', 'common'])
+export function AddBanModal({ newBan, error, isPending, onChange, onClose, onSubmit }: AddBanModalProps) {
+  const { t } = useTranslation(['waf', 'proxyHost', 'common'])
+  const titleId = useId()
+  const radioName = useId()
+
+  // Every host can be picked: the list is searched on the server instead of
+  // stopping at the first 100 hosts as the old select did.
+  const [hostSearchInput, setHostSearchInput] = useState('')
+  const [hostSearch, setHostSearch] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setHostSearch(hostSearchInput.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [hostSearchInput])
+  const { data: hostsData, isLoading: hostsLoading } = useQuery({
+    queryKey: ['proxyHostsForBan', hostSearch],
+    queryFn: () => fetchProxyHosts(1, HOST_PICKER_SIZE, hostSearch),
+  })
+  const hosts = hostsData?.data || []
+  // The picked host stays listed while a search that leaves it out is shown.
+  const [picked, setPicked] = useState<{ id: string; name: string } | null>(null)
+  const pickedHidden = !!picked && picked.id === newBan.proxy_host_id && !hosts.some((h) => h.id === picked.id)
+  const pick = (id: string, name: string) => {
+    setPicked(id ? { id, name } : null)
+    onChange({ ...newBan, proxy_host_id: id })
+  }
+  const hostOption = (id: string, name: string) => (
+    <label key={id || 'global'} className="flex cursor-pointer items-center gap-3 rounded-control-sm px-2.5 py-2 hover:bg-hover">
+      <Radio name={radioName} checked={newBan.proxy_host_id === id} onChange={() => pick(id, name)} />
+      <span className="min-w-0 truncate text-sm text-fg" title={name}>
+        {name}
+      </span>
+    </label>
+  )
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify(newBan),
+    onClose,
+    { title: t('bannedIp.modal.discardConfirm'), confirmLabel: t('bannedIp.modal.discard') },
+    isPending,
+  )
+
+  // An address the API would refuse is pointed out at its field before the
+  // request; a refusal the API names a field for (400 with "field") is shown
+  // at that field too, translated, until the value is changed.
+  const ipRef = useRef<HTMLInputElement>(null)
+  const reasonRef = useRef<HTMLInputElement>(null)
+  const [ipChecked, setIpChecked] = useState<string | null>(null)
+  const [submitted, setSubmitted] = useState<NewBan | null>(null)
+  const refusedField = error instanceof ApiError && submitted ? error.field : undefined
+  const ipError =
+    ipChecked !== null && ipChecked === newBan.ip_address
+      ? t('bannedIp.modal.ipInvalid')
+      : refusedField === 'ip_address' && submitted?.ip_address === newBan.ip_address
+        ? t('bannedIp.modal.ipInvalid')
+        : undefined
+  const reasonError =
+    refusedField === 'reason' && submitted?.reason === newBan.reason ? t('bannedIp.modal.reasonInvalid') : undefined
+  const fieldRefused = refusedField === 'ip_address' || refusedField === 'reason'
+  useEffect(() => {
+    if (refusedField === 'ip_address') ipRef.current?.focus()
+    else if (refusedField === 'reason') reasonRef.current?.focus()
+  }, [error, refusedField])
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!isIPOrCIDR(newBan.ip_address.trim())) {
+      setIpChecked(newBan.ip_address)
+      ipRef.current?.focus()
+      return
+    }
+    setIpChecked(null)
+    setSubmitted(newBan)
+    onSubmit(e)
+  }
 
   return (
-    <ModalShell isOpen onClose={onClose} closeOnBackdrop={false} panelClassName="max-w-md">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t('bannedIp.modal.title')}</h3>
-          <button
-            onClick={onClose}
-            aria-label={t('common:buttons.close')}
-            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg"
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
+      <ModalHeader
+        titleId={titleId}
+        title={t('bannedIp.modal.title')}
+        onClose={requestClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <form onSubmit={handleSubmit}>
+        <ModalBody variant="surface">
+          <Field
+            label={
+              <span className="inline-flex items-center">
+                {t('bannedIp.modal.ipLabel')}
+                <HelpTip contentKey="help.bannedIp.ip" ns="waf" />
+              </span>
+            }
+            error={ipError}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <form onSubmit={onSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-              {t('bannedIp.modal.ipLabel')}
-              <HelpTip contentKey="help.bannedIp.ip" ns="waf" />
-            </label>
-            <input
+            <Input
+              ref={ipRef}
               type="text"
               value={newBan.ip_address}
               onChange={(e) => onChange({ ...newBan, ip_address: e.target.value })}
               placeholder={t('bannedIp.modal.ipPlaceholder')}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 font-mono focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
+              className="font-mono"
               required
             />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              {t('bannedIp.modal.hostLabel', { defaultValue: '적용 호스트' })}
-            </label>
-            <select
-              value={newBan.proxy_host_id}
-              onChange={(e) => onChange({ ...newBan, proxy_host_id: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white"
-            >
-              <option value="">{t('bannedIp.modal.globalBan', { defaultValue: '전역 차단 (모든 호스트)' })}</option>
-              {proxyHosts.map(host => (
-                <option key={host.id} value={host.id}>{host.domain_names[0]}</option>
-              ))}
-            </select>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {t('bannedIp.modal.hostHint', { defaultValue: '전역 차단은 모든 프록시 호스트에 적용됩니다.' })}
-            </p>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-              {t('bannedIp.modal.reasonLabel')}
-              <HelpTip contentKey="help.bannedIp.reason" ns="waf" />
-            </label>
-            <input
+          </Field>
+          <Field group label={t('bannedIp.modal.hostLabel')} hint={t('bannedIp.modal.hostHint')}>
+            {(control) => (
+              <div className="flex flex-col gap-2">
+                <SearchInput
+                  value={hostSearchInput}
+                  onChange={(e) => setHostSearchInput(e.target.value)}
+                  onClear={() => setHostSearchInput('')}
+                  clearLabel={t('proxyHost:list.clearSearch')}
+                  aria-label={t('proxyHost:list.search')}
+                  placeholder={t('proxyHost:list.search')}
+                  size="sm"
+                />
+                <div role="radiogroup" {...control} className="max-h-48 overflow-y-auto rounded-control bg-well p-1">
+                  {hostOption('', t('bannedIp.modal.globalBan'))}
+                  {pickedHidden && hostOption(picked.id, picked.name)}
+                  {hostsLoading ? (
+                    <p className="p-2.5 text-caption text-fg-subtle">{t('common:status.loading')}</p>
+                  ) : hosts.length === 0 && hostSearch ? (
+                    <p className="p-2.5 text-caption text-fg-subtle">{t('proxyHost:list.noResults')}</p>
+                  ) : (
+                    hosts.map((host) => hostOption(host.id, host.domain_names[0]))
+                  )}
+                </div>
+                {(hostsData?.total ?? 0) > HOST_PICKER_SIZE && (
+                  <p className="text-caption text-fg-subtle">
+                    {t('common:pagination.showing', { from: 1, to: HOST_PICKER_SIZE, total: hostsData?.total ?? 0 })}
+                  </p>
+                )}
+              </div>
+            )}
+          </Field>
+          <Field
+            label={
+              <span className="inline-flex items-center">
+                {t('bannedIp.modal.reasonLabel')}
+                <HelpTip contentKey="help.bannedIp.reason" ns="waf" />
+              </span>
+            }
+            error={reasonError}
+          >
+            <Input
+              ref={reasonRef}
               type="text"
               value={newBan.reason}
               onChange={(e) => onChange({ ...newBan, reason: e.target.value })}
               placeholder={t('bannedIp.modal.reasonPlaceholder')}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400"
             />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-2">
-              {t('bannedIp.modal.durationLabel')}
-              <HelpTip contentKey="help.bannedIp.duration" ns="waf" />
-            </label>
-            <select
+          </Field>
+          <Field
+            label={
+              <span className="inline-flex items-center">
+                {t('bannedIp.modal.durationLabel')}
+                <HelpTip contentKey="help.bannedIp.duration" ns="waf" />
+              </span>
+            }
+          >
+            <Select
               value={newBan.ban_time}
               onChange={(e) => onChange({ ...newBan, ban_time: parseInt(e.target.value) })}
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-colors bg-white dark:bg-slate-700 dark:text-white"
             >
               {BAN_DURATIONS.map((d) => (
                 <option key={d.key} value={d.seconds}>
                   {t(`bannedIp.durations.${d.key}`)}
                 </option>
               ))}
-            </select>
-          </div>
-          {isError && (
-            <div className="p-3 bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">
-              {t('bannedIp.messages.saveFailed', { defaultValue: '차단에 실패했습니다.' })}
-            </div>
+            </Select>
+          </Field>
+          {error && !fieldRefused && (
+            <Notice tone="danger" role="alert">
+              <p className="font-semibold">{t('bannedIp.messages.saveFailed')}</p>
+              {error.message && <p className="mt-0.5 text-caption break-all">{error.message}</p>}
+            </Notice>
           )}
-          <div className="flex justify-end gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"
-            >
-              {t('bannedIp.actions.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-lg shadow-sm hover:bg-red-700 disabled:bg-red-400"
-            >
-              {isPending ? t('bannedIp.actions.processing') : t('bannedIp.actions.ban')}
-            </button>
-          </div>
-        </form>
+        </ModalBody>
+        <ModalFooter>
+          <Button onClick={onClose}>{t('bannedIp.actions.cancel')}</Button>
+          <Button type="submit" variant="primary" loading={isPending}>
+            {t('bannedIp.actions.ban')}
+          </Button>
+        </ModalFooter>
+      </form>
     </ModalShell>
   )
 }

@@ -236,15 +236,15 @@ test.describe('Proxy Host Form Tabs', () => {
 
     // Switch to SSL tab
     await formPage.switchTab('ssl');
-    await expect(formPage.sslTab).toHaveClass(/border-primary|active|selected/);
+    await expect(formPage.sslTab).toHaveAttribute('aria-selected', 'true');
 
     // Switch to Security tab
     await formPage.switchTab('security');
-    await expect(formPage.securityTab).toHaveClass(/border-primary|active|selected/);
+    await expect(formPage.securityTab).toHaveAttribute('aria-selected', 'true');
 
     // Switch back to Basic tab
     await formPage.switchTab('basic');
-    await expect(formPage.basicTab).toHaveClass(/border-primary|active|selected/);
+    await expect(formPage.basicTab).toHaveAttribute('aria-selected', 'true');
   });
 
   test('should preserve form data when switching tabs', async ({ page }) => {

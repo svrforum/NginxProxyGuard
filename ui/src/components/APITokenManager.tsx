@@ -13,13 +13,25 @@ import {
   UpdateAPITokenRequest,
 } from '../api/api-tokens';
 import { TokenList } from './api-token/TokenList';
-import { TokenCreateModal } from './api-token/TokenCreateModal';
-import { CreatedTokenModal, TokenUsageNote } from './api-token/TokenUsageModal';
+import { TokenCreateForm } from './api-token/TokenCreateForm';
+import { CreatedTokenPanel, TokenUsageNote } from './api-token/TokenCreatedPanel';
 import { initialFormData, type TokenFormData } from './api-token/types';
+import { usePermissions } from '../hooks/usePermissions';
+import { ResultNotice } from './settings/ResultNotice';
+import { useActionResult } from './settings/useActionResult';
+import { Button, ErrorBanner, IconExternalLink, IconPlus, Notice, Spinner, useConfirm } from './ui';
 
 export default function APITokenManager() {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'common']);
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const { can } = usePermissions();
+  // The account dialog shows this tab to everyone; the token API needs apitoken:*.
+  const canRead = can('apitoken:read');
+  const canWrite = can('apitoken:write');
+  const [result, setResult, clearResult] = useActionResult();
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [formData, setFormData] = useState<TokenFormData>(initialFormData);
   const [createdToken, setCreatedToken] = useState<string | null>(null);
@@ -28,18 +40,22 @@ export default function APITokenManager() {
   const [editData, setEditData] = useState<Partial<TokenFormData>>({});
   const [editSelectedGroup, setEditSelectedGroup] = useState<string | null>(null);
 
-  const { data: tokens = [], isLoading } = useQuery({
+  const { data: tokens = [], isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['api-tokens'],
     queryFn: () => getAPITokens(),
+    enabled: canRead,
   });
 
   const { data: permissionsData } = useQuery({
     queryKey: ['api-permissions'],
     queryFn: getPermissions,
+    enabled: canRead,
   });
 
   const createMutation = useMutation({
     mutationFn: createAPIToken,
+    onMutate: () => setCreateError(null),
+    onError: (error: Error) => setCreateError(t('apiTokens.messages.createFailed', { error: error.message })),
     onSuccess: (data) => {
       setCreatedToken(data.token);
       queryClient.invalidateQueries({ queryKey: ['api-tokens'] });
@@ -50,26 +66,58 @@ export default function APITokenManager() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateAPITokenRequest }) => updateAPIToken(id, data),
-    onSuccess: () => {
+    onMutate: () => {
+      setUpdateError(null);
+      clearResult();
+    },
+    onSuccess: (token) => {
       queryClient.invalidateQueries({ queryKey: ['api-tokens'] });
       setEditingToken(null);
       setEditData({});
+      setResult({ type: 'success', text: t('apiTokens.messages.updated', { name: token.name }) });
     },
+    onError: (error: Error) => setUpdateError(t('apiTokens.messages.updateFailed', { error: error.message })),
   });
 
   const revokeMutation = useMutation({
-    mutationFn: (id: string) => revokeAPIToken(id),
-    onSuccess: () => {
+    mutationFn: (token: APIToken) => revokeAPIToken(token.id),
+    onMutate: clearResult,
+    onSuccess: (_, token) => {
       queryClient.invalidateQueries({ queryKey: ['api-tokens'] });
+      setResult({ type: 'success', text: t('apiTokens.messages.revoked', { name: token.name }) });
     },
+    onError: (error: Error) => setResult({ type: 'error', text: t('apiTokens.messages.revokeFailed', { error: error.message }) }),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteAPIToken(id),
-    onSuccess: () => {
+    mutationFn: (token: APIToken) => deleteAPIToken(token.id),
+    onMutate: clearResult,
+    onSuccess: (_, token) => {
       queryClient.invalidateQueries({ queryKey: ['api-tokens'] });
+      setResult({ type: 'success', text: t('apiTokens.messages.deleted', { name: token.name }) });
     },
+    onError: (error: Error) => setResult({ type: 'error', text: t('apiTokens.messages.deleteFailed', { error: error.message }) }),
   });
+
+  const handleRevoke = async (token: APIToken) => {
+    const ok = await confirm({
+      title: t('apiTokens.confirm.revokeTitle', { name: token.name }),
+      description: t('apiTokens.confirm.revokeBody'),
+      confirmLabel: t('apiTokens.buttons.revoke'),
+      tone: 'danger',
+    });
+    if (ok) revokeMutation.mutate(token);
+  };
+
+  const handleDelete = async (token: APIToken) => {
+    const ok = await confirm({
+      title: t('apiTokens.confirm.deleteTitle', { name: token.name }),
+      description: t('apiTokens.confirm.deleteBody'),
+      confirmLabel: t('apiTokens.buttons.delete'),
+      tone: 'danger',
+    });
+    if (ok) deleteMutation.mutate(token);
+  };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +138,7 @@ export default function APITokenManager() {
   };
 
   const startEditing = (token: APIToken) => {
+    setUpdateError(null);
     setEditingToken(token.id);
     setEditData({
       name: token.name,
@@ -124,19 +173,55 @@ export default function APITokenManager() {
     updateMutation.mutate({ id, data: updateData });
   };
 
+  if (!canRead) {
+    return <Notice>{t('common:noPermission')}</Notice>;
+  }
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      <div className="flex h-64 items-center justify-center">
+        <Spinner size={28} label={t('apiTokens.title')} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Created Token Modal */}
+    <div className="flex flex-col gap-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="min-w-0 flex-1 basis-64 text-body text-fg-muted">
+          {t('apiTokens.subtitle')}{' '}
+          <a
+            href="/api/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+          >
+            {t('apiTokens.apiDocs')}
+            <IconExternalLink size={14} />
+          </a>
+        </p>
+        {!showCreateForm && (
+          <Button
+            variant="primary"
+            leadingIcon={<IconPlus />}
+            onClick={() => {
+              setCreateError(null);
+              setShowCreateForm(true);
+            }}
+            disabled={!canWrite}
+            title={canWrite ? undefined : t('common:noPermission')}
+          >
+            {t('apiTokens.createToken')}
+          </Button>
+        )}
+      </div>
+
+      <ResultNotice result={result} onDismiss={clearResult} />
+
+      {/* Shown once, right after creation */}
       {createdToken && (
-        <CreatedTokenModal
+        <CreatedTokenPanel
           token={createdToken}
           onClose={() => {
             setCreatedToken(null);
@@ -145,44 +230,16 @@ export default function APITokenManager() {
         />
       )}
 
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{t('apiTokens.title')}</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {t('apiTokens.subtitle')}
-            <a
-              href="/api/docs"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-2 text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 hover:underline inline-flex items-center gap-1"
-            >
-              {t('apiTokens.apiDocs')}
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-            </a>
-          </p>
-        </div>
-        {!showCreateForm && (
-          <button
-            onClick={() => setShowCreateForm(true)}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-          >
-            {t('apiTokens.createToken')}
-          </button>
-        )}
-      </div>
-
       {/* Create Form */}
       {showCreateForm && !createdToken && (
-        <TokenCreateModal
+        <TokenCreateForm
           formData={formData}
           setFormData={setFormData}
           permissionsData={permissionsData}
           selectedGroup={selectedGroup}
           setSelectedGroup={setSelectedGroup}
           isPending={createMutation.isPending}
+          error={createError}
           onSubmit={handleCreate}
           onCancel={() => {
             setShowCreateForm(false);
@@ -193,21 +250,31 @@ export default function APITokenManager() {
       )}
 
       {/* Token List */}
-      <TokenList
-        tokens={tokens}
-        permissionsData={permissionsData}
-        editingToken={editingToken}
-        editData={editData}
-        setEditData={setEditData}
-        editSelectedGroup={editSelectedGroup}
-        setEditSelectedGroup={setEditSelectedGroup}
-        updatePending={updateMutation.isPending}
-        onStartEdit={startEditing}
-        onCancelEdit={cancelEditing}
-        onUpdate={handleUpdate}
-        onRevoke={(id) => revokeMutation.mutate(id)}
-        onDelete={(id) => deleteMutation.mutate(id)}
-      />
+      {loadError ? (
+        <ErrorBanner
+          title={t('apiTokens.messages.loadFailed')}
+          detail={loadError instanceof Error ? loadError.message : undefined}
+          onRetry={() => refetch()}
+        />
+      ) : (
+        <TokenList
+          tokens={tokens}
+          permissionsData={permissionsData}
+          editingToken={editingToken}
+          editData={editData}
+          setEditData={setEditData}
+          editSelectedGroup={editSelectedGroup}
+          setEditSelectedGroup={setEditSelectedGroup}
+          updatePending={updateMutation.isPending}
+          updateError={updateError}
+          onStartEdit={startEditing}
+          onCancelEdit={cancelEditing}
+          onUpdate={handleUpdate}
+          onRevoke={handleRevoke}
+          onDelete={handleDelete}
+          canWrite={canWrite}
+        />
+      )}
 
       {/* Usage Note */}
       <TokenUsageNote />

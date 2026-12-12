@@ -215,3 +215,28 @@ test.describe('Backup Upload', () => {
   });
 
 });
+
+// A schedule the backup scheduler cannot parse was saved with "settings
+// saved", and automatic backups then stopped. It is refused at the field, the
+// typed text kept, and nothing is stored.
+test.describe('Auto backup schedule', () => {
+  test('an unrunnable schedule is refused at the field', async ({ page, request }) => {
+    const apiHelper = new APIHelper(request);
+    await apiHelper.login();
+    const before = (await apiHelper.getSystemSettings()) as unknown as { auto_backup_schedule: string };
+
+    await page.goto('/settings/backups');
+    const field = page.getByLabel(/Backup Schedule/i);
+    await expect(field).toBeVisible({ timeout: TIMEOUTS.medium });
+    await field.fill('every night');
+    await page.getByRole('button', { name: /^Save Changes$/ }).click();
+
+    await expect(page.getByText(/Auto backup cannot run on this schedule/)).toBeVisible();
+    await expect(field).toHaveValue('every night');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toBeFocused();
+
+    const after = (await apiHelper.getSystemSettings()) as unknown as { auto_backup_schedule: string };
+    expect(after.auto_backup_schedule).toBe(before.auto_backup_schedule);
+  });
+});

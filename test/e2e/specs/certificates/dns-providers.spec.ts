@@ -3,6 +3,7 @@ import { DnsProviderPage } from '../../pages';
 import { TestDataFactory } from '../../utils/test-data-factory';
 import { APIHelper } from '../../utils/api-helper';
 import { TIMEOUTS } from '../../fixtures/test-data';
+import { cancelConfirm } from '../../utils/confirm-dialog';
 
 test.describe('DNS Provider Management', () => {
   let dnsProviderPage: DnsProviderPage;
@@ -50,19 +51,32 @@ test.describe('DNS Provider Management', () => {
       await expect(dnsProviderPage.typeSelect).toBeVisible();
     });
 
-    test('should create manual DNS provider via UI', async () => {
+    test('should create manual DNS provider via UI', async ({ request }) => {
       const providerName = `manual-ui-${Date.now()}`;
 
-      await dnsProviderPage.goto();
-      await dnsProviderPage.clickAddProvider();
-      await dnsProviderPage.fillName(providerName);
-      await dnsProviderPage.selectType('manual');
-      await dnsProviderPage.save();
+      try {
+        await dnsProviderPage.goto();
+        await dnsProviderPage.clickAddProvider();
+        await dnsProviderPage.fillName(providerName);
+        await dnsProviderPage.selectType('manual');
+        await dnsProviderPage.save();
 
-      // Verify provider exists after form closes
-      await dnsProviderPage.waitForLoad();
-      const exists = await dnsProviderPage.providerExists(providerName);
-      expect(exists).toBeTruthy();
+        // Verify provider exists after form closes
+        await dnsProviderPage.waitForLoad();
+        const exists = await dnsProviderPage.providerExists(providerName);
+        expect(exists).toBeTruthy();
+      } finally {
+        // Created through the UI, so the API helper does not know its id:
+        // find it by name and delete it, or every run leaves one behind.
+        // (apiHelper.getDnsProviders() expects a bare array and returns [] for
+        // the paged { data } answer, so ask the API directly.)
+        const headers = { Authorization: `Bearer ${await apiHelper.getToken()}` };
+        const res = await request.get('/api/v1/dns-providers?per_page=100', { headers });
+        const { data = [] } = (await res.json()) as { data?: { id: string; name: string }[] };
+        for (const p of data.filter((x) => x.name === providerName)) {
+          await apiHelper.deleteDnsProvider(p.id);
+        }
+      }
     });
 
     test('should show Cloudflare fields when type selected', async () => {
@@ -108,6 +122,27 @@ test.describe('DNS Provider Management', () => {
       // Count should remain the same
       const finalCount = await dnsProviderPage.getProviderCount();
       expect(finalCount).toBe(initialCount);
+    });
+
+    test('Esc asks before discarding typed input; Cancel closes at once', async ({ page }) => {
+      await dnsProviderPage.goto();
+      await dnsProviderPage.clickAddProvider();
+
+      // Untouched form: Esc closes without a question.
+      await page.keyboard.press('Escape');
+      await expect(dnsProviderPage.modal).toBeHidden();
+
+      await dnsProviderPage.clickAddProvider();
+      await dnsProviderPage.fillName('should-not-be-saved');
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('confirm-dialog')).toContainText(/discard/i);
+      await cancelConfirm(page);
+      await expect(dnsProviderPage.modal).toBeVisible();
+      await expect(dnsProviderPage.nameInput).toHaveValue('should-not-be-saved');
+
+      // Cancel is a plain close.
+      await dnsProviderPage.cancel();
+      await expect(dnsProviderPage.modal).toBeHidden();
     });
   });
 

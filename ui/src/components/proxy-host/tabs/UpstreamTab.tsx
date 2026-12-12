@@ -3,7 +3,24 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getUpstream, updateUpstream, deleteUpstream, getUpstreamHealth } from '../../../api/security'
 import type { CreateUpstreamRequest } from '../../../types/security'
-import { useDialogFocus } from '../../../hooks/useDialogFocus'
+import { createPortal } from 'react-dom'
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  IconPlus,
+  IconTrash,
+  Input,
+  ModalBody,
+  ModalFooter,
+  ModalShell,
+  Notice,
+  Section,
+  Select,
+  Spinner,
+} from '../../ui'
+import { OptionCheckbox } from '../OptionCheckbox'
 
 interface ServerEntry {
   address: string
@@ -34,7 +51,6 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const fid = useId()
-  const deleteDialog = useDialogFocus(showDeleteConfirm)
 
   // Fetch upstream config
   const { data: upstream, isLoading } = useQuery({
@@ -135,350 +151,241 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <svg className="animate-spin w-6 h-6 text-primary-600" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-        </svg>
-      </div>
+      <Section>
+        <div className="flex items-center justify-center py-8 text-accent">
+          <Spinner size={24} />
+        </div>
+      </Section>
     )
   }
 
-  return (
-    <div className="space-y-6">
-      {/* Description */}
-      <p className="text-sm text-slate-500 dark:text-slate-400">{t('upstream.description')}</p>
+  const smallNumber = 'w-20 text-center'
 
+  return (
+    <>
       {/* Feedback */}
       {feedback && (
-        <div className={`p-3 rounded-lg text-sm ${
-          feedback.type === 'success'
-            ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800'
-            : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
-        }`}>
+        <Notice tone={feedback.type === 'success' ? 'success' : 'danger'} role={feedback.type === 'success' ? 'status' : 'alert'}>
           {feedback.message}
-        </div>
+        </Notice>
       )}
 
-      {/* Upstream Scheme (http / https) */}
-      <div>
-        <label htmlFor={`${fid}-scheme`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-          {t('upstream.scheme')}
-        </label>
-        <select
-          id={`${fid}-scheme`}
-          value={scheme}
-          onChange={(e) => setScheme(e.target.value === 'https' ? 'https' : 'http')}
-          className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-        >
-          <option value="http">HTTP</option>
-          <option value="https">HTTPS</option>
-        </select>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          {t('upstream.schemeHint')}
-        </p>
-      </div>
+      <Section>
+        <p className="text-sm text-fg-muted">{t('upstream.description')}</p>
+        {/* Upstream Scheme (http / https) */}
+        <Field label={t('upstream.scheme')} hint={t('upstream.schemeHint')}>
+          <Select value={scheme} onChange={(e) => setScheme(e.target.value === 'https' ? 'https' : 'http')}>
+            <option value="http">HTTP</option>
+            <option value="https">HTTPS</option>
+          </Select>
+        </Field>
 
-      {/* Load Balance Method */}
-      <div>
-        <label htmlFor={`${fid}-loadBalance`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-          {t('upstream.loadBalance')}
-        </label>
-        <select
-          id={`${fid}-loadBalance`}
-          value={loadBalance}
-          onChange={(e) => setLoadBalance(e.target.value)}
-          className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-        >
-          <option value="round_robin">{t('upstream.methods.roundRobin')}</option>
-          <option value="least_conn">{t('upstream.methods.leastConn')}</option>
-          <option value="ip_hash">{t('upstream.methods.ipHash')}</option>
-          <option value="random">{t('upstream.methods.random')}</option>
-        </select>
-      </div>
+        {/* Load Balance Method */}
+        <Field label={t('upstream.loadBalance')}>
+          <Select value={loadBalance} onChange={(e) => setLoadBalance(e.target.value)}>
+            <option value="round_robin">{t('upstream.methods.roundRobin')}</option>
+            <option value="least_conn">{t('upstream.methods.leastConn')}</option>
+            <option value="ip_hash">{t('upstream.methods.ipHash')}</option>
+            <option value="random">{t('upstream.methods.random')}</option>
+          </Select>
+        </Field>
 
-      {/* Keepalive */}
-      <div>
-        <label htmlFor={`${fid}-keepalive`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-          {t('upstream.keepalive')}
-        </label>
-        <input
-          id={`${fid}-keepalive`}
-          type="number"
-          min={0}
-          value={keepalive}
-          onChange={(e) => setKeepalive(parseInt(e.target.value) || 0)}
-          className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-        />
-      </div>
+        {/* Keepalive */}
+        <Field label={t('upstream.keepalive')}>
+          <Input
+            type="number"
+            min={0}
+            value={keepalive}
+            onChange={(e) => setKeepalive(parseInt(e.target.value) || 0)}
+          />
+        </Field>
+      </Section>
 
       {/* Backend Servers */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-            {t('upstream.backendServers')}
-          </label>
-          <button
-            type="button"
-            onClick={addServer}
-            className="text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 transition-colors"
-          >
-            + {t('upstream.addServer')}
-          </button>
-        </div>
-
+      <Section
+        title={t('upstream.backendServers')}
+        action={
+          <Button size="sm" variant="ghost" leadingIcon={<IconPlus />} onClick={addServer}>
+            {t('upstream.addServer')}
+          </Button>
+        }
+      >
         {servers.length === 0 ? (
-          <div className="text-center py-8 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
-            <p className="text-sm text-slate-500 dark:text-slate-400">{t('upstream.noServers')}</p>
-          </div>
+          <p className="rounded-control bg-well px-4 py-6 text-center text-sm text-fg-subtle">{t('upstream.noServers')}</p>
         ) : (
-          <div className="space-y-3">
+          <ul className="flex flex-col gap-2">
             {servers.map((server, index) => (
-              <div key={index} className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+              <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control bg-well p-3">
                 {/* Address */}
-                <input
+                <Input
                   type="text"
                   value={server.address}
                   aria-label={t('upstream.backendServers')}
                   onChange={(e) => updateServer(index, 'address', e.target.value)}
                   placeholder={t('upstream.addressPlaceholder')}
-                  className="flex-1 min-w-0 px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm"
+                  className="basis-full sm:flex-1 sm:basis-40"
                 />
                 {/* Port */}
-                <div className="flex items-center gap-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{t('upstream.port')}</span>
-                  <input
+                <label className="inline-flex items-center gap-1.5 text-caption text-fg-muted">
+                  {t('upstream.port')}
+                  <Input
                     type="number"
                     min={1}
                     max={65535}
                     value={server.port}
-                    aria-label={t('upstream.port')}
                     onChange={(e) => updateServer(index, 'port', parseInt(e.target.value) || 80)}
-                    className="w-20 px-2 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm"
+                    className={smallNumber}
                   />
-                </div>
+                </label>
                 {/* Weight */}
-                <div className="flex items-center gap-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{t('upstream.weight')}</span>
-                  <input
+                <label className="inline-flex items-center gap-1.5 text-caption text-fg-muted">
+                  {t('upstream.weight')}
+                  <Input
                     type="number"
                     min={1}
                     max={100}
                     value={server.weight}
-                    aria-label={t('upstream.weight')}
                     onChange={(e) => updateServer(index, 'weight', parseInt(e.target.value) || 1)}
-                    className="w-16 px-2 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm"
+                    className="w-16 text-center"
                   />
-                </div>
-                {/* Backup toggle */}
-                <label className="flex items-center gap-1 cursor-pointer whitespace-nowrap">
-                  <input
-                    type="checkbox"
-                    checked={server.is_backup}
-                    onChange={(e) => updateServer(index, 'is_backup', e.target.checked)}
-                    className="w-4 h-4 text-primary-600 rounded border-slate-300 focus:ring-primary-500"
-                  />
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{t('upstream.backup')}</span>
                 </label>
+                {/* Backup toggle */}
+                <Checkbox
+                  label={<span className="text-caption text-fg-muted">{t('upstream.backup')}</span>}
+                  checked={server.is_backup}
+                  onChange={(e) => updateServer(index, 'is_backup', e.target.checked)}
+                />
                 {/* Remove */}
-                <button
-                  type="button"
+                <IconButton
+                  variant="ghost"
+                  size="sm"
+                  icon={<IconTrash />}
                   onClick={() => removeServer(index)}
                   aria-label={t('common:buttons.remove')}
-                  className="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
+                  title={t('common:buttons.remove')}
+                  className="ms-auto"
+                />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </Section>
 
       {/* Health Check */}
-      <div className={`p-4 rounded-lg border-2 transition-colors ${
-        healthCheckEnabled
-          ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800'
-          : 'bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700'
-      }`}>
-        <label className="flex items-center justify-between cursor-pointer">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-              healthCheckEnabled ? 'bg-emerald-100 dark:bg-emerald-900/40' : 'bg-slate-200 dark:bg-slate-700'
-            }`}>
-              <svg className={`w-5 h-5 ${healthCheckEnabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-            </div>
-            <div>
-              <span className="text-sm font-medium text-slate-900 dark:text-white">
-                {t('upstream.enableHealthCheck')}
-              </span>
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                ({t('upstream.healthCheckNote')})
-              </p>
-            </div>
-          </div>
-          <input
-            type="checkbox"
-            checked={healthCheckEnabled}
-            onChange={(e) => setHealthCheckEnabled(e.target.checked)}
-            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-5 w-5"
-          />
-        </label>
+      <Section>
+        <OptionCheckbox
+          id={`${fid}-health`}
+          checked={healthCheckEnabled}
+          onChange={setHealthCheckEnabled}
+          title={t('upstream.enableHealthCheck')}
+          description={<span className="text-warning">({t('upstream.healthCheckNote')})</span>}
+        />
 
         {healthCheckEnabled && (
-          <div className="mt-4 space-y-4 bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="flex flex-col gap-4 border-t border-subtle pt-4 sm:ms-8">
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor={`${fid}-checkInterval`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  {t('upstream.checkInterval')}
-                </label>
-                <input
-                  id={`${fid}-checkInterval`}
+              <Field label={t('upstream.checkInterval')}>
+                <Input
                   type="number"
                   min={5}
                   value={healthCheckInterval}
                   onChange={(e) => setHealthCheckInterval(parseInt(e.target.value) || 30)}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm"
                 />
-              </div>
-              <div>
-                <label htmlFor={`${fid}-checkTimeout`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  {t('upstream.checkTimeout')}
-                </label>
-                <input
-                  id={`${fid}-checkTimeout`}
+              </Field>
+              <Field label={t('upstream.checkTimeout')}>
+                <Input
                   type="number"
                   min={1}
                   value={healthCheckTimeout}
                   onChange={(e) => setHealthCheckTimeout(parseInt(e.target.value) || 5)}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm"
                 />
-              </div>
+              </Field>
             </div>
-            <div>
-              <label htmlFor={`${fid}-checkPath`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('upstream.checkPath')}
-              </label>
-              <input
-                id={`${fid}-checkPath`}
+            <Field label={t('upstream.checkPath')}>
+              <Input
                 type="text"
                 value={healthCheckPath}
                 onChange={(e) => setHealthCheckPath(e.target.value)}
                 placeholder="/"
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm"
               />
-            </div>
-            <div>
-              <label htmlFor={`${fid}-expectedStatus`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('upstream.expectedStatus')}
-              </label>
-              <input
-                id={`${fid}-expectedStatus`}
+            </Field>
+            <Field label={t('upstream.expectedStatus')}>
+              <Input
                 type="number"
                 min={100}
                 max={599}
                 value={healthCheckExpectedStatus}
                 onChange={(e) => setHealthCheckExpectedStatus(parseInt(e.target.value) || 200)}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm"
               />
-            </div>
+            </Field>
           </div>
         )}
-      </div>
 
-      {/* Health Status Display */}
-      {healthStatus && (
-        <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-2 mb-3">
-            <div className={`w-3 h-3 rounded-full ${healthStatus.is_healthy ? 'bg-green-500' : 'bg-red-500'}`} />
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+        {/* Health Status Display */}
+        {healthStatus && (
+          <div className="rounded-control bg-well px-3.5 py-3">
+            <p className={`flex items-center gap-2 text-sm font-semibold ${healthStatus.is_healthy ? 'text-success' : 'text-danger'}`}>
+              <span aria-hidden="true" className="size-2 rounded-full bg-current" />
               {healthStatus.is_healthy ? t('upstream.healthy') : t('upstream.unhealthy')}
-              {' - '}
-              {healthStatus.healthy_count}/{healthStatus.servers?.length || 0} {t('upstream.serversUp')}
-            </span>
+              <span className="font-normal text-fg-muted">
+                {' - '}
+                {healthStatus.healthy_count}/{healthStatus.servers?.length || 0} {t('upstream.serversUp')}
+              </span>
+            </p>
+            {healthStatus.servers?.map((srv, i) => (
+              <div key={i} className="mt-1.5 flex flex-wrap items-center gap-2 text-caption text-fg-muted">
+                <span aria-hidden="true" className={`size-2 rounded-full ${srv.is_healthy ? 'bg-success' : 'bg-danger'}`} />
+                <span className="font-mono">{srv.address}:{srv.port}</span>
+                <span className="sr-only">{srv.is_healthy ? t('upstream.healthy') : t('upstream.unhealthy')}</span>
+                {srv.is_backup && <span className="rounded-badge bg-chip px-1.5 text-micro text-fg-muted">{t('upstream.backup')}</span>}
+                {srv.response_time_ms !== undefined && (
+                  <span className="text-fg-subtle tabular-nums">{srv.response_time_ms}ms</span>
+                )}
+              </div>
+            ))}
           </div>
-          {healthStatus.servers?.map((srv, i) => (
-            <div key={i} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 py-1">
-              <div className={`w-2 h-2 rounded-full ${srv.is_healthy ? 'bg-green-500' : 'bg-red-500'}`} />
-              <span>{srv.address}:{srv.port}</span>
-              {srv.is_backup && (
-                <span className="px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-[10px]">
-                  {t('upstream.backup')}
-                </span>
-              )}
-              {srv.response_time_ms !== undefined && (
-                <span className="text-slate-400">{srv.response_time_ms}ms</span>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Actions */}
-      <div className="flex items-center justify-between pt-2">
-        {upstream?.id ? (
-          <button
-            type="button"
-            onClick={() => setShowDeleteConfirm(true)}
-            className="text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors"
-          >
-            {t('upstream.deleteUpstream')}
-          </button>
-        ) : (
-          <div />
         )}
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saveMutation.isPending}
-          className="bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white px-6 py-2 rounded-lg shadow-sm text-sm font-medium transition-colors flex items-center gap-2"
-        >
-          {saveMutation.isPending && (
-            <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-          )}
-          {saveMutation.isPending ? t('upstream.saving') : t('upstream.saveUpstream')}
-        </button>
-      </div>
+      </Section>
 
-      {/* Delete Confirm Dialog */}
-      {showDeleteConfirm && (
-        <div role="dialog" aria-modal="true" aria-labelledby={`${fid}-delete-msg`} className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div
-            ref={deleteDialog.panelRef}
-            tabIndex={-1}
-            onKeyDown={deleteDialog.onKeyDown}
-            className="bg-white dark:bg-slate-800 rounded-lg shadow-xl p-6 max-w-sm mx-4 outline-none"
-          >
-            <p id={`${fid}-delete-msg`} className="text-sm text-slate-700 dark:text-slate-300 mb-4">
+      {/* Actions: the upstream saves on its own, not with the form's Save,
+          so its button sits in its own card rather than beside the footer. */}
+      <Section>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {upstream?.id ? (
+            <Button variant="danger" onClick={() => setShowDeleteConfirm(true)}>
+              {t('upstream.deleteUpstream')}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button onClick={handleSave} loading={saveMutation.isPending}>
+            {saveMutation.isPending ? t('upstream.saving') : t('upstream.saveUpstream')}
+          </Button>
+        </div>
+      </Section>
+
+      {/* Delete Confirm Dialog — portaled: the form's animated panel would clip it. */}
+      {createPortal(
+        <ModalShell
+          isOpen={showDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          labelledById={`${fid}-delete-msg`}
+          panelClassName="max-w-sm"
+        >
+          <ModalBody variant="surface" className="pt-6">
+            <p id={`${fid}-delete-msg`} className="text-[0.9375rem] text-fg">
               {t('upstream.deleteConfirm')}
             </p>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-              >
-                {t('common:buttons.cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => deleteMutation.mutate()}
-                disabled={deleteMutation.isPending}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:bg-red-400 rounded-lg transition-colors"
-              >
-                {t('upstream.deleteUpstream')}
-              </button>
-            </div>
-          </div>
-        </div>
+          </ModalBody>
+          <ModalFooter className="border-t-0 pt-0 pb-5">
+            <Button onClick={() => setShowDeleteConfirm(false)}>{t('common:buttons.cancel')}</Button>
+            <Button variant="dangerSolid" onClick={() => deleteMutation.mutate()} loading={deleteMutation.isPending}>
+              {t('upstream.deleteUpstream')}
+            </Button>
+          </ModalFooter>
+        </ModalShell>,
+        document.body,
       )}
-    </div>
+    </>
   )
 }

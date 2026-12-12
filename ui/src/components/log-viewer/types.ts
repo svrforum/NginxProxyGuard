@@ -19,6 +19,8 @@ export interface VisualizationPanelProps {
 }
 
 export interface TagInputProps {
+  /** id of the text input, so a <label htmlFor> names it. */
+  id?: string;
   values: string[];
   onChange: (values: string[]) => void;
   placeholder: string;

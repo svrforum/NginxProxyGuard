@@ -138,6 +138,15 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 		}
 		req.InstanceName = &name
 	}
+	// A schedule the backup scheduler cannot parse used to be saved, and
+	// automatic backups then stopped without a word in the UI.
+	if req.AutoBackupSchedule != nil {
+		schedule := strings.TrimSpace(*req.AutoBackupSchedule)
+		if err := model.ValidateBackupSchedule(schedule); err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": trimInvalidInputPrefix(err), "field": "auto_backup_schedule"})
+		}
+		req.AutoBackupSchedule = &schedule
+	}
 
 	// Raw log storage is mandatory since v2.17.1 — LogCollector depends on it
 	// for access log ingestion (issue #145 silent failure). Operators can still

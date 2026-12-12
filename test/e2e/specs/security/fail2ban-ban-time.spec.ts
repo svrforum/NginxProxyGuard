@@ -4,7 +4,7 @@ import { TestDataFactory } from '../../utils/test-data-factory';
 
 /**
  * A host's permanent ban (ban_time 0) stays permanent (#425): the switch on
- * the Fail2ban page sends only itself, a card whose settings did not load
+ * the Fail2ban page sends only itself, a row whose settings did not load
  * offers nothing to save, and a save that changes the ban time records the
  * old one in the audit log.
  */
@@ -40,15 +40,14 @@ test.describe('Fail2ban ban time (#425)', () => {
     return { domain, id: host.id as string, url };
   }
 
-  test('the switch keeps a permanent ban, and a card that did not load has no switch', async ({ page, request }) => {
+  test('the switch keeps a permanent ban, and a row that did not load has no switch', async ({ page, request }) => {
     const { domain, id, url } = await permanentHost(request);
     const banTime = async () => (await (await request.get(url, { headers: auth })).json()).ban_time;
 
     await page.goto('/waf/fail2ban');
-    const card = page.locator('div', { hasText: domain }).filter({ has: page.locator('input[type="checkbox"]') }).last();
-    const toggle = card.locator('input[type="checkbox"]');
-    await expect(toggle).toBeChecked();
-    await toggle.locator('..').click();
+    const toggle = page.getByRole('row').filter({ hasText: domain }).getByRole('switch');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await toggle.click();
     await expect.poll(async () => (await (await request.get(url, { headers: auth })).json()).enabled).toBe(false);
     expect(await banTime()).toBe(0);
 
@@ -57,9 +56,9 @@ test.describe('Fail2ban ban time (#425)', () => {
     await page.route(`**/api/v1/proxy-hosts/${id}/fail2ban`, (route) =>
       route.request().method() === 'GET' ? route.fulfill({ status: 500, body: '{}' }) : route.continue());
     await page.reload();
-    const failed = page.locator('div', { hasText: domain }).filter({ has: page.getByRole('button', { name: 'Retry' }) }).last();
+    const failed = page.getByRole('row').filter({ hasText: domain });
     await expect(failed.getByRole('button', { name: 'Retry' })).toBeVisible();
-    await expect(failed.locator('input[type="checkbox"]')).toHaveCount(0);
+    await expect(failed.getByRole('switch')).toHaveCount(0);
     expect(await banTime()).toBe(0);
   });
 

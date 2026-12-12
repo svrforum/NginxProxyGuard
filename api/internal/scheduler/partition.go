@@ -387,31 +387,20 @@ func (s *PartitionScheduler) enforceRetention() {
 		}
 	}
 
-	// 3. Drop old log partitions (logs_partitioned)
-	// Access logs, Error logs, WAF logs share the same partitioned table.
-	// We use the maximum retention period among them to be safe, or just AccessLogRetentionDays as it's the main volume.
-	// Since partitions are monthly, we convert days to months.
-	// Default to 1095 days (3 years) ~ 36 months if not set.
-	logRetentionMonths := settings.AccessLogRetentionDays / 30
-	if logRetentionMonths < 1 {
-		logRetentionMonths = 1
-	}
-
-	var droppedLogs int
-	err = s.db.QueryRowContext(ctx, `SELECT drop_old_partitions('logs_p', $1)`, logRetentionMonths).Scan(&droppedLogs)
+	// 3. Drop old access, WAF and error logs (logs_partitioned).
+	// The three share one table and follow the access log retention. The
+	// manual clean-up (POST /logs/cleanup) runs the same function with the
+	// same period, so the two can never disagree about what is old. Legacy
+	// monthly partitions and, on TimescaleDB, chunks are both pruned there;
+	// unpruned chunks grow without bound and large queries then exhaust
+	// max_locks_per_transaction (#152).
+	droppedLogs, err := repository.PruneLogsByRetention(ctx, s.db, settings.AccessLogRetentionDays)
 	if err != nil {
-		log.Printf("[PartitionScheduler] Failed to drop old log partitions: %v", err)
-	} else if droppedLogs > 0 {
-		log.Printf("[PartitionScheduler] Dropped %d old log partitions (retention: %d months)", droppedLogs, logRetentionMonths)
+		log.Printf("[PartitionScheduler] Failed to drop old logs: %v", err)
 	}
-
-	// 3b. Drop old TimescaleDB chunks for logs_partitioned.
-	// drop_old_partitions() above only matches legacy native partitions named
-	// 'logs_p%'. Once logs_partitioned is a TimescaleDB hypertable its chunks live
-	// in _timescaledb_internal as _hyper_* and are never matched, so chunks would
-	// otherwise grow unbounded — large queries then lock every chunk and exhaust
-	// max_locks_per_transaction. Prune them with drop_chunks. (Issue #152)
-	s.dropOldChunks(ctx, "logs_partitioned", settings.AccessLogRetentionDays)
+	if droppedLogs > 0 {
+		log.Printf("[PartitionScheduler] Dropped %d old log partitions/chunks (retention: %d days)", droppedLogs, settings.AccessLogRetentionDays)
+	}
 
 	// system_logs and audit_logs are hypertables too. Their row-level DELETE
 	// cleanup (and audit_logs had no retention at all) leaves empty chunks behind,

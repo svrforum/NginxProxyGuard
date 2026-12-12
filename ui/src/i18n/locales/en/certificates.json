@@ -41,8 +41,11 @@
     "collapse": "Collapse",
     "noResults": "No certificates match your search criteria.",
     "searchClear": "Clear search",
-    "bulkDeleteErrors": "Delete All Error Certificates",
+    "bulkDeleteErrorsCount_one": "Delete {{count}} error certificate",
+    "bulkDeleteErrorsCount_other": "Delete {{count}} error certificates",
+    "moreActions": "More actions",
     "sort": {
+      "label": "Sort",
       "createdDesc": "Newest first",
       "createdAsc": "Oldest first",
       "expiresAsc": "Expiring soon",
@@ -102,6 +105,8 @@
     "issuerPem": "Issuer Certificate (PEM, Optional)",
     "issuerHint": "Include intermediate certificate if a chain is required.",
     "cancel": "Cancel",
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard",
     "create": "Create Certificate",
     "errors": {
       "create": "Failed to create certificate",
@@ -143,10 +148,13 @@
     "downloadError": "Failed to download certificate",
     "updateSuccess": "Certificate updated successfully",
     "updateFailed": "Failed to update certificate",
-    "bulkDeleteConfirm": "Are you sure you want to delete all error certificates? This action cannot be undone.",
+    "bulkDeleteConfirmCount_one": "Delete the {{count}} certificate in the error state?",
+    "bulkDeleteConfirmCount_other": "Delete all {{count}} certificates in the error state?",
     "bulkDeleteSuccess": "{{count}} error certificate(s) deleted.",
     "bulkDeleteFailed": "Failed to delete error certificates",
-    "deleteInUse": "This certificate is still in use. Unassign it from the hosts listed under \"Linked hosts\" first — redirect hosts count too."
+    "deleteInUse": "This certificate is still in use. Unassign it from the hosts listed under \"Linked hosts\" first — redirect hosts count too.",
+    "deleteConfirmNamed": "Delete the certificate '{{name}}'?",
+    "deleteWarning": "The certificate and its private key are deleted. This cannot be undone."
   },
   "dnsProviders": {
     "title": "DNS Providers",
@@ -177,6 +185,9 @@
     "edit": "Edit",
     "delete": "Delete",
     "confirmDelete": "Are you sure you want to delete this DNS provider?",
+    "deleteConfirmNamed": "Delete the DNS provider '{{name}}'?",
+    "deleteWarning": "Its stored credentials are deleted too. This cannot be undone.",
+    "deleteFailed": "Could not delete the DNS provider",
     "form": {
       "addTitle": "Add DNS Provider",
       "editTitle": "Edit DNS Provider",
@@ -334,13 +345,16 @@
     "processing": "Processing...",
     "completed": "Certificate issuance completed",
     "inProgress": "Certificate issuance in progress...",
+    "failed": "Certificate issuance failed. See the log above or the certificate list for the reason.",
+    "logsUnavailable": "Could not load the log. Check the certificate list for the result.",
     "pleaseWait": "Please wait..."
   },
   "renewal": {
     "title": "Certificate Renewal",
     "subtitle": "Real-time renewal log",
     "completed": "Certificate renewal completed",
-    "inProgress": "Certificate renewal in progress..."
+    "inProgress": "Certificate renewal in progress...",
+    "failed": "Certificate renewal failed. See the log above or the certificate list for the reason."
   },
   "history": {
     "title": "Certificate History",

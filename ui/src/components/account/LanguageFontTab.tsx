@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Select } from '../ui';
 
-// Font family options (shared with AccountSettings)
-export const FONT_OPTIONS = [
+// Font family options
+const FONT_OPTIONS = [
   { value: 'system', label: 'System Default', labelKo: '시스템 기본' },
   { value: 'gowun-batang', label: 'Gowun Batang', labelKo: '고운 바탕' },
   { value: 'noto-sans-kr', label: 'Noto Sans KR', labelKo: 'Noto Sans KR' },
@@ -19,6 +21,7 @@ interface LanguageFontTabProps {
   onFontFamilyChange: (fontFamily: string) => Promise<void>;
 }
 
+/** Two more cells of the account info grid: language and font. Both apply on change. */
 export function LanguageFontTab({
   currentLanguage,
   supportedLanguages,
@@ -29,37 +32,47 @@ export function LanguageFontTab({
   onFontFamilyChange,
 }: LanguageFontTabProps) {
   const { t } = useTranslation(['auth', 'navigation']);
+  const languageId = useId();
+  const fontId = useId();
 
   return (
     <>
-      <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-        <p className="text-gray-500 dark:text-gray-400 text-sm">{t('navigation:account.language')}</p>
-        <select
+      <div className="flex flex-col gap-1.5 rounded-control bg-well p-4">
+        <label htmlFor={languageId} className="text-caption text-fg-subtle">
+          {t('navigation:account.language')}
+        </label>
+        <Select
+          id={languageId}
+          name="language"
+          size="sm"
           value={currentLanguage}
           onChange={(e) => changeLanguage(e.target.value as 'ko' | 'en')}
-          className="mt-1 w-full px-3 py-1.5 bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded text-gray-900 dark:text-white text-sm focus:border-blue-500 focus:outline-none"
         >
           {supportedLanguages.map((lang) => (
             <option key={lang} value={lang}>
               {languageNames[lang]}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
-      <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-        <p className="text-gray-500 dark:text-gray-400 text-sm">{t('account.info.fontFamily', '폰트')}</p>
-        <select
+      <div className="flex flex-col gap-1.5 rounded-control bg-well p-4">
+        <label htmlFor={fontId} className="text-caption text-fg-subtle">
+          {t('account.info.fontFamily', '폰트')}
+        </label>
+        <Select
+          id={fontId}
+          name="font"
+          size="sm"
           value={currentFontFamily}
           onChange={(e) => onFontFamilyChange(e.target.value)}
           disabled={changingFont}
-          className="mt-1 w-full px-3 py-1.5 bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded text-gray-900 dark:text-white text-sm focus:border-blue-500 focus:outline-none disabled:opacity-50"
         >
           {FONT_OPTIONS.map((font) => (
             <option key={font.value} value={font.value}>
               {currentLanguage === 'ko' ? font.labelKo : font.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     </>
   );

@@ -24,7 +24,7 @@ export type BlockReason =
   | "access_denied"
   | "filter_subscription";
 
-export type BotCategory = "bad_bot" | "ai_bot" | "suspicious" | "search_engine";
+export type BotCategory = "bad_bot" | "ai_bot" | "suspicious" | "search_engine" | "custom";
 
 export interface Log {
   id: string;
@@ -195,7 +195,11 @@ export interface HostLogRulesEntry extends HostLogRules {
 
 export interface LogSettings {
   id: string;
+  /** Stored for compatibility; nothing deletes by it. */
   retention_days: number;
+  /** The maintenance access log retention the clean-up and the daily job
+   *  delete access, WAF and error logs by. Below 1: kept forever. */
+  cleanup_retention_days?: number;
   max_logs_per_type?: number;
   auto_cleanup_enabled: boolean;
   created_at: string;

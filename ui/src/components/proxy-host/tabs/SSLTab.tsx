@@ -3,8 +3,25 @@ import type { CreateProxyHostRequest } from '../../../types/proxy-host'
 import type { CreateCertificateRequest } from '../../../types/certificate'
 import type { CertificateState } from '../types'
 import { useTranslation } from 'react-i18next'
+import { usePermissions } from '../../../hooks/usePermissions'
 import { HelpTip } from '../../common/HelpTip'
 import { KeyTypeSelect } from '../../certificate/KeyTypeSelect'
+import {
+  Badge,
+  Checkbox,
+  EmptyState,
+  Field,
+  IconLock,
+  Input,
+  Notice,
+  RadioCard,
+  Section,
+  SegmentedControl,
+  Select,
+  Spinner,
+  Switch,
+} from '../../ui'
+import { OptionCheckbox } from '../OptionCheckbox'
 
 interface DNSProvider {
   id: string
@@ -47,185 +64,141 @@ export function SSLTabContent({
 }: SSLTabProps) {
   const { t } = useTranslation('proxyHost')
   const fid = useId()
+  // Without certificate:read the list is not fetched: say so where the choice
+  // would be. The host's certificate stays as it is on save.
+  const canReadCerts = usePermissions().can('certificate:read')
   const { mode: certMode, data: newCertData, creating: certCreating, error: certError, success: certSuccess, progress: certProgress, elapsedTime: certElapsedTime } = certState
 
   return (
-    <div className="space-y-6">
+    <>
       {/* SSL Enable Toggle */}
-      <div className={`p-4 rounded-lg border-2 transition-colors ${formData.ssl_enabled ? 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800' : 'bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700'
-        }`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center ${formData.ssl_enabled ? 'bg-green-100 dark:bg-green-900/40' : 'bg-slate-200 dark:bg-slate-700'
-              }`}>
-              <svg className={`w-5 h-5 ${formData.ssl_enabled ? 'text-green-600 dark:text-green-400' : 'text-slate-400 dark:text-slate-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <div>
-              <span className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
-                {t('form.ssl.enabled')}
-                <HelpTip contentKey="help.ssl.enabled" />
-              </span>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.ssl.enabledDescription')}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={formData.ssl_enabled}
+      <Section
+        title={
+          <span className="inline-flex items-center">
+            {t('form.ssl.enabled')}
+            <HelpTip contentKey="help.ssl.enabled" />
+          </span>
+        }
+        description={t('form.ssl.enabledDescription')}
+        action={
+          <Switch
+            checked={formData.ssl_enabled ?? false}
             aria-label={t('form.ssl.enabled')}
-            onClick={() => {
-              const enabled = !formData.ssl_enabled
+            onChange={(enabled) => {
               setFormData(prev => ({
                 ...prev,
                 ssl_enabled: enabled,
                 ssl_http2: enabled ? true : prev.ssl_http2,
               }))
             }}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${formData.ssl_enabled ? 'bg-green-500' : 'bg-slate-300 dark:bg-slate-600'
-              }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formData.ssl_enabled ? 'translate-x-6' : 'translate-x-1'
-                }`}
-            />
-          </button>
-        </div>
-      </div>
+          />
+        }
+      />
 
       {formData.ssl_enabled && (
         <>
           {/* Certificate Selection/Creation */}
-          <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-3">
-              <label htmlFor={certMode === 'select' ? `${fid}-certificate` : undefined} className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+          <Section
+            title={
+              <span className="inline-flex items-center">
                 {t('form.ssl.certificate')}
                 <HelpTip contentKey="help.ssl.certificate" />
-              </label>
-              <div className="flex gap-1 bg-slate-200 dark:bg-slate-700 rounded-lg p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setCertMode('select')}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${certMode === 'select' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                >
-                  {t('form.ssl.existingCertificate')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCertMode('create')
+              </span>
+            }
+            action={canReadCerts && (
+              <SegmentedControl
+                size="sm"
+                aria-label={t('form.ssl.certificate')}
+                value={certMode}
+                options={[
+                  { value: 'select', label: t('form.ssl.existingCertificate') },
+                  { value: 'create', label: `+ ${t('form.ssl.createCertificate')}` },
+                ]}
+                onChange={(mode) => {
+                  setCertMode(mode)
+                  if (mode === 'create') {
                     setNewCertData(prev => ({
                       ...prev,
                       domain_names: formData.domain_names.filter(d => d.trim())
                     }))
-                  }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${certMode === 'create' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                >
-                  + {t('form.ssl.createCertificate')}
-                </button>
-              </div>
-            </div>
-
-            {certMode === 'select' ? (
-              <>
-                <select
-                  id={`${fid}-certificate`}
-                  value={formData.certificate_id || ''}
-                  aria-invalid={!!errors.certificate_id}
-                  aria-describedby={errors.certificate_id ? `${fid}-certificate-err` : undefined}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      certificate_id: e.target.value || undefined,
-                    }))
                   }
-                  className={`w-full rounded-lg border px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 dark:text-white ${errors.certificate_id ? 'border-red-300 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'
-                    }`}
-                >
-                  <option value="">{t('form.ssl.selectCertificate')}...</option>
-                  {availableCerts.map((cert) => (
-                    <option key={cert.id} value={cert.id}>
-                      {cert.domain_names.join(', ')} ({cert.provider})
-                    </option>
-                  ))}
-                </select>
-                {errors.certificate_id && (
-                  <p id={`${fid}-certificate-err`} className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.certificate_id}</p>
-                )}
+                }}
+              />
+            )}
+          >
+            {!canReadCerts ? (
+              <>
+                <Notice>{t('common:noPermission')}</Notice>
+                {errors.certificate_id && <p className="text-caption text-danger">{errors.certificate_id}</p>}
+              </>
+            ) : certMode === 'select' ? (
+              <>
+                <Field error={errors.certificate_id}>
+                  <Select
+                    id={`${fid}-certificate`}
+                    aria-label={t('form.ssl.certificate')}
+                    value={formData.certificate_id || ''}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        certificate_id: e.target.value || undefined,
+                      }))
+                    }
+                  >
+                    <option value="">{t('form.ssl.selectCertificate')}...</option>
+                    {availableCerts.map((cert) => (
+                      <option key={cert.id} value={cert.id}>
+                        {cert.domain_names.join(', ')} ({cert.provider})
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
                 {availableCerts.length === 0 && !pendingCerts.length && (
-                  <p className="mt-2 text-xs text-amber-600 bg-amber-50 p-2 rounded flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    {t('form.ssl.noCertificate')}
-                  </p>
+                  <Notice tone="warning">{t('form.ssl.noCertificate')}</Notice>
                 )}
                 {pendingCerts.length > 0 && (
-                  <p className="mt-2 text-xs text-blue-600 bg-blue-50 p-2 rounded flex items-center gap-2">
-                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
+                  <Notice tone="info" icon={<Spinner size={18} />}>
                     {t('form.ssl.pendingCertificates')} ({pendingCerts.length})
-                  </p>
+                  </Notice>
                 )}
               </>
             ) : (
-              <div className="space-y-4">
+              <>
                 {/* Certificate Type Selection */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">{t('form.ssl.certificateProvider')}</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setNewCertData(prev => ({ ...prev, provider: 'letsencrypt' }))}
-                      className={`p-3 rounded-lg border-2 text-left transition-colors ${newCertData.provider === 'letsencrypt'
-                        ? 'bg-green-50 border-green-300 dark:bg-green-900/20 dark:border-green-800'
-                        : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
-                        }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">🔐</span>
-                        <div>
-                          <span className="text-sm font-medium text-slate-900 dark:text-white">Let's Encrypt</span>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">Free, auto-renew</p>
-                        </div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNewCertData(prev => ({ ...prev, provider: 'selfsigned' }))}
-                      className={`p-3 rounded-lg border-2 text-left transition-colors ${newCertData.provider === 'selfsigned'
-                        ? 'bg-amber-50 border-amber-300 dark:bg-amber-900/20 dark:border-amber-800'
-                        : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
-                        }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">📜</span>
-                        <div>
-                          <span className="text-sm font-medium text-slate-900 dark:text-white">Self-Signed</span>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">For testing</p>
-                        </div>
-                      </div>
-                    </button>
+                <div role="radiogroup" aria-labelledby={`${fid}-provider`} className="flex min-w-0 flex-col gap-1.5">
+                  <span id={`${fid}-provider`} className="text-label text-fg-muted">{t('form.ssl.certificateProvider')}</span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <RadioCard
+                      name={`${fid}-cert-provider`}
+                      value="letsencrypt"
+                      checked={newCertData.provider === 'letsencrypt'}
+                      onChange={() => setNewCertData(prev => ({ ...prev, provider: 'letsencrypt' }))}
+                      title="Let's Encrypt"
+                      description="Free, auto-renew"
+                    />
+                    <RadioCard
+                      name={`${fid}-cert-provider`}
+                      value="selfsigned"
+                      checked={newCertData.provider === 'selfsigned'}
+                      onChange={() => setNewCertData(prev => ({ ...prev, provider: 'selfsigned' }))}
+                      title="Self-Signed"
+                      description="For testing"
+                    />
                   </div>
                 </div>
 
                 {/* Domains to cover */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Domains (from above)</label>
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <span className="text-label text-fg-muted">Domains (from above)</span>
                   <div className="flex flex-wrap gap-1.5">
                     {newCertData.domain_names.length > 0 ? (
                       newCertData.domain_names.map((domain, i) => (
-                        <span key={i} className="px-2 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-xs rounded-full">
-                          {domain}
-                        </span>
+                        <Badge key={i} className="max-w-full">
+                          <span className="truncate" title={domain}>{domain}</span>
+                        </Badge>
                       ))
                     ) : (
-                      <span className="text-xs text-slate-500 dark:text-slate-400 italic">Add domains in the Basic tab first</span>
+                      <span className="text-caption text-fg-subtle">Add domains in the Basic tab first</span>
                     )}
                   </div>
                 </div>
@@ -235,12 +208,11 @@ export function SSLTabContent({
                   <>
                     {/* DNS Provider */}
                     {dnsProviders.some((p) => p.provider_type !== 'infomaniak') && (
-                      <div>
-                        <label htmlFor={`${fid}-dns-provider`} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                          {t('form.ssl.dnsProvider')} ({t('form.ssl.dnsChallenge')})
-                        </label>
-                        <select
-                          id={`${fid}-dns-provider`}
+                      <Field
+                        label={`${t('form.ssl.dnsProvider')} (${t('form.ssl.dnsChallenge')})`}
+                        hint="Use DNS challenge for wildcard certs or when port 80 isn't accessible"
+                      >
+                        <Select
                           value={newCertData.dns_provider_id || ''}
                           onChange={(e) =>
                             setNewCertData((prev) => ({
@@ -248,7 +220,6 @@ export function SSLTabContent({
                               dns_provider_id: e.target.value || undefined,
                             }))
                           }
-                          className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 dark:text-white"
                         >
                           <option value="">{t('form.ssl.httpChallenge')}</option>
                           {dnsProviders.filter((p) => p.provider_type !== 'infomaniak').map((p) => (
@@ -256,11 +227,8 @@ export function SSLTabContent({
                               {p.name} ({p.provider_type})
                             </option>
                           ))}
-                        </select>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          Use DNS challenge for wildcard certs or when port 80 isn't accessible
-                        </p>
-                      </div>
+                        </Select>
+                      </Field>
                     )}
 
                     <KeyTypeSelect
@@ -270,31 +238,23 @@ export function SSLTabContent({
                     />
 
                     {/* Auto-renew */}
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={newCertData.auto_renew}
-                        onChange={(e) =>
-                          setNewCertData((prev) => ({
-                            ...prev,
-                            auto_renew: e.target.checked,
-                          }))
-                        }
-                        className="rounded border-slate-300 text-green-600 focus:ring-green-500"
-                      />
-                      <span className="text-sm text-slate-700 dark:text-slate-300">Auto-renew before expiry</span>
-                    </label>
+                    <Checkbox
+                      label={<span className="text-sm">Auto-renew before expiry</span>}
+                      checked={newCertData.auto_renew}
+                      onChange={(e) =>
+                        setNewCertData((prev) => ({
+                          ...prev,
+                          auto_renew: e.target.checked,
+                        }))
+                      }
+                    />
                   </>
                 )}
 
                 {/* Self-signed validity */}
                 {newCertData.provider === 'selfsigned' && (
-                  <div>
-                    <label htmlFor={`${fid}-validity`} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Validity (days)
-                    </label>
-                    <input
-                      id={`${fid}-validity`}
+                  <Field label="Validity (days)">
+                    <Input
                       type="number"
                       value={newCertData.validity_days || 365}
                       onChange={(e) =>
@@ -305,22 +265,18 @@ export function SSLTabContent({
                       }
                       min={1}
                       max={3650}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors bg-white dark:bg-slate-700 dark:text-white"
                     />
-                  </div>
+                  </Field>
                 )}
 
                 {/* Certificate issuance progress */}
                 {certCreating && certProgress && (
-                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <div className="flex items-center gap-3 mb-3">
-                      <svg className="w-5 h-5 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                      </svg>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-blue-800">{certProgress}</p>
-                        <p className="text-xs text-blue-600 mt-0.5">
+                  <div role="status" className="flex flex-col gap-3 rounded-control bg-well p-4">
+                    <div className="flex items-center gap-3">
+                      <Spinner size={20} className="text-accent" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-fg">{certProgress}</p>
+                        <p className="mt-0.5 text-caption text-fg-muted">
                           {newCertData.provider === 'letsencrypt'
                             ? 'Let\'s Encrypt is validating your domain. This usually takes 10-30 seconds.'
                             : 'Generating self-signed certificate...'}
@@ -328,153 +284,80 @@ export function SSLTabContent({
                       </div>
                     </div>
                     {/* Progress bar */}
-                    <div className="relative h-2 bg-blue-200 rounded-full overflow-hidden">
+                    <div className="h-2 overflow-hidden rounded-full bg-control">
                       <div
-                        className="absolute inset-y-0 left-0 bg-blue-500 rounded-full transition-all duration-500"
+                        className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out"
                         style={{ width: `${Math.min((certElapsedTime / 30) * 100, 95)}%` }}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
                     </div>
-                    <p className="text-xs text-blue-500 mt-2 text-center">
+                    <p className="text-center text-caption text-fg-subtle tabular-nums">
                       Elapsed: {certElapsedTime}s (timeout: 120s)
                     </p>
                   </div>
                 )}
 
-                {certError && (
-                  <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-center gap-2">
-                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    {certError}
-                  </div>
-                )}
-                {certSuccess && (
-                  <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 flex items-center gap-2">
-                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    {certSuccess}
-                  </div>
-                )}
+                {certError && <Notice tone="danger" role="alert">{certError}</Notice>}
+                {certSuccess && <Notice tone="success" role="status">{certSuccess}</Notice>}
 
                 {/* Info message - only show when not creating */}
                 {!certCreating && (
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700 flex items-start gap-2">
-                    <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>
-                      {newCertData.provider === 'letsencrypt'
-                        ? 'Let\'s Encrypt certificate will be issued when you click "Create Proxy Host". This may take 10-30 seconds.'
-                        : 'Certificate will be created when you click "Create Proxy Host".'}
-                    </span>
-                  </div>
+                  <Notice tone="info">
+                    {newCertData.provider === 'letsencrypt'
+                      ? 'Let\'s Encrypt certificate will be issued when you click "Create Proxy Host". This may take 10-30 seconds.'
+                      : 'Certificate will be created when you click "Create Proxy Host".'}
+                  </Notice>
                 )}
-              </div>
+              </>
             )}
-          </div>
+          </Section>
 
           {/* SSL Options */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Force HTTPS */}
-            <label className={`flex items-center gap-3 p-4 rounded-lg border cursor-pointer transition-colors ${formData.ssl_force_https ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}>
-              <input
-                type="checkbox"
-                checked={formData.ssl_force_https}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    ssl_force_https: e.target.checked,
-                  }))
-                }
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          <Section>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <OptionCheckbox
+                id={`${fid}-force-https`}
+                checked={formData.ssl_force_https ?? false}
+                onChange={(checked) => setFormData((prev) => ({ ...prev, ssl_force_https: checked }))}
+                title={t('form.ssl.forceHttps')}
+                titleExtra={<HelpTip contentKey="help.ssl.forceHttps" />}
+                description={t('form.ssl.forceHttpsDescription')}
               />
-              <div>
-                <span className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
-                  {t('form.ssl.forceHttps')}
-                  <HelpTip contentKey="help.ssl.forceHttps" />
-                </span>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.ssl.forceHttpsDescription')}</p>
-              </div>
-            </label>
-
-            {/* HTTP/2 */}
-            <label className={`flex items-center gap-3 p-4 rounded-lg border cursor-pointer transition-colors ${formData.ssl_http2 ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}>
-              <input
-                type="checkbox"
-                checked={formData.ssl_http2}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    ssl_http2: e.target.checked,
-                  }))
-                }
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              <OptionCheckbox
+                id={`${fid}-http2`}
+                checked={formData.ssl_http2 ?? false}
+                onChange={(checked) => setFormData((prev) => ({ ...prev, ssl_http2: checked }))}
+                title={t('form.ssl.http2')}
+                titleExtra={<HelpTip contentKey="help.ssl.http2" />}
+                description={t('form.ssl.http2Description')}
               />
-              <div>
-                <span className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
-                  {t('form.ssl.http2')}
-                  <HelpTip contentKey="help.ssl.http2" />
-                </span>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.ssl.http2Description')}</p>
-              </div>
-            </label>
-          </div>
-
-          {/* HTTP/3 */}
-          <div className={`p-4 rounded-lg border-2 transition-colors ${formData.ssl_http3 ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800' : 'bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700'
-            }`}>
-            <label htmlFor={`${fid}-http3`} className="flex items-center justify-between cursor-pointer">
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${formData.ssl_http3 ? 'bg-emerald-100 dark:bg-emerald-900/40' : 'bg-slate-200 dark:bg-slate-700'
-                  }`}>
-                  <span className="text-lg">🚀</span>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
-                      {t('form.ssl.http3')}
-                      <HelpTip contentKey="help.ssl.http3" />
-                    </span>
-                    <span className="px-1.5 py-0.5 text-xs font-medium bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded">Fast</span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{t('form.ssl.http3Description')}</p>
-                </div>
-              </div>
-              <input
-                id={`${fid}-http3`}
-                type="checkbox"
-                checked={formData.ssl_http3}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    ssl_http3: e.target.checked,
-                  }))
-                }
-                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-5 w-5"
-              />
-            </label>
+            </div>
+            <OptionCheckbox
+              id={`${fid}-http3`}
+              checked={formData.ssl_http3 ?? false}
+              onChange={(checked) => setFormData((prev) => ({ ...prev, ssl_http3: checked }))}
+              title={t('form.ssl.http3')}
+              titleExtra={
+                <>
+                  <HelpTip contentKey="help.ssl.http3" />
+                  <Badge>Fast</Badge>
+                </>
+              }
+              description={t('form.ssl.http3Description')}
+            />
             {formData.ssl_http3 && (
-              <p className="mt-3 text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 p-2 rounded border border-slate-200 dark:border-slate-700">
+              <p className="rounded-control bg-well px-3.5 py-2.5 text-caption text-fg-muted">
                 HTTP/3 uses QUIC protocol over UDP port 443. The Alt-Svc header will be sent to advertise HTTP/3 support to browsers.
               </p>
             )}
-          </div>
-
+          </Section>
         </>
       )}
 
       {!formData.ssl_enabled && (
-        <div className="text-center py-8 text-slate-500">
-          <svg className="w-12 h-12 mx-auto mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-          <p>{t('form.ssl.disabledHint')}</p>
-        </div>
+        <Section>
+          <EmptyState icon={<IconLock />} title={t('form.ssl.disabledHint')} />
+        </Section>
       )}
-    </div>
+    </>
   )
 }

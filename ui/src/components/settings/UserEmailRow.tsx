@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { setUserEmail } from '../../api/rbac'
+import { Badge, Button, Input } from '../ui'
+import { usePermissions } from '../../hooks/usePermissions'
 
 /** Addresses NPG makes up for accounts that were never given one. They keep the
  *  column populated but can never match an identity provider, so the row says
@@ -25,6 +27,7 @@ function isPlaceholder(email: string): boolean {
 export function UserEmailRow({ userId, email }: { userId: string; email: string }) {
   const { t } = useTranslation(['settings', 'common'])
   const queryClient = useQueryClient()
+  const canWrite = usePermissions().can('user:write')
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(email)
   const [error, setError] = useState('')
@@ -42,59 +45,71 @@ export function UserEmailRow({ userId, email }: { userId: string; email: string 
   if (editing) {
     return (
       <div className="py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="email"
-            value={value}
-            autoFocus
-            onChange={(e) => setValue(e.target.value)}
-            className="min-w-0 flex-1 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-            placeholder={t('users.emailPlaceholder')}
-          />
-          <button
-            onClick={() => save.mutate()}
-            disabled={save.isPending || !value.trim() || value.trim() === email}
-            className="px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
-          >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            save.mutate()
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <div className="min-w-0 flex-1 basis-56">
+            <Input
+              type="email"
+              size="sm"
+              value={value}
+              autoFocus
+              aria-label={t('users.email')}
+              aria-invalid={error ? true : undefined}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={t('users.emailPlaceholder')}
+            />
+          </div>
+          <Button type="submit" variant="primary" size="sm" disabled={!value.trim() || value.trim() === email} loading={save.isPending}>
             {t('common:buttons.save')}
-          </button>
-          <button
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setEditing(false)
               setValue(email)
               setError('')
             }}
-            className="px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg"
           >
             {t('common:buttons.cancel')}
-          </button>
-        </div>
-        {error && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{error}</p>}
+          </Button>
+        </form>
+        {error && (
+          <p role="alert" className="mt-1.5 text-caption text-danger">
+            {error}
+          </p>
+        )}
       </div>
     )
   }
 
   return (
     <div className="flex items-center justify-between gap-2 py-2">
-      <span className="text-sm text-slate-500 dark:text-slate-400">{t('users.email')}</span>
+      <span className="text-body text-fg-muted">{t('users.email')}</span>
       <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate font-mono text-xs text-slate-900 dark:text-slate-100" title={email}>
+        <span className="truncate font-mono text-sm text-fg" title={email}>
           {email || '—'}
         </span>
         {isPlaceholder(email) && (
-          <span
-            className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-            title={t('users.emailPlaceholderHint')}
-          >
+          <Badge tone="warning" className="shrink-0" title={t('users.emailPlaceholderHint')}>
             {t('users.emailPlaceholderBadge')}
-          </span>
+          </Badge>
         )}
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => setEditing(true)}
-          className="shrink-0 text-xs text-primary-600 hover:underline dark:text-primary-400"
+          disabled={!canWrite}
+          title={canWrite ? undefined : t('common:noPermission')}
         >
           {t('common:buttons.edit')}
-        </button>
+        </Button>
       </span>
     </div>
   )

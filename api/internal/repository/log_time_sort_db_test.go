@@ -2,9 +2,7 @@ package repository
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
-	"os"
 	"sort"
 	"testing"
 	"time"
@@ -19,30 +17,13 @@ import (
 // Walked page by page, it must return every row once, in request order, even
 // with rows stored seconds after their requests, one stored minutes late and
 // one whose request time is ahead of its insert time (#373). Runs against the
-// Postgres NPG_TEST_DATABASE_URL names, in a temporary table of its own.
+// Postgres NPG_TEST_DATABASE_URL names, in a schema of its own holding
+// logs_partitioned as a fresh install creates it (001_init.sql), so a column
+// the list query starts to read is already there.
 func TestListTimeSortReadsEveryRowInRequestOrder(t *testing.T) {
-	dsn := os.Getenv("NPG_TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("NPG_TEST_DATABASE_URL not set — skipping DB-backed time sort test")
-	}
-	sqlDB, err := sql.Open("postgres", dsn)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	defer sqlDB.Close()
-	sqlDB.SetMaxOpenConns(1) // the temporary table lives in one session
+	sqlDB, schema := openSchemaTestDB(t)
+	createLogsTable(t, sqlDB, schema)
 	ctx := context.Background()
-	if _, err := sqlDB.ExecContext(ctx, `CREATE TEMP TABLE logs_partitioned (
-		id uuid PRIMARY KEY, log_type text, timestamp timestamptz NOT NULL, host text, client_ip inet,
-		geo_country text, geo_country_code text, geo_org text,
-		request_method text, request_uri text, status_code int,
-		body_bytes_sent bigint, request_time double precision,
-		upstream_addr text, upstream_status text, http_user_agent text,
-		severity text, error_message text, rule_id bigint, rule_message text, action_taken text,
-		block_reason text, bot_category text, exploit_rule text,
-		created_at timestamptz NOT NULL)`); err != nil {
-		t.Fatalf("create table: %v", err)
-	}
 
 	type row struct {
 		id     string

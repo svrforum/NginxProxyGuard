@@ -1,9 +1,12 @@
-import { Page, Locator, Dialog, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * Proxy Host Form (modal) page object model.
- * The form is a multi-tab wizard inside a .fixed.inset-0 modal overlay.
+ * The form is a multi-tab wizard inside a .fixed.inset-0 modal overlay
+ * (ModalShell). Tabs are role="tab"; switches are role="switch"; options saved
+ * with the form are labelled checkboxes; tri-states are labelled radiogroups.
  * In create mode, "Save/Create" only appears on the last tab; other tabs show "Next".
  * In edit mode, "Save" is always visible.
  */
@@ -14,7 +17,7 @@ export class ProxyHostFormPage {
   readonly modal: Locator;
   readonly closeButton: Locator;
 
-  // Tabs (have emoji prefixes like "🌐 Basic", "🔒 SSL/TLS")
+  // Tabs (role="tab", an icon and the label)
   readonly basicTab: Locator;
   readonly sslTab: Locator;
   readonly securityTab: Locator;
@@ -40,16 +43,15 @@ export class ProxyHostFormPage {
   readonly certificateSelect: Locator;
 
   // Security tab fields
-  // WAF, GeoIP and Bot Filter are all tri-state (#198): the old on/off checkboxes
-  // were replaced by a shared InheritOverrideControl (Inherit / Override / Disable
-  // segmented radio). Each feature's radiogroup is anchored by document order —
-  // the first radiogroup *following* the feature's title span is that feature's
-  // own control — so the sibling tri-states (identical radio labels) aren't matched.
+  // WAF, GeoIP and Bot Filter are all tri-state (#198): a shared
+  // InheritOverrideControl (Inherit / Override / Disable segmented radio). Each
+  // feature's radiogroup is named after the feature, so the sibling tri-states
+  // (identical radio labels) are told apart by name.
   readonly wafGroup: Locator;
   readonly geoipGroup: Locator;
   readonly botFilterGroup: Locator;
-  // WAF mode / paranoia / threshold live in the WAF card (border-2 wrapper), which
-  // only renders its inner fields in the Override state.
+  // WAF mode / paranoia / threshold live in the WAF section (a region named
+  // after it), which only renders its inner fields in the Override state.
   readonly wafCard: Locator;
 
   // Save progress modal
@@ -63,54 +65,50 @@ export class ProxyHostFormPage {
 
     // Modal container - the fixed overlay
     this.modal = page.locator('.fixed.inset-0').first();
-    this.closeButton = this.modal.locator('button').filter({ has: page.locator('svg') }).first();
+    this.closeButton = this.modal.getByRole('button', { name: /^(close|닫기)$/i }).first();
 
-    // Tabs - scoped to the form modal, handle emoji prefixes
+    // Tabs - scoped to the form modal
     const formArea = page.locator('.fixed.inset-0');
-    this.basicTab = formArea.locator('button, [role="tab"]').filter({ hasText: /basic/i }).first();
-    this.sslTab = formArea.locator('button, [role="tab"]').filter({ hasText: /ssl/i }).first();
-    this.securityTab = formArea.locator('button, [role="tab"]').filter({ hasText: /security/i }).first();
-    this.performanceTab = formArea.locator('button, [role="tab"]').filter({ hasText: /performance/i }).first();
-    this.advancedTab = formArea.locator('button, [role="tab"]').filter({ hasText: /advanced/i }).first();
-    this.protectionTab = formArea.locator('button, [role="tab"]').filter({ hasText: /protection/i }).first();
+    this.basicTab = formArea.getByRole('tab', { name: /basic/i }).first();
+    this.sslTab = formArea.getByRole('tab', { name: /ssl/i }).first();
+    this.securityTab = formArea.getByRole('tab', { name: /security/i }).first();
+    this.performanceTab = formArea.getByRole('tab', { name: /performance/i }).first();
+    this.advancedTab = formArea.getByRole('tab', { name: /advanced/i }).first();
+    this.protectionTab = formArea.getByRole('tab', { name: /protection/i }).first();
 
     // Basic tab fields
     this.domainInput = page.locator('input[placeholder*="domain"], input[placeholder*="example.com"]').first();
     this.addDomainButton = page.locator('button').filter({ hasText: /add.*domain/i }).first();
-    this.domainChips = page.locator('[class*="chip"], [class*="tag"], .bg-slate-100');
+    // Domains are one text box each (no chips); tags have their own chips.
+    this.domainChips = formArea.locator('input[id*="-domain-"]');
     this.forwardSchemeSelect = page.locator('select, [role="combobox"]').filter({ has: page.locator('option:has-text("http"), [role="option"]:has-text("http")') }).first();
     this.forwardHostInput = page.locator('input[placeholder*="192.168"], input[placeholder*="container_name"]').first();
     this.forwardPortInput = page.locator('input[placeholder="80"], input[inputmode="numeric"]').first();
-    this.enabledToggle = page.locator('input[type="checkbox"], button[role="switch"]').first();
+    // The host's on/off switch in the dialog header.
+    this.enabledToggle = formArea.getByRole('switch', { name: /^(active|활성)$/i }).first();
 
-    // SSL tab fields
-    // SSLTab uses a custom button toggle inside a border-2 card with "SSL Enabled" text.
-    // We must NOT match the host ON/OFF toggle at the top of the form, so we scope
-    // to the border-2 container that specifically contains the SSL toggle.
-    this.sslEnabledToggle = page.locator('.border-2').filter({
-      has: page.locator('text=/SSL Enabled|SSL 활성화/'),
-    }).locator('button.rounded-full').first();
-    this.http2Toggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({ has: page.locator('text=/http.*2/i') }).first();
-    this.http3Toggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({ has: page.locator('text=/http.*3/i') }).first();
-    this.forceHttpsToggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({ has: page.locator('text=/force.*https|redirect/i') }).first();
-    this.hstsToggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({ has: page.locator('text=/hsts/i') }).first();
-    this.certificateSelect = page.locator('select[name*="certificate"], [role="combobox"]').filter({ has: page.locator('option:has-text("certificate"), [role="option"]:has-text("certificate")') }).first();
+    // SSL tab fields. The SSL switch is named, so it never matches the host's
+    // on/off switch in the header.
+    this.sslEnabledToggle = formArea.getByRole('switch', { name: /SSL Enabled|SSL 활성화/ }).first();
+    this.http2Toggle = formArea.getByRole('checkbox', { name: /http\/?2/i }).first();
+    this.http3Toggle = formArea.getByRole('checkbox', { name: /http\/?3/i }).first();
+    this.forceHttpsToggle = formArea.getByRole('checkbox', { name: /force.*https|redirect/i }).first();
+    this.hstsToggle = formArea.getByRole('checkbox', { name: /hsts/i }).first();
+    this.certificateSelect = formArea.getByRole('combobox', { name: /certificate|인증서/i }).first();
 
-    // Security tab fields. Each feature's radiogroup is the first one that appears
-    // after its (English, in e2e) title span in document order.
-    const groupFor = (title: string): Locator =>
-      formArea.locator('span', { hasText: title }).first()
-        .locator("xpath=following::*[@role='radiogroup'][1]");
+    // Security tab fields: each tri-state radiogroup carries its feature's
+    // (English, in e2e) title as its name.
+    const groupFor = (title: string): Locator => formArea.getByRole('radiogroup', { name: title, exact: true });
     this.wafGroup = groupFor('WAF (Web Application Firewall)');
     this.geoipGroup = groupFor('GeoIP Restriction');
     this.botFilterGroup = groupFor('Bot Filter');
-    this.wafCard = formArea.locator('div.border-2').filter({ hasText: 'WAF (Web Application Firewall)' }).first();
+    this.wafCard = formArea.getByRole('region', { name: 'WAF (Web Application Firewall)', exact: true });
 
     // Save progress modal
-    this.saveProgressModal = page.locator('[class*="progress"], [class*="saving"]').first();
-    this.saveProgressSpinner = page.locator('.animate-spin');
+    this.saveProgressModal = page.getByRole('dialog').filter({ has: page.locator('ol') }).first();
+    this.saveProgressSpinner = this.saveProgressModal.locator('[class*="animate-spin"]');
     this.saveSuccessMessage = page.locator('text=/success|saved|created/i');
-    this.saveErrorMessage = page.locator('text=/error|failed/i, .text-red-500, .text-red-600');
+    this.saveErrorMessage = page.locator('[role="alert"]');
   }
 
   /**
@@ -262,10 +260,7 @@ export class ProxyHostFormPage {
   async isSSLEnabled(): Promise<boolean> {
     const toggle = this.sslEnabledToggle;
     if (await toggle.isVisible()) {
-      // The SSL toggle is a custom button, not a checkbox.
-      // When enabled, it has bg-green-500 class; when disabled, bg-slate-300.
-      const className = await toggle.getAttribute('class') || '';
-      return className.includes('bg-green');
+      return (await toggle.getAttribute('aria-checked')) === 'true';
     }
     return false;
   }
@@ -358,13 +353,16 @@ export class ProxyHostFormPage {
       .waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
 
     // If save/create button is not visible, we're in create mode on a non-last tab.
-    // Click "Next" until we reach the last tab where "Create" appears.
+    // Click "Next" until we reach the last tab where "Create" appears. Next
+    // checks the tab it leaves and stays there with the errors shown, which
+    // is where a save of an incomplete form ends.
     let attempts = 0;
     while (!(await this.saveButton.isVisible()) && attempts < 6) {
       const nextBtn = this.nextButton;
       if (await nextBtn.isVisible()) {
         await nextBtn.click();
         await this.page.waitForTimeout(300);
+        if (await this.modal.locator('[aria-invalid="true"]').count() > 0) return;
       } else {
         break;
       }
@@ -382,24 +380,24 @@ export class ProxyHostFormPage {
    * Cancel and close the form.
    */
   async cancel({ expectDiscardPrompt }: { expectDiscardPrompt?: boolean } = {}): Promise<void> {
-    // A form with unsaved input asks before discarding it (native confirm);
-    // an untouched form closes without one. The prompt is accepted either
-    // way, and checked when the caller says which to expect, so a prompt on
-    // an untouched form (or none on an edited one) fails the test.
-    let prompted = false;
-    const acceptDiscard = (dialog: Dialog) => {
-      prompted = true;
-      return dialog.accept();
-    };
-    this.page.once('dialog', acceptDiscard);
+    // A form with unsaved input asks before discarding it (the app's own
+    // confirm dialog); an untouched form closes without one. The question is
+    // accepted either way, and checked when the caller says which to expect,
+    // so a question on an untouched form (or none on an edited one) fails
+    // the test.
     const cancelBtn = this.cancelButton;
     if (await cancelBtn.isVisible()) {
       await cancelBtn.click();
     } else {
       await this.closeButton.click();
     }
+    // Whichever comes first: the question, or the form simply closing.
+    const prompted = await Promise.race([
+      this.page.getByTestId('confirm-dialog').waitFor({ state: 'visible', timeout: TIMEOUTS.short }).then(() => true, () => false),
+      this.modal.waitFor({ state: 'hidden', timeout: TIMEOUTS.short }).then(() => false, () => false),
+    ]);
+    if (prompted) await acceptConfirm(this.page);
     await this.modal.waitFor({ state: 'hidden', timeout: TIMEOUTS.short });
-    this.page.off('dialog', acceptDiscard);
     if (expectDiscardPrompt !== undefined) {
       expect(prompted, 'discard prompt on cancel').toBe(expectDiscardPrompt);
     }
@@ -409,16 +407,19 @@ export class ProxyHostFormPage {
    * Check for validation errors.
    */
   async hasValidationErrors(): Promise<boolean> {
-    const errorMessages = this.page.locator('.text-red-500, .text-red-600, [class*="error"]');
-    return await errorMessages.count() > 0;
+    return await this.validationErrors().count() > 0;
+  }
+
+  /** Invalid fields, their error lines, and alerts inside the dialog. */
+  private validationErrors(): Locator {
+    return this.page.locator('.fixed.inset-0').locator('[aria-invalid="true"], p.text-danger, [role="alert"]');
   }
 
   /**
    * Get validation error messages.
    */
   async getValidationErrors(): Promise<string[]> {
-    const errorMessages = this.page.locator('.text-red-500, .text-red-600, [class*="error"]');
-    return await errorMessages.allTextContents();
+    return await this.page.locator('.fixed.inset-0').locator('p.text-danger, [role="alert"]').allTextContents();
   }
 
   /**

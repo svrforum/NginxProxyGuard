@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import * as net from 'net';
 import { APIHelper } from '../../utils/api-helper';
+import { ErrorPagesPage } from '../../pages/error-pages.page';
 import { NGINX_HTTP_PORT } from '../../fixtures/test-data';
 
 /**
@@ -117,5 +118,35 @@ test.describe('Custom error pages (#335)', () => {
     const after = await fetchRaw(denied);
     expect(after.body).not.toContain('CUSTOM-403');
     expect(after.head).not.toMatch(/Content-Security-Policy/i);
+  });
+
+  // The page is one list; Edit opens one editor dialog. A save closes it and
+  // the row shows the custom page; a reset asks first and brings the built-in
+  // page back. (502 is reset again by afterEach.)
+  test('the list edits a page in a dialog and the row shows saves and resets', async ({ page, request }) => {
+    const ui = new ErrorPagesPage(page);
+    await ui.goto();
+    const row = ui.row(502);
+    const builtIn = row.getByText(/^(Built-in page|기본 페이지)$/);
+    const custom = row.getByText(/^(Custom page|직접 만든 페이지)$/);
+    await expect(builtIn).toBeVisible();
+    await expect(ui.row('maintenance')).toBeVisible();
+
+    await ui.edit(502);
+    await expect(ui.saveButton).toBeDisabled();
+    await ui.startFromTemplate();
+    await expect(ui.htmlField).toHaveValue(/<h1>502<\/h1>/);
+    await expect(ui.preview).toBeVisible();
+    await expect(ui.saveButton).toBeEnabled();
+    await ui.save();
+
+    await expect(custom).toBeVisible();
+    await expect(row).toContainText(/Last saved|마지막 저장/);
+    const stored = await (await request.get(`${API}/api/v1/settings/error-pages`, { headers })).json();
+    expect(stored.pages.find((p: { status_code: number }) => p.status_code === 502)?.html).toContain('<h1>502</h1>');
+
+    await ui.reset(502);
+    await expect(builtIn).toBeVisible();
+    await expect(custom).toHaveCount(0);
   });
 });

@@ -143,6 +143,7 @@
     "systemlogs": {
       "title": "시스템 로그 수집",
       "description": "시스템 컨테이너에서 수집할 로그를 구성합니다. 로그 레벨을 낮추면 성능을 향상시킬 수 있습니다.",
+      "retentionHint": "수집한 시스템 로그의 보관 기간은 <maint>설정 › 유지보수</maint>에서 정합니다.",
       "enable": {
         "label": "시스템 로그 수집 활성화",
         "description": "Docker 컨테이너에서 로그 수집"
@@ -256,7 +257,7 @@
       },
       "staging": {
         "label": "스테이징 서버 사용 (테스트용)",
-        "description": "테스트 시 Let's Encrypt 요청 한도를 초과하지 않도록 스테이징 서버를 사용합니다. **실제 서비스에서는 비활성화하세요.**"
+        "description": "테스트 시 Let's Encrypt 요청 한도를 초과하지 않도록 스테이징 서버를 사용합니다. 실제 서비스에서는 비활성화하세요."
       },
       "autoRenew": {
         "title": "자동 갱신 설정",
@@ -373,7 +374,7 @@
       },
       "info": {
         "title": "작동 방식",
-        "description": "WAF에서 차단된 요청(SQL Injection, XSS 등)이 설정한 임계값을 초과하면 해당 IP가 자동으로 차단됩니다. 차단된 IP는 WAF/Ban IP 탭에서 확인하고 관리할 수 있습니다."
+        "description": "WAF에서 차단된 요청(SQL Injection, XSS 등)이 설정한 임계값을 초과하면 해당 IP가 자동으로 차단됩니다. 차단된 IP는 차단 관리 → 차단 IP에서 확인하고 관리할 수 있습니다."
       },
       "trustedIps": {
         "title": "전역 신뢰 IP",
@@ -391,19 +392,16 @@
     },
     "maintenance": {
       "title": "Maintenance Settings",
-      "description": "로그 보관 기간 및 자동 백업 설정을 관리합니다.",
+      "description": "로그와 대시보드 통계의 보관 기간, 오래된 로그의 원본 사본 정리를 관리합니다.",
+      "loadFailed": "유지보수 설정을 불러오지 못했습니다",
       "retention": {
         "title": "로그 보관 기간 설정",
         "description": "각 로그 유형별로 보관 기간을 설정할 수 있습니다. 보관 기간이 지난 로그는 자동으로 삭제됩니다.",
-        "access": "Access Logs",
-        "accessDesc": "모든 HTTP 요청 (봇 필터, Exploit 차단 포함) · 챌린지(CAPTCHA) 기록에도 적용",
-        "waf": "WAF Events",
-        "wafDesc": "ModSecurity 차단/탐지 이벤트",
-        "error": "Error Logs",
-        "errorDesc": "Nginx 오류 및 경고 로그",
-        "system": "System Logs",
+        "logs": "접근·WAF·에러 로그",
+        "logsDesc": "세 로그는 함께 저장되어 이 기간이 지나면 함께 삭제됩니다. 챌린지(CAPTCHA) 기록에도 적용됩니다.",
+        "system": "시스템 로그",
         "systemDesc": "시스템 및 Docker 컨테이너 로그",
-        "audit": "Admin Audit",
+        "audit": "관리자 감사",
         "auditDesc": "관리자 활동 감사 로그 (규정 준수용)",
         "days": "일",
         "years": "년",
@@ -426,7 +424,7 @@
           "description": "이 개수를 초과하면 가장 오래된 백업이 자동으로 삭제됩니다"
         },
         "count": "개",
-        "backupHint": "자동 백업 설정은 Settings > Backup 탭에서 관리할 수 있습니다."
+        "backupHint": "자동 백업 설정은 설정 → 백업에서 관리할 수 있습니다."
       },
       "backup": {
         "title": "자동 백업",
@@ -551,7 +549,7 @@
       "status": {
         "title": "Raw 로그 파일 상태",
         "active": "Raw 로그 저장이 활성화되어 있습니다. 총 {{count}}개 파일, {{size}}",
-        "inactive": "Raw 로그 저장이 비활성화되어 있습니다. Maintenance 탭에서 활성화할 수 있습니다."
+        "inactive": "Raw 로그 저장이 비활성화되어 있습니다. 설정 → 유지보수에서 활성화할 수 있습니다."
       },
       "list": {
         "title": "로그 파일 목록",
@@ -641,7 +639,7 @@
     },
     "provider": {
       "title": "CAPTCHA 제공자",
-      "subTitle": "CAPTCHA Provider",
+      "subTitle": "CAPTCHA 제공자",
       "recaptcha_v2": "Google reCAPTCHA v2 (체크박스)",
       "recaptcha_v3": "Google reCAPTCHA v3 (점수 기반)",
       "turnstile": "Cloudflare Turnstile",
@@ -697,11 +695,15 @@
   "global": {
     "title": "전역 설정",
     "description": "Nginx 전역 설정을 관리합니다. 변경 후 저장하면 Nginx가 자동으로 재로드됩니다.",
+    "loadFailed": "전역 설정을 불러오지 못했습니다",
     "buttons": {
       "reset": "기본값으로 초기화",
       "save": "변경사항 저장",
       "saving": "저장 중...",
-      "resetConfirm": "모든 전역 설정을 기본값으로 초기화할까요?"
+      "resetConfirm": "모든 전역 설정을 기본값으로 초기화할까요?",
+      "resetConfirmBody": "모든 값이 기본값으로 돌아가고 nginx가 바로 다시 로드됩니다. 지금 값은 되돌릴 수 없습니다.",
+      "resetDone": "전역 설정을 기본값으로 초기화했습니다.",
+      "resetFailed": "기본값으로 초기화하지 못했습니다"
     },
     "presets": {
       "title": "Quick Presets",
@@ -724,13 +726,13 @@
       }
     },
     "tabs": {
-      "worker": "Worker",
+      "worker": "워커",
       "http": "HTTP",
-      "performance": "Performance",
-      "compression": "Compression",
+      "performance": "성능",
+      "compression": "압축",
       "ssl": "SSL/TLS",
-      "timeout": "Timeouts",
-      "advanced": "Advanced"
+      "timeout": "타임아웃",
+      "advanced": "고급"
     },
     "performance": {
       "buffer": {
@@ -1061,6 +1063,7 @@
           "title": "대역폭 제한",
           "description": "클라이언트 다운로드 속도를 제한합니다. 0 = 무제한",
           "rate": "속도 제한 (bytes/s)",
+          "ratePlaceholder": "0 (제한 없음)",
           "after": "적용 시작 크기"
         },
         "connectionReset": {
@@ -1091,7 +1094,8 @@
       "applyPerformance": "권장 설정 적용",
       "applying": "적용 중...",
       "tooltipPerformance": "nginx 권장 튜닝값(worker_connections 8192, keepalive 30s/1000req 등)으로 일괄 적용",
-      "confirmPerformance": "Performance 권장 설정을 적용하시겠습니까? 현재 값이 모두 권장값으로 덮어쓰여지며, nginx가 즉시 reload됩니다.",
+      "confirmTitle": "권장 설정을 적용할까요?",
+      "confirmBody": "지금 값이 모두 권장값으로 바뀌고 nginx가 바로 다시 로드됩니다.",
       "applied": "권장 설정이 적용되었습니다.",
       "failed": "권장 설정 적용 실패"
     }
@@ -1110,7 +1114,7 @@
       "individualPermissions": "개별 권한",
       "allowedIps": "허용 IP (선택사항)",
       "allowedIpsEdit": "허용 IP",
-      "allowedIpsPlaceholder": "192.168.1.1, 10.0.0.0/8",
+      "allowedIpsPlaceholder": "192.0.2.10, 192.0.2.0/24",
       "allowedIpsHelp": "쉼표로 구분, 비워두면 모든 IP 허용",
       "commaSeparated": "쉼표로 구분",
       "rateLimit": "요청 제한 (시간당)",
@@ -1146,15 +1150,29 @@
       "cancel": "취소",
       "copy": "복사",
       "close": "닫기",
-      "creating": "생성 중..."
+      "creating": "생성 중...",
+      "moreActions": "더보기"
     },
     "modal": {
       "created": "API 토큰 생성됨",
       "tokenWarning": "이 토큰은 다시 표시되지 않습니다. 안전한 곳에 복사해두세요."
     },
     "confirm": {
-      "revoke": "이 토큰을 비활성화하시겠습니까?",
-      "delete": "이 토큰을 영구적으로 삭제하시겠습니까?"
+      "revokeTitle": "'{{name}}' 토큰을 비활성화할까요?",
+      "revokeBody": "이 토큰으로 보내는 API 요청은 지금부터 거부됩니다. 이 토큰을 쓰는 스크립트나 연동이 있다면 멈춥니다.",
+      "deleteTitle": "'{{name}}' 토큰을 삭제할까요?",
+      "deleteBody": "토큰이 영구히 지워지며 되돌릴 수 없습니다. 이 토큰을 쓰는 스크립트나 연동이 있다면 멈춥니다."
+    },
+    "messages": {
+      "loadFailed": "API 토큰을 불러오지 못했습니다",
+      "createFailed": "토큰을 만들지 못했습니다: {{error}}",
+      "updateFailed": "토큰을 저장하지 못했습니다: {{error}}",
+      "updated": "'{{name}}' 토큰을 저장했습니다.",
+      "revokeFailed": "토큰을 비활성화하지 못했습니다: {{error}}",
+      "revoked": "'{{name}}' 토큰을 비활성화했습니다.",
+      "deleteFailed": "토큰을 삭제하지 못했습니다: {{error}}",
+      "deleted": "'{{name}}' 토큰을 삭제했습니다.",
+      "copyFailed": "복사하지 못했습니다. 토큰을 직접 선택해 복사하세요."
     },
     "usage": {
       "title": "API 사용 방법",
@@ -1212,13 +1230,17 @@
       "enableDescription": "지정된 일정에 따라 자동으로 백업을 생성합니다",
       "schedule": "백업 일정 (Cron 형식)",
       "scheduleHelp": "기본값: {{default}} (매일 02:00). 형식: 분 시 일 월 요일",
+      "scheduleInvalid": "자동 백업이 실행할 수 없는 일정입니다. 분 시 일 월 요일 다섯 칸으로 입력하세요. (예: 0 2 * * * = 매일 02:00)",
+      "scheduleNotRunning": "저장된 일정을 읽을 수 없어 자동 백업이 실행되지 않습니다. 올바른 일정으로 바꿔 저장하세요.",
+      "nextRun": "다음 실행: {{time}}",
       "retentionCount": "백업 보관 개수",
       "retentionHelp": "이 개수를 초과하면 가장 오래된 백업이 자동으로 삭제됩니다",
       "count": "개"
     },
     "history": {
       "title": "백업 기록",
-      "empty": "백업이 없습니다. 첫 백업을 생성하세요."
+      "empty": "백업이 없습니다. 첫 백업을 생성하세요.",
+      "loadFailed": "백업 목록을 불러오지 못했습니다"
     },
     "status": {
       "completed": "완료",
@@ -1228,7 +1250,11 @@
     "labels": {
       "config": "설정",
       "certs": "인증서",
-      "database": "데이터베이스"
+      "database": "데이터베이스",
+      "typeManual": "수동",
+      "typeAuto": "자동",
+      "typeUploaded": "업로드",
+      "typeTest": "자가 점검"
     },
     "buttons": {
       "download": "다운로드",
@@ -1239,7 +1265,8 @@
       "cancel": "취소",
       "creating": "생성 중...",
       "restoring": "복원 중...",
-      "close": "닫기"
+      "close": "닫기",
+      "more": "더보기"
     },
     "createModal": {
       "title": "백업 생성",
@@ -1247,7 +1274,8 @@
       "includeCerts": "SSL 인증서 포함",
       "includeDatabase": "데이터베이스 포함",
       "description": "설명 (선택사항)",
-      "descriptionPlaceholder": "백업 설명..."
+      "descriptionPlaceholder": "백업 설명...",
+      "discardConfirm": "입력한 내용을 버리고 닫을까요?"
     },
     "uploadModal": {
       "title": "백업 업로드 및 복원",
@@ -1266,13 +1294,17 @@
       }
     },
     "confirm": {
-      "delete": "이 백업을 삭제하시겠습니까?",
-      "restore": "\"{{filename}}\"에서 복원하시겠습니까? 현재 설정이 덮어쓰여집니다.",
-      "uploadRestore": "이 백업을 업로드하고 복원하시겠습니까? 현재 설정이 덮어쓰여집니다."
+      "deleteTitle": "'{{filename}}' 백업을 삭제할까요?",
+      "deleteBody": "백업 파일이 지워지며 되돌릴 수 없습니다.",
+      "restoreTitle": "'{{filename}}'에서 복원할까요?",
+      "restoreBody": "현재 설정이 모두 이 백업의 내용으로 덮어쓰여지며 되돌릴 수 없습니다. 지금 상태가 필요할 수 있다면 먼저 백업을 만드세요."
     },
     "messages": {
       "saveSuccess": "자동 백업 설정이 저장되었습니다.",
       "saveFailed": "저장 실패: {{error}}",
+      "createFailed": "백업을 만들지 못했습니다: {{error}}",
+      "deleteFailed": "백업을 삭제하지 못했습니다: {{error}}",
+      "downloadFailed": "백업을 내려받지 못했습니다: {{error}}",
       "restoreSuccess": "복원이 완료되었습니다! 페이지를 새로고침하여 업데이트된 설정을 확인하세요.",
       "restoreFailed": "복원 실패: {{error}}",
       "uploadSuccess": "백업이 업로드되고 복원되었습니다! 페이지를 새로고침하여 업데이트된 설정을 확인하세요.",
@@ -1305,6 +1337,11 @@
     "tokenPasteHint": "설치 명령 전체를 붙여넣어도 토큰만 자동으로 추출됩니다.",
     "replaceToken": "교체",
     "cancelReplace": "취소",
+    "tokenRestartNote": "터널이 켜져 있으면, 저장할 때 커넥터가 새 토큰으로 다시 연결합니다. 그동안 터널로 들어오는 접속이 잠깐 끊깁니다.",
+    "disableConfirmTitle": "터널을 끌까요?",
+    "disableConfirmBody": "저장하면 터널로 들어오는 모든 접속이 바로 끊깁니다. 이 화면을 터널을 통해 열었다면 지금 연결도 끊기고, 다시 켜려면 터널이 아닌 경로(LAN 등)로 접속해야 합니다.",
+    "disableConfirm": "끄고 저장",
+    "loadFailed": "Cloudflare Tunnel 설정을 불러오지 못했습니다",
     "mode": {
       "title": "운영 모드",
       "tokenOnly": "Token 전용",
@@ -1453,9 +1490,7 @@
     "maintenance": {
       "logRetention": "오래된 로그를 자동으로 삭제하여 디스크 공간을 확보합니다. (매일 자정 또는 서비스 재시작 시 실행)",
       "rawLogs": "Nginx 원본 로그(access.log, error.log)를 파일로 저장합니다. 보안 감사나 외부 분석 도구 사용 시 유용합니다.",
-      "access": "모든 HTTP 요청 기록입니다 (봇 필터 및 Exploit 차단 로그 포함). 트래픽 분석에 사용됩니다.",
-      "waf": "ModSecurity 차단/탐지 이벤트 로그입니다.",
-      "error": "Nginx 에러 및 경고 로그입니다.",
+      "logs": "접근 로그(모든 HTTP 요청, 봇 필터·Exploit 차단 포함), WAF 이벤트(ModSecurity 차단/탐지), 에러 로그(Nginx 오류·경고)입니다. 세 로그는 함께 저장되어 이 보관 기간을 함께 따릅니다.",
       "system": "시스템 및 Docker 컨테이너 로그입니다.",
       "audit": "관리자 활동 감사 로그입니다.",
       "stats": "대시보드 차트 및 통계 데이터 보관 기간입니다."
@@ -1470,6 +1505,15 @@
     "title": "역할",
     "subtitle": "역할에 메뉴별 읽기/쓰기 권한을 부여하고 사용자에게 배정합니다.",
     "add": "역할 추가",
+    "loadFailed": "역할 목록을 불러오지 못했습니다",
+    "affectsUsers": "이 역할을 쓰는 사용자 {{count}}명의 권한이 저장하는 즉시 바뀝니다. 로그인해 있어도 다음 요청부터 적용됩니다.",
+    "ownRoleWarning": "내 계정이 쓰는 역할입니다. 여기서 뺀 권한은 저장 즉시 나에게서도 사라지고, 역할 권한을 빼면 이 화면에 다시 들어올 수 없습니다.",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "messages": {
+      "created": "'{{name}}' 역할을 만들었습니다.",
+      "updated": "'{{name}}' 역할을 저장했습니다.",
+      "deleted": "'{{name}}' 역할을 삭제했습니다."
+    },
     "empty": "역할이 없습니다",
     "area": "메뉴 영역",
     "superuser": "전권",
@@ -1487,8 +1531,8 @@
     "viewTitle": "역할 상세",
     "builtinHint": "내장 역할은 수정할 수 없습니다. 비슷한 역할이 필요하면 복제해서 새로 만드세요.",
     "superuserHint": "관리자 역할은 모든 영역에 접근합니다. 나중에 기능이 추가되어도 자동으로 포함됩니다.",
-    "deleteTitle": "역할 삭제",
-    "deleteMessage": "'{{name}}' 역할을 삭제합니다.",
+    "deleteConfirmTitle": "'{{name}}' 역할을 삭제할까요?",
+    "deleteConfirmBody": "삭제한 역할은 되돌릴 수 없습니다.",
     "deleteBlocked": "이 역할을 쓰는 사용자가 {{count}}명 있습니다. 먼저 다른 역할로 옮겨야 삭제할 수 있습니다.",
     "verbs": {
       "read": "읽기",
@@ -1502,15 +1546,20 @@
       "operator": "운영자",
       "viewer": "조회"
     },
+    "builtinDescription": {
+      "administrator": "모든 영역에 대한 전체 권한",
+      "operator": "설정과 계정 관리를 뺀 일상 운영",
+      "viewer": "운영 영역 전반을 읽기만 함"
+    },
     "areas": {
       "dashboard": "대시보드",
       "proxy": "프록시 호스트",
       "redirect": "리다이렉트",
-      "waf": "WAF / 차단관리",
+      "waf": "차단 관리 · WAF · 전역 기본값",
       "access": "접근 제어",
-      "authprovider": "인증 공급자",
+      "authprovider": "인증 제공자",
       "certificate": "인증서",
-      "dnsprovider": "DNS 공급자",
+      "dnsprovider": "DNS 프로바이더",
       "ddns": "DDNS 레코드",
       "logs": "로그",
       "audit": "감사 로그",
@@ -1525,6 +1574,19 @@
     "title": "사용자",
     "subtitle": "관리자 패널 계정을 만들고 역할을 배정합니다.",
     "add": "사용자 추가",
+    "loadFailed": "사용자 목록을 불러오지 못했습니다",
+    "roleFor": "{{username}}의 역할",
+    "cannotChangeOwnRole": "자기 역할은 바꿀 수 없습니다",
+    "roleConfirmTitle": "'{{username}}'의 역할을 '{{role}}'(으)로 바꿀까요?",
+    "roleConfirmBody": "새 역할의 권한이 이 사용자의 다음 요청부터 바로 적용됩니다. 로그인해 있는 동안에도 할 수 있는 일이 바로 바뀝니다.",
+    "roleConfirm": "역할 변경",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "messages": {
+      "roleChanged": "'{{username}}'의 역할을 '{{role}}'(으)로 바꿨습니다.",
+      "created": "'{{username}}' 계정을 만들었습니다.",
+      "passwordReset": "'{{username}}'의 비밀번호를 초기화했습니다. 이 사용자의 세션은 모두 종료되었습니다.",
+      "deleted": "'{{username}}' 계정을 삭제했습니다."
+    },
     "empty": "사용자가 없습니다",
     "you": "나",
     "mustChangePassword": "비밀번호 변경 필요",
@@ -1539,8 +1601,8 @@
     "resetTitle": "비밀번호 초기화",
     "resetMessage": "'{{username}}' 의 비밀번호를 새로 설정합니다.",
     "resetHint": "초기화하면 해당 사용자의 모든 세션이 종료되고 첫 로그인 시 변경을 요구합니다.",
-    "deleteTitle": "사용자 삭제",
-    "deleteMessage": "'{{username}}' 계정을 삭제합니다.",
+    "deleteConfirmTitle": "'{{username}}' 계정을 삭제할까요?",
+    "deleteConfirmBody": "이 계정으로는 더 이상 로그인할 수 없으며 되돌릴 수 없습니다.",
     "deleteTokenWarning": "이 사용자가 발급한 API 토큰 {{count}}개도 함께 삭제되어 즉시 무효화됩니다.",
     "detailTitle": "사용자 정보",
     "openDetail": "사용자 정보 보기",
@@ -1548,6 +1610,7 @@
     "sectionSignIn": "로그인",
     "sectionPermissions": "유효 권한",
     "sectionTokens": "API 토큰",
+    "linkedIdentities": "연결된 SSO 공급자",
     "twoFactor": "2단계 인증",
     "enabled": "사용",
     "disabled": "사용 안 함",
@@ -1579,6 +1642,15 @@
     "title": "SSO (OpenID Connect)",
     "subtitle": "구글·Authentik·Authelia·Keycloak 등 표준 OIDC 제공자로 관리 패널에 로그인합니다.",
     "add": "제공자 추가",
+    "loadFailed": "SSO 제공자를 불러오지 못했습니다",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "removeMapping": "매핑 {{n}} 삭제",
+    "messages": {
+      "created": "'{{name}}' 제공자를 추가했습니다. 로그인 화면에 버튼이 나타납니다.",
+      "saved": "'{{name}}' 제공자를 저장했습니다.",
+      "deleted": "'{{name}}' 제공자를 삭제했습니다.",
+      "deleteFailed": "제공자를 삭제하지 못했습니다: {{error}}"
+    },
     "addTitle": "SSO 제공자 추가",
     "editTitle": "SSO 제공자 편집",
     "empty": "등록된 제공자가 없습니다. 추가하면 로그인 화면에 버튼이 나타납니다.",
@@ -1596,8 +1668,9 @@
     "jitNeedsAllowlist": "허용 도메인·이메일·필수 그룹 중 하나 이상을 먼저 지정하세요.",
     "mappingsAuthoritative": "매핑이 있으므로 로그인할 때마다 역할이 다시 계산됩니다. 제공자에서 그룹을 빼면 다음 로그인에 반영됩니다.",
     "mappingsNone": "매핑이 없으면 역할은 계정 생성 시 한 번만 정해지고 이후에는 NPG에서 관리합니다.",
-    "deleteTitle": "제공자 삭제",
-    "deleteBody": "'{{name}}'을(를) 삭제합니다. 연결된 계정 {{count}}개는 삭제되지 않고 연결만 끊깁니다.",
+    "deleteConfirmTitle": "'{{name}}' 제공자를 삭제할까요?",
+    "deleteConfirmBody": "로그인 화면에서 이 제공자의 버튼이 바로 사라집니다. 연결된 계정 {{count}}개는 삭제되지 않고 연결만 끊깁니다. 이 제공자로 자동 생성된 계정은 알려진 비밀번호가 없어, 관리자가 비밀번호를 재설정하기 전까지 로그인할 수 없습니다.",
+    "disableWarning": "저장하면 연결된 계정 {{count}}개가 이 제공자로 로그인할 수 없게 됩니다. 이 제공자로 자동 생성된 계정은 알려진 비밀번호가 없어, 관리자가 비밀번호를 재설정하기 전까지 잠깁니다.",
     "fields": {
       "name": "표시 이름",
       "slug": "식별자",
@@ -1621,9 +1694,13 @@
       "defaultRole": "기본 역할",
       "defaultRoleHint": "자동 생성 계정에 부여하고, 전달된 그룹이 어떤 매핑에도 일치하지 않을 때 적용할 역할입니다. 비워 둔 non-JIT 공급자는 매핑 불일치 시 로그인을 거부합니다.",
       "noRole": "선택 안 함",
+      "storedRole": "저장된 역할 (이름을 볼 수 없음)",
+      "rolesUnreadable": "역할 목록을 읽을 권한(role:read)이 없어 역할을 고를 수 없습니다. 저장된 역할은 그대로 유지됩니다.",
       "groupMappings": "그룹 → 역할 매핑",
       "addMapping": "매핑 추가",
       "groupPlaceholder": "제공자의 그룹 이름",
+      "mappingGroup": "매핑 {{n}} 그룹",
+      "mappingRole": "매핑 {{n}} 역할",
       "trustProviderEmail": "이 공급자의 이메일 주소를 신뢰",
       "trustProviderEmailHint": "공급자가 \"검증됨\" 표시를 보내지 않아도 기존 계정과 연결합니다. Authentik 2025.10부터 기본값이 미검증으로 바뀌어 연결이 막히는 경우에 사용합니다."
     },
@@ -1638,7 +1715,7 @@
       "authentikHint": "https://<authentik-도메인>/application/o/<application-slug>/ — slug는 애플리케이션 생성 시 authentik이 채워 넣는 값입니다.",
       "autheliaHint": "Authelia에 접속하는 루트 주소입니다. 스킴+호스트만, 경로와 끝 슬래시 없이.",
       "keycloakHint": "https://<keycloak-호스트>/realms/<realm-이름> — discovery 경로가 아니라 realm 주소 자체입니다.",
-      "genericHint": "제공자의 discovery 기준 주소. `/.well-known/openid-configuration` 앞부분까지입니다."
+      "genericHint": "제공자의 discovery 기준 주소. /.well-known/openid-configuration 앞부분까지입니다."
     },
     "test": "연결 테스트",
     "testing": "확인 중…",
@@ -1652,7 +1729,7 @@
     "linkedIdentities": "연결된 로그인 제공자",
     "noLinkedIdentities": "SSO 연결 없음 (비밀번호 로그인 계정)",
     "identityLinkedAt": "{{when}} 연결",
-    "groupsScopeMissing": "그룹 규칙을 설정했지만 요청 scope에 `groups`가 없습니다. 대부분의 제공자는 이 scope 없이는 그룹 정보를 주지 않아, 모든 로그인이 \"허용되지 않음\"으로 거부됩니다.",
+    "groupsScopeMissing": "그룹 규칙을 설정했지만 요청 scope에 groups가 없습니다. 대부분의 제공자는 이 scope 없이는 그룹 정보를 주지 않아, 모든 로그인이 \"허용되지 않음\"으로 거부됩니다.",
     "addGroupsScope": "groups 추가",
     "guides": {
       "google": {
@@ -1682,7 +1759,7 @@
         "steps": [
           "Authelia는 관리 화면이 없습니다 — configuration.yml을 열어 identity_providers.oidc 섹션을 찾거나 만듭니다.",
           "authelia crypto 명령으로 client ID와 해시된 시크릿을 생성하고, 평문 시크릿은 아래 칸에 넣을 용도로 보관하세요.",
-          "identity_providers.oidc.clients 아래에 클라이언트를 추가하고 `public`은 설정하지 않습니다(그래야 confidential 유지).",
+          "identity_providers.oidc.clients 아래에 클라이언트를 추가하고 public은 설정하지 않습니다(그래야 confidential 유지).",
           "scopes는 openid·profile·email·groups로 두고, 리디렉션 URI로 {{callback}} 을 추가합니다.",
           "Authelia 4.39 이상이면 claims policy를 추가해 email·preferred_username·groups를 ID 토큰에 포함시키세요. 안 하면 UserInfo에서만 반환됩니다.",
           "Authelia를 재시작합니다. 설정을 자동으로 다시 읽지 않습니다."
@@ -1703,7 +1780,7 @@
     "guideTitle": "{{provider}}에서 해야 할 일",
     "googleCallbackHttp": "구글은 이 콜백 URL을 거부합니다 — https만 받습니다(localhost 제외). 구글을 붙이기 전에 실도메인 + 유효한 인증서로 이 패널에 접속할 수 있어야 합니다.",
     "googleCallbackIP": "구글은 이 콜백 URL을 거부합니다 — IP 주소는 받지 않습니다. 구글을 붙이기 전에 실도메인 + 유효한 인증서로 이 패널에 접속할 수 있어야 합니다.",
-    "existingAccountLinking": "이미 있는 계정은 따로 연결할 필요가 없습니다. 공급자가 알려준 이메일이 **인증됨**이고 기존 계정의 이메일과 정확히 같으면, 로그인할 때 그 계정에 자동으로 연결됩니다 — 기록·역할·비밀번호 로그인은 그대로 유지됩니다. 아래 “새 계정 자동 생성”은 계정이 아예 없는 사람에게만 해당합니다.",
+    "existingAccountLinking": "이미 있는 계정은 따로 연결할 필요가 없습니다. 공급자가 알려준 이메일이 인증됨이고 기존 계정의 이메일과 정확히 같으면, 로그인할 때 그 계정에 자동으로 연결됩니다 — 기록·역할·비밀번호 로그인은 그대로 유지됩니다. 아래 “새 계정 자동 생성”은 계정이 아예 없는 사람에게만 해당합니다.",
     "trustProviderEmailWarning": "이 공급자와 사용자 등록 과정을 직접 통제할 때만 켜세요. 그곳에서 임의의 이메일로 계정을 만들 수 있는 사람은, 같은 주소를 쓰는 NPG 계정으로 로그인할 수 있게 됩니다."
   },
   "notifications": {
@@ -1711,6 +1788,18 @@
     "subtitle": "디스코드·텔레그램·웹훅(ntfy·Gotify·Home Assistant 등)으로 보안 이벤트와 일일 요약을 보냅니다.",
     "quietByDesign": "조용하게 설계돼 있습니다. 고장이 계속돼도 상태가 바뀔 때만 알리고(고장 1건, 복구 1건), IP 차단처럼 몰아치는 이벤트는 묶어서 1건으로 보냅니다.",
     "add": "채널 추가",
+    "loadFailed": "알림 채널을 불러오지 못했습니다",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "sections": {
+      "channel": "채널",
+      "message": "메시지 형식"
+    },
+    "messages": {
+      "created": "'{{name}}' 채널을 추가했습니다.",
+      "saved": "'{{name}}' 채널을 저장했습니다.",
+      "deleted": "'{{name}}' 채널을 삭제했습니다.",
+      "deleteFailed": "채널을 삭제하지 못했습니다: {{error}}"
+    },
     "addTitle": "알림 채널 추가",
     "editTitle": "알림 채널 편집",
     "empty": "등록된 채널이 없습니다. 채널을 추가하면 그 채널로 알림이 갑니다.",
@@ -1725,9 +1814,16 @@
     "history": "전송 이력",
     "historyTitle": "{{name}} 전송 이력",
     "noHistory": "아직 전송 기록이 없습니다.",
+    "historyFailed": "전송 이력을 불러오지 못했습니다",
+    "deliveryStatus": {
+      "queued": "대기",
+      "sent": "보냄",
+      "failed": "실패",
+      "dropped": "버림"
+    },
     "attempts": "시도 {{count}}회",
-    "deleteTitle": "채널 삭제",
-    "deleteBody": "'{{name}}'을(를) 삭제합니다. 이 채널로 가던 알림은 더 이상 발송되지 않습니다.",
+    "deleteConfirmTitle": "'{{name}}' 채널을 삭제할까요?",
+    "deleteConfirmBody": "이 채널로 가던 알림은 더 이상 발송되지 않습니다.",
     "noPermission": "권한이 없습니다",
     "whatToSend": "무엇을 보낼까요",
     "whatToSendHint": "각 알림을 끄거나, 생기는 즉시 받거나, 매일 요약에만 담을지 고를 수 있습니다. 채널을 저장한 뒤에는 미리보기로 실제 메시지를 받아볼 수 있습니다.",
@@ -1861,7 +1957,7 @@
       },
       "dns_entry.apply_failed": {
         "label": "도메인 항목 변경 미반영",
-        "desc": "도메인 항목의 변경을 nginx가 받아들이지 못했습니다. 뺀 주소는 nginx가 아직 허용하므로 첫 실패에 바로, 추가한 주소는 15분이 지나면 보냅니다. 메시지에 적힌 파일을 고치거나 설정 → 보안 → 도메인 항목(DDNS)에서 \"지금 다시 적용\"을 누르세요."
+        "desc": "도메인 항목의 변경을 nginx가 받아들이지 못했습니다. 뺀 주소는 nginx가 아직 허용하므로 첫 실패에 바로, 추가한 주소는 15분이 지나면 보냅니다. 메시지에 적힌 파일을 고치거나 설정 → 도메인 항목(DDNS)에서 \"지금 다시 적용\"을 누르세요."
       }
     },
     "modes": {
@@ -1901,8 +1997,9 @@
   "trustedProxies": {
     "title": "신뢰 프록시",
     "intro": "NPG 앞에 Cloudflare 같은 CDN이나 다른 리버스 프록시가 있으면, 접속자의 실제 IP가 아니라 그 프록시의 IP가 기록됩니다. 여기서 어떤 프록시를 믿을지 지정하면 실제 방문자 IP를 되찾습니다.",
+    "summary": "어떤 프록시를 믿고 방문자의 실제 IP를 읽을지 정합니다.",
     "safetyWarning": "이 목록은 보안 기능 전체의 판단 기준을 바꿉니다. 국가 차단, 접근 목록, IP 차단, fail2ban, 요청 수 제한, WAF가 모두 여기서 정해진 IP를 봅니다. 직접 운영하거나 신뢰할 수 있는 프록시만 넣으세요. 신뢰 범위를 넓게 잡으면 방문자가 자기 IP를 마음대로 위장할 수 있게 되어 위 기능이 한꺼번에 무력화됩니다.",
-    "envVarNote": "이 설정은 **프록시된 트래픽**에 적용됩니다(GeoIP·접근 목록·차단 IP·fail2ban·요청 제한). NPG 관리 화면 자체의 로그인 잠금·API 토큰 IP 제한에 쓰이는 `TRUSTED_PROXY_CIDR` 환경변수와는 별개입니다.",
+    "envVarNote": "이 설정은 프록시된 트래픽에 적용됩니다(GeoIP·접근 목록·차단 IP·fail2ban·요청 제한). NPG 관리 화면 자체의 로그인 잠금·API 토큰 IP 제한에 쓰이는 TRUSTED_PROXY_CIDR 환경변수와는 별개입니다.",
     "preset": "프리셋",
     "presetHelp": "잘 알려진 CDN의 대역을 한 번에 넣습니다. 아래 직접 입력과 함께 사용할 수 있습니다.",
     "presetNone": "사용 안 함",
@@ -1919,6 +2016,12 @@
     "customPlaceholder": "203.0.113.0/24\n198.51.100.7   # 사무실 프록시",
     "builtins": "항상 신뢰하는 대역",
     "builtinsHelp": "사설망과 루프백입니다. 도커 내부 통신과 LAN 프록시가 여기에 의존하므로 제거할 수 없습니다.",
+    "loadFailed": "신뢰 프록시 설정을 불러오지 못했습니다",
+    "saveFailed": "저장하지 못했습니다: {{error}}",
+    "sourcesTitle": "믿을 프록시",
+    "confirmTitle": "신뢰 프록시를 저장하고 적용할까요?",
+    "confirmBody": "저장하면 nginx 설정을 다시 만들어 바로 다시 읽습니다. 국가 차단·접근 목록·IP 차단·fail2ban·요청 수 제한·WAF가 그 순간부터 새 기준으로 방문자 IP를 판단하므로, 범위나 헤더가 틀리면 정상 방문자가 차단되거나 방문자가 IP를 위장할 수 있습니다.",
+    "confirmApply": "저장하고 적용",
     "savedApplying": "저장했습니다. nginx 설정에 반영 중입니다."
   },
   "errorPages": {
@@ -1938,13 +2041,21 @@
     "placeholder": "비워 두면 기본 페이지를 씁니다. \"기본 틀 넣기\"로 시작할 수 있습니다.",
     "useTemplate": "기본 틀 넣기",
     "preview": "미리보기",
-    "hidePreview": "미리보기 닫기",
     "previewTitle": "{{status}} 페이지 미리보기",
     "save": "저장",
     "reset": "기본 페이지로 되돌리기",
+    "resetConfirmTitle": "{{name}}을(를) 기본 페이지로 되돌릴까요?",
+    "resetConfirmBody": "직접 만든 HTML은 지워지고, 그 페이지가 바로 기본 페이지로 바뀝니다.",
+    "loadFailed": "에러 페이지를 불러오지 못했습니다",
     "saved": "저장했습니다. 바로 적용됩니다.",
     "resetDone": "기본 페이지로 되돌렸습니다.",
     "saveError": "저장하지 못했습니다.",
+    "edit": "편집",
+    "lastSaved": "마지막 저장 {{when}}",
+    "noScriptsShort": "스크립트는 실행되지 않습니다. 스타일·이미지·글꼴은 쓸 수 있습니다.",
+    "previewEmpty": "HTML을 입력하면 여기에서 미리 볼 수 있습니다.",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "discard": "버리기",
     "maintenance": {
       "title": "점검 페이지",
       "description": "점검 모드를 켠 호스트 중 자기 페이지가 없는 호스트에 보여 주는 페이지입니다. 비워 두면 위에서 직접 만든 503 페이지를, 그것도 없으면 기본 페이지(한국어·영어)를 씁니다.",

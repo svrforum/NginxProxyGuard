@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, useEffect } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { fetchProxyHosts, fetchProxyHostGroups, deleteProxyHost, testProxyHost, updateProxyHost, testProxyHostConfig, cloneProxyHost, toggleProxyHostFavorite } from '../api/proxy-hosts'
@@ -10,14 +10,19 @@ import type { ProxyHostTestResult } from '../types/proxy-host'
 import type { TabType } from './proxy-host/types'
 import { TestResultModal } from './proxy-host-list/TestResultModal'
 import { CloneModal } from './proxy-host-list/CloneModal'
-import { ProxyHostTable } from './proxy-host-list/ProxyHostTable'
+import { ProxyHostListEmpty, ProxyHostTable, ProxyHostTableSkeleton } from './proxy-host-list/ProxyHostTable'
 import { ProxyHostFilters, type SortBy, type SortOrder } from './proxy-host-list/ProxyHostFilters'
 import { ProxyHostBulkActions } from './proxy-host-list/ProxyHostBulkActions'
-import { ErrorBanner } from './proxy-host-list/ErrorBanner'
-import { ToggleConfirmDialog } from './proxy-host-list/ProxyHostRow'
+import { ErrorBanner } from './ui'
+import { ToggleConfirmDialog } from './proxy-host-list/ToggleConfirmDialog'
 import { DDNSRemovalConfirmModal } from './proxy-host/DDNSRemovalConfirmModal'
 import { listDNSProviders } from '../api/dns-providers'
-import { EmptyState } from './common/listui'
+import { hostLabel } from './proxy-host-list/hostActionStatus'
+import { useHostActionResult } from './proxy-host-list/useHostActionResult'
+import { useAccessListNames } from './proxy-host-list/useAccessListNames'
+import { HostActionResultNotice } from './proxy-host-list/HostActionResultNotice'
+import { usePermissions } from '../hooks/usePermissions'
+import { useConfirm } from './ui/useConfirm'
 
 interface ProxyHostListProps {
   onEdit: (host: ProxyHost, tab?: TabType) => void
@@ -30,7 +35,9 @@ interface HealthStatus {
 
 export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const { t } = useTranslation('proxyHost')
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
+  const { can, isLoading: permissionsLoading } = usePermissions()
 
   // Warm the lazy ProxyHostForm chunk in the background while the list is shown,
   // so the first "edit"/"add" click opens instantly instead of flashing a loader.
@@ -127,39 +134,49 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
     staleTime: 30_000,
   })
 
-  const { data, isLoading, error, refetch } = useQuery({
+  // The previous page stays on screen (dimmed) while a search, filter or page
+  // change loads: the list no longer blanks out on every keystroke.
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: ['proxy-hosts', currentPage, perPage, searchQuery, sortBy, sortOrder, filter],
     queryFn: () => fetchProxyHosts(currentPage, perPage, searchQuery, sortBy, sortOrder, filter),
+    placeholderData: keepPreviousData,
   })
+  const { result, clearResult, announce, highlightId } = useHostActionResult(data?.data)
+  const accessListNames = useAccessListNames(!permissionsLoading && can('access:read'))
 
   // Only used to tell whether the host's DDNS provider supports deleting a
   // record, so the delete dialog never promises something it cannot do. (#219)
+  // The list needs dnsprovider:read; without it the dialog reads the provider
+  // as unknown. Not sent while /auth/me loads (usePermissions allows all then).
   const { data: dnsProvidersData } = useQuery({
     // Params belong in the key: the app-wide ['dns-providers'] entry is the
     // default 20-per-page fetch, and sharing that key with a different page
     // size lets whichever component mounts first decide what the other sees.
     queryKey: ['dns-providers', 1, 100],
     queryFn: () => listDNSProviders(1, 100),
+    enabled: !permissionsLoading && can('dnsprovider:read'),
   })
 
   const deleteMutation = useMutation({
-    mutationFn: ({ id, ddnsRemoveProvider }: { id: string; ddnsRemoveProvider: boolean }) =>
+    mutationFn: ({ id, ddnsRemoveProvider }: { id: string; ddnsRemoveProvider: boolean; name: string }) =>
       deleteProxyHost(id, ddnsRemoveProvider),
     onMutate: () => setActionError(null),
-    onSuccess: () => {
+    onSuccess: (_, { name }) => {
       queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
+      announce('deleted', name)
     },
     onError: (err) => setActionError({ title: t('messages.deleteFailed'), detail: (err as Error).message }),
   })
 
   const toggleMutation = useMutation({
-    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean; name: string }) =>
       updateProxyHost(id, { enabled }),
     onMutate: () => setActionError(null),
-    onSuccess: () => {
+    onSuccess: (_, { enabled, name }) => {
       queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
+      announce(enabled ? 'enabled' : 'disabled', name)
     },
     onError: (err) => setActionError({ title: t('list.actionFailed'), detail: (err as Error).message }),
   })
@@ -209,6 +226,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
       queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
       queryClient.invalidateQueries({ queryKey: ['certificates'] })
+      announce('cloned', hostLabel(data), data.id)
 
       // If creating new certificate, wait for it to complete
       if (data.isCreatingCert) {
@@ -249,7 +267,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
 
   const confirmToggle = () => {
     if (toggleConfirmHost) {
-      toggleMutation.mutate({ id: toggleConfirmHost.id, enabled: !toggleConfirmHost.enabled })
+      toggleMutation.mutate({ id: toggleConfirmHost.id, enabled: !toggleConfirmHost.enabled, name: hostLabel(toggleConfirmHost) })
       setToggleConfirmHost(null)
     }
   }
@@ -287,13 +305,14 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
       setDeletingHost(host)
       return
     }
-    const confirmText = host?.domain_names?.[0]
-      ? t('actions.deleteConfirmNamed', { domain: host.domain_names[0] })
+    const title = host?.domain_names?.[0]
+      ? t('actions.deleteConfirmNamedTitle', { domain: host.domain_names[0] })
       : t('actions.deleteConfirm')
-    if (confirm(confirmText)) {
-      deleteMutation.mutate({ id, ddnsRemoveProvider: false })
-    }
-  }, [data?.data, deleteMutation, t])
+    // The dialog stays open, its button busy, until the host is gone.
+    const name = host ? hostLabel(host) : ''
+    await confirm({ title, description: t('actions.deleteWarning'), confirmLabel: t('actions.delete'), tone: 'danger',
+      onConfirm: () => deleteMutation.mutateAsync({ id, ddnsRemoveProvider: false, name }) })
+  }, [confirm, data?.data, deleteMutation, t])
 
   // Certificate polling function for clone modal
   const waitForCloneCertificate = async (hostId: string, maxWaitTime = 120000): Promise<boolean> => {
@@ -385,6 +404,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   // Hosts are now sorted server-side. `data` is null (not []) when nothing
   // matches, which a filter makes a routine state — keep the `|| []`.
   const hosts = data?.data || []
+
   const hasFilter =
     (filter.tags?.length ?? 0) > 0 || !!filter.domain || !!filter.upstream || filter.enabled !== undefined
 
@@ -420,20 +440,49 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const totalPages = data?.total_pages || 1
   const total = data?.total || 0
 
+  const canWrite = can('proxy:write')
+
+  // Header and filters stay mounted while the list loads or fails: swapping
+  // the whole page for a spinner used to take the search box away mid-typing.
+  let body
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center p-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600 dark:border-slate-700 dark:border-t-indigo-400" />
-      </div>
+    body = <ProxyHostTableSkeleton />
+  } else if (error) {
+    body = <ErrorBanner title={t('list.loadFailed')} detail={(error as Error).message} onRetry={() => refetch()} />
+  } else if (hosts.length === 0) {
+    body = (
+      <ProxyHostListEmpty
+        query={searchInput}
+        hasFilter={hasFilter}
+        canAdd={canWrite}
+        onClearSearch={handleClearSearch}
+        onClearFilter={() => setFilter({})}
+        onAdd={onAdd}
+      />
+    )
+  } else {
+    body = (
+      <ProxyHostTable
+        hosts={hosts}
+        healthStatus={healthStatus}
+        onEdit={onEdit}
+        onDelete={handleDelete}
+        onToggle={handleToggle}
+        onClone={handleClone}
+        onTestConfig={handleTestConfig}
+        onCheckHealth={checkHealth}
+        onFavorite={handleFavorite}
+        onTagClick={addTagFilter}
+        togglePending={toggleMutation.isPending}
+        stale={isPlaceholderData}
+        highlightId={highlightId}
+        accessListNames={accessListNames}
+      />
     )
   }
 
-  if (error) {
-    return <ErrorBanner title={t('list.loadFailed')} detail={(error as Error).message} onRetry={() => refetch()} />
-  }
-
   return (
-    <div>
+    <div className="@container flex flex-col gap-4">
       <ProxyHostFilters
         searchInput={searchInput}
         onSearchChange={handleSearchChange}
@@ -445,74 +494,26 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         groups={groups}
         filter={filter}
         onFilterChange={setFilter}
+        total={data ? total : undefined}
       />
 
       {actionError && (
-        <ErrorBanner className="mb-4" title={actionError.title} detail={actionError.detail} onDismiss={() => setActionError(null)} />
+        <ErrorBanner title={actionError.title} detail={actionError.detail} onDismiss={() => setActionError(null)} />
       )}
 
-      {hosts.length === 0 ? (
-        <EmptyState
-          icon={
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {searchInput || hasFilter ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-              )}
-            </svg>
-          }
-        >
-          <span className="block font-medium text-slate-600 dark:text-slate-300">
-            {searchInput ? t('list.noResults') : hasFilter ? t('list.groups.noMatch') : t('list.empty')}
-          </span>
-          <span className="mt-1 block text-slate-400">
-            {searchInput
-              ? t('list.noResultsDescription', { query: searchInput })
-              : hasFilter
-                ? t('list.groups.noMatchDescription')
-                : t('list.emptyDescription')}
-          </span>
-          {searchInput ? (
-            <button
-              onClick={handleClearSearch}
-              className="mt-3 text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
-            >
-              {t('list.clearSearch')}
-            </button>
-          ) : hasFilter ? (
-            <button
-              onClick={() => setFilter({})}
-              className="mt-3 text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
-            >
-              {t('list.groups.clear')}
-            </button>
-          ) : null}
-        </EmptyState>
-      ) : (
-        <ProxyHostTable
-          hosts={hosts}
-          healthStatus={healthStatus}
-          onEdit={onEdit}
-          onDelete={handleDelete}
-          onToggle={handleToggle}
-          onClone={handleClone}
-          onTestConfig={handleTestConfig}
-          onCheckHealth={checkHealth}
-          onFavorite={handleFavorite}
-          onTagClick={addTagFilter}
-          togglePending={toggleMutation.isPending}
+      <HostActionResultNotice result={result} onDismiss={clearResult} />
+      {body}
+
+      {!isLoading && !error && (
+        <ProxyHostBulkActions
+          currentPage={currentPage}
+          totalPages={totalPages}
+          total={total}
+          perPage={perPage}
+          onPageChange={setCurrentPage}
+          onPerPageChange={handlePerPageChange}
         />
       )}
-
-      <ProxyHostBulkActions
-        currentPage={currentPage}
-        totalPages={totalPages}
-        total={total}
-        perPage={perPage}
-        onPageChange={setCurrentPage}
-        onPerPageChange={handlePerPageChange}
-      />
 
       {/* Test Result Modal */}
       {testingHost && (
@@ -536,18 +537,17 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         title={t('actions.deleteTitle')}
         message={t('actions.deleteDdnsMessage', { domain: deletingHost?.domain_names?.[0] ?? '' })}
         hostnames={deletingHost?.domain_names ?? []}
-        providerCanDelete={
-          dnsProvidersData
-            ? dnsProvidersData.data?.find((p) => p.id === deletingHost?.ddns_provider_id)
-              ?.provider_type === 'cloudflare'
-            : undefined
-        }
+        providerCanDelete={dnsProvidersData
+          ? dnsProvidersData.data?.find((p) => p.id === deletingHost?.ddns_provider_id)?.provider_type === 'cloudflare'
+          : undefined}
         defaultRemoveProvider={false}
         confirmLabel={t('actions.delete')}
+        busy={deleteMutation.isPending}
         onCancel={() => setDeletingHost(null)}
         onConfirm={(removeProvider) => {
-          if (deletingHost) deleteMutation.mutate({ id: deletingHost.id, ddnsRemoveProvider: removeProvider })
-          setDeletingHost(null)
+          if (!deletingHost) return
+          deleteMutation.mutateAsync({ id: deletingHost.id, ddnsRemoveProvider: removeProvider, name: hostLabel(deletingHost) })
+            .catch(() => undefined).finally(() => setDeletingHost(null))
         }}
       />
 

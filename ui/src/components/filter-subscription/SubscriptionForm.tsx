@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useEscapeKey } from '../../hooks/useEscapeKey';
 import {
   updateFilterSubscription,
   fetchExclusions,
@@ -14,6 +13,22 @@ import type {
   UpdateFilterSubscriptionRequest,
   FilterSubscriptionHostExclusion,
 } from '../../types/filter-subscription';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Field,
+  Input,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalShell,
+  Notice,
+  SearchInput,
+  Select,
+  Switch,
+} from '../ui';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 
 export function RefreshSelector({
   refreshType, refreshValue, onTypeChange, onValueChange,
@@ -23,30 +38,36 @@ export function RefreshSelector({
 }) {
   const { t } = useTranslation('filterSubscription');
   return (
-    <div className="flex items-center gap-2">
-      <select value={refreshType} onChange={e => { onTypeChange(e.target.value); if (e.target.value === 'interval') onValueChange('24h'); else if (e.target.value === 'daily') onValueChange('03:00'); else onValueChange(''); }}
-        className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white">
-        <option value="interval">{t('form.refreshTypes.interval')}</option>
-        <option value="daily">{t('form.refreshTypes.daily')}</option>
-        <option value="cron">{t('form.refreshTypes.cron')}</option>
-      </select>
-      {refreshType === 'interval' && (
-        <select value={refreshValue} onChange={e => onValueChange(e.target.value)}
-          className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white">
-          <option value="6h">{t('form.intervals.6h')}</option>
-          <option value="12h">{t('form.intervals.12h')}</option>
-          <option value="24h">{t('form.intervals.24h')}</option>
-          <option value="48h">{t('form.intervals.48h')}</option>
-        </select>
-      )}
-      {refreshType === 'daily' && (
-        <input type="time" value={refreshValue} onChange={e => onValueChange(e.target.value)}
-          className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white" />
-      )}
-      {refreshType === 'cron' && (
-        <input type="text" value={refreshValue} onChange={e => onValueChange(e.target.value)} placeholder="0 3 * * *"
-          className="px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white w-36" />
-      )}
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Field label={t('form.refreshType')}>
+        <Select
+          value={refreshType}
+          onChange={e => {
+            onTypeChange(e.target.value);
+            if (e.target.value === 'interval') onValueChange('24h');
+            else if (e.target.value === 'daily') onValueChange('03:00');
+            else onValueChange('');
+          }}
+        >
+          <option value="interval">{t('form.refreshTypes.interval')}</option>
+          <option value="daily">{t('form.refreshTypes.daily')}</option>
+          <option value="cron">{t('form.refreshTypes.cron')}</option>
+        </Select>
+      </Field>
+      <Field label={t('form.refreshValue')}>
+        {refreshType === 'interval' ? (
+          <Select value={refreshValue} onChange={e => onValueChange(e.target.value)}>
+            <option value="6h">{t('form.intervals.6h')}</option>
+            <option value="12h">{t('form.intervals.12h')}</option>
+            <option value="24h">{t('form.intervals.24h')}</option>
+            <option value="48h">{t('form.intervals.48h')}</option>
+          </Select>
+        ) : refreshType === 'daily' ? (
+          <Input type="time" value={refreshValue} onChange={e => onValueChange(e.target.value)} />
+        ) : (
+          <Input type="text" className="font-mono" value={refreshValue} onChange={e => onValueChange(e.target.value)} placeholder="0 3 * * *" />
+        )}
+      </Field>
     </div>
   );
 }
@@ -61,6 +82,8 @@ interface AddSubscriptionModalProps {
   addRefreshValue: string;
   setAddRefreshValue: (v: string) => void;
   isPending: boolean;
+  /** Why the server refused the list (fetch failed, duplicate, limit). */
+  error?: Error | null;
   onSubmit: () => void;
   onClose: () => void;
 }
@@ -75,158 +98,233 @@ export function AddSubscriptionModal({
   addRefreshValue,
   setAddRefreshValue,
   isPending,
+  error,
   onSubmit,
   onClose,
 }: AddSubscriptionModalProps) {
-  const { t } = useTranslation('filterSubscription');
+  const { t } = useTranslation(['filterSubscription', 'common']);
+  const titleId = useId();
+  // Esc and × ask before throwing typed input away; Cancel stays a plain close.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([addUrl, addName, addRefreshType, addRefreshValue]),
+    onClose,
+    { title: t('form.discardConfirm'), confirmLabel: t('form.discard') },
+    isPending,
+  );
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl p-6 w-full max-w-md mx-4" onClick={e => e.stopPropagation()}>
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">{t('list.addUrl')}</h3>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('form.url')}</label>
-            <input type="url" value={addUrl} onChange={e => setAddUrl(e.target.value)} placeholder={t('form.urlPlaceholder')}
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('form.name')}</label>
-            <input type="text" value={addName} onChange={e => setAddName(e.target.value)} placeholder={t('form.namePlaceholder')}
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white" />
-          </div>
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-md">
+      <ModalHeader titleId={titleId} title={t('list.addUrl')} onClose={requestClose} closeLabel={t('common:buttons.close')} />
+      <form
+        className="contents"
+        onSubmit={e => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        <ModalBody variant="surface">
+          <Field label={t('form.url')}>
+            <Input type="url" required value={addUrl} onChange={e => setAddUrl(e.target.value)} placeholder={t('form.urlPlaceholder')} />
+          </Field>
+          <Field label={t('form.name')}>
+            <Input type="text" value={addName} onChange={e => setAddName(e.target.value)} placeholder={t('form.namePlaceholder')} />
+          </Field>
           <RefreshSelector refreshType={addRefreshType} refreshValue={addRefreshValue} onTypeChange={setAddRefreshType} onValueChange={setAddRefreshValue} />
-        </div>
-        <div className="flex justify-end gap-3 mt-6">
-          <button onClick={onClose}
-            className="px-4 py-2 rounded-lg font-medium transition-colors bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-            {t('common:buttons.cancel', 'Cancel')}
-          </button>
-          <button onClick={onSubmit} disabled={!addUrl.trim() || isPending}
-            className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50">
-            {isPending ? '...' : t('common:buttons.save', 'Save')}
-          </button>
-        </div>
-      </div>
-    </div>
+          {error && (
+            <Notice tone="danger" role="alert">
+              {error.message}
+            </Notice>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          <Button onClick={onClose}>{t('common:buttons.cancel')}</Button>
+          <Button type="submit" variant="primary" disabled={!addUrl.trim()} loading={isPending}>
+            {t('common:buttons.add')}
+          </Button>
+        </ModalFooter>
+      </form>
+    </ModalShell>
   );
 }
 
+const HOST_PICKER_SIZE = 100;
+
 export function SettingsModal({ subscription, onClose }: { subscription: FilterSubscription; onClose: () => void }) {
-  const { t } = useTranslation('filterSubscription');
+  const { t } = useTranslation(['filterSubscription', 'proxyHost', 'common']);
   const queryClient = useQueryClient();
+  const titleId = useId();
   const [name, setName] = useState(subscription.name);
   const [enabled, setEnabled] = useState(subscription.enabled);
   const [excludePrivateIPs, setExcludePrivateIPs] = useState(subscription.exclude_private_ips);
   const [refreshType, setRefreshType] = useState(subscription.refresh_type);
   const [refreshValue, setRefreshValue] = useState(subscription.refresh_value);
+  const [hostSearchInput, setHostSearchInput] = useState('');
+  const [hostSearch, setHostSearch] = useState('');
 
-  useEscapeKey(onClose);
+  useEffect(() => {
+    const timer = setTimeout(() => setHostSearch(hostSearchInput.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [hostSearchInput]);
 
-  const { data: exclusions = [] } = useQuery({
+  const { data: exclusions } = useQuery({
     queryKey: ['filterExclusions', subscription.id],
     queryFn: () => fetchExclusions(subscription.id),
   });
 
-  const { data: hostsData } = useQuery({
-    queryKey: ['proxyHostsForExclusion'],
-    queryFn: () => fetchProxyHosts(1, 200),
+  // Searchable, so a host past the first page can still be excluded (the
+  // list used to stop at 200 hosts).
+  const { data: hostsData, isLoading: hostsLoading } = useQuery({
+    queryKey: ['proxyHostsForExclusion', hostSearch],
+    queryFn: () => fetchProxyHosts(1, HOST_PICKER_SIZE, hostSearch),
   });
 
-  const updateMutation = useMutation({
-    mutationFn: (data: UpdateFilterSubscriptionRequest) => updateFilterSubscription(subscription.id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['filterSubscriptions'] }); onClose(); },
+  // The host exclusions are part of the form now: they used to save on each
+  // tick, so "Cancel" kept them. They are applied with the rest on Save.
+  const savedExcluded = useMemo(
+    () => new Set((exclusions ?? []).map((e: FilterSubscriptionHostExclusion) => e.proxy_host_id)),
+    [exclusions],
+  );
+  const [editedExcluded, setEditedExcluded] = useState<Set<string> | null>(null);
+  const excluded = editedExcluded ?? savedExcluded;
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      for (const id of excluded) if (!savedExcluded.has(id)) await addExclusion(subscription.id, id);
+      for (const id of savedExcluded) if (!excluded.has(id)) await removeExclusion(subscription.id, id);
+      const data: UpdateFilterSubscriptionRequest = {
+        name: name !== subscription.name ? name : undefined,
+        enabled: enabled !== subscription.enabled ? enabled : undefined,
+        refresh_type: refreshType !== subscription.refresh_type ? refreshType : undefined,
+        refresh_value: refreshValue !== subscription.refresh_value ? refreshValue : undefined,
+        exclude_private_ips: excludePrivateIPs !== subscription.exclude_private_ips ? excludePrivateIPs : undefined,
+      };
+      if (Object.values(data).some(v => v !== undefined)) await updateFilterSubscription(subscription.id, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['filterSubscriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['filterExclusions', subscription.id] });
+      onClose();
+    },
+    // A partial save leaves the exclusions as stored: reload them.
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['filterExclusions', subscription.id] });
+    },
   });
 
-  const addExclMutation = useMutation({
-    mutationFn: (hostId: string) => addExclusion(subscription.id, hostId),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['filterExclusions', subscription.id] }); },
-  });
-
-  const removeExclMutation = useMutation({
-    mutationFn: (hostId: string) => removeExclusion(subscription.id, hostId),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['filterExclusions', subscription.id] }); },
-  });
-
-  const excludedHostIds = new Set(exclusions.map((e: FilterSubscriptionHostExclusion) => e.proxy_host_id));
   const hosts = hostsData?.data || [];
 
-  const handleSave = () => {
-    updateMutation.mutate({
-      name: name !== subscription.name ? name : undefined,
-      enabled: enabled !== subscription.enabled ? enabled : undefined,
-      refresh_type: refreshType !== subscription.refresh_type ? refreshType : undefined,
-      refresh_value: refreshValue !== subscription.refresh_value ? refreshValue : undefined,
-      exclude_private_ips: excludePrivateIPs !== subscription.exclude_private_ips ? excludePrivateIPs : undefined,
-    });
-  };
+  // Esc and × ask before throwing changed settings away; Cancel stays a plain
+  // close. The exclusions count once they load: before that nothing was edited.
+  const requestClose = useDiscardGuard(
+    JSON.stringify([
+      name, enabled, excludePrivateIPs, refreshType, refreshValue,
+      editedExcluded && (editedExcluded.size !== savedExcluded.size || [...editedExcluded].some((id) => !savedExcluded.has(id)))
+        ? [...editedExcluded].sort()
+        : null,
+    ]),
+    onClose,
+    { title: t('form.discardConfirm'), confirmLabel: t('form.discard') },
+    saveMutation.isPending,
+  );
 
   const toggleExclusion = (hostId: string) => {
-    if (excludedHostIds.has(hostId)) removeExclMutation.mutate(hostId);
-    else addExclMutation.mutate(hostId);
+    const next = new Set(excluded);
+    if (next.has(hostId)) next.delete(hostId);
+    else next.add(hostId);
+    setEditedExcluded(next);
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl p-6 w-full max-w-lg mx-4 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">{t('settings.title')}</h3>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('form.name')}</label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)}
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white" />
+    <ModalShell isOpen onClose={requestClose} closeOnBackdrop={false} labelledById={titleId} panelClassName="max-w-lg" bodyScroll>
+      <ModalHeader
+        titleId={titleId}
+        title={t('settings.title')}
+        subtitle={<span className="block truncate" title={subscription.name}>{subscription.name}</span>}
+        onClose={requestClose}
+        closeLabel={t('common:buttons.close')}
+      />
+      <form
+        className="contents"
+        onSubmit={e => {
+          e.preventDefault();
+          saveMutation.mutate();
+        }}
+      >
+        <ModalBody variant="surface">
+          <Field label={t('form.name')}>
+            <Input type="text" value={name} onChange={e => setName(e.target.value)} />
+          </Field>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm font-semibold text-fg">{t('common:buttons.enable')}</span>
+            <Switch checked={enabled} onChange={setEnabled} aria-label={t('common:buttons.enable')} />
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('common:buttons.enable', 'Enable')}</span>
-            <button onClick={() => setEnabled(!enabled)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${enabled ? 'bg-cyan-600' : 'bg-slate-300 dark:bg-slate-600'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('settings.excludePrivateIPs')}</span>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{t('settings.excludePrivateIPsDescription')}</p>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-fg">{t('settings.excludePrivateIPs')}</p>
+              <p className="mt-0.5 text-caption text-fg-subtle">{t('settings.excludePrivateIPsDescription')}</p>
             </div>
-            <button onClick={() => setExcludePrivateIPs(!excludePrivateIPs)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ${excludePrivateIPs ? 'bg-cyan-600' : 'bg-slate-300 dark:bg-slate-600'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${excludePrivateIPs ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
+            <Switch checked={excludePrivateIPs} onChange={setExcludePrivateIPs} aria-label={t('settings.excludePrivateIPs')} />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('form.refreshType')}</label>
-            <RefreshSelector refreshType={refreshType} refreshValue={refreshValue} onTypeChange={setRefreshType} onValueChange={setRefreshValue} />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('settings.exclusions')}</label>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">{t('settings.exclusionDescription')}</p>
-            <div className="max-h-48 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg divide-y divide-slate-200 dark:divide-slate-700">
-              {hosts.length === 0 ? (
-                <p className="text-xs text-slate-400 p-3">-</p>
-              ) : hosts.map(host => (
-                <label key={host.id} className="flex items-center gap-3 p-2.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer">
-                  <input type="checkbox" checked={excludedHostIds.has(host.id)} onChange={() => toggleExclusion(host.id)}
-                    className="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" />
-                  <span className="text-sm text-slate-700 dark:text-slate-300 truncate">
-                    {host.domain_names[0]}
-                    {excludedHostIds.has(host.id) && <span className="ml-2 text-xs text-amber-500">{t('settings.excluded')}</span>}
-                  </span>
-                </label>
-              ))}
+          <RefreshSelector refreshType={refreshType} refreshValue={refreshValue} onTypeChange={setRefreshType} onValueChange={setRefreshValue} />
+
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="text-label text-fg-muted">{t('settings.exclusions')}</span>
+              {excluded.size > 0 && (
+                <span className="text-caption text-fg-subtle tabular-nums">
+                  {t('settings.excluded')}: {excluded.size}
+                </span>
+              )}
             </div>
+            <p className="text-caption text-fg-subtle">{t('settings.exclusionDescription')}</p>
+            <SearchInput
+              value={hostSearchInput}
+              onChange={e => setHostSearchInput(e.target.value)}
+              onClear={() => setHostSearchInput('')}
+              clearLabel={t('proxyHost:list.clearSearch')}
+              aria-label={t('proxyHost:list.search')}
+              placeholder={t('proxyHost:list.search')}
+              size="sm"
+            />
+            <div className="max-h-56 overflow-y-auto rounded-control bg-well p-1">
+              {hostsLoading ? (
+                <p className="p-2.5 text-caption text-fg-subtle">{t('common:status.loading')}</p>
+              ) : hosts.length === 0 ? (
+                <p className="p-2.5 text-caption text-fg-subtle">
+                  {hostSearch ? t('proxyHost:list.noResults') : '-'}
+                </p>
+              ) : (
+                hosts.map(host => (
+                  <label key={host.id} className="flex cursor-pointer items-center gap-3 rounded-control-sm px-2.5 py-2 hover:bg-hover">
+                    <Checkbox checked={excluded.has(host.id)} onChange={() => toggleExclusion(host.id)} />
+                    <span className="min-w-0 truncate text-sm text-fg" title={host.domain_names[0]}>
+                      {host.domain_names[0]}
+                    </span>
+                    {excluded.has(host.id) && <Badge tone="warning" className="ms-auto shrink-0">{t('settings.excluded')}</Badge>}
+                  </label>
+                ))
+              )}
+            </div>
+            {(hostsData?.total ?? 0) > HOST_PICKER_SIZE && (
+              <p className="text-caption text-fg-subtle">
+                {t('common:pagination.showing', { from: 1, to: HOST_PICKER_SIZE, total: hostsData?.total ?? 0 })}
+              </p>
+            )}
           </div>
-        </div>
-        <div className="flex justify-end gap-3 mt-6">
-          <button onClick={onClose}
-            className="px-4 py-2 rounded-lg font-medium transition-colors bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-            {t('common:buttons.cancel', 'Cancel')}
-          </button>
-          <button onClick={handleSave} disabled={updateMutation.isPending}
-            className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50">
-            {updateMutation.isPending ? '...' : t('common:buttons.save', 'Save')}
-          </button>
-        </div>
-      </div>
-    </div>
+
+          {saveMutation.isError && (
+            <Notice tone="danger" role="alert">
+              {(saveMutation.error as Error).message}
+            </Notice>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          <Button onClick={onClose}>{t('common:buttons.cancel')}</Button>
+          <Button type="submit" variant="primary" loading={saveMutation.isPending}>
+            {t('common:buttons.save')}
+          </Button>
+        </ModalFooter>
+      </form>
+    </ModalShell>
   );
 }

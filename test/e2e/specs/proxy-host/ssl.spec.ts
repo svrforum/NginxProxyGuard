@@ -1,25 +1,70 @@
 import { test, expect } from '@playwright/test';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { execFileSync } from 'child_process';
 import { ProxyHostListPage } from '../../pages/proxy-host-list.page';
 import { ProxyHostFormPage } from '../../pages/proxy-host-form.page';
 import { TestDataFactory } from '../../utils/test-data-factory';
 import { APIHelper } from '../../utils/api-helper';
 import { TIMEOUTS } from '../../fixtures/test-data';
 
+function generateSelfSignedCert(domain: string): { cert: string; key: string } {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'npg-e2e-cert-'));
+  try {
+    const keyPath = path.join(tmp, 'key.pem');
+    const certPath = path.join(tmp, 'cert.pem');
+    execFileSync(
+      'openssl',
+      ['req', '-x509', '-nodes', '-newkey', 'rsa:2048', '-keyout', keyPath, '-out', certPath,
+        '-days', '2', '-subj', `/CN=${domain}`, '-addext', `subjectAltName=DNS:${domain}`],
+      { stdio: 'pipe' },
+    );
+    return { cert: fs.readFileSync(certPath, 'utf8'), key: fs.readFileSync(keyPath, 'utf8') };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 test.describe('Proxy Host SSL Settings', () => {
   let listPage: ProxyHostListPage;
   let formPage: ProxyHostFormPage;
   let apiHelper: APIHelper;
+  let request: import('@playwright/test').APIRequestContext;
+  const certificates: string[] = [];
 
-  test.beforeEach(async ({ page, request }) => {
+  test.beforeEach(async ({ page, request: req }) => {
     listPage = new ProxyHostListPage(page);
     formPage = new ProxyHostFormPage(page);
+    request = req;
     apiHelper = new APIHelper(request);
     await apiHelper.login();
   });
 
   test.afterEach(async () => {
     await apiHelper.cleanupTestHosts();
+    const headers = { Authorization: `Bearer ${await apiHelper.getToken()}` };
+    for (const id of certificates.splice(0)) {
+      await request.delete(`/api/v1/certificates/${id}`, { headers }).catch(() => undefined);
+    }
   });
+
+  // An SSL host with no certificate cannot be saved from the form (it asks for
+  // one), so the option tests attach an uploaded self-signed certificate.
+  async function createSSLHostWithCert(): Promise<string> {
+    const testData = TestDataFactory.createSSLProxyHost();
+    const domain = testData.domain_names[0];
+    const { cert, key } = generateSelfSignedCert(domain);
+    const res = await request.post('/api/v1/certificates/upload', {
+      headers: { Authorization: `Bearer ${await apiHelper.getToken()}` },
+      data: { domain_names: [domain], certificate_pem: cert, private_key_pem: key },
+    });
+    expect(res.ok(), `certificate upload: ${res.status()}`).toBe(true);
+    const certificateId = (await res.json()).id as string;
+    certificates.push(certificateId);
+    await apiHelper.createProxyHost({ ...testData, certificate_id: certificateId });
+    return domain;
+  }
 
   test('should display SSL tab in form', async () => {
     await listPage.goto();
@@ -99,9 +144,7 @@ test.describe('Proxy Host SSL Settings', () => {
   });
 
   test('should enable HTTP/3 with SSL', async ({ page }) => {
-    const testData = TestDataFactory.createSSLProxyHost();
-    await apiHelper.createProxyHost(testData);
-    const testDomain = testData.domain_names[0];
+    const testDomain = await createSSLHostWithCert();
 
     await listPage.goto();
     await listPage.clickHost(testDomain);
@@ -126,9 +169,7 @@ test.describe('Proxy Host SSL Settings', () => {
   });
 
   test('should enable Force HTTPS redirect', async ({ page }) => {
-    const testData = TestDataFactory.createSSLProxyHost();
-    await apiHelper.createProxyHost(testData);
-    const testDomain = testData.domain_names[0];
+    const testDomain = await createSSLHostWithCert();
 
     await listPage.goto();
     await listPage.clickHost(testDomain);
@@ -144,14 +185,14 @@ test.describe('Proxy Host SSL Settings', () => {
 
       await formPage.save();
 
-      // Verify the setting was saved (check via API or UI)
+      const hosts = await apiHelper.getProxyHosts();
+      const updatedHost = hosts.find(h => h.domain_names?.includes(testDomain));
+      expect(updatedHost?.ssl_force_https).toBe(true);
     }
   });
 
   test('should enable HSTS', async ({ page }) => {
-    const testData = TestDataFactory.createSSLProxyHost();
-    await apiHelper.createProxyHost(testData);
-    const testDomain = testData.domain_names[0];
+    const testDomain = await createSSLHostWithCert();
 
     await listPage.goto();
     await listPage.clickHost(testDomain);

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Notice, RadioCard, SegmentedControl } from '../../../ui'
 
 // The WAF tuning fields shared by the per-host override (WAFSettings) and the
 // global default manager (#198 slice 6). waf_enabled / waf_use_global are the
@@ -19,107 +20,76 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
   const { t } = useTranslation('proxyHost')
   const fid = useId()
 
-  return (
-    <div>
-      {/* Memory Recommendation Warning */}
-      <div className="mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
-        <div className="flex items-start gap-2">
-          <svg className="w-5 h-5 text-amber-500 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-          </svg>
-          <div>
-            <p className="text-sm font-medium text-amber-800 dark:text-amber-200">{t('form.waf.memoryWarningTitle')}</p>
-            <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">{t('form.waf.memoryWarningDescription')}</p>
-          </div>
-        </div>
-      </div>
+  const paranoiaLabels: Record<number, string> = {
+    1: t('form.waf.paranoiaLabels.standard'),
+    2: t('form.waf.paranoiaLabels.medium'),
+    3: t('form.waf.paranoiaLabels.high'),
+    4: t('form.waf.paranoiaLabels.max'),
+  }
 
-      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('form.waf.mode')}</label>
-      <div className="flex gap-3">
-        {/* relative: the sr-only radio is absolutely positioned, and clicking a
-            choice focused it far off and scrolled the dialog out of view (#410). */}
-        <label className={`relative flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${values.waf_mode === 'blocking' ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-300 dark:border-purple-700' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
-          }`}>
-          <input
-            type="radio"
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Memory Recommendation Warning */}
+      <Notice tone="warning">
+        <p className="font-semibold">{t('form.waf.memoryWarningTitle')}</p>
+        <p className="mt-0.5 text-caption">{t('form.waf.memoryWarningDescription')}</p>
+      </Notice>
+
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span id={`${fid}-mode`} className="text-label text-fg-muted">{t('form.waf.mode')}</span>
+        {/* RadioCard keeps `relative` on its label: clicking a choice used to
+            focus a far-off sr-only radio and scroll the dialog out of view (#410). */}
+        <div role="radiogroup" aria-labelledby={`${fid}-mode`} className="grid grid-cols-2 gap-2.5">
+          <RadioCard
             name="waf_mode"
             value="blocking"
             checked={values.waf_mode === 'blocking'}
             onChange={() => onChange({ waf_mode: 'blocking' })}
-            className="sr-only"
+            title={t('form.waf.modeBlocking')}
+            description={t('form.waf.modeBlockingDescription')}
           />
-          <div className="text-center">
-            <span className="block text-sm font-medium text-slate-900 dark:text-white">{t('form.waf.modeBlocking')}</span>
-            <span className="block text-xs text-slate-500 dark:text-slate-400">{t('form.waf.modeBlockingDescription')}</span>
-          </div>
-        </label>
-        <label className={`relative flex-1 p-3 rounded-lg border cursor-pointer transition-colors ${values.waf_mode === 'detection' ? 'bg-amber-100 dark:bg-amber-900/40 border-amber-300 dark:border-amber-700' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
-          }`}>
-          <input
-            type="radio"
+          <RadioCard
             name="waf_mode"
             value="detection"
             checked={values.waf_mode === 'detection'}
             onChange={() => onChange({ waf_mode: 'detection' })}
-            className="sr-only"
+            title={t('form.waf.modeDetection')}
+            description={t('form.waf.modeDetectionDescription')}
           />
-          <div className="text-center">
-            <span className="block text-sm font-medium text-slate-900 dark:text-white">{t('form.waf.modeDetection')}</span>
-            <span className="block text-xs text-slate-500 dark:text-slate-400">{t('form.waf.modeDetectionDescription')}</span>
-          </div>
-        </label>
+        </div>
       </div>
 
       {/* Paranoia Level */}
-      <div className="mt-4">
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span id={`${fid}-paranoia`} className="text-label text-fg-muted">
           {t('form.waf.paranoiaLevel')}
-          <span className="ml-2 text-xs text-slate-500 dark:text-slate-400 font-normal">
-            ({t('form.waf.paranoiaLevelDescription')})
-          </span>
-        </label>
-        <div className="grid grid-cols-4 gap-2">
-          {[1, 2, 3, 4].map((level) => (
-            <label
-              key={level}
-              className={`relative p-2 rounded-lg border cursor-pointer transition-colors text-center ${values.waf_paranoia_level === level
-                ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-300 dark:border-purple-700'
-                : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
-                }`}
-            >
-              <div className="sr-only">
-                <input
-                  type="radio"
-                  name="waf_paranoia_level"
-                  value={level}
-                  checked={values.waf_paranoia_level === level}
-                  onChange={() => onChange({ waf_paranoia_level: level })}
-                />
-              </div>
-              <span className="block text-sm font-bold text-slate-900 dark:text-white">PL{level}</span>
-              <span className="block text-xs text-slate-500 dark:text-slate-400">
-                {level === 1 && t('form.waf.paranoiaLabels.standard')}
-                {level === 2 && t('form.waf.paranoiaLabels.medium')}
-                {level === 3 && t('form.waf.paranoiaLabels.high')}
-                {level === 4 && t('form.waf.paranoiaLabels.max')}
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          {t('form.waf.paranoiaHint')}
-        </p>
+          <span className="ms-2 text-caption font-normal text-fg-subtle">({t('form.waf.paranoiaLevelDescription')})</span>
+        </span>
+        <SegmentedControl
+          block
+          aria-labelledby={`${fid}-paranoia`}
+          aria-describedby={`${fid}-paranoia-hint`}
+          value={String(values.waf_paranoia_level)}
+          onChange={(level) => onChange({ waf_paranoia_level: Number(level) })}
+          options={[1, 2, 3, 4].map((level) => ({
+            value: String(level),
+            label: (
+              <>
+                <span className="font-bold">PL{level}</span> {paranoiaLabels[level]}
+              </>
+            ),
+          }))}
+        />
+        <p id={`${fid}-paranoia-hint`} className="text-caption text-fg-subtle">{t('form.waf.paranoiaHint')}</p>
       </div>
 
       {/* Anomaly Threshold */}
-      <div className="mt-4">
-        <label htmlFor={`${fid}-anomaly`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label htmlFor={`${fid}-anomaly`} className="text-label text-fg-muted">
           {t('form.waf.anomalyThreshold')}
-          <span className="ml-2 text-xs text-slate-500 dark:text-slate-400 font-normal">
-            ({t('form.waf.anomalyThresholdDescription')})
-          </span>
+          <span className="ms-2 text-caption font-normal text-fg-subtle">({t('form.waf.anomalyThresholdDescription')})</span>
         </label>
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-3.5">
           <input
             id={`${fid}-anomaly`}
             type="range"
@@ -127,13 +97,16 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
             max="20"
             value={values.waf_anomaly_threshold}
             onChange={(e) => onChange({ waf_anomaly_threshold: parseInt(e.target.value) })}
-            className="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-purple-600"
+            className="w-full cursor-pointer accent-[var(--bg-accent)] disabled:cursor-not-allowed"
           />
-          <span className="w-12 text-center text-sm font-mono bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded dark:text-white">
+          <output
+            htmlFor={`${fid}-anomaly`}
+            className="grid h-8 place-content-center rounded-control-sm bg-chip text-[0.9375rem] font-bold text-fg tabular-nums"
+          >
             {values.waf_anomaly_threshold}
-          </span>
+          </output>
         </div>
-        <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mt-1">
+        <div className="flex justify-between pe-[58px] text-micro font-normal text-fg-subtle">
           <span>{t('form.waf.thresholdStrict')}</span>
           <span>{t('form.waf.thresholdStandard')}</span>
           <span>{t('form.waf.thresholdLenient')}</span>

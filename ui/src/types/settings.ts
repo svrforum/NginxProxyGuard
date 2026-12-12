@@ -373,11 +373,13 @@ export interface SystemSettings {
   backup_retention_count: number;
   auto_backup_enabled: boolean;
   auto_backup_schedule: string;
+  /** When the stored schedule next runs; absent while auto backup is off or the schedule cannot be run. */
+  auto_backup_next_run?: string;
 
   // Log Retention Settings (per log type)
-  access_log_retention_days: number; // Default: 1095 (3 years)
-  waf_log_retention_days: number; // Default: 90 (3 months)
-  error_log_retention_days: number; // Default: 30 (1 month)
+  access_log_retention_days: number; // Default: 1095 (3 years); also deletes WAF events and error logs (one table)
+  waf_log_retention_days: number; // Stored, not enforced: deleted by access_log_retention_days
+  error_log_retention_days: number; // Stored, not enforced: deleted by access_log_retention_days
   system_log_retention_days: number; // Default: 30 (1 month)
   audit_log_retention_days: number; // Default: 1095 (3 years)
 

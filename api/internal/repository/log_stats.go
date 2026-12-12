@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
 	"nginx-proxy-guard/internal/model"
 )
@@ -55,6 +56,13 @@ func (r *LogRepository) GetStatsWithFilter(ctx context.Context, filter *model.Lo
 			whereClause += fmt.Sprintf(" AND log_type = $%d", argIndex)
 			args = append(args, *filter.LogType)
 			argIndex++
+
+			// The access list hides internal requests; count what it shows.
+			if *filter.LogType == "access" {
+				whereClause += " AND (request_uri NOT IN ('/health', '/nginx_status') OR request_uri IS NULL)"
+				whereClause += " AND (request_uri NOT LIKE '/.well-known/%' OR request_uri IS NULL)"
+				whereClause += " AND (host NOT IN ('localhost', '127.0.0.1', 'nginx', '') OR host IS NULL)"
+			}
 		}
 		if filter.Host != nil && *filter.Host != "" {
 			condition, value, _ := buildHostFilter(*filter.Host, argIndex)
@@ -166,6 +174,39 @@ func (r *LogRepository) GetStatsWithFilter(ctx context.Context, filter *model.Lo
 		if filter.MinRequestTime != nil {
 			whereClause += fmt.Sprintf(" AND request_time >= $%d", argIndex)
 			args = append(args, *filter.MinRequestTime)
+			argIndex++
+		}
+		// The five below are the same predicates List applies. Stats left them
+		// out and answered with the unfiltered totals (#429).
+		if filter.Severity != nil {
+			whereClause += fmt.Sprintf(" AND severity = $%d", argIndex)
+			args = append(args, *filter.Severity)
+			argIndex++
+		}
+		if filter.RuleID != nil && *filter.RuleID > 0 {
+			whereClause += fmt.Sprintf(" AND rule_id::text LIKE $%d", argIndex)
+			args = append(args, fmt.Sprintf("%d%%", *filter.RuleID))
+			argIndex++
+		}
+		if filter.ProxyHostID != nil && *filter.ProxyHostID != "" {
+			// An id that is not a uuid matches nothing, as in List: the ::uuid
+			// cast would otherwise fail the whole request.
+			if _, err := uuid.Parse(*filter.ProxyHostID); err == nil {
+				whereClause += fmt.Sprintf(" AND proxy_host_id = $%d::uuid", argIndex)
+				args = append(args, *filter.ProxyHostID)
+				argIndex++
+			} else {
+				whereClause += " AND 1=0"
+			}
+		}
+		if filter.UpstreamAddr != nil && *filter.UpstreamAddr != "" {
+			whereClause += fmt.Sprintf(" AND upstream_addr ILIKE $%d", argIndex)
+			args = append(args, "%"+*filter.UpstreamAddr+"%")
+			argIndex++
+		}
+		if filter.UpstreamStatus != nil && *filter.UpstreamStatus != "" {
+			whereClause += fmt.Sprintf(" AND upstream_status ILIKE $%d", argIndex)
+			args = append(args, "%"+*filter.UpstreamStatus+"%")
 			argIndex++
 		}
 		if filter.Search != nil && *filter.Search != "" {

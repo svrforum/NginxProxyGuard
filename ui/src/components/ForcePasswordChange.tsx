@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changePassword, logout, User } from '../api/auth'
+import { AuthLayout } from './AuthLayout'
+import { Button, Field, Input, Notice } from './ui'
 
 interface ForcePasswordChangeProps {
   user: User
@@ -22,13 +24,18 @@ export function ForcePasswordChange({ user, onComplete }: ForcePasswordChangePro
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
+  // The one check made before sending; shown under the confirm field.
+  const [mismatch, setMismatch] = useState(false)
   const [saving, setSaving] = useState(false)
+  const confirmRef = useRef<HTMLInputElement>(null)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setMismatch(false)
     if (next !== confirm) {
-      setError(t('forcePasswordChange.mismatch'))
+      setMismatch(true)
+      confirmRef.current?.focus()
       return
     }
     setSaving(true)
@@ -52,82 +59,59 @@ export function ForcePasswordChange({ user, onComplete }: ForcePasswordChangePro
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
-      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-lg dark:bg-slate-800">
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
-          {t('forcePasswordChange.title')}
-        </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          {t('forcePasswordChange.message', { username: user.username })}
-        </p>
-
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-              {t('forcePasswordChange.current')}
-            </label>
-            <input
-              type="password"
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-              autoComplete="current-password"
-              aria-label="current-password"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-              {t('forcePasswordChange.new')}
-            </label>
-            <input
-              type="password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-              autoComplete="new-password"
-              aria-label="new-password"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-            />
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {t('forcePasswordChange.hint')}
-            </p>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-              {t('forcePasswordChange.confirm')}
-            </label>
-            <input
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              autoComplete="new-password"
-              aria-label="confirm-password"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-            />
-          </div>
-
-          {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={!current || !next || !confirm || saving}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {saving ? t('common:buttons.save') : t('forcePasswordChange.submit')}
-          </button>
-        </form>
-
-        <button
-          type="button"
-          onClick={abandon}
-          className="mt-4 w-full text-center text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-        >
+    <AuthLayout
+      footer={
+        <Button variant="ghost" size="sm" onClick={abandon}>
           {t('forcePasswordChange.logout')}
-        </button>
+        </Button>
+      }
+    >
+      <div>
+        <h2 className="text-title-2 text-fg">{t('forcePasswordChange.title')}</h2>
+        <p className="mt-1.5 text-pretty text-fg-muted">{t('forcePasswordChange.message', { username: user.username })}</p>
       </div>
-    </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+
+        <Field label={t('forcePasswordChange.current')}>
+          <Input
+            type="password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            autoComplete="current-password"
+            required
+            autoFocus
+          />
+        </Field>
+        <Field label={t('forcePasswordChange.new')} hint={t('forcePasswordChange.hint')}>
+          <Input
+            type="password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
+        </Field>
+        <Field label={t('forcePasswordChange.confirm')} error={mismatch ? t('forcePasswordChange.mismatch') : undefined}>
+          <Input
+            ref={confirmRef}
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
+        </Field>
+
+        <Button type="submit" variant="primary" size="lg" block loading={saving} disabled={!current || !next || !confirm}>
+          {saving ? t('common:status.saving') : t('forcePasswordChange.submit')}
+        </Button>
+      </form>
+    </AuthLayout>
   )
 }

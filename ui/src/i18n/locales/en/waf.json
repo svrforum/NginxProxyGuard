@@ -140,6 +140,8 @@
     "filterSubscriptionBanner": "Subscribe to community blocklists (Spamhaus, FireHOL, etc.) to automatically block known malicious IPs.",
     "goToFilterSubscriptions": "Manage Filter Subscriptions",
     "noBans": "No IPs currently banned.",
+    "noSearchResults": "No results found",
+    "noSearchResultsDescription": "No banned IPs match '{{query}}'",
     "fetchError": "Failed to fetch banned IP list.",
     "global": "Global",
     "tabs": {
@@ -158,6 +160,7 @@
     },
     "ipStats": {
       "window": "{{days}}d",
+      "windowLabel": "Time window",
       "unknownCountry": "Country unknown",
       "totalRequests": "Total requests",
       "blockedRequests": "Blocked",
@@ -182,7 +185,9 @@
       "waf": "WAF Bans",
       "fail2ban": "Fail2ban",
       "rateLimit": "Rate Limit",
-      "showing": "Showing {{count}}"
+      "showing": "Showing {{count}}",
+      "search": "Search IP addresses...",
+      "clearSearch": "Clear search"
     },
     "table": {
       "ip": "IP Address",
@@ -227,11 +232,15 @@
       "unbanAll": "Unban all {{count}} IPs in the current filter? This cannot be undone."
     },
     "modal": {
+      "discardConfirm": "Discard your unsaved changes and close?",
+      "discard": "Discard",
       "title": "Add IP Ban",
       "ipLabel": "IP Address",
       "ipPlaceholder": "192.168.1.100",
+      "ipInvalid": "Not an IP address or CIDR range. For example: 192.0.2.10, 192.0.2.0/24, 2001:db8::1",
       "reasonLabel": "Reason",
       "reasonPlaceholder": "Enter ban reason (optional)",
+      "reasonInvalid": "The reason cannot contain line breaks or control characters.",
       "durationLabel": "Ban Duration",
       "hostLabel": "Apply to Host",
       "globalBan": "Global Ban (All Hosts)",
@@ -326,6 +335,7 @@
       "clear": "Clear selection",
       "unbanAll": "Unban all ({{count}})",
       "unbanAllProgress": "Unbanning {{done}}/{{total}}...",
+      "moreActions": "More actions",
       "unbanAllHint": "Unbans every IP matching the current filter"
     },
     "duration": {
@@ -342,6 +352,7 @@
     "managePolicy": "Manage Policy",
     "rulesDisabled": "{{count}} rules disabled",
     "allRulesEnabled": "All rules enabled",
+    "inactiveHint": "Hosts with WAF off have no policy to manage. Turn WAF on in the host's Security tab to choose its rules here.",
     "status": {
       "inactive": "Inactive",
       "blocking": "Blocking Mode",
@@ -354,7 +365,7 @@
     "subtitle": "{{disabled}} of {{total}} rules disabled",
     "loadError": "Failed to load rules",
     "tabs": {
-      "rules": "Policy Settings",
+      "rules": "Rules",
       "history": "Change History"
     },
     "searchPlaceholder": "Search by Rule ID or description...",
@@ -390,6 +401,7 @@
     "scopedExclusions": "Partial exclusions",
     "scopedExclusionsHint": "The rule is skipped only within these scopes. It keeps applying to every other request.",
     "removeScope": "Remove",
+    "enableRuleTitle": "Turn rule {{id}} back on?",
     "confirmDropScopes": "This rule has {{count}} partial exclusion(s). Re-enabling it removes them too. Continue?"
   },
   "disableModal": {
@@ -399,6 +411,8 @@
     "reasonPlaceholder": "e.g., False positive for legitimate request",
     "cancel": "Cancel",
     "confirm": "Disable",
+    "discardConfirm": "Discard the reason you typed and close?",
+    "discard": "Discard",
     "processing": "Processing..."
   },
   "tester": {
@@ -407,20 +421,21 @@
     "warning": "Only use this on your own systems.",
     "selectHost": "Select Proxy Host",
     "selectHostPlaceholder": "-- Select a proxy host or enter manually --",
-    "wafEnabledGroup": "🛡️ WAF Enabled",
-    "wafDisabledGroup": "⚠️ WAF Disabled",
-    "noWafHosts": "⚠️ No proxy hosts have WAF enabled. Enable WAF in proxy host settings to test.",
+    "wafEnabledGroup": "WAF Enabled",
+    "wafDisabledGroup": "WAF Disabled",
+    "noWafHosts": "No proxy hosts have WAF enabled. Enable WAF in proxy host settings to test.",
     "targetUrl": "Target URL",
     "targetUrlHelp": "Docker internal: use https://npg-proxy",
     "hostHeader": "Host Header",
     "hostHeaderHelp": "Domain name for virtual host routing",
     "testAll": "Test All Patterns",
     "testingAll": "Testing All...",
+    "requestFailed": "The test request failed",
     "target": "Target:",
     "status": {
-      "blocking": "🛡️ WAF Blocking",
-      "detection": "👁️ WAF Detection",
-      "disabled": "⚠️ WAF Disabled"
+      "blocking": "WAF Blocking",
+      "detection": "WAF Detection",
+      "disabled": "WAF Disabled"
     },
     "stats": {
       "total": "Total Tests",
@@ -450,6 +465,8 @@
     }
   },
   "uriBlock": {
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard",
     "title": "URI Path Blocking",
     "subtitle": "Manage URI blocking rules across all proxy hosts",
     "addRule": "Add Rule",
@@ -564,6 +581,7 @@
       "xmlrpc": "Block XML-RPC",
       "wpLogin": "Block WP Login",
       "php": "Block PHP",
+      "git": "Block .git",
       "env": "Block .env"
     },
     "ruleExceptions": {
@@ -640,7 +658,7 @@
     "saveFailed": "Failed to save global GeoIP default",
     "unsavedChanges": "You have unsaved changes",
     "notAvailable": "GeoIP Not Available",
-    "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP"
+    "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP database"
   },
   "globalBotFilter": {
     "title": "Global Bot Filter Default",
@@ -653,7 +671,8 @@
     "saveFailed": "Failed to save global bot filter default",
     "saveFailedWithReason": "Failed to save global bot filter default: {{reason}}",
     "allowedAgentsInvalid": "Fix the allowed User-Agents list before saving. Line {{line}}: {{reason}}",
-    "unsavedChanges": "You have unsaved changes"
+    "unsavedChanges": "You have unsaved changes",
+    "botListsLink": "The lists of bots to block are edited in <lists>Settings › Bot lists</lists>."
   },
   "globalSecurityHeaders": {
     "title": "Global Security Headers Default",
@@ -689,13 +708,19 @@
   "globalWAF": {
     "title": "Global WAF Default",
     "subtitle": "WAF (ModSecurity) mode, paranoia level and anomaly threshold applied by default to all proxy hosts. Each host can inherit, override, or disable it.",
-    "restartNote": "WAF/ModSecurity rule changes are not picked up by a reload. Inheriting hosts' config files are regenerated immediately, but the change only takes effect after a proxy container restart (docker restart npg-proxy).",
     "enableTitle": "Global WAF",
     "enableDescription": "When enabled, this default applies to every host set to inherit.",
     "infoTitle": "How the Global WAF Default Works",
     "infoDesc": "This default applies to all proxy hosts that leave WAF set to \"Inherit\" (they use the global enabled flag plus its mode/paranoia/threshold). A host set to \"Override\" uses its own configuration, and one set to \"Disable\" turns WAF off regardless of the global default. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global WAF default saved and applied to inheriting hosts (effective after restart)",
+    "saveSuccess": "Global WAF default saved and applied to inheriting hosts",
     "saveFailed": "Failed to save global WAF default",
     "unsavedChanges": "You have unsaved changes"
+  },
+  "globalDefaultsUsage": {
+    "inherit_one": "<b>{{count}}</b> host follows this default",
+    "inherit_other": "<b>{{count}}</b> hosts follow this default",
+    "override_one": "<b>{{count}}</b> uses its own settings",
+    "override_other": "<b>{{count}}</b> use their own settings",
+    "disable": "<b>{{count}}</b> turned it off"
   }
 }

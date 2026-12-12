@@ -315,6 +315,16 @@ type OutboxEntry struct {
 	Channel       *NotificationChannel `json:"-"`
 }
 
+// NotificationDeliveryList is one page of a channel's delivery history, in
+// the shape the other paged lists answer with (GET /banned-ips).
+type NotificationDeliveryList struct {
+	Data       []OutboxEntry `json:"data"`
+	Total      int           `json:"total"`
+	Page       int           `json:"page"`
+	PerPage    int           `json:"per_page"`
+	TotalPages int           `json:"total_pages"`
+}
+
 // NotificationState is one subject's last known health, which is what makes an
 // event edge-triggered rather than repeated.
 type NotificationState struct {

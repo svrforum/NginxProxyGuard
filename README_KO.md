@@ -16,7 +16,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/svrforum/NginxProxyGuard?style=for-the-badge&logo=github&color=gold)](https://github.com/svrforum/NginxProxyGuard/stargazers)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/u/svrforum)
 
-[![Nginx](https://img.shields.io/badge/Nginx-1.30.4-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
+[![Nginx](https://img.shields.io/badge/Nginx-1.30.7-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
 [![ModSecurity](https://img.shields.io/badge/ModSecurity-v3.0.15-red?style=for-the-badge)](https://modsecurity.org/)
 [![OWASP CRS](https://img.shields.io/badge/OWASP_CRS-v4.26.0-orange?style=for-the-badge)](https://coreruleset.org/)
 [![HTTP/3](https://img.shields.io/badge/HTTP/3-QUIC-blue?style=for-the-badge)]()
@@ -48,6 +48,8 @@
 
 **강력한 보안, 쉬운 관리** - Nginx의 복잡함은 줄이고, 보안은 극대화
 
+![프록시 호스트 목록](./docs/images/proxy-hosts.ko.png)
+
 ### 🔒 SSL 자동화
 Let's Encrypt 통합 및 자동 갱신. DNS-01 챌린지를 통한 와일드카드 인증서 지원. **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud** 등 다양한 DNS 프로바이더 지원.
 
@@ -59,14 +61,20 @@ Route 53은 액세스 키 쌍 없이도 사용할 수 있습니다. DNS 프로�
 ### 📊 직관적인 대시보드
 실시간 트래픽 모니터링, 보안 차단 로그, 인증서 상태, 서버 상태를 한눈에 확인.
 
+![대시보드](./docs/images/dashboard.ko.png)
+
 ### 🌍 GeoIP 접근 제어
 국가별 트래픽 차단/허용 및 인터랙티브 세계 지도 시각화. MaxMind GeoIP2 통합 및 자동 업데이트.
 
 ### 📝 로그 뷰어 & 분석
 강력한 필터링과 제외 패턴으로 Nginx 접근/에러 로그 분석. **TimescaleDB** 시계열 최적화 및 자동 압축.
 
+![WAF 이벤트 로그](./docs/images/waf-events.ko.png)
+
 ### 🛡️ 웹 애플리케이션 방화벽
 ModSecurity v3 + OWASP Core Rule Set v4.26. Paranoia Level 1-4, 전역 WAF 기본값 + 호스트별 재정의, 전역/호스트별 룰 제외(호스트 전체·URI 경로·단일 인자 범위 지정 가능), 익스플로잇 차단 규칙.
+
+![프록시 호스트 편집 창의 보안 탭](./docs/images/host-security.ko.png)
 
 ### ⚡ 요청 속도 제한
 IP, URI, 또는 IP+URI 조합별 설정 가능한 속도 제한으로 DDoS 및 무차별 대입 공격 방어.
@@ -79,9 +87,9 @@ IP, URI, 또는 IP+URI 조합별 설정 가능한 속도 제한으로 DDoS 및 �
 
 **Stream 보안 범위** — `stream`은 L4(TCP/UDP)에서 동작하므로 HTTP 계층 보호는 **적용되지 않습니다**: ModSecurity(WAF), exploit 차단, bot filter, URI 차단, rate limit, access list는 모두 HTTP 전용입니다. IP 기반 차단(banned IPs)은 L4에서도 동작해 자동 주입됩니다. fail2ban과 GeoIP의 stream 적용은 follow-up으로 분리되어 있습니다.
 
-> Stream 트래픽은 nginx 컨테이너 안의 `/var/log/nginx/stream_access.log`(+`stream_error.log`)에 기록됩니다. LogCollector가 stream 트래픽을 NPG 대시보드로 수집하는 기능은 follow-up으로 추적 중이며, 지금은 `docker logs npg-proxy` 또는 파일을 직접 확인하세요.
+> Stream 세션은 NPG 로그(**로그 → 스트림**)에 수집됩니다. nginx 컨테이너 안에서는 `/etc/nginx/logs/stream_raw.log`(오류는 `/var/log/nginx/stream_error.log`)에 기록됩니다.
 
-> `worker_connections`는 HTTP와 stream 리스너가 공유합니다. 장기 stream 세션이 많으면 HTTP 처리 용량에 영향을 줄 수 있으니, 무거운 stream 워크로드가 있으면 `worker_connections`를 늘리세요 (설정 → 글로벌 → "권장 설정 적용"으로 8192까지 자동 적용).
+> `worker_connections`는 HTTP와 stream 리스너가 공유합니다. 장기 stream 세션이 많으면 HTTP 처리 용량에 영향을 줄 수 있으니, 무거운 stream 워크로드가 있으면 `worker_connections`를 늘리세요 (설정 → 전역 설정 → "권장 설정 적용"으로 8192까지 자동 적용).
 
 > `CustomStreamConfig`(고급 탭)는 임의의 nginx `stream` directive를 받으며 임의의 인터페이스/포트에 바인딩 가능합니다. 관리자 전용 기능으로 다루세요.
 
@@ -165,7 +173,7 @@ Cloudflare나 다른 프록시 뒤에서 운영한다면 설정 → 신뢰 프�
 
 | 기술 | 용도 |
 |------|------|
-| **Nginx 1.30.4** | HTTP/3 & QUIC을 지원하는 고성능 HTTP 및 stream 리버스 프록시 코어 |
+| **Nginx 1.30.7** | HTTP/3 & QUIC을 지원하는 고성능 HTTP 및 stream 리버스 프록시 코어 |
 | **TimescaleDB (PostgreSQL 17)** | 로그 자동 압축을 위한 시계열 최적화 데이터베이스 |
 | **Valkey 9** | Redis 호환 고속 캐싱 및 세션 관리 (선택 — 없으면 API가 크기 제한이 있는 자체 메모리에 캐시) |
 | **Go 1.26 (Echo v4)** | 효율적인 리소스 관리와 동시성 처리 백엔드 API |

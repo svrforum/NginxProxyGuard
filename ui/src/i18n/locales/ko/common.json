@@ -7,7 +7,7 @@
     "edit": "수정",
     "add": "추가",
     "create": "생성",
-    "discard": "취소",
+    "discard": "버리기",
     "new": "신규",
     "confirm": "확인",
     "apply": "적용",
@@ -214,5 +214,6 @@
     "override": "재정의",
     "disable": "비활성화"
   },
-  "noPermission": "권한이 없습니다"
+  "noPermission": "권한이 없습니다",
+  "readOnly": "읽기 전용"
 }

@@ -616,14 +616,21 @@ func (r *NotificationRepository) RecordAttempt(ctx context.Context, channelID, e
 	return err
 }
 
-// RecentDeliveries backs the "why did I not get an alert" view.
-func (r *NotificationRepository) RecentDeliveries(ctx context.Context, channelID string, limit int) ([]model.OutboxEntry, error) {
+// RecentDeliveries backs the "why did I not get an alert" view: one page of a
+// channel's outbox, newest first, and how many rows the channel has in all.
+func (r *NotificationRepository) RecentDeliveries(ctx context.Context, channelID string, page, perPage int) ([]model.OutboxEntry, int, error) {
+	var total int
+	if err := r.db.QueryRowContext(ctx,
+		`SELECT count(*) FROM notification_outbox WHERE channel_id = $1`, channelID).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("failed to count deliveries: %w", err)
+	}
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, channel_id, event_key, payload, status, attempts, next_attempt_at,
 		       COALESCE(last_error,''), created_at, sent_at
-		FROM notification_outbox WHERE channel_id = $1 ORDER BY id DESC LIMIT $2`, channelID, limit)
+		FROM notification_outbox WHERE channel_id = $1 ORDER BY id DESC LIMIT $2 OFFSET $3`,
+		channelID, perPage, (page-1)*perPage)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list deliveries: %w", err)
+		return nil, 0, fmt.Errorf("failed to list deliveries: %w", err)
 	}
 	defer rows.Close()
 
@@ -633,14 +640,14 @@ func (r *NotificationRepository) RecentDeliveries(ctx context.Context, channelID
 		var payload []byte
 		if err := rows.Scan(&e.ID, &e.ChannelID, &e.EventKey, &payload, &e.Status, &e.Attempts,
 			&e.NextAttemptAt, &e.LastError, &e.CreatedAt, &e.SentAt); err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		if len(payload) > 0 {
 			_ = json.Unmarshal(payload, &e.Payload)
 		}
 		out = append(out, e)
 	}
-	return out, rows.Err()
+	return out, total, rows.Err()
 }
 
 // Prune keeps the outbox from growing without bound. Sent rows are evidence for

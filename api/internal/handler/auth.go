@@ -160,6 +160,7 @@ func (h *AuthHandler) GetCurrentUser(c echo.Context) error {
 		}
 		user = resolved
 	}
+	h.authService.AttachRole(c.Request().Context(), user)
 	if h.authzService == nil {
 		return c.JSON(http.StatusOK, user)
 	}
@@ -182,11 +183,12 @@ func (h *AuthHandler) GetCurrentUser(c echo.Context) error {
 		perms = granted
 		isSuperuser = isSuperuser && token.HasPermission(model.PermissionAll)
 	}
-	return c.JSON(http.StatusOK, map[string]interface{}{
+	me := map[string]interface{}{
 		"id":                   user.ID,
 		"username":             user.Username,
 		"role":                 user.Role,
 		"role_id":              user.RoleID,
+		"role_is_builtin":      user.RoleIsBuiltin,
 		"language":             user.Language,
 		"font_family":          user.FontFamily,
 		"is_initial_setup":     user.IsInitialSetup,
@@ -196,7 +198,13 @@ func (h *AuthHandler) GetCurrentUser(c echo.Context) error {
 		"login_count":          user.LoginCount,
 		"effective_permissions": perms,
 		"is_superuser":          isSuperuser,
-	})
+	}
+	// Absent rather than "" when there is no role to name, as on the User
+	// shape: the UI falls back to the legacy role only when the field is missing.
+	if user.RoleName != "" {
+		me["role_name"] = user.RoleName
+	}
+	return c.JSON(http.StatusOK, me)
 }
 
 // ChangeCredentials handles initial setup credential change

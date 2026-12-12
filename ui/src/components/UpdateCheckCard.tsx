@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { checkUpdate } from '../api/settings';
+import { Badge, Button, Card, CardHeader, Notice } from './ui';
 
 // Update-check card (#190). Shows installed vs latest release and, when behind,
 // the documented manual update command. NPG does NOT update itself — display +
@@ -33,65 +34,60 @@ export default function UpdateCheckCard() {
   const updateCmd = 'docker compose pull && docker compose up -d';
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t('system.update.title')}</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('system.update.description')}</p>
-        </div>
-        <button
-          onClick={handleRecheck}
-          disabled={busy}
-          className="shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
-        >
-          {busy ? t('system.update.checking') : t('system.update.checkUpdate')}
-        </button>
-      </div>
+    <Card as="section" aria-label={t('system.update.title')} className="flex flex-col gap-4">
+      <CardHeader
+        level={3}
+        title={t('system.update.title')}
+        description={t('system.update.description')}
+        action={
+          <Button size="sm" onClick={handleRecheck} loading={busy}>
+            {busy ? t('system.update.checking') : t('system.update.checkUpdate')}
+          </Button>
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-        <span className="text-slate-600 dark:text-slate-400">
-          {t('system.update.currentVersion')}:{' '}
-          <span className="font-medium text-slate-900 dark:text-white">v{data?.current_version ?? '...'}</span>
-        </span>
+      <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+        <div className="flex gap-1.5">
+          <dt className="text-fg-muted">{t('system.update.currentVersion')}:</dt>
+          <dd className="font-semibold text-fg tabular-nums">v{data?.current_version ?? '...'}</dd>
+        </div>
         {data && !data.check_failed && data.latest_version && (
-          <span className="text-slate-600 dark:text-slate-400">
-            {t('system.update.latestVersion')}:{' '}
-            <span className="font-medium text-slate-900 dark:text-white">v{data.latest_version}</span>
-          </span>
+          <div className="flex gap-1.5">
+            <dt className="text-fg-muted">{t('system.update.latestVersion')}:</dt>
+            <dd className="font-semibold text-fg tabular-nums">v{data.latest_version}</dd>
+          </div>
         )}
-      </div>
+      </dl>
 
       {data?.check_failed ? (
-        <div className="text-sm text-amber-600 dark:text-amber-400">{t('system.update.checkFailed')}</div>
+        <Notice tone="warning">{t('system.update.checkFailed')}</Notice>
       ) : data?.update_available ? (
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+        <div className="flex flex-col items-start gap-3">
+          <Badge tone="warning" dot>
             {t('system.update.newVersionAvailable', { version: `v${data.latest_version}` })}
-          </div>
+          </Badge>
           {data.release_url && (
             <a
               href={data.release_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="block text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="text-sm font-medium text-accent underline-offset-2 hover:underline"
             >
               {t('system.update.releaseNotes')} →
             </a>
           )}
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">{t('system.update.guidance')}</p>
-            <code className="block text-xs bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-lg px-3 py-2 font-mono select-all">
+          <div className="flex w-full flex-col gap-1.5">
+            <p className="text-caption text-fg-subtle">{t('system.update.guidance')}</p>
+            <code className="block w-full select-all break-all rounded-control-sm bg-well px-3 py-2 font-mono text-caption text-fg">
               {updateCmd}
             </code>
           </div>
         </div>
       ) : data ? (
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+        <Badge tone="success" dot className="self-start">
           {t('system.update.upToDate')}
-        </div>
+        </Badge>
       ) : null}
-    </div>
+    </Card>
   );
 }

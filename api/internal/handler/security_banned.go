@@ -24,6 +24,10 @@ func (h *SecurityHandler) ListBannedIPs(c echo.Context) error {
 	if !model.IsValidBannedIPType(banType) {
 		return badRequestError(c, "type must be one of: all, "+strings.Join(model.BannedIPTypes, ", "))
 	}
+	search := strings.TrimSpace(c.QueryParam("search"))
+	if err := model.ValidateBannedIPSearch(search); err != nil {
+		return badRequestError(c, trimInvalidInputPrefix(err))
+	}
 	page, _ := strconv.Atoi(c.QueryParam("page"))
 	perPage, _ := strconv.Atoi(c.QueryParam("per_page"))
 
@@ -34,12 +38,17 @@ func (h *SecurityHandler) ListBannedIPs(c echo.Context) error {
 		perPage = 20
 	}
 
-	result, err := h.securityService.ListBannedIPs(c.Request().Context(), proxyHostID, filterType, banType, page, perPage)
+	result, err := h.securityService.ListBannedIPs(c.Request().Context(), proxyHostID, filterType, banType, search, page, perPage)
 	if err != nil {
 		return databaseError(c, "list banned IPs", err)
 	}
 
 	return c.JSON(http.StatusOK, result)
+}
+
+// banFieldError is a 400 naming the request field it refuses.
+func banFieldError(c echo.Context, field, message string) error {
+	return c.JSON(http.StatusBadRequest, map[string]string{"error": scrubbedClientText(message), "field": field})
 }
 
 func (h *SecurityHandler) BanIP(c echo.Context) error {
@@ -54,18 +63,20 @@ func (h *SecurityHandler) BanIP(c echo.Context) error {
 		return badRequestError(c, "Invalid request body")
 	}
 
+	// A refusal names the field, so the ban form shows it there (and
+	// translated) rather than as a raw message under the form.
 	if req.IPAddress == "" {
-		return badRequestError(c, "ip_address is required")
+		return banFieldError(c, "ip_address", "ip_address is required")
 	}
 
 	if !ValidateIPAddress(req.IPAddress) && !ValidateCIDR(req.IPAddress) {
-		return badRequestError(c, "Invalid IP address format. Must be a valid IPv4, IPv6, or CIDR notation")
+		return banFieldError(c, "ip_address", "Invalid IP address format. Must be a valid IPv4, IPv6, or CIDR notation")
 	}
 
 	// The reason is written after the address as a "#" comment in the
 	// generated config of every host the ban covers.
 	if err := model.ValidateSingleLine("reason", req.Reason, 0); err != nil {
-		return badRequestError(c, trimInvalidInputPrefix(err))
+		return banFieldError(c, "reason", trimInvalidInputPrefix(err))
 	}
 
 	// Get user info from context

@@ -169,7 +169,8 @@
     "badBot": "Bad Bot",
     "aiBot": "AI Bot",
     "suspicious": "의심스러움",
-    "searchEngine": "검색 엔진"
+    "searchEngine": "검색 엔진",
+    "custom": "사용자 지정"
   },
   "table": {
     "columns": {
@@ -263,17 +264,20 @@
     "userAgent": "User Agent",
     "referer": "Referer",
     "errorMessage": "오류 메시지",
-    "host": "호스트",
     "action": "조치",
     "ruleId": "정책 ID",
     "severity": "심각도",
     "ruleMessage": "정책 메시지",
     "attackType": "공격 유형",
     "rawLog": "원본 로그",
+    "noRawLog": "원본 로그가 없습니다",
+    "discardConfirm": "입력한 내용을 버리고 닫을까요?",
+    "discard": "버리기",
     "blockReason": "차단 원인",
     "exploitRule": "Exploit 규칙",
     "botCategory": "봇 분류",
-    "matchedURI": "매칭된 URI"
+    "matchedURI": "매칭된 URI",
+    "unrecordedBlock": "차단 사유가 기록되지 않았습니다. WAF가 막았다면 <events>WAF 이벤트</events>에서 확인할 수 있습니다."
   },
   "disableRule": {
     "button": "이 정책 비활성화",
@@ -341,6 +345,21 @@
     "successGlobal": "IP {{ip}}가 전역 차단되었습니다.",
     "failed": "IP 차단 실패: {{error}}"
   },
+  "bannedPanel": {
+    "banned": "차단 중",
+    "global": "전역 차단",
+    "perHost": "호스트별 차단",
+    "thisHost": "이 호스트에서 차단",
+    "otherHost": "다른 호스트에서 차단",
+    "reason": "사유",
+    "expires": "만료",
+    "permanent": "영구",
+    "viewInList": "차단 IP에서 보기",
+    "viewInListMore": "차단 IP에서 보기 (외 {{count}}건)",
+    "noExactBan": "지금 이 주소를 직접 지정한 차단은 없습니다. 대역(CIDR) 차단에 포함되었거나, 그 뒤에 차단이 해제·만료되었을 수 있습니다.",
+    "unbanned": "{{ip}}의 차단을 해제했습니다.",
+    "unbanFailed": "차단 해제 실패: {{error}}"
+  },
   "blockURI": {
     "clickToBlock": "클릭하여 이 URI 차단",
     "title": "URI 차단",
@@ -381,22 +400,24 @@
   },
   "settings": {
     "title": "로그 설정",
-    "retention": "보관 기간 (일)",
-    "retentionDesc": "이 기간보다 오래된 로그는 자동으로 삭제됩니다",
-    "autoCleanup": "자동 정리",
-    "autoCleanupDesc": "오래된 로그 자동 삭제",
+    "retention": "보관 기간",
+    "retentionValue": "{{days}}일",
+    "retentionAppliesTo": "접근 로그·WAF 이벤트·에러 로그에 모두 적용됩니다. 세 로그는 함께 저장되어 한 보관 기간을 따릅니다.",
+    "keepForever": "계속 보관",
+    "keepForeverHint": "보관 기간이 '계속 보관'이라 정리할 로그가 없습니다.",
+    "autoDeleteHint": "자동 삭제와 아래 정리 모두 <maintenance>설정 › 유지보수</maintenance>의 '접근·WAF·에러 로그' 보관 기간을 따릅니다.",
     "cleanupNow": "지금 오래된 로그 정리",
     "cleaning": "정리 중...",
-    "cancel": "취소",
-    "save": "저장",
-    "saving": "저장 중..."
+    "cleanupConfirm": "오래된 로그를 지금 삭제할까요?",
+    "cleanupConfirmDesc": "접근 로그·WAF 이벤트·에러 로그 중 {{days}}일보다 오래된 로그가 삭제됩니다. 되돌릴 수 없습니다."
   },
   "messages": {
     "ruleDisabled": "{{host}}에 대해 정책 {{ruleId}}가 비활성화되었습니다",
     "ruleDisabledGlobal": "정책 {{ruleId}}가 전역 비활성화되었습니다",
     "ruleDisableFailed": "정책 비활성화 실패: {{error}}",
     "cannotDisable": "정책을 비활성화할 수 없습니다: 호스트 정보가 없습니다.",
-    "cleanupSuccess": "{{count}}개의 오래된 로그를 삭제했습니다.",
+    "cleanupDone": "{{days}}일보다 오래된 로그를 삭제했습니다. (저장 묶음 {{count}}개)",
+    "cleanupNothing": "{{days}}일보다 오래된 로그가 없어 삭제한 것이 없습니다.",
     "disabledReasonDefault": "로그 뷰어에서 비활성화됨",
     "ruleDisabledScoped": "{{host}}의 {{scope}} 범위에서만 정책 {{ruleId}}가 제외되었습니다. 다른 요청에는 계속 적용됩니다.",
     "rulesDisabledMany": "{{host}}에서 규칙 {{done}}개를 비활성화했습니다. ({{already}}개는 이미 되어 있었음)",
@@ -412,7 +433,8 @@
       "badBot": "Bad Bot",
       "aiBot": "AI Bot",
       "suspicious": "의심스러움",
-      "searchEngine": "검색 엔진"
+      "searchEngine": "검색 엔진",
+      "custom": "사용자 지정"
     },
     "filters": {
       "start": "시작",
@@ -552,6 +574,7 @@
       "target": "대상",
       "ipAddress": "IP 주소",
       "token": "토큰",
+      "tokenOwner": "소유자 {{username}}",
       "request": "요청",
       "status": "상태",
       "responseTime": "응답시간",
@@ -648,12 +671,12 @@
       "maxSize": "최대 파일 크기 (MB)",
       "maxSizeDesc": "매시간 확인해 현재 파일이 이 크기를 넘으면 회전합니다. 크기와 상관없이 매일 자정에도 회전합니다.",
       "retention": "보관 기간 (일)",
-      "retentionDesc": "회전된 파일은 이 기간이 지나면 다음 회전 때 삭제됩니다.",
+      "retentionDesc": "회전된 지 이 기간이 지난 파일은 다음 회전 때(매일 자정, 또는 크기를 넘어 더 일찍) 삭제됩니다. 지금 기록 중인 파일은 삭제하지 않습니다.",
       "rangeHint": "{{min}}~{{max}} 사이의 정수로 입력하세요.",
       "compress": "로테이션된 파일 압축",
       "compressDesc": "gzip으로 압축해 디스크 공간을 아낍니다. 가장 최근에 회전된 파일은 다음 회전 때 압축됩니다.",
       "estimatedSize": "예상 디스크 사용량",
-      "compressed": "압축 시"
+      "compressed": "압축됨"
     },
     "list": {
       "title": "로그 파일 목록",
@@ -662,6 +685,7 @@
       "preview": "미리보기",
       "download": "다운로드",
       "delete": "삭제",
+      "live": "기록 중",
       "page": "{{from}}–{{to}} / 전체 {{total}}개",
       "tabs": {
         "local": "로그 디스크",
@@ -780,5 +804,11 @@
     "empty": "프록시 호스트가 없습니다",
     "noMatch": "검색에 맞는 호스트가 없습니다",
     "readOnly": "규칙을 바꾸려면 로그 변경 권한이 필요합니다."
+  },
+  "method": {
+    "binaryTooltip": "클릭하여 원본 데이터 보기",
+    "binary": "바이너리",
+    "rawData": "원본 데이터",
+    "copy": "복사"
   }
 }

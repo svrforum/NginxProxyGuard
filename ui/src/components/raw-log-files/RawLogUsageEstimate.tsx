@@ -34,20 +34,18 @@ export default function RawLogUsageEstimate({ usage, retentionDays }: RawLogUsag
   return (
     <div
       data-testid="raw-log-usage-estimate"
-      className={`rounded-lg p-3 text-sm space-y-1 ${exceeds
-        ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
-        : 'bg-slate-50 dark:bg-slate-700/50'}`}
+      className={`flex flex-col gap-1 rounded-control p-3 text-sm ${exceeds ? 'bg-danger-subtle' : 'bg-well'}`}
     >
       <div>
-        <span className="text-slate-600 dark:text-slate-400">{t('rawFiles.settings.estimatedSize')}: </span>
-        <span className="font-semibold text-slate-800 dark:text-slate-200">
+        <span className="text-fg-muted">{t('rawFiles.settings.estimatedSize')}: </span>
+        <span className="font-semibold tabular-nums text-fg">
           {hasBasis || archiveOn ? `≈ ${formatFileSize(projected)}` : formatFileSize(current)}
         </span>
       </div>
       {archiveOn ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t('rawFiles.estimate.archiveOn', { current: formatFileSize(current) })}</p>
+        <p className="text-caption text-fg-subtle">{t('rawFiles.estimate.archiveOn', { current: formatFileSize(current) })}</p>
       ) : hasBasis ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-caption tabular-nums text-fg-subtle">
           {t('rawFiles.estimate.formula', {
             daily: formatFileSize(usage.avg_daily_bytes),
             basis: t('rawFiles.estimate.basis', { days: usage.basis_days }),
@@ -56,12 +54,12 @@ export default function RawLogUsageEstimate({ usage, retentionDays }: RawLogUsag
           })}
         </p>
       ) : (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t('rawFiles.estimate.none')}</p>
+        <p className="text-caption text-fg-subtle">{t('rawFiles.estimate.none')}</p>
       )}
       {usage.archive_enabled && !archiveOn && (
-        <p className="text-xs text-amber-700 dark:text-amber-400">{t('rawFiles.estimate.archiveNotInUse')}</p>
+        <p className="text-caption text-warning">{t('rawFiles.estimate.archiveNotInUse')}</p>
       )}
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-caption tabular-nums text-fg-subtle">
         {t('rawFiles.estimate.current', { count: usage.local_files, size: formatFileSize(usage.local_bytes) })}
         {usage.local_free_bytes !== undefined && usage.local_total_bytes !== undefined && (
           <>
@@ -75,7 +73,7 @@ export default function RawLogUsageEstimate({ usage, retentionDays }: RawLogUsag
         )}
       </p>
       {exceeds && (
-        <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-300">
+        <p role="alert" className="text-caption font-semibold text-danger">
           {t('rawFiles.estimate.exceedsFree', { free: formatFileSize(usage.local_free_bytes ?? 0) })}
         </p>
       )}

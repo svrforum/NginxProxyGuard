@@ -6,6 +6,11 @@ export interface User {
   role: string
   /** RBAC role id and the forced-change flag for admin-created accounts (#222). */
   role_id?: string
+  /** The role as Settings › Roles names it: a built-in role's key
+   *  (`builtin.viewer`) or a custom role's name. Absent from older servers
+   *  and when the account has no role; show `role` then. */
+  role_name?: string
+  role_is_builtin?: boolean
   must_change_password?: boolean
   is_initial_setup: boolean
   totp_enabled: boolean
@@ -39,6 +44,9 @@ export interface AccountInfo {
   id: string
   username: string
   role: string
+  /** See User.role_name. */
+  role_name?: string
+  role_is_builtin?: boolean
   language: string
   font_family: string
   totp_enabled: boolean

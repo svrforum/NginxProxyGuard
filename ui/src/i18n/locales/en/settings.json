@@ -143,6 +143,7 @@
     "systemlogs": {
       "title": "System Log Collection",
       "description": "Configure which logs are collected from the system containers. Reducing log level can improve performance.",
+      "retentionHint": "How long collected system logs are kept is set in <maint>Settings › Maintenance</maint>.",
       "enable": {
         "label": "Enable System Log Collection",
         "description": "Collect logs from docker containers"
@@ -256,7 +257,7 @@
       },
       "staging": {
         "label": "Use Staging Server (Test)",
-        "description": "Use staging server to avoid Let's Encrypt rate limits during testing. **Disable for production.**"
+        "description": "Use staging server to avoid Let's Encrypt rate limits during testing. Disable for production."
       },
       "autoRenew": {
         "title": "Auto Renew Settings",
@@ -373,7 +374,7 @@
       },
       "info": {
         "title": "How it works",
-        "description": "If blocked requests (SQL Injection, XSS, etc.) from WAF exceed the set threshold, the IP will be automatically blocked. Blocked IPs can be managed in the WAF/Ban IP tab."
+        "description": "If blocked requests (SQL Injection, XSS, etc.) from WAF exceed the set threshold, the IP will be automatically blocked. Blocked IPs can be managed in Blocking → Banned IPs."
       },
       "trustedIps": {
         "title": "Global Trusted IPs",
@@ -391,16 +392,13 @@
     },
     "maintenance": {
       "title": "Maintenance Settings",
-      "description": "Manage log retention periods and automatic backup settings.",
+      "description": "Manage how long logs and dashboard statistics are kept, and clear raw copies out of old logs.",
+      "loadFailed": "Could not load the maintenance settings",
       "retention": {
         "title": "Log Retention Settings",
         "description": "Set retention period for each log type. Logs older than this period will be automatically deleted.",
-        "access": "Access Logs",
-        "accessDesc": "All HTTP requests including Bot Filter and Exploit block events · also applies to challenge (CAPTCHA) records",
-        "waf": "WAF Events",
-        "wafDesc": "ModSecurity block/detect events",
-        "error": "Error Logs",
-        "errorDesc": "Nginx errors and warnings",
+        "logs": "Access, WAF and error logs",
+        "logsDesc": "The three are stored together and deleted together after this period. Also applies to challenge (CAPTCHA) records.",
         "system": "System Logs",
         "systemDesc": "System and Docker container logs",
         "audit": "Admin Audit",
@@ -426,7 +424,7 @@
           "description": "Oldest backups will be deleted when count is exceeded"
         },
         "count": "files",
-        "backupHint": "Automatic backup settings can be managed in the Settings > Backup tab."
+        "backupHint": "Automatic backup settings can be managed in Settings → Backups."
       },
       "backup": {
         "title": "Auto Backup",
@@ -551,7 +549,7 @@
       "status": {
         "title": "Raw Log File Status",
         "active": "Raw log storage is active. Total {{count}} files, {{size}}",
-        "inactive": "Raw log storage is inactive. You can enable it in the Maintenance tab."
+        "inactive": "Raw log storage is inactive. You can enable it in Settings → Maintenance."
       },
       "list": {
         "title": "Log File List",
@@ -696,12 +694,16 @@
   },
   "global": {
     "title": "Global Settings",
-    "description": "Manage Nginx global settings. Nginx will automatically reload after saving changes.",
+    "description": "Settings for nginx as a whole. Saving reloads nginx.",
+    "loadFailed": "Could not load the global settings",
     "buttons": {
       "reset": "Reset to Defaults",
       "save": "Save Changes",
       "saving": "Saving...",
-      "resetConfirm": "Reset all global settings to defaults?"
+      "resetConfirm": "Reset all global settings to defaults?",
+      "resetConfirmBody": "Every value returns to its default and nginx reloads right away. The current values cannot be restored.",
+      "resetDone": "Global settings were reset to their defaults.",
+      "resetFailed": "Could not reset to defaults"
     },
     "presets": {
       "title": "Quick Presets",
@@ -1061,6 +1063,7 @@
           "title": "Bandwidth Limit",
           "description": "Limit client download speed. 0 = unlimited",
           "rate": "Rate limit (bytes/s)",
+          "ratePlaceholder": "0 (unlimited)",
           "after": "Apply after size"
         },
         "connectionReset": {
@@ -1091,7 +1094,8 @@
       "applyPerformance": "Apply recommended",
       "applying": "Applying...",
       "tooltipPerformance": "Apply recommended nginx tuning values (worker_connections 8192, keepalive 30s/1000req, etc.)",
-      "confirmPerformance": "Apply Performance preset? All current values will be overwritten with recommended defaults and nginx will reload immediately.",
+      "confirmTitle": "Apply the recommended settings?",
+      "confirmBody": "Every current value is replaced by the recommended one and nginx reloads right away.",
       "applied": "Performance preset applied.",
       "failed": "Failed to apply preset"
     }
@@ -1110,7 +1114,7 @@
       "individualPermissions": "Individual Permissions",
       "allowedIps": "Allowed IPs (Optional)",
       "allowedIpsEdit": "Allowed IPs",
-      "allowedIpsPlaceholder": "192.168.1.1, 10.0.0.0/8",
+      "allowedIpsPlaceholder": "192.0.2.10, 192.0.2.0/24",
       "allowedIpsHelp": "Comma separated, leave empty to allow all IPs",
       "commaSeparated": "Comma separated",
       "rateLimit": "Rate Limit (req/hour)",
@@ -1146,15 +1150,29 @@
       "cancel": "Cancel",
       "copy": "Copy",
       "close": "Close",
-      "creating": "Creating..."
+      "creating": "Creating...",
+      "moreActions": "More actions"
     },
     "modal": {
       "created": "API Token Created",
       "tokenWarning": "This token won't be shown again. Copy it to a safe place."
     },
     "confirm": {
-      "revoke": "Are you sure you want to revoke this token?",
-      "delete": "Are you sure you want to permanently delete this token?"
+      "revokeTitle": "Revoke the token '{{name}}'?",
+      "revokeBody": "API requests that use this token are refused from now on. Any script or integration that uses it stops working.",
+      "deleteTitle": "Delete the token '{{name}}'?",
+      "deleteBody": "The token is removed for good and cannot be recovered. Any script or integration that uses it stops working."
+    },
+    "messages": {
+      "loadFailed": "Could not load the API tokens",
+      "createFailed": "Could not create the token: {{error}}",
+      "updateFailed": "Could not save the token: {{error}}",
+      "updated": "Saved the token '{{name}}'.",
+      "revokeFailed": "Could not revoke the token: {{error}}",
+      "revoked": "Revoked the token '{{name}}'.",
+      "deleteFailed": "Could not delete the token: {{error}}",
+      "deleted": "Deleted the token '{{name}}'.",
+      "copyFailed": "Could not copy. Select the token and copy it yourself."
     },
     "usage": {
       "title": "How to use the API",
@@ -1212,13 +1230,17 @@
       "enableDescription": "Automatically create backups according to the schedule",
       "schedule": "Backup Schedule (Cron)",
       "scheduleHelp": "Default: {{default}} (Daily at 02:00). Format: Minute Hour Day Month DayOfWeek",
+      "scheduleInvalid": "Auto backup cannot run on this schedule. Enter five fields: minute hour day month weekday (e.g. 0 2 * * * = daily at 02:00).",
+      "scheduleNotRunning": "The saved schedule cannot be read, so no automatic backup runs. Enter a valid schedule and save.",
+      "nextRun": "Next run: {{time}}",
       "retentionCount": "Backup Retention Count",
       "retentionHelp": "Oldest backups will be deleted when count is exceeded",
       "count": "files"
     },
     "history": {
       "title": "Backup History",
-      "empty": "No backups yet. Create your first backup to get started."
+      "empty": "No backups yet. Create your first backup to get started.",
+      "loadFailed": "Could not load the backups"
     },
     "status": {
       "completed": "Completed",
@@ -1228,7 +1250,11 @@
     "labels": {
       "config": "Config",
       "certs": "Certs",
-      "database": "Database"
+      "database": "Database",
+      "typeManual": "Manual",
+      "typeAuto": "Automatic",
+      "typeUploaded": "Uploaded",
+      "typeTest": "Self-test"
     },
     "buttons": {
       "download": "Download",
@@ -1239,7 +1265,8 @@
       "cancel": "Cancel",
       "creating": "Creating...",
       "restoring": "Restoring...",
-      "close": "Close"
+      "close": "Close",
+      "more": "More actions"
     },
     "createModal": {
       "title": "Create Backup",
@@ -1247,7 +1274,8 @@
       "includeCerts": "Include SSL Certificates",
       "includeDatabase": "Include Database",
       "description": "Description (optional)",
-      "descriptionPlaceholder": "Backup description..."
+      "descriptionPlaceholder": "Backup description...",
+      "discardConfirm": "Discard what you entered and close?"
     },
     "uploadModal": {
       "title": "Upload & Restore Backup",
@@ -1266,13 +1294,17 @@
       }
     },
     "confirm": {
-      "delete": "Are you sure you want to delete this backup?",
-      "restore": "Are you sure you want to restore from \"{{filename}}\"? This will overwrite current configuration.",
-      "uploadRestore": "Are you sure you want to upload and restore this backup? This will overwrite current configuration."
+      "deleteTitle": "Delete the backup '{{filename}}'?",
+      "deleteBody": "The backup file is removed and cannot be recovered.",
+      "restoreTitle": "Restore from '{{filename}}'?",
+      "restoreBody": "Every current setting is overwritten with the contents of this backup, and this cannot be undone. If you may need the current state, create a backup first."
     },
     "messages": {
       "saveSuccess": "Auto backup settings saved.",
       "saveFailed": "Save failed: {{error}}",
+      "createFailed": "Could not create the backup: {{error}}",
+      "deleteFailed": "Could not delete the backup: {{error}}",
+      "downloadFailed": "Could not download the backup: {{error}}",
       "restoreSuccess": "Restore completed successfully! Please refresh the page to see updated configurations.",
       "restoreFailed": "Restore failed: {{error}}",
       "uploadSuccess": "Backup uploaded and restored successfully! Please refresh the page to see updated configurations.",
@@ -1305,6 +1337,11 @@
     "tokenPasteHint": "Paste the full install command — the token is extracted automatically.",
     "replaceToken": "Replace",
     "cancelReplace": "Cancel",
+    "tokenRestartNote": "While the tunnel is on, saving makes the connector reconnect with the new token. Traffic through the tunnel drops for a moment meanwhile.",
+    "disableConfirmTitle": "Turn the tunnel off?",
+    "disableConfirmBody": "Once saved, every connection that comes in through the tunnel drops at once. If you opened this page through the tunnel, you lose it too and need another way in (your LAN, for example) to turn it back on.",
+    "disableConfirm": "Turn off and save",
+    "loadFailed": "Could not load the Cloudflare Tunnel settings",
     "mode": {
       "title": "Operating mode",
       "tokenOnly": "Token only",
@@ -1453,9 +1490,7 @@
     "maintenance": {
       "logRetention": "Older logs are automatically deleted to save disk space. (Runs daily at midnight or on system restart)",
       "rawLogs": "Save raw Nginx access/error logs to disk for external analysis or compliance.",
-      "access": "All HTTP request records including Bot Filter and Exploit block events. Used for traffic analysis.",
-      "waf": "ModSecurity block/detection events.",
-      "error": "Nginx errors and warnings.",
+      "logs": "Access logs (every HTTP request, including Bot Filter and Exploit blocks), WAF events (ModSecurity blocks and detections) and error logs (Nginx errors and warnings). The three are stored together and follow this one retention period.",
       "system": "System and Docker container logs.",
       "audit": "Administrator activity audit logs.",
       "stats": "Retention period for dashboard charts and statistics."
@@ -1470,6 +1505,15 @@
     "title": "Roles",
     "subtitle": "Grant read/write permissions per menu area and assign roles to users.",
     "add": "Add role",
+    "loadFailed": "Could not load the roles",
+    "affectsUsers": "Everyone with this role ({{count}}) gets the changed permissions as soon as you save, from their next request, even while signed in.",
+    "ownRoleWarning": "This is your own account's role. A permission you remove here is gone for you too as soon as you save, and without the role permissions you cannot open this page again.",
+    "discardConfirm": "Discard what you entered and close?",
+    "messages": {
+      "created": "Created the role '{{name}}'.",
+      "updated": "Saved the role '{{name}}'.",
+      "deleted": "Deleted the role '{{name}}'."
+    },
     "empty": "No roles",
     "area": "Menu area",
     "superuser": "Full access",
@@ -1487,8 +1531,8 @@
     "viewTitle": "Role details",
     "builtinHint": "Built-in roles cannot be edited. Duplicate one if you need something similar.",
     "superuserHint": "The administrator role reaches every area, including areas added in future releases.",
-    "deleteTitle": "Delete role",
-    "deleteMessage": "Delete the role '{{name}}'.",
+    "deleteConfirmTitle": "Delete the role '{{name}}'?",
+    "deleteConfirmBody": "A deleted role cannot be recovered.",
     "deleteBlocked": "{{count}} user(s) still hold this role. Move them to another role first.",
     "verbs": {
       "read": "Read",
@@ -1502,11 +1546,16 @@
       "operator": "Operator",
       "viewer": "Viewer"
     },
+    "builtinDescription": {
+      "administrator": "Full access to every area",
+      "operator": "Day-to-day operation without settings or account administration",
+      "viewer": "Read-only across the operational areas"
+    },
     "areas": {
       "dashboard": "Dashboard",
       "proxy": "Proxy Hosts",
       "redirect": "Redirects",
-      "waf": "WAF / Blocking",
+      "waf": "Blocking · WAF · Global defaults",
       "access": "Access Control",
       "authprovider": "Auth Providers",
       "certificate": "Certificates",
@@ -1525,6 +1574,19 @@
     "title": "Users",
     "subtitle": "Create admin panel accounts and assign roles.",
     "add": "Add user",
+    "loadFailed": "Could not load the users",
+    "roleFor": "Role of {{username}}",
+    "cannotChangeOwnRole": "You cannot change your own role",
+    "roleConfirmTitle": "Change the role of '{{username}}' to '{{role}}'?",
+    "roleConfirmBody": "The new role's permissions apply from this user's next request, even while they are signed in.",
+    "roleConfirm": "Change role",
+    "discardConfirm": "Discard what you entered and close?",
+    "messages": {
+      "roleChanged": "Changed the role of '{{username}}' to '{{role}}'.",
+      "created": "Created the account '{{username}}'.",
+      "passwordReset": "Reset the password of '{{username}}'. All of their sessions have ended.",
+      "deleted": "Deleted the account '{{username}}'."
+    },
     "empty": "No users",
     "you": "You",
     "mustChangePassword": "Password change required",
@@ -1539,8 +1601,8 @@
     "resetTitle": "Reset password",
     "resetMessage": "Set a new password for '{{username}}'.",
     "resetHint": "Resetting ends every session of that account and requires a change on next login.",
-    "deleteTitle": "Delete user",
-    "deleteMessage": "Delete the account '{{username}}'.",
+    "deleteConfirmTitle": "Delete the account '{{username}}'?",
+    "deleteConfirmBody": "Nobody can sign in with this account any more, and this cannot be undone.",
     "deleteTokenWarning": "{{count}} API token(s) issued by this user are deleted with it and stop working immediately.",
     "detailTitle": "User details",
     "openDetail": "View user details",
@@ -1548,6 +1610,7 @@
     "sectionSignIn": "Sign-in",
     "sectionPermissions": "Effective permissions",
     "sectionTokens": "API tokens",
+    "linkedIdentities": "Linked sign-in providers",
     "twoFactor": "Two-factor",
     "enabled": "Enabled",
     "disabled": "Disabled",
@@ -1579,6 +1642,15 @@
     "title": "SSO (OpenID Connect)",
     "subtitle": "Sign in to the admin panel with a standard OIDC provider — Google, Authentik, Authelia, Keycloak and others.",
     "add": "Add provider",
+    "loadFailed": "Could not load the SSO providers",
+    "discardConfirm": "Discard what you entered and close?",
+    "removeMapping": "Remove mapping {{n}}",
+    "messages": {
+      "created": "Added the provider '{{name}}'. Its button now shows on the sign-in page.",
+      "saved": "Saved the provider '{{name}}'.",
+      "deleted": "Deleted the provider '{{name}}'.",
+      "deleteFailed": "Could not delete the provider: {{error}}"
+    },
     "addTitle": "Add an SSO provider",
     "editTitle": "Edit SSO provider",
     "empty": "No providers yet. Adding one puts a button on the login screen.",
@@ -1596,8 +1668,9 @@
     "jitNeedsAllowlist": "Set an allowed domain, an allowed email, or a required group first.",
     "mappingsAuthoritative": "With mappings set, the role is recomputed at every sign-in — removing a group at the provider takes effect on the next login.",
     "mappingsNone": "With no mappings, the role is set once when the account is created and NPG owns it from then on.",
-    "deleteTitle": "Delete provider",
-    "deleteBody": "Delete '{{name}}'. Its {{count}} linked account(s) are unlinked, not deleted.",
+    "deleteConfirmTitle": "Delete the provider '{{name}}'?",
+    "deleteConfirmBody": "Its button leaves the sign-in page at once. Its {{count}} linked account(s) are unlinked, not deleted. Accounts this provider created automatically have no password anyone knows, so they cannot sign in until an administrator resets theirs.",
+    "disableWarning": "Once you save, the {{count}} linked account(s) can no longer sign in with this provider. Accounts it created automatically have no password anyone knows and stay locked out until an administrator resets theirs.",
     "fields": {
       "name": "Display name",
       "slug": "Identifier",
@@ -1621,9 +1694,13 @@
       "defaultRole": "Default role",
       "defaultRoleHint": "Role for newly created accounts and fallback when stated groups match no mapping. Without one, non-JIT sign-in is denied when no mapping matches.",
       "noRole": "None",
+      "storedRole": "Saved role (name not visible)",
+      "rolesUnreadable": "You cannot read the role list (role:read), so no role can be picked here. Saved roles stay as they are.",
       "groupMappings": "Group to role mappings",
       "addMapping": "Add mapping",
       "groupPlaceholder": "Group name at the provider",
+      "mappingGroup": "Mapping {{n}} group",
+      "mappingRole": "Mapping {{n}} role",
       "trustProviderEmail": "Trust this provider's email addresses",
       "trustProviderEmailHint": "Link to an existing account even when the provider does not mark the address as verified. Authentik 2025.10 changed its default to unverified, which blocks linking."
     },
@@ -1652,7 +1729,7 @@
     "linkedIdentities": "Linked sign-in providers",
     "noLinkedIdentities": "No SSO link (password account)",
     "identityLinkedAt": "linked {{when}}",
-    "groupsScopeMissing": "Group rules are set but the requested scopes do not include `groups`. Most providers withhold group information without it, so every sign-in would be refused as not permitted.",
+    "groupsScopeMissing": "Group rules are set but the requested scopes do not include groups. Most providers withhold group information without it, so every sign-in would be refused as not permitted.",
     "addGroupsScope": "Add groups",
     "guides": {
       "google": {
@@ -1682,7 +1759,7 @@
         "steps": [
           "Authelia has no admin interface — open configuration.yml and find or create identity_providers.oidc.",
           "Generate a client ID and a hashed secret with the authelia crypto commands, and keep the plaintext secret for the field below.",
-          "Add the client under identity_providers.oidc.clients and leave `public` unset so it stays confidential.",
+          "Add the client under identity_providers.oidc.clients and leave public unset so it stays confidential.",
           "Keep scopes as openid, profile, email and groups, and add {{callback}} as the redirect URI.",
           "On Authelia 4.39 and newer, add a claims policy that puts email, preferred_username and groups in the ID token — otherwise they are only returned from the UserInfo endpoint.",
           "Restart Authelia; it does not reload its configuration on its own."
@@ -1703,14 +1780,26 @@
     "guideTitle": "At {{provider}}, do this",
     "googleCallbackHttp": "Google will refuse this callback URL: it accepts only https (localhost excepted). Reach this panel on a real domain with a valid certificate before setting Google up.",
     "googleCallbackIP": "Google will refuse this callback URL: it does not accept IP addresses. Reach this panel on a real domain name with a valid certificate before setting Google up.",
-    "existingAccountLinking": "An existing account does not need to be linked by hand. If the provider reports a **verified** email that exactly matches one, signing in links that account automatically — its history, role and password sign-in all stay. The \"create accounts automatically\" option below only applies to people who have no account at all.",
+    "existingAccountLinking": "An existing account does not need to be linked by hand. If the provider reports a verified email that exactly matches one, signing in links that account automatically — its history, role and password sign-in all stay. The \"create accounts automatically\" option below only applies to people who have no account at all.",
     "trustProviderEmailWarning": "Only enable this if you control the provider and how users enrol there. Anyone able to set an arbitrary email address on it can then sign in as the NPG account holding that address."
   },
   "notifications": {
     "title": "Notifications",
-    "subtitle": "Send security events and a daily summary to Discord, Telegram or a webhook — ntfy, Gotify, Home Assistant and the like.",
+    "subtitle": "Send security alerts and a daily summary to Discord, Telegram or any webhook (ntfy, Gotify, …).",
     "quietByDesign": "Quiet by design. An ongoing failure is announced when it starts and when it recovers, not in between, and bursts such as IP bans are coalesced into a single message.",
     "add": "Add channel",
+    "loadFailed": "Could not load the notification channels",
+    "discardConfirm": "Discard what you entered and close?",
+    "sections": {
+      "channel": "Channel",
+      "message": "Message format"
+    },
+    "messages": {
+      "created": "Added the channel '{{name}}'.",
+      "saved": "Saved the channel '{{name}}'.",
+      "deleted": "Deleted the channel '{{name}}'.",
+      "deleteFailed": "Could not delete the channel: {{error}}"
+    },
     "addTitle": "Add a notification channel",
     "editTitle": "Edit notification channel",
     "empty": "No channels yet. Add one and its alerts will go to that channel.",
@@ -1725,9 +1814,16 @@
     "history": "Delivery log",
     "historyTitle": "{{name}} delivery log",
     "noHistory": "Nothing delivered yet.",
+    "historyFailed": "Could not load the delivery history",
+    "deliveryStatus": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "failed": "Failed",
+      "dropped": "Dropped"
+    },
     "attempts": "{{count}} attempts",
-    "deleteTitle": "Delete channel",
-    "deleteBody": "Delete '{{name}}'. Notifications routed here will stop.",
+    "deleteConfirmTitle": "Delete the channel '{{name}}'?",
+    "deleteConfirmBody": "Alerts that went to this channel are no longer sent.",
     "noPermission": "You do not have permission",
     "whatToSend": "What to send",
     "whatToSendHint": "For each alert: off, delivered the moment it happens, or mentioned only in the daily summary. Once the channel is saved you can preview any of them.",
@@ -1861,7 +1957,7 @@
       },
       "dns_entry.apply_failed": {
         "label": "Domain entry change not applied",
-        "desc": "nginx did not take a change of domain entries. Removed addresses are reported at the first failure, because nginx still allows them; added addresses after 15 minutes. Fix the file the message names, or press Apply now in Settings → Security → Domain entries (DDNS)."
+        "desc": "nginx did not take a change of domain entries. Removed addresses are reported at the first failure, because nginx still allows them; added addresses after 15 minutes. Fix the file the message names, or press Apply now in Settings → Domain entries (DDNS)."
       }
     },
     "modes": {
@@ -1901,8 +1997,9 @@
   "trustedProxies": {
     "title": "Trusted Proxies",
     "intro": "When a CDN such as Cloudflare, or another reverse proxy, sits in front of NPG, the address recorded for a request is the proxy's, not the visitor's. Naming the proxies you trust here recovers the real client address.",
+    "summary": "Which proxies to believe when reading a visitor's real IP.",
     "safetyWarning": "This list changes what every security feature judges. Country restriction, access lists, banned IPs, fail2ban, rate limiting and the WAF all read the address decided here. List only proxies you operate or trust: trusting too broadly lets visitors forge their own address and walk through all of them at once.",
-    "envVarNote": "This applies to **proxied traffic** — GeoIP, access lists, banned IPs, fail2ban and rate limiting. It is separate from the `TRUSTED_PROXY_CIDR` environment variable, which governs NPG's own admin panel (login lockout and API-token IP restrictions).",
+    "envVarNote": "This applies to proxied traffic — GeoIP, access lists, banned IPs, fail2ban and rate limiting. It is separate from the TRUSTED_PROXY_CIDR environment variable, which governs NPG's own admin panel (login lockout and API-token IP restrictions).",
     "preset": "Preset",
     "presetHelp": "Adds a well-known CDN's published ranges in one step. Can be combined with your own entries below.",
     "presetNone": "None",
@@ -1919,6 +2016,12 @@
     "customPlaceholder": "203.0.113.0/24\n198.51.100.7   # office proxy",
     "builtins": "Always trusted",
     "builtinsHelp": "Private and loopback networks. Docker's own traffic and LAN proxies depend on these, so they cannot be removed.",
+    "loadFailed": "Could not load the trusted proxy settings",
+    "saveFailed": "Could not save: {{error}}",
+    "sourcesTitle": "Proxies to trust",
+    "confirmTitle": "Save and apply the trusted proxies?",
+    "confirmBody": "Saving rebuilds the nginx configuration and reloads it at once. From that moment country blocking, access lists, banned IPs, fail2ban, rate limiting and the WAF judge visitors by the new rule, so a wrong range or header can block real visitors or let visitors fake their address.",
+    "confirmApply": "Save and apply",
     "savedApplying": "Saved. Applying to the nginx configuration."
   },
   "errorPages": {
@@ -1938,13 +2041,21 @@
     "placeholder": "Empty uses the built-in page. \"Start from a template\" gives you a starting point.",
     "useTemplate": "Start from a template",
     "preview": "Preview",
-    "hidePreview": "Hide preview",
     "previewTitle": "Preview of the {{status}} page",
     "save": "Save",
     "reset": "Go back to the built-in page",
+    "resetConfirmTitle": "Put the built-in page back for {{name}}?",
+    "resetConfirmBody": "Your HTML is deleted and the built-in page is served from then on.",
+    "loadFailed": "Could not load the error pages",
     "saved": "Saved. It applies right away.",
     "resetDone": "Back to the built-in page.",
     "saveError": "Could not save.",
+    "edit": "Edit",
+    "lastSaved": "Last saved {{when}}",
+    "noScriptsShort": "Scripts do not run on this page. Styles, images and fonts work.",
+    "previewEmpty": "Type HTML to preview it here.",
+    "discardConfirm": "Discard what you entered and close?",
+    "discard": "Discard",
     "maintenance": {
       "title": "Maintenance page",
       "description": "Shown by hosts in maintenance mode that have no page of their own. Leave it empty to use your custom 503 page above, or the built-in page (Korean and English) if there is none.",

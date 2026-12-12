@@ -130,6 +130,7 @@
   "settings": {
     "title": "Domain entries (DDNS)",
     "description": "Access lists, URI block exceptions, priority allow, rate limit exceptions and the global trusted IPs can take domain names (such as DDNS names) beside IPs. NPG looks the names up on a schedule and lets nginx allow only the addresses it finds. The settings below set how often and how carefully.",
+    "summary": "How often and how carefully the domain names (DDNS) used in place of IPs are looked up and allowed.",
     "loadError": "Could not load the domain entry settings: {{error}}",
     "cardTitle": "Settings",
     "groups": {
@@ -191,6 +192,8 @@
     "envDisabled": "Turned off by the NPG_DNS_ENTRIES_DISABLED environment variable. The value here is used once the variable is removed and the API container recreated (docker compose up -d).",
     "envInterval": "Set to {{seconds}} seconds by the NPG_DNS_ENTRIES_INTERVAL environment variable. The value here is used once the variable is removed and the API container recreated (docker compose up -d).",
     "turningOff": "Saving turns every domain entry off at once: no one gets in through a domain until you turn them on again.",
+    "turnOffConfirmTitle": "Turn domain entries off?",
+    "turnOffConfirm": "Turn off and save",
     "turningOn": "After saving, a domain that comes back with an address it had before is allowed after the usual checks; one with a new address needs review.",
     "saved": "Domain entry settings saved.",
     "saveFailed": "Could not save the domain entry settings: {{error}}",
@@ -200,6 +203,7 @@
   "overview": {
     "title": "Domains in use",
     "description": "Every domain a list uses, the addresses nginx allows for it now, and what is still waiting. Places you may not read show only as a count.",
+    "scrollHint": "The table is wider than the screen. Swipe it sideways to see the other columns.",
     "loadError": "Could not load the domain entries: {{error}}",
     "empty": "No list uses a domain yet. Add a domain such as partner.example.com to an access list or an exception list and it shows here.",
     "total": "{{count}} of at most {{max}} domains",

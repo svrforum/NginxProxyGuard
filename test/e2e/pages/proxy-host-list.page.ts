@@ -1,6 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * Proxy Host List page object model.
@@ -28,18 +29,16 @@ export class ProxyHostListPage extends BasePage {
 
     // Page header
     this.pageTitle = page.locator('h1, h2').filter({ hasText: /proxy.*host/i }).first();
+    // The header's button comes first; an empty list repeats it in the empty state.
     this.addHostButton = page.locator('button').filter({ hasText: /add\s*proxy\s*host/i }).first();
-    // Search input: type="text" with search icon (pl-9 padding-left for icon), or type="search"
-    this.searchInput = page.locator('input[type="search"], input[type="text"].pl-9, input[type="text"][class*="pl-9"]').first();
+    this.searchInput = page.locator('input[type="search"]').first();
     this.filterButton = page.locator('button').filter({ hasText: /filter/i });
 
-    // Host list - the main container with host items
-    this.hostList = page.locator('main .space-y-4, main .grid, main > div').first();
-    this.hostItems = page.locator('[class*="card"], .bg-white.rounded, .dark\\:bg-slate-800').filter({
-      has: page.locator('text=/\\.(com|local|net|org|io)/i'),
-    });
+    // Host list: one <ul> card, one <li data-testid="proxy-host-row"> per host.
+    this.hostList = page.getByRole('list', { name: /proxy hosts|프록시 호스트/i });
+    this.hostItems = page.getByTestId('proxy-host-row');
     this.emptyState = page.locator('text=/no.*host|empty|no.*data/i');
-    this.loadingState = page.locator('.animate-spin, .animate-pulse');
+    this.loadingState = page.locator('[class*="animate-spin"], [class*="animate-pulse"]');
 
     // Bulk actions
     this.selectAllCheckbox = page.locator('input[type="checkbox"]').first();
@@ -88,9 +87,9 @@ export class ProxyHostListPage extends BasePage {
     return this.page.getByTestId('row-tags');
   }
 
-  /** Every host row currently in the table — what a filter narrows. */
+  /** Every host row currently in the list — what a filter narrows. */
   get tableRows(): Locator {
-    return this.page.locator('table tbody tr');
+    return this.hostItems;
   }
 
   /** "Clear filters" — only rendered while some filter is active. */
@@ -152,40 +151,32 @@ export class ProxyHostListPage extends BasePage {
   }
 
   /**
-   * Get host row by domain name (supports both table and card layouts).
+   * Get host row by domain name.
    */
   getHostByDomain(domain: string): Locator {
-    // Try table row first (primary layout), then card-based fallback
-    return this.page.locator('tr, [class*="card"], .bg-white.rounded').filter({
-      hasText: domain,
-    }).first();
+    return this.hostItems.filter({ hasText: domain }).first();
   }
 
   /**
-   * Click on a host to edit (clicks the edit button in the actions column).
-   * The edit button is an icon-only button with a title attribute set via i18n.
+   * Wait for a host's row. The shared test backend often holds more than one
+   * page (20) of hosts, so a host not on this page is looked up by searching.
+   */
+  private async revealHost(domain: string): Promise<Locator> {
+    const hostRow = this.getHostByDomain(domain);
+    const onPage = await hostRow
+      .waitFor({ state: 'visible', timeout: TIMEOUTS.short })
+      .then(() => true, () => false);
+    if (!onPage) await this.searchHosts(domain);
+    await hostRow.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
+    return hostRow;
+  }
+
+  /**
+   * Click on a host to edit (the row's Edit button — an icon button named "Edit" / "수정").
    */
   async clickHost(domain: string): Promise<void> {
-    const hostRow = this.getHostByDomain(domain);
-    await hostRow.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
-
-    // The edit button is the second action button in the row (after test config).
-    // It has a pencil SVG icon and a title attribute ("Edit" in English, "수정" in Korean).
-    const editButton = hostRow.locator('button[title="Edit"], button[title="수정"]').first();
-    if (await editButton.isVisible()) {
-      await editButton.click();
-    } else {
-      // Fallback: use accessible name matching (title provides accessible name for icon-only buttons)
-      const roleButton = hostRow.getByRole('button', { name: /Edit|수정/ });
-      if (await roleButton.first().isVisible()) {
-        await roleButton.first().click();
-      } else {
-        // Last resort: click the second button in the actions column (edit is second after test)
-        const actionButtons = hostRow.locator('td:last-child button, div.flex.justify-end button');
-        const secondButton = actionButtons.nth(1);
-        await secondButton.click();
-      }
-    }
+    await this.revealHost(domain);
+    await this.getEditButton(domain).click();
     // Wait for form/modal
     await this.page.waitForSelector('[class*="modal"], [role="dialog"], .fixed.inset-0', {
       state: 'visible',
@@ -197,51 +188,39 @@ export class ProxyHostListPage extends BasePage {
    * Get edit button for a specific host.
    */
   getEditButton(domain: string): Locator {
-    const hostCard = this.getHostByDomain(domain);
-    // Icon-only button; accessible name / title comes from i18n ("Edit" / "수정").
-    return hostCard.locator('button[title="Edit"], button[title="수정"]').first();
+    return this.getHostByDomain(domain).getByRole('button', { name: /^(Edit|수정)$/ });
   }
 
   /**
-   * Get delete button for a specific host.
+   * Open the row's "More actions" menu (test configuration, clone, delete).
    */
-  getDeleteButton(domain: string): Locator {
-    const hostCard = this.getHostByDomain(domain);
-    // Icon-only button; accessible name / title comes from i18n ("Delete" / "삭제").
-    return hostCard.locator('button[title="Delete"], button[title="삭제"]').first();
+  async openRowMenu(domain: string): Promise<void> {
+    const hostRow = await this.revealHost(domain);
+    await hostRow.getByRole('button', { name: /^(More actions|더보기)$/ }).click();
+    await expect(this.page.getByRole('menu')).toBeVisible();
   }
 
   /**
-   * Get test button for a specific host.
+   * Delete item of the row menu. Open it first with openRowMenu(domain).
    */
-  getTestButton(domain: string): Locator {
-    const hostCard = this.getHostByDomain(domain);
-    return hostCard.locator('button[title*="test"], button:has(svg[class*="play"])').first();
+  getDeleteButton(_domain?: string): Locator {
+    return this.page.getByRole('menuitem', { name: /^(Delete|삭제)$/ });
   }
 
   /**
-   * Delete a host by domain name. Uses native confirm() dialog.
+   * Test-configuration item of the row menu. Open it first with openRowMenu(domain).
+   */
+  getTestButton(_domain?: string): Locator {
+    return this.page.getByRole('menuitem', { name: /^(Test Configuration|설정 테스트)$/ });
+  }
+
+  /**
+   * Delete a host by domain name: row menu → Delete, then confirm in the app's dialog.
    */
   async deleteHost(domain: string): Promise<void> {
-    const hostRow = this.getHostByDomain(domain);
-    await hostRow.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
-
-    // Delete button is the last action button in the row, with hover:text-red styling.
-    // It has a title attribute "Delete" (en) or "삭제" (ko).
-    const deleteBtn = hostRow.locator('button[title="Delete"], button[title="삭제"]').first();
-
-    // Set up dialog handler before clicking delete (native confirm dialog)
-    this.page.once('dialog', async (dialog) => {
-      await dialog.accept();
-    });
-
-    if (await deleteBtn.isVisible()) {
-      await deleteBtn.click();
-    } else {
-      // Fallback: click the last button in the actions area (delete is typically last)
-      const lastBtn = hostRow.locator('td:last-child button, div.flex.justify-end button').last();
-      await lastBtn.click();
-    }
+    await this.openRowMenu(domain);
+    await this.getDeleteButton(domain).click();
+    await acceptConfirm(this.page);
 
     // Wait for host to be removed
     await this.page.waitForTimeout(1000);
@@ -257,18 +236,11 @@ export class ProxyHostListPage extends BasePage {
   }
 
   /**
-   * Get host status indicator.
+   * Backend health shown in the row (the dot's data-health attribute).
    */
   async getHostStatus(domain: string): Promise<'online' | 'offline' | 'unknown'> {
-    const hostCard = this.getHostByDomain(domain);
-    const statusIndicator = hostCard.locator('[class*="green"], [class*="red"], .bg-green, .bg-red').first();
-
-    if (await statusIndicator.isVisible()) {
-      const classes = await statusIndicator.getAttribute('class') || '';
-      if (classes.includes('green')) return 'online';
-      if (classes.includes('red')) return 'offline';
-    }
-    return 'unknown';
+    const health = await this.getHostByDomain(domain).locator('[data-health]').first().getAttribute('data-health');
+    return health === 'online' || health === 'offline' ? health : 'unknown';
   }
 
   /**

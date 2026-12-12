@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProxyHostGroups, ProxyHostListFilter } from '../../types/proxy-host'
-import { XIcon } from '../common/listui'
+import { Button, Chip, IconX, Select, cx } from '../ui'
 
 interface ProxyHostGroupFilterProps {
   groups?: ProxyHostGroups
@@ -9,12 +9,9 @@ interface ProxyHostGroupFilterProps {
   onChange: (next: ProxyHostListFilter) => void
 }
 
-const SELECT =
-  'px-2 py-1 text-sm border border-slate-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent'
-
 // Tag cardinality is unbounded — one bucket per distinct label across every
 // host — so the chips are capped the way the row chips are. Without a cap a
-// few hundred tags push the table itself off the first screen.
+// few hundred tags push the list itself off the first screen.
 const MAX_VISIBLE_GROUP_TAGS = 12
 
 // The panel is drawn from GET /proxy-hosts/groups, so it only ever offers
@@ -39,115 +36,112 @@ export function ProxyHostGroupFilter({ groups, filter, onChange }: ProxyHostGrou
   const hiddenTagCount = groups.tags.length - visibleTags.length
   const canToggleTags = showAllTags ? groups.tags.length > MAX_VISIBLE_GROUP_TAGS : hiddenTagCount > 0
 
+  // Narrow: each select takes an equal share of its line. Wider: a fixed width.
+  const selectBox = 'min-w-36 flex-1 @xl:w-44 @xl:flex-none'
+
   return (
-    <div className="mb-4 flex flex-col gap-2" data-testid="group-filter">
-      <div className="flex flex-wrap items-center gap-2">
-        {groups.tags.length > 0 && (
-          <div className="flex flex-col items-start gap-1">
-            {/* Expanded, the chips scroll inside their own box; the toggle sits
-                outside it so "show less" never scrolls out of reach. */}
-            <div
-              className={`flex flex-wrap items-center gap-1.5 ${
-                showAllTags ? 'max-h-40 overflow-y-auto' : ''
-              }`}
-            >
-              <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t('list.groups.tags')}
-              </span>
-              {visibleTags.map((g) => {
-                const on = active.includes(g.name)
-                return (
-                  <button
-                    key={g.name}
-                    type="button"
-                    onClick={() => toggleTag(g.name)}
-                    aria-pressed={on}
-                    data-testid={`group-tag-${g.name}`}
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                      on
-                        ? 'bg-primary-600 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600'
-                    }`}
-                  >
-                    {g.name} <span className="opacity-70">{g.count}</span>
-                  </button>
-                )
-              })}
-            </div>
-            {canToggleTags && (
-              <button
-                type="button"
-                onClick={() => setShowAllTags((prev) => !prev)}
-                className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
-                data-testid="group-tags-toggle"
+    // Tags on one line, the selects on the next: side by side, the selects got
+    // squeezed into one narrow column whenever the tags filled the width.
+    <div className="flex flex-col gap-3" data-testid="group-filter">
+      {groups.tags.length > 0 && (
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          {/* Expanded, the chips scroll inside their own box; the toggle sits
+              outside it so "show less" never scrolls out of reach. */}
+          <div className={cx('flex flex-wrap items-center gap-1.5', showAllTags && 'max-h-40 overflow-y-auto')}>
+            <span className="me-1 text-caption text-fg-subtle">{t('list.groups.tags')}</span>
+            {visibleTags.map((g) => (
+              <Chip
+                key={g.name}
+                selected={active.includes(g.name)}
+                count={g.count}
+                onClick={() => toggleTag(g.name)}
+                data-testid={`group-tag-${g.name}`}
+                className="max-w-full"
               >
-                {showAllTags
-                  ? t('list.groups.showLessTags')
-                  : t('list.groups.showAllTags', { n: hiddenTagCount })}
-              </button>
-            )}
+                <span className="truncate">{g.name}</span>
+              </Chip>
+            ))}
           </div>
-        )}
-        <select
-          value={filter.domain ?? ''}
-          onChange={(e) => onChange({ ...filter, domain: e.target.value || undefined })}
-          className={SELECT}
-          aria-label={t('list.groups.domain')}
-          data-testid="group-domain"
-        >
-          <option value="">
-            {t('list.groups.domain')}: {t('list.groups.any')}
-          </option>
-          {groups.domains.map((g) => (
-            <option key={g.name} value={g.name}>
-              {g.name} ({g.count})
+          {canToggleTags && (
+            <button
+              type="button"
+              onClick={() => setShowAllTags((prev) => !prev)}
+              className="rounded-badge text-caption font-medium text-accent hover:underline"
+              data-testid="group-tags-toggle"
+            >
+              {showAllTags ? t('list.groups.showLessTags') : t('list.groups.showAllTags', { n: hiddenTagCount })}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className={selectBox}>
+          <Select
+            size="sm"
+            value={filter.domain ?? ''}
+            onChange={(e) => onChange({ ...filter, domain: e.target.value || undefined })}
+            aria-label={t('list.groups.domain')}
+            data-testid="group-domain"
+          >
+            <option value="">
+              {t('list.groups.domain')}: {t('list.groups.any')}
             </option>
-          ))}
-        </select>
-        <select
-          value={filter.upstream ?? ''}
-          onChange={(e) => onChange({ ...filter, upstream: e.target.value || undefined })}
-          className={SELECT}
-          aria-label={t('list.groups.upstream')}
-          data-testid="group-upstream"
-        >
-          <option value="">
-            {t('list.groups.upstream')}: {t('list.groups.any')}
-          </option>
-          {groups.upstreams.map((g) => (
-            <option key={g.name} value={g.name}>
-              {g.name} ({g.count})
+            {groups.domains.map((g) => (
+              <option key={g.name} value={g.name}>
+                {g.name} ({g.count})
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className={selectBox}>
+          <Select
+            size="sm"
+            value={filter.upstream ?? ''}
+            onChange={(e) => onChange({ ...filter, upstream: e.target.value || undefined })}
+            aria-label={t('list.groups.upstream')}
+            data-testid="group-upstream"
+          >
+            <option value="">
+              {t('list.groups.upstream')}: {t('list.groups.any')}
             </option>
-          ))}
-        </select>
-        <select
-          value={filter.enabled === undefined ? '' : String(filter.enabled)}
-          onChange={(e) =>
-            onChange({ ...filter, enabled: e.target.value === '' ? undefined : e.target.value === 'true' })
-          }
-          className={SELECT}
-          aria-label={t('list.groups.status')}
-          data-testid="group-status"
-        >
-          <option value="">
-            {t('list.groups.status')}: {t('list.groups.any')}
-          </option>
-          <option value="true">
-            {t('list.filter.enabled')} ({groups.status.enabled})
-          </option>
-          <option value="false">
-            {t('list.filter.disabled')} ({groups.status.disabled})
-          </option>
-        </select>
+            {groups.upstreams.map((g) => (
+              <option key={g.name} value={g.name}>
+                {g.name} ({g.count})
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className={selectBox}>
+          <Select
+            size="sm"
+            value={filter.enabled === undefined ? '' : String(filter.enabled)}
+            onChange={(e) =>
+              onChange({ ...filter, enabled: e.target.value === '' ? undefined : e.target.value === 'true' })
+            }
+            aria-label={t('list.groups.status')}
+            data-testid="group-status"
+          >
+            <option value="">
+              {t('list.groups.status')}: {t('list.groups.any')}
+            </option>
+            <option value="true">
+              {t('list.filter.enabled')} ({groups.status.enabled})
+            </option>
+            <option value="false">
+              {t('list.filter.disabled')} ({groups.status.disabled})
+            </option>
+          </Select>
+        </div>
         {hasAny && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            leadingIcon={<IconX />}
             onClick={() => onChange({})}
-            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             data-testid="group-clear"
           >
-            <XIcon /> {t('list.groups.clear')}
-          </button>
+            {t('list.groups.clear')}
+          </Button>
         )}
       </div>
     </div>

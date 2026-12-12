@@ -1,57 +1,63 @@
 import { useTranslation } from 'react-i18next';
 import type { ChangePasswordRequest } from '../../api/auth';
+import { Button, Field, Input } from '../ui';
+
+export type PasswordField = 'new_password' | 'new_password_confirm';
+
+/** ids of the inputs, so the dialog can focus the one a check failed on. */
+export const NEW_PASSWORD_INPUT_ID = 'account-new-password';
+export const CONFIRM_PASSWORD_INPUT_ID = 'account-confirm-password';
 
 interface PasswordTabProps {
   passwordForm: ChangePasswordRequest & { new_password_confirm: string };
   setPasswordForm: (form: ChangePasswordRequest & { new_password_confirm: string }) => void;
   changingPassword: boolean;
   onSubmit: (e: React.FormEvent) => Promise<void>;
+  /** A check that failed before sending, shown under its field. */
+  fieldError?: { field: PasswordField; message: string } | null;
 }
 
-export function PasswordTab({ passwordForm, setPasswordForm, changingPassword, onSubmit }: PasswordTabProps) {
+export function PasswordTab({ passwordForm, setPasswordForm, changingPassword, onSubmit, fieldError }: PasswordTabProps) {
   const { t } = useTranslation(['auth', 'common']);
+  const errorFor = (field: PasswordField) => (fieldError?.field === field ? fieldError.message : undefined);
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <div>
-        <label className="block text-gray-500 dark:text-gray-400 text-sm mb-1">{t('account.password.currentPassword')}</label>
-        <input
+    <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-4">
+      <Field label={t('account.password.currentPassword')}>
+        <Input
           type="password"
+          autoComplete="current-password"
           value={passwordForm.current_password}
           onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
-          className="w-full px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white focus:border-blue-500 focus:outline-none"
           required
         />
-      </div>
-      <div>
-        <label className="block text-gray-500 dark:text-gray-400 text-sm mb-1">{t('account.password.newPassword')}</label>
-        <input
+      </Field>
+      <Field label={t('account.password.newPassword')} hint={t('account.password.minLength')} error={errorFor('new_password')}>
+        <Input
+          id={NEW_PASSWORD_INPUT_ID}
           type="password"
+          autoComplete="new-password"
           value={passwordForm.new_password}
           onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-          className="w-full px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white focus:border-blue-500 focus:outline-none"
           minLength={8}
           required
         />
-        <p className="text-gray-500 text-xs mt-1">{t('account.password.minLength')}</p>
-      </div>
-      <div>
-        <label className="block text-gray-500 dark:text-gray-400 text-sm mb-1">{t('account.password.confirmPassword')}</label>
-        <input
+      </Field>
+      <Field label={t('account.password.confirmPassword')} error={errorFor('new_password_confirm')}>
+        <Input
+          id={CONFIRM_PASSWORD_INPUT_ID}
           type="password"
+          autoComplete="new-password"
           value={passwordForm.new_password_confirm}
           onChange={(e) => setPasswordForm({ ...passwordForm, new_password_confirm: e.target.value })}
-          className="w-full px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white focus:border-blue-500 focus:outline-none"
           required
         />
+      </Field>
+      <div>
+        <Button type="submit" variant="primary" loading={changingPassword}>
+          {changingPassword ? t('account.password.changing') : t('account.password.submit')}
+        </Button>
       </div>
-      <button
-        type="submit"
-        disabled={changingPassword}
-        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded disabled:opacity-50"
-      >
-        {changingPassword ? t('account.password.changing') : t('account.password.submit')}
-      </button>
     </form>
   );
 }

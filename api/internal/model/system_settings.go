@@ -174,6 +174,10 @@ type SystemSettingsResponse struct {
 	BackupRetentionCount int    `json:"backup_retention_count"`
 	AutoBackupEnabled    bool   `json:"auto_backup_enabled"`
 	AutoBackupSchedule   string `json:"auto_backup_schedule"`
+	// AutoBackupNextRun is when the stored schedule next fires, read with
+	// the scheduler's parser. Absent while auto backup is off, or when the
+	// stored schedule cannot be run (one saved before it was checked).
+	AutoBackupNextRun *time.Time `json:"auto_backup_next_run,omitempty"`
 
 	// DDNS Settings (#157)
 	DDNSCheckIntervalMinutes int `json:"ddns_check_interval_minutes"`
@@ -347,6 +351,10 @@ func (s *SystemSettings) ToResponse() *SystemSettingsResponse {
 		SystemLogsStdoutExcluded:  s.SystemLogsStdoutExcluded,
 		DNSEntrySettings:          ParseDNSEntrySettings(s.DNSEntrySettings),
 		UpdatedAt:                 s.UpdatedAt,
+	}
+
+	if s.AutoBackupEnabled {
+		resp.AutoBackupNextRun = NextBackupRun(s.AutoBackupSchedule, time.Now())
 	}
 
 	// Mask license key

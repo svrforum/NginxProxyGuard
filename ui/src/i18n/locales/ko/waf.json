@@ -140,6 +140,8 @@
     "filterSubscriptionBanner": "커뮤니티 블랙리스트(Spamhaus, FireHOL 등)를 구독하면 악성 IP를 자동으로 차단할 수 있습니다.",
     "goToFilterSubscriptions": "필터 구독 관리",
     "noBans": "현재 차단된 IP가 없습니다.",
+    "noSearchResults": "검색 결과가 없습니다",
+    "noSearchResultsDescription": "'{{query}}'에 해당하는 차단 IP가 없습니다",
     "fetchError": "차단된 IP 목록을 불러오는데 실패했습니다.",
     "global": "전역",
     "tabs": {
@@ -158,6 +160,7 @@
     },
     "ipStats": {
       "window": "{{days}}일",
+      "windowLabel": "조회 기간",
       "unknownCountry": "국가 정보 없음",
       "totalRequests": "총 요청",
       "blockedRequests": "차단된 요청",
@@ -182,7 +185,9 @@
       "waf": "WAF 차단",
       "fail2ban": "Fail2ban",
       "rateLimit": "Rate Limit",
-      "showing": "표시: {{count}}건"
+      "showing": "표시: {{count}}건",
+      "search": "IP 주소 검색...",
+      "clearSearch": "검색 초기화"
     },
     "table": {
       "ip": "IP 주소",
@@ -227,11 +232,15 @@
       "unbanAll": "현재 필터의 차단 {{count}}건을 모두 해제하시겠습니까? 되돌릴 수 없습니다."
     },
     "modal": {
+      "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
+      "discard": "버리기",
       "title": "IP 차단 추가",
       "ipLabel": "IP 주소",
       "ipPlaceholder": "192.168.1.100",
+      "ipInvalid": "IP 주소나 CIDR 대역이 아닙니다. 예: 192.0.2.10, 192.0.2.0/24, 2001:db8::1",
       "reasonLabel": "사유",
       "reasonPlaceholder": "차단 사유 입력 (선택)",
+      "reasonInvalid": "사유에는 줄바꿈이나 제어 문자를 넣을 수 없습니다.",
       "durationLabel": "차단 기간",
       "hostLabel": "적용 호스트",
       "globalBan": "전역 차단 (모든 호스트)",
@@ -326,6 +335,7 @@
       "clear": "선택 해제",
       "unbanAll": "전체 해제 ({{count}}건)",
       "unbanAllProgress": "{{done}}/{{total}} 해제 중...",
+      "moreActions": "더 보기",
       "unbanAllHint": "현재 필터에 매칭되는 모든 IP를 해제합니다"
     },
     "duration": {
@@ -342,6 +352,7 @@
     "managePolicy": "정책 관리",
     "rulesDisabled": "{{count}}개 규칙 비활성화됨",
     "allRulesEnabled": "모든 규칙 활성화됨",
+    "inactiveHint": "WAF가 꺼진 호스트는 관리할 정책이 없습니다. 프록시 호스트의 보안 탭에서 WAF를 켜면 여기서 규칙을 고를 수 있습니다.",
     "status": {
       "inactive": "비활성",
       "blocking": "차단 모드",
@@ -354,7 +365,7 @@
     "subtitle": "{{total}}개 규칙 중 {{disabled}}개 비활성화됨",
     "loadError": "규칙을 불러오는데 실패했습니다",
     "tabs": {
-      "rules": "정책 설정",
+      "rules": "규칙",
       "history": "변경 이력"
     },
     "searchPlaceholder": "규칙 ID 또는 설명으로 검색...",
@@ -390,6 +401,7 @@
     "scopedExclusions": "부분 제외",
     "scopedExclusionsHint": "아래 범위에서만 규칙이 적용되지 않습니다. 그 밖의 요청에는 규칙이 계속 적용됩니다.",
     "removeScope": "제외 해제",
+    "enableRuleTitle": "{{id}} 규칙을 다시 켤까요?",
     "confirmDropScopes": "이 규칙에는 부분 제외가 {{count}}개 있습니다. 규칙을 다시 켜면 부분 제외도 모두 삭제됩니다. 계속할까요?"
   },
   "disableModal": {
@@ -399,6 +411,8 @@
     "reasonPlaceholder": "예: 정상적인 요청이 차단되어 비활성화",
     "cancel": "취소",
     "confirm": "비활성화",
+    "discardConfirm": "입력한 사유를 버리고 닫을까요?",
+    "discard": "버리기",
     "processing": "처리 중..."
   },
   "tester": {
@@ -407,20 +421,21 @@
     "warning": "반드시 본인의 시스템에서만 사용하세요.",
     "selectHost": "프록시 호스트 선택",
     "selectHostPlaceholder": "-- 프록시 호스트를 선택하거나 수동 입력 --",
-    "wafEnabledGroup": "🛡️ WAF 활성화됨",
-    "wafDisabledGroup": "⚠️ WAF 비활성화됨",
-    "noWafHosts": "⚠️ WAF가 활성화된 호스트가 없습니다. 테스트하려면 프록시 호스트 설정에서 WAF를 활성화하세요.",
+    "wafEnabledGroup": "WAF 활성화됨",
+    "wafDisabledGroup": "WAF 비활성화됨",
+    "noWafHosts": "WAF가 활성화된 호스트가 없습니다. 테스트하려면 프록시 호스트 설정에서 WAF를 활성화하세요.",
     "targetUrl": "대상 URL",
     "targetUrlHelp": "Docker 내부 통신: https://npg-proxy 사용",
     "hostHeader": "호스트 헤더",
     "hostHeaderHelp": "가상 호스트 라우팅을 위한 도메인 이름",
     "testAll": "모든 패턴 테스트",
     "testingAll": "테스트 중...",
+    "requestFailed": "테스트 요청을 보내지 못했습니다",
     "target": "대상:",
     "status": {
-      "blocking": "🛡️ WAF 차단 중",
-      "detection": "👁️ WAF 탐지 중",
-      "disabled": "⚠️ WAF 비활성화"
+      "blocking": "WAF 차단 중",
+      "detection": "WAF 탐지 중",
+      "disabled": "WAF 비활성화"
     },
     "stats": {
       "total": "총 테스트",
@@ -450,6 +465,8 @@
     }
   },
   "uriBlock": {
+    "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
+    "discard": "버리기",
     "title": "URI 경로 차단",
     "subtitle": "모든 프록시 호스트의 URI 차단 규칙을 관리합니다",
     "addRule": "규칙 추가",
@@ -564,6 +581,7 @@
       "xmlrpc": "XML-RPC 차단",
       "wpLogin": "WP 로그인 차단",
       "php": "PHP 차단",
+      "git": ".git 차단",
       "env": ".env 차단"
     },
     "ruleExceptions": {
@@ -640,7 +658,7 @@
     "saveFailed": "전역 GeoIP 기본값 저장에 실패했습니다",
     "unsavedChanges": "저장되지 않은 변경사항이 있습니다",
     "notAvailable": "GeoIP 사용 불가",
-    "notAvailableDescription": "설정 → GeoIP에서 MaxMind GeoIP를 구성하세요"
+    "notAvailableDescription": "설정 → GeoIP 데이터베이스에서 MaxMind GeoIP를 구성하세요"
   },
   "globalBotFilter": {
     "title": "전역 봇 필터 기본값",
@@ -653,7 +671,8 @@
     "saveFailed": "전역 봇 필터 기본값 저장에 실패했습니다",
     "saveFailedWithReason": "전역 봇 필터 기본값 저장에 실패했습니다: {{reason}}",
     "allowedAgentsInvalid": "저장하기 전에 예외 User-Agent 목록을 고치세요. {{line}}번째 줄: {{reason}}",
-    "unsavedChanges": "저장되지 않은 변경사항이 있습니다"
+    "unsavedChanges": "저장되지 않은 변경사항이 있습니다",
+    "botListsLink": "차단할 봇 목록은 <lists>설정 › 봇 리스트</lists>에서 고칩니다."
   },
   "globalSecurityHeaders": {
     "title": "전역 보안 헤더 기본값",
@@ -689,13 +708,17 @@
   "globalWAF": {
     "title": "전역 WAF 기본값",
     "subtitle": "모든 프록시 호스트에 기본으로 적용되는 WAF(ModSecurity) 모드·파라노이아·이상탐지 임계값입니다. 각 호스트에서 상속·재정의·비활성화를 선택할 수 있습니다.",
-    "restartNote": "WAF/ModSecurity 규칙 변경은 reload로 반영되지 않습니다. 상속 중인 호스트의 설정 파일은 즉시 다시 생성되지만, 실제 적용은 프록시 컨테이너 재시작(docker restart npg-proxy) 이후입니다.",
     "enableTitle": "전역 WAF",
     "enableDescription": "활성화하면 상속(inherit)으로 설정된 모든 호스트에 이 기본값이 적용됩니다.",
     "infoTitle": "전역 WAF 기본값 작동 방식",
     "infoDesc": "이 기본값은 WAF를 \"상속\"으로 둔 모든 프록시 호스트에 적용됩니다(전역 활성화 여부와 모드·파라노이아·임계값을 그대로 사용). 호스트에서 \"재정의\"를 선택하면 자체 설정을 사용하고, \"비활성화\"를 선택하면 전역 기본값과 무관하게 WAF가 꺼집니다. 저장하면 상속 중인 모든 호스트가 자동으로 다시 생성됩니다.",
-    "saveSuccess": "전역 WAF 기본값이 저장되어 상속 중인 호스트에 적용되었습니다 (재시작 후 실제 반영)",
+    "saveSuccess": "전역 WAF 기본값이 저장되어 상속 중인 호스트에 적용되었습니다",
     "saveFailed": "전역 WAF 기본값 저장에 실패했습니다",
     "unsavedChanges": "저장되지 않은 변경사항이 있습니다"
+  },
+  "globalDefaultsUsage": {
+    "inherit": "이 기본값을 따르는 호스트 <b>{{count}}</b>개",
+    "override": "자체 설정 <b>{{count}}</b>개",
+    "disable": "사용 안 함 <b>{{count}}</b>개"
   }
 }

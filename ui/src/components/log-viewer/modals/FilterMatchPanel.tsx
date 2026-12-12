@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { matchFilterSubscriptions } from '../../../api/filter-subscriptions'
 import type { Log } from '../../../types/log'
+import { Badge, Section } from '../../ui'
 
 /**
  * Which subscription blocked this request (#230).
@@ -30,36 +31,34 @@ export function FilterMatchPanel({ log }: { log: Log }) {
   const inactive = matches.filter((m) => !m.enabled)
 
   return (
-    <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/40 dark:bg-amber-900/10">
-      <div className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-        {t('filterMatch.title')}
-      </div>
-
-      {isLoading && <p className="mt-1 text-sm text-slate-500">{t('filterMatch.loading')}</p>}
-      {isError && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{t('filterMatch.failed')}</p>}
+    <Section level={4} title={t('filterMatch.title')}>
+      {isLoading && <p className="text-sm text-fg-muted">{t('filterMatch.loading')}</p>}
+      {isError && <p className="text-sm text-danger">{t('filterMatch.failed')}</p>}
 
       {!isLoading && !isError && active.length === 0 && (
         // A block with no live match is worth saying out loud: the list was
         // probably edited or the entry excluded after the request was refused.
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t('filterMatch.none')}</p>
+        <p className="text-sm text-fg-muted">{t('filterMatch.none')}</p>
       )}
 
-      {active.map((m) => (
-        <div key={`${m.subscription_id}-${m.matched_value}`} className="mt-1.5 text-sm">
-          <span className="font-medium text-slate-900 dark:text-white">{m.subscription_name}</span>
-          <span className="ml-2 rounded bg-white px-1.5 py-0.5 font-mono text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-            {m.matched_value}
-          </span>
-          {m.reason && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">{m.reason}</span>}
-        </div>
-      ))}
+      {active.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {active.map((m) => (
+            <li key={`${m.subscription_id}-${m.matched_value}`} className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-medium text-fg">{m.subscription_name}</span>
+              <Badge className="font-mono">{m.matched_value}</Badge>
+              {m.reason && <span className="text-caption text-fg-muted">{m.reason}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {inactive.length > 0 && (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-caption text-fg-muted">
           {t('filterMatch.alsoDisabled', { names: inactive.map((m) => m.subscription_name).join(', ') })}
         </p>
       )}
-    </div>
+    </Section>
   )
 }
 

@@ -11,6 +11,13 @@ type User struct {
 	// source; Role above stays as the legacy 'admin'|'user' marker the CLI
 	// recovery path still keys on. (#222)
 	RoleID             *string `json:"role_id,omitempty"`
+	// RoleName and RoleIsBuiltin describe that role the way Settings › Roles
+	// lists it: the stored name, which for a built-in role is its key
+	// ("builtin.viewer", translated by the UI). Filled only on the responses
+	// that identify the caller (login, /auth/status, /auth/me, /auth/account);
+	// absent when the account has no role or the RBAC tables are missing.
+	RoleName           string  `json:"role_name,omitempty"`
+	RoleIsBuiltin      bool    `json:"role_is_builtin"`
 	MustChangePassword bool    `json:"must_change_password"`
 	Language       string     `json:"language"`
 	FontFamily     string     `json:"font_family"`
@@ -134,6 +141,9 @@ type AccountInfo struct {
 	ID          string     `json:"id"`
 	Username    string     `json:"username"`
 	Role        string     `json:"role"`
+	// RoleName / RoleIsBuiltin: see User.
+	RoleName      string     `json:"role_name,omitempty"`
+	RoleIsBuiltin bool       `json:"role_is_builtin"`
 	Language    string     `json:"language"`
 	FontFamily  string     `json:"font_family"`
 	TOTPEnabled bool       `json:"totp_enabled"`

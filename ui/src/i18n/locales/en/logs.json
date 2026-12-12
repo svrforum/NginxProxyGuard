@@ -169,7 +169,8 @@
     "badBot": "Bad Bot",
     "aiBot": "AI Bot",
     "suspicious": "Suspicious",
-    "searchEngine": "Search Engine"
+    "searchEngine": "Search Engine",
+    "custom": "Custom"
   },
   "table": {
     "columns": {
@@ -181,7 +182,7 @@
       "ip": "IP",
       "country": "Country",
       "size": "Size",
-      "responseTime": "Time",
+      "responseTime": "Response",
       "upstream": "Upstream",
       "userAgent": "User-Agent",
       "action": "Action",
@@ -263,17 +264,20 @@
     "userAgent": "User Agent",
     "referer": "Referer",
     "errorMessage": "Error Message",
-    "host": "Host",
     "action": "Action",
     "ruleId": "Rule ID",
     "severity": "Severity",
     "ruleMessage": "Rule Message",
     "attackType": "Attack Type",
     "rawLog": "Raw Log",
+    "noRawLog": "No raw log available",
+    "discardConfirm": "Discard what you typed and close?",
+    "discard": "Discard",
     "blockReason": "Block Reason",
     "exploitRule": "Exploit Rule",
     "botCategory": "Bot Category",
-    "matchedURI": "Matched URI"
+    "matchedURI": "Matched URI",
+    "unrecordedBlock": "No block reason was recorded. If the WAF blocked it, it is in the <events>WAF events</events>."
   },
   "disableRule": {
     "button": "Disable This Policy",
@@ -341,6 +345,22 @@
     "successGlobal": "IP {{ip}} has been globally banned.",
     "failed": "Failed to ban IP: {{error}}"
   },
+  "bannedPanel": {
+    "banned": "Banned now",
+    "global": "Global ban",
+    "perHost": "Per-host ban",
+    "thisHost": "Banned on this host",
+    "otherHost": "Banned on another host",
+    "reason": "Reason",
+    "expires": "Expires",
+    "permanent": "Permanent",
+    "viewInList": "View in Banned IPs",
+    "viewInListMore_one": "View in Banned IPs ({{count}} more)",
+    "viewInListMore_other": "View in Banned IPs ({{count}} more)",
+    "noExactBan": "No active ban names this address. A range (CIDR) ban may cover it, or its ban has since been lifted or has expired.",
+    "unbanned": "Unbanned {{ip}}.",
+    "unbanFailed": "Unban failed: {{error}}"
+  },
   "blockURI": {
     "clickToBlock": "Click to block this URI",
     "title": "Block URI",
@@ -381,22 +401,25 @@
   },
   "settings": {
     "title": "Log Settings",
-    "retention": "Retention Period (days)",
-    "retentionDesc": "Logs older than this will be automatically deleted",
-    "autoCleanup": "Auto Cleanup",
-    "autoCleanupDesc": "Automatically delete old logs",
+    "retention": "Retention period",
+    "retentionValue": "{{days}} days",
+    "retentionAppliesTo": "Applies to access logs, WAF events and error logs alike. The three are stored together and follow one retention period.",
+    "keepForever": "Keep forever",
+    "keepForeverHint": "The retention is set to keep logs forever, so there is nothing to clean up.",
+    "autoDeleteHint": "Automatic deletion and the cleanup below both follow the “Access, WAF and error logs” retention in <maintenance>Settings › Maintenance</maintenance>.",
     "cleanupNow": "Cleanup Old Logs Now",
     "cleaning": "Cleaning...",
-    "cancel": "Cancel",
-    "save": "Save",
-    "saving": "Saving..."
+    "cleanupConfirm": "Delete old logs now?",
+    "cleanupConfirmDesc": "Access logs, WAF events and error logs older than {{days}} days are deleted. This cannot be undone."
   },
   "messages": {
     "ruleDisabled": "Rule {{ruleId}} has been disabled for {{host}}",
     "ruleDisabledGlobal": "Rule {{ruleId}} has been globally disabled",
     "ruleDisableFailed": "Failed to disable rule: {{error}}",
     "cannotDisable": "Cannot disable rule: Host information is missing.",
-    "cleanupSuccess": "Successfully deleted {{count}} old logs.",
+    "cleanupDone_one": "Deleted logs older than {{days}} days ({{count}} storage chunk).",
+    "cleanupDone_other": "Deleted logs older than {{days}} days ({{count}} storage chunks).",
+    "cleanupNothing": "No logs were older than {{days}} days; nothing was deleted.",
     "disabledReasonDefault": "Disabled from log viewer",
     "ruleDisabledScoped": "Rule {{ruleId}} is now skipped for {{scope}} on {{host}}. It still applies to every other request.",
     "rulesDisabledMany": "Disabled {{done}} rules on {{host}} ({{already}} were already disabled).",
@@ -412,7 +435,8 @@
       "badBot": "Bad Bot",
       "aiBot": "AI Bot",
       "suspicious": "Suspicious",
-      "searchEngine": "Search Engine"
+      "searchEngine": "Search Engine",
+      "custom": "Custom"
     },
     "filters": {
       "start": "Start",
@@ -552,6 +576,7 @@
       "target": "Target",
       "ipAddress": "IP Address",
       "token": "Token",
+      "tokenOwner": "by {{username}}",
       "request": "Request",
       "status": "Status",
       "responseTime": "Response Time",
@@ -648,7 +673,7 @@
       "maxSize": "Max File Size (MB)",
       "maxSizeDesc": "Checked every hour: once the current file is larger than this it is rotated. Files are also rotated every day at midnight.",
       "retention": "Retention Period (days)",
-      "retentionDesc": "Rotated files older than this are deleted at the next rotation.",
+      "retentionDesc": "Rotated files older than this are deleted at the next rotation (every midnight, or earlier when a file passes the size limit). The file being written now is never deleted.",
       "rangeHint": "Enter a whole number between {{min}} and {{max}}.",
       "compress": "Compress Rotated Files",
       "compressDesc": "Compress with gzip to save disk space. The newest rotated file is compressed at the next rotation.",
@@ -662,6 +687,7 @@
       "preview": "Preview",
       "download": "Download",
       "delete": "Delete",
+      "live": "Live",
       "page": "{{from}}–{{to}} of {{total}}",
       "tabs": {
         "local": "Log disk",
@@ -780,5 +806,11 @@
     "empty": "No proxy hosts",
     "noMatch": "No host matches the search",
     "readOnly": "Changing the rules needs the permission to change logs."
+  },
+  "method": {
+    "binaryTooltip": "Click to view raw data",
+    "binary": "Binary",
+    "rawData": "Raw Data",
+    "copy": "Copy"
   }
 }

@@ -166,12 +166,12 @@ export async function updateLogSettings(
   return handleResponse<LogSettings>(res);
 }
 
-export async function cleanupLogs(): Promise<{ deleted: number; message: string }> {
+export async function cleanupLogs(): Promise<{ deleted: number; retention_days?: number; message: string }> {
   const res = await fetch(`${API_BASE}/logs/cleanup`, {
     method: 'POST',
     headers: getAuthHeaders(),
   });
-  return handleResponse<{ deleted: number; message: string }>(res);
+  return handleResponse<{ deleted: number; retention_days?: number; message: string }>(res);
 }
 
 // Autocomplete API functions

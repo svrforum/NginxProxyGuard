@@ -25,6 +25,9 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'warn',
       // General rules
       'no-console': ['warn', { allow: ['warn', 'error'] }],
+      // Questions go through useConfirm() and results are shown in the page; the
+      // browser's own alert/confirm/prompt cannot be styled, translated or tested.
+      'no-alert': 'error',
       // Times go through utils/dateTime so every screen keeps a 24-hour clock (#399).
       'no-restricted-syntax': [
         'error',

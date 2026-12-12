@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { setToken } from '../api/auth'
+import { Spinner } from './ui'
 
 interface SSOCompleteProps {
   /** Re-runs the app's auth check once the token is stored. */
@@ -43,14 +44,9 @@ export function SSOComplete({ onAuthenticated }: SSOCompleteProps) {
   }, [onAuthenticated])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="text-center text-slate-300">
-        <svg className="animate-spin w-8 h-8 mx-auto mb-3" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
-        {t('login.ssoCompleting')}
-      </div>
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-page text-fg-muted" role="status">
+      <Spinner size={32} className="text-accent" />
+      {t('login.ssoCompleting')}
     </div>
   )
 }

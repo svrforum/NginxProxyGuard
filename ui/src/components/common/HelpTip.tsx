@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -9,7 +9,7 @@ interface HelpTipProps {
     content?: string
     /** Translation namespace (default: 'proxyHost') */
     ns?: string
-    /** Custom class for the trigger button */
+    /** Custom class for the trigger */
     className?: string
 }
 
@@ -17,9 +17,11 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
     const { t } = useTranslation(ns)
     const { t: tc } = useTranslation('common')
     const [isOpen, setIsOpen] = useState(false)
+    // Opened by a click, tap or key: stays open when the pointer leaves.
+    const pinnedRef = useRef(false)
     const [position, setPosition] = useState<{ top: number; left: number; placement: 'top' | 'bottom' } | null>(null)
     const tooltipRef = useRef<HTMLDivElement>(null)
-    const buttonRef = useRef<HTMLButtonElement>(null)
+    const buttonRef = useRef<HTMLSpanElement>(null)
     // Timer for hover interactions
     const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -32,11 +34,12 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
                 buttonRef.current &&
                 !buttonRef.current.contains(event.target as Node)
             ) {
+                pinnedRef.current = false
                 setIsOpen(false)
             }
         }
-        document.addEventListener('mousedown', handleClickOutside)
-        return () => document.removeEventListener('mousedown', handleClickOutside)
+        document.addEventListener('pointerdown', handleClickOutside)
+        return () => document.removeEventListener('pointerdown', handleClickOutside)
     }, [])
 
     // Calculate position
@@ -85,15 +88,45 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
         }
     }, [isOpen])
 
-    const handleMouseEnter = () => {
+    // Hover previews the tip for a mouse only. A touch also sends pointerenter
+    // right before its click, which used to open the tip and then toggle it shut.
+    const handleMouseEnter = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse') return
         if (timerRef.current) clearTimeout(timerRef.current)
         setIsOpen(true)
     }
 
-    const handleMouseLeave = () => {
+    const handleMouseLeave = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse' || pinnedRef.current) return
         timerRef.current = setTimeout(() => {
             setIsOpen(false)
         }, 100)
+    }
+
+    const toggle = () => {
+        if (timerRef.current) clearTimeout(timerRef.current)
+        const next = !pinnedRef.current
+        pinnedRef.current = next
+        setIsOpen(next)
+    }
+
+    const handleClick = (e: ReactMouseEvent) => {
+        // Inside a <label> a click would also toggle the label's checkbox.
+        e.preventDefault()
+        e.stopPropagation()
+        toggle()
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            e.stopPropagation()
+            toggle()
+        } else if (e.key === 'Escape' && isOpen) {
+            e.stopPropagation()
+            pinnedRef.current = false
+            setIsOpen(false)
+        }
     }
 
     const text = contentKey ? t(contentKey) : content
@@ -101,35 +134,43 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
     if (!text) return null
 
     return (
-        <div className="relative inline-flex items-center ml-1 align-middle">
-            <button
+        // A span, not a div: the tip sits inside labels and paragraphs.
+        <span className="relative ms-1 inline-flex items-center align-middle">
+            {/* Not a <button>: a read-only form disables its controls with a
+                <fieldset disabled>, and help is information, not a control. */}
+            <span
                 ref={buttonRef}
-                type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
-                className={`text-slate-500 dark:text-slate-400 hover:text-primary-500 transition-colors ${className}`}
+                role="button"
+                tabIndex={0}
+                onClick={handleClick}
+                onKeyDown={handleKeyDown}
+                onPointerEnter={handleMouseEnter}
+                onPointerLeave={handleMouseLeave}
+                className={`inline-grid size-5 place-items-center rounded-full text-fg-subtle transition-[color] duration-150 ease-out hover:text-fg-muted ${className}`}
                 aria-label={tc('labels.help')}
                 aria-expanded={isOpen}
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="size-4"
                 >
-                    <path
-                        fillRule="evenodd"
-                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM8.94 6.94a.75.75 0 11-1.061-1.061 3 3 0 112.871 5.026v.345a.75.75 0 01-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 108.94 6.94zM10 15a1 1 0 100-2 1 1 0 000 2z"
-                        clipRule="evenodd"
-                    />
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9.6 9.3a2.5 2.5 0 0 1 4.85.85c0 1.65-2.45 2.2-2.45 3.6" />
+                    <path d="M12 17h.01" />
                 </svg>
-            </button>
+            </span>
 
             {isOpen && position && createPortal(
                 <div
                     ref={tooltipRef}
-                    className="fixed z-[99999] w-64 p-3 bg-slate-800 text-white text-xs rounded-lg shadow-xl animate-in fade-in zoom-in-95 duration-100"
+                    className="fixed z-[99999] w-64 rounded-control bg-inverse px-3.5 py-3 text-caption text-on-inverse shadow-raised"
                     style={{
                         top: position.top,
                         left: position.left,
@@ -138,15 +179,15 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
                             : 'translate(-50%, 0) translateY(8px)',
                         pointerEvents: 'auto'
                     }}
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
+                    onPointerEnter={handleMouseEnter}
+                    onPointerLeave={handleMouseLeave}
                     role="tooltip"
                 >
                     {/* Arrow */}
                     <div
                         className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${position.placement === 'top'
-                                ? 'top-full -mt-[1px] border-t-slate-800'
-                                : 'bottom-full -mb-[1px] border-b-slate-800'
+                                ? 'top-full -mt-[1px] border-t-[var(--bg-inverse)]'
+                                : 'bottom-full -mb-[1px] border-b-[var(--bg-inverse)]'
                             }`}
                     />
 
@@ -156,6 +197,6 @@ export function HelpTip({ contentKey, content, ns = 'proxyHost', className = '' 
                 </div>,
                 document.body
             )}
-        </div>
+        </span>
     )
 }

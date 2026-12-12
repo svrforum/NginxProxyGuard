@@ -2,12 +2,61 @@ import { Page, Locator, expect } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 
 /**
+ * The sidebar's sections that have sub-pages, and the routes they list, in
+ * the order of ui/src/navigation.ts. A section may list a page under another
+ * prefix (filter subscriptions and auto-ban are Settings pages).
+ */
+export const SIDEBAR_SUB_PAGES: Record<string, string[]> = {
+  blocking: ['/waf/banned-ips', '/waf/uri-blocks', '/waf/fail2ban', '/waf/global-fail2ban', '/settings/filter-subscriptions'],
+  waf: ['/waf/settings', '/waf/exploit-rules', '/settings/waf-auto-ban', '/waf/tester'],
+  globalDefaults: [
+    '/waf/global-waf',
+    '/waf/global-geo',
+    '/waf/global-bot-filter',
+    '/waf/global-rate-limit',
+    '/waf/global-cloud',
+    '/waf/global-security-headers',
+  ],
+  certificates: ['/certificates/list', '/certificates/history', '/certificates/dns-providers', '/certificates/ddns'],
+  logs: [
+    '/logs/access',
+    '/logs/waf-events',
+    '/logs/bot-filter',
+    '/logs/exploit-blocks',
+    '/logs/stream',
+    '/logs/system',
+    '/logs/audit',
+    '/logs/raw-files',
+  ],
+  settings: [
+    '/settings/global',
+    '/settings/ssl',
+    '/settings/error-pages',
+    '/settings/trusted-proxies',
+    '/settings/dns-entries',
+    '/settings/captcha',
+    '/settings/geoip',
+    '/settings/botfilter',
+    '/settings/users',
+    '/settings/roles',
+    '/settings/sso',
+    '/settings/maintenance',
+    '/settings/backups',
+    '/settings/system-logs',
+    '/settings/cloudflare-tunnel',
+    '/settings/notifications',
+  ],
+};
+
+/**
  * Base page class with common functionality for all pages.
  */
 export abstract class BasePage {
   readonly page: Page;
 
   // Common navigation elements
+  /** The left sidebar (from 1024px up) or, below that, the open menu drawer. */
+  readonly sidebar: Locator;
   readonly header: Locator;
   readonly navDashboard: Locator;
   readonly navProxyHosts: Locator;
@@ -18,9 +67,10 @@ export abstract class BasePage {
   readonly navLogs: Locator;
   readonly navSettings: Locator;
 
-  // Header actions
+  // Sidebar foot actions
   readonly syncAllButton: Locator;
   readonly darkModeToggle: Locator;
+  readonly accountButton: Locator;
   readonly userMenuButton: Locator;
   readonly logoutButton: Locator;
   readonly versionText: Locator;
@@ -28,27 +78,31 @@ export abstract class BasePage {
   constructor(page: Page) {
     this.page = page;
 
-    // Header
-    this.header = page.locator('header');
+    this.sidebar = page.getByTestId('app-sidebar');
+    // Kept for older specs; the app no longer has a header from 1024px up.
+    this.header = this.sidebar;
 
-    // Navigation tabs (based on translation keys or button text patterns)
-    // Support both <button> and <a> tags in nav layouts
-    this.navDashboard = page.locator('nav button, nav a').filter({ hasText: /dashboard/i }).first();
-    this.navProxyHosts = page.locator('nav button, nav a').filter({ hasText: /proxy.*host|hosts/i }).first();
-    this.navRedirects = page.locator('nav button, nav a').filter({ hasText: /redirect/i }).first();
-    this.navWaf = page.locator('nav button, nav a').filter({ hasText: /waf/i }).first();
-    this.navAccess = page.locator('nav button, nav a').filter({ hasText: /access/i }).first();
-    this.navCertificates = page.locator('nav button, nav a').filter({ hasText: /certificate|ssl/i }).first();
-    this.navLogs = page.locator('nav button, nav a').filter({ hasText: /log/i }).first();
-    this.navSettings = page.locator('nav button, nav a').filter({ hasText: /setting/i }).first();
+    // Section links in the sidebar. Names are anchored so a sub-page link
+    // (e.g. "Access Logs" under Logs) does not match its section.
+    const navLink = (name: RegExp) => this.sidebar.getByRole('link', { name }).first();
+    this.navDashboard = navLink(/^dashboard$/i);
+    this.navProxyHosts = navLink(/^proxy hosts?$/i);
+    this.navRedirects = navLink(/^redirects?$/i);
+    this.navWaf = navLink(/^waf\b/i);
+    this.navAccess = navLink(/^access control$/i);
+    this.navCertificates = navLink(/^certificates?$/i);
+    this.navLogs = navLink(/^logs$/i);
+    this.navSettings = navLink(/^settings$/i);
 
-    // Header actions
-    this.syncAllButton = page.locator('header button[title*="Sync"]').first();
-    // The tooltip follows the UI language: "Switch to dark mode" / "다크 모드로 전환".
-    this.darkModeToggle = page.locator('header button[title*="mode" i], header button[title*="모드"]').first();
-    this.userMenuButton = page.locator('header button').filter({ hasText: TEST_CREDENTIALS_PATTERN });
-    this.logoutButton = page.locator('header button, header a').filter({ hasText: /logout|sign.*out/i });
-    this.versionText = page.locator('header').locator('text=/v\\d+\\.\\d+\\.\\d+/');
+    // Sidebar foot
+    this.syncAllButton = this.sidebar.getByRole('button', { name: /sync all|전체 설정 동기화/i });
+    // Icon toggle at the end of the account row. Its tooltip says what a click
+    // does and follows the UI language: "Switch to dark mode" / "다크 모드로 전환".
+    this.darkModeToggle = this.sidebar.locator('button[title*="mode" i], button[title*="모드"]').first();
+    this.accountButton = this.sidebar.getByTestId('account-button');
+    this.userMenuButton = this.accountButton;
+    this.logoutButton = this.sidebar.getByRole('button', { name: /logout|sign.*out|로그아웃/i });
+    this.versionText = this.sidebar.locator('text=/v\\d+\\.\\d+\\.\\d+/');
   }
 
   /**
@@ -72,10 +126,7 @@ export abstract class BasePage {
   async clickSyncAll(): Promise<void> {
     await this.syncAllButton.click();
     // Wait for sync modal to appear and complete
-    await this.page.waitForSelector('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]', {
-      state: 'visible',
-      timeout: TIMEOUTS.medium,
-    });
+    await this.page.locator('[role="dialog"]').first().waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
     // Wait for sync to complete (spinner to stop or success message)
     await this.page.waitForFunction(
       () => {
@@ -84,6 +135,32 @@ export abstract class BasePage {
       },
       { timeout: TIMEOUTS.veryLong }
     );
+  }
+
+  /**
+   * The sidebar link of a sub-page, e.g. '/waf/banned-ips'. Pages have no tab
+   * row of their own any more; the sidebar lists the sub-pages of the section
+   * that holds the current route. A section link may point at the same route
+   * as its first sub-page, and the sub-page link comes after it.
+   */
+  subPageLink(route: string): Locator {
+    return this.sidebar.locator(`a[href="${route}"]`).last();
+  }
+
+  /**
+   * Open a sub-page through the sidebar. A folded section is opened through
+   * its own link first (it goes to the section's first sub-page and expands it).
+   */
+  async openSubPage(route: string): Promise<void> {
+    if (!(await this.subPageLink(route).isVisible())) {
+      const routes = Object.values(SIDEBAR_SUB_PAGES).find((list) => list.includes(route));
+      if (!routes) throw new Error(`${route} is not listed in SIDEBAR_SUB_PAGES`);
+      const sectionLink = this.sidebar.locator(routes.map((r) => `a[aria-expanded][href="${r}"]`).join(', ')).first();
+      await sectionLink.click();
+      await expect(this.subPageLink(route)).toBeVisible();
+    }
+    await this.subPageLink(route).click();
+    await this.page.waitForURL((url) => url.pathname === route);
   }
 
   /**
@@ -170,13 +247,10 @@ export abstract class BasePage {
   }
 
   /**
-   * Get current logged in username from header.
+   * Get current logged in username from the sidebar's account row.
    */
   async getLoggedInUser(): Promise<string> {
-    const userButton = this.page.locator('header button').filter({ has: this.page.locator('.text-sm.font-medium') });
-    return await userButton.locator('.text-sm.font-medium').textContent() || '';
+    return (await this.accountButton.locator('.font-semibold').first().textContent()) || '';
   }
 }
 
-// Pattern to match username in header (used for locating user menu)
-const TEST_CREDENTIALS_PATTERN = /admin|user/i;

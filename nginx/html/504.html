@@ -3,135 +3,184 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>504 - Nginx Proxy Guard</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        /* Tokens copied from ui/src/index.css (light :root, dark .dark). */
+        :root {
+            color-scheme: light dark;
+            --bg-page: #f2f4f6;
+            --bg-surface: #ffffff;
+            --bg-well-on-surface: #f2f4f6;
+            --bg-accent: #096feb;
+            --bg-accent-hover: #005cc9;
+            --bg-warning-subtle: #fff7ef;
+            --text-fg: #171f28;
+            --text-fg-muted: #4a5563;
+            --text-fg-subtle: #646e7b;
+            --text-on-accent: #ffffff;
+            --text-warning: #996000;
+            --focus-ring: #096feb;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-page: #0d1116;
+                --bg-surface: #171c22;
+                --bg-well-on-surface: #0d1116;
+                --bg-warning-subtle: #34220b;
+                --text-fg: #f2f4f6;
+                --text-fg-muted: #b0b6bf;
+                --text-fg-subtle: #8b939e;
+                --text-warning: #feb049;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Malgun Gothic', '맑은 고딕', sans-serif;
-            background: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 100%);
+            margin: 0;
             min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            padding: 24px;
+            background: var(--bg-page);
+            color: var(--text-fg);
+            font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+            font-size: 15px;
+            line-height: 1.55;
+            word-break: keep-all;
+            overflow-wrap: break-word;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container, .footer { width: 100%; max-width: 420px; }
+        .container {
+            padding: 24px;
+            border: 1px solid transparent;
+            border-radius: 20px;
+            background: var(--bg-surface);
+            text-align: center;
+        }
+        @media (min-width: 640px) { .container { padding: 32px; } }
+        .icon {
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #e0e0e0;
-        }
-        .container { text-align: center; padding: 40px; max-width: 600px; }
-        .icon {
-            width: 120px; height: 120px; margin: 0 auto 30px;
-            background: rgba(168, 85, 247, 0.1);
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 16px;
             border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
+            background: var(--bg-warning-subtle);
+            color: var(--text-warning);
         }
-        .icon svg { width: 60px; height: 60px; }
+        .icon svg { display: block; width: 28px; height: 28px; }
         .error-code {
-            font-size: 72px; font-weight: 800;
-            background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            margin-bottom: 10px; letter-spacing: -2px;
+            margin: 0 0 4px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.45;
+            color: var(--text-fg-subtle);
+            font-variant-numeric: tabular-nums;
         }
-        .error-title { font-size: 28px; font-weight: 600; color: #f0f0f0; margin-bottom: 20px; }
-        .error-message { font-size: 16px; color: #a0a0a0; line-height: 1.8; margin-bottom: 30px; }
-        .status-badge {
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 12px 24px; background: rgba(168, 85, 247, 0.1);
-            border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 50px;
-            color: #a855f7; font-size: 14px; font-weight: 500;
+        .error-title {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+            color: var(--text-fg);
+            text-wrap: balance;
         }
+        .error-message { margin: 8px 0 0; color: var(--text-fg-muted); text-wrap: balance; }
         .info-box {
-            margin-top: 40px; padding: 20px; background: rgba(255, 255, 255, 0.03);
-            border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 12px;
+            background: var(--bg-well-on-surface);
+            text-align: start;
         }
-        .info-title { font-size: 14px; font-weight: 600; color: #808080; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
-        .info-text { font-size: 14px; color: #707070; line-height: 1.6; }
-        .retry-btn {
-            display: inline-block; margin-top: 30px; padding: 12px 30px;
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-            color: white; text-decoration: none; border-radius: 8px;
-            font-weight: 500; cursor: pointer; border: none;
-            transition: transform 0.2s, box-shadow 0.2s;
+        .info-title { margin: 0 0 4px; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text-fg); }
+        .info-text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-fg-muted); text-wrap: pretty; }
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 48px;
+            margin-top: 24px;
+            padding: 0 20px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            background: var(--bg-accent);
+            color: var(--text-on-accent);
+            font: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: background-color 0.15s ease-out;
         }
-        .retry-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3); }
-        .footer { margin-top: 50px; font-size: 12px; color: #505050; }
-        .footer a { color: #707070; text-decoration: none; }
-        .lang-switch {
-            margin-top: 20px; display: flex; justify-content: center; gap: 10px;
-        }
+        .btn:hover { background: var(--bg-accent-hover); }
+        .nowrap { white-space: nowrap; }
+        .footer { font-size: 12px; line-height: 1.45; color: var(--text-fg-subtle); text-align: center; }
+        .footer p { margin: 0; }
+        .lang-switch { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
         .lang-btn {
-            padding: 6px 16px; border-radius: 20px; border: 1px solid #404050;
-            background: transparent; color: #808080; font-size: 12px;
-            cursor: pointer; transition: all 0.2s;
+            min-height: 32px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-fg-subtle);
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
         }
-        .lang-btn:hover { border-color: #606070; color: #a0a0a0; }
-        .lang-btn.active {
-            background: rgba(59, 130, 246, 0.2); border-color: #3b82f6;
-            color: #3b82f6;
-        }
-        [data-lang="en"] { display: none; }
-        body.en [data-lang="ko"] { display: none; }
-        body.en [data-lang="en"] { display: block; }
-        body.en .error-message[data-lang="en"],
-        body.en .info-text[data-lang="en"] { display: block; }
+        .lang-btn:hover { color: var(--text-fg); }
+        .lang-btn[aria-pressed="true"] { color: var(--text-fg); font-weight: 600; }
+        .btn:focus-visible, .lang-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+        body:not(.en) [data-lang="en"], body.en [data-lang="ko"] { display: none; }
     </style>
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <div class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 7v5l3 2"/>
             </svg>
         </div>
-        <div class="error-code">504</div>
+        <p class="error-code">504 <span aria-hidden="true">&middot;</span> <span data-lang="ko">요청 시간 초과</span><span data-lang="en">Request Timeout</span></p>
 
-        <div class="error-title" data-lang="ko">응답 시간 초과</div>
-        <div class="error-title" data-lang="en">Gateway Timeout</div>
+        <h1 class="error-title"><span data-lang="ko">응답 시간 초과</span><span data-lang="en">Gateway Timeout</span></h1>
 
-        <div class="error-message" data-lang="ko">
-            서버가 제한 시간 내에 응답하지 않았습니다.<br>
-            요청을 처리하는 데 너무 오랜 시간이 걸리고 있습니다.
-        </div>
-        <div class="error-message" data-lang="en">
-            The server did not respond within the time limit.<br>
-            The request is taking too long to process.
-        </div>
-
-        <div class="status-badge">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            <span data-lang="ko">요청 시간 초과</span>
-            <span data-lang="en">Request Timeout</span>
-        </div>
+        <p class="error-message" data-lang="ko">서버가 제한 시간 내에 응답하지 않았습니다. 요청을 처리하는 데 너무 오랜 시간이 걸리고 있습니다.</p>
+        <p class="error-message" data-lang="en">The server did not respond within the time limit. The request is taking too long to process.</p>
 
         <div class="info-box">
-            <div class="info-title" data-lang="ko">어떻게 해야 하나요?</div>
-            <div class="info-title" data-lang="en">What should I do?</div>
-            <div class="info-text" data-lang="ko">
-                요청 처리에 시간이 오래 걸리고 있습니다. 잠시 후 다시 시도해 주세요.<br>
-                문제가 지속되면 관리자에게 문의해 주시기 바랍니다.
-            </div>
-            <div class="info-text" data-lang="en">
-                The request is taking longer than expected. Please try again shortly.<br>
-                If the problem persists, contact the administrator.
-            </div>
+            <h2 class="info-title"><span data-lang="ko">어떻게 해야 하나요?</span><span data-lang="en">What should I do?</span></h2>
+            <p class="info-text" data-lang="ko">요청 처리에 시간이 오래 걸리고 있습니다. 잠시 후 다시 시도해 주세요. 문제가 지속되면 관리자에게 문의해 주시기 바랍니다.</p>
+            <p class="info-text" data-lang="en">The request is taking longer than expected. Please try again shortly. If the problem persists, contact the administrator.</p>
         </div>
 
-        <button class="retry-btn" onclick="location.reload()">
+        <button type="button" class="btn retry-btn" onclick="location.reload()">
             <span data-lang="ko">다시 시도</span>
             <span data-lang="en">Retry</span>
         </button>
+    </main>
 
-        <div class="footer">
-            Powered by <a href="#">Nginx Proxy Guard</a>
-        </div>
-
+    <footer class="footer">
+        <p>Powered by Nginx Proxy Guard</p>
         <div class="lang-switch">
-            <button class="lang-btn active" onclick="setLang('ko')" id="btn-ko">한국어</button>
-            <button class="lang-btn" onclick="setLang('en')" id="btn-en">English</button>
+            <button type="button" class="lang-btn active" onclick="setLang('ko')" id="btn-ko" aria-pressed="true">한국어</button>
+            <button type="button" class="lang-btn" onclick="setLang('en')" id="btn-en" aria-pressed="false">English</button>
         </div>
-    </div>
+    </footer>
 
     <script>
         function applyLang(lang) {
@@ -139,6 +188,8 @@
             document.body.className = lang === 'en' ? 'en' : '';
             document.getElementById('btn-ko').className = 'lang-btn' + (lang === 'ko' ? ' active' : '');
             document.getElementById('btn-en').className = 'lang-btn' + (lang === 'en' ? ' active' : '');
+            document.getElementById('btn-ko').setAttribute('aria-pressed', lang === 'ko' ? 'true' : 'false');
+            document.getElementById('btn-en').setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
         }
         function setLang(lang) {
             localStorage.setItem('npg_language', lang);

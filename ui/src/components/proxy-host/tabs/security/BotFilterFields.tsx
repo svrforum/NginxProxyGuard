@@ -2,6 +2,8 @@ import { useId } from 'react'
 import type { CreateBotFilterRequest } from '../../../../types/security'
 import { useTranslation } from 'react-i18next'
 import { describeAllowedAgentIssue, parseAllowedAgents } from './allowedAgents'
+import { Field, Textarea } from '../../../ui'
+import { OptionCheckbox } from '../../OptionCheckbox'
 
 /**
  * The bot-filter option fields (block toggles + custom agent lists), shared by
@@ -26,105 +28,66 @@ export function BotFilterFields<T extends CreateBotFilterRequest>({
   const allowedLines = parseAllowedAgents(data.custom_allowed_agents || '')
   const showAllowedPreview = allowedLines.some((l) => l.kind !== 'site')
 
-  return (
-    <div className="space-y-3">
-      {/* Quick options - Row 1 */}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex items-center gap-2 cursor-pointer p-2 rounded-lg hover:bg-orange-100/50 dark:hover:bg-orange-900/30 transition-colors">
-          <input
-            type="checkbox"
-            checked={data.block_bad_bots ?? false}
-            onChange={(e) => setData((prev) => ({ ...prev, block_bad_bots: e.target.checked }))}
-            className="rounded border-slate-300 dark:border-slate-600 text-red-600 focus:ring-red-500 dark:bg-slate-700"
-          />
-          <div>
-            <span className="text-sm text-slate-700 dark:text-slate-300 font-medium">{t('form.security.botFilter.blockBadBots')}</span>
-            <p className="text-xs text-slate-400 dark:text-slate-500">{t('form.security.botFilter.blockBadBotsDescription')}</p>
-          </div>
-        </label>
-        <label className="flex items-center gap-2 cursor-pointer p-2 rounded-lg hover:bg-orange-100/50 dark:hover:bg-orange-900/30 transition-colors">
-          <input
-            type="checkbox"
-            checked={data.block_ai_bots ?? false}
-            onChange={(e) => setData((prev) => ({ ...prev, block_ai_bots: e.target.checked }))}
-            className="rounded border-slate-300 dark:border-slate-600 text-purple-600 focus:ring-purple-500 dark:bg-slate-700"
-          />
-          <div>
-            <span className="text-sm text-slate-700 dark:text-slate-300 font-medium">{t('form.security.botFilter.blockAiBots')}</span>
-            <p className="text-xs text-slate-400 dark:text-slate-500">{t('form.security.botFilter.blockAiBotsDescription')}</p>
-          </div>
-        </label>
-      </div>
+  const options: Array<{ key: 'block_bad_bots' | 'block_ai_bots' | 'allow_search_engines' | 'block_suspicious_clients'; title: string; description: string }> = [
+    { key: 'block_bad_bots', title: t('form.security.botFilter.blockBadBots'), description: t('form.security.botFilter.blockBadBotsDescription') },
+    { key: 'block_ai_bots', title: t('form.security.botFilter.blockAiBots'), description: t('form.security.botFilter.blockAiBotsDescription') },
+    { key: 'allow_search_engines', title: t('form.security.botFilter.allowSearchEngines'), description: t('form.security.botFilter.allowSearchEnginesDescription') },
+    { key: 'block_suspicious_clients', title: t('form.security.botFilter.blockSuspicious'), description: t('form.security.botFilter.blockSuspiciousDescription') },
+  ]
 
-      {/* Quick options - Row 2 */}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex items-center gap-2 cursor-pointer p-2 rounded-lg hover:bg-orange-100/50 dark:hover:bg-orange-900/30 transition-colors">
-          <input
-            type="checkbox"
-            checked={data.allow_search_engines ?? false}
-            onChange={(e) => setData((prev) => ({ ...prev, allow_search_engines: e.target.checked }))}
-            className="rounded border-slate-300 dark:border-slate-600 text-green-600 focus:ring-green-500 dark:bg-slate-700"
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Quick options */}
+      <div className="grid gap-x-7 gap-y-3.5 sm:grid-cols-2">
+        {options.map((o) => (
+          <OptionCheckbox
+            key={o.key}
+            id={`${fid}-${o.key}`}
+            checked={data[o.key] ?? false}
+            onChange={(checked) => setData((prev) => ({ ...prev, [o.key]: checked }))}
+            title={o.title}
+            description={o.description}
           />
-          <div>
-            <span className="text-sm text-slate-700 dark:text-slate-300 font-medium">{t('form.security.botFilter.allowSearchEngines')}</span>
-            <p className="text-xs text-slate-400 dark:text-slate-500">{t('form.security.botFilter.allowSearchEnginesDescription')}</p>
-          </div>
-        </label>
-        <label className="flex items-center gap-2 cursor-pointer p-2 rounded-lg hover:bg-orange-100/50 dark:hover:bg-orange-900/30 transition-colors">
-          <input
-            type="checkbox"
-            checked={data.block_suspicious_clients ?? false}
-            onChange={(e) => setData((prev) => ({ ...prev, block_suspicious_clients: e.target.checked }))}
-            className="rounded border-slate-300 dark:border-slate-600 text-orange-600 focus:ring-orange-500 dark:bg-slate-700"
-          />
-          <div>
-            <span className="text-sm text-slate-700 dark:text-slate-300 font-medium">{t('form.security.botFilter.blockSuspicious')}</span>
-            <p className="text-xs text-slate-400 dark:text-slate-500">{t('form.security.botFilter.blockSuspiciousDescription')}</p>
-          </div>
-        </label>
+        ))}
       </div>
 
       {/* Custom blocked agents */}
-      <div>
-        <label htmlFor={`${fid}-bot-1`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-          {t('form.security.botFilter.customBlocked')}
-        </label>
-        <textarea
-          id={`${fid}-bot-1`}
+      <Field label={t('form.security.botFilter.customBlocked')}>
+        <Textarea
           value={data.custom_blocked_agents || ''}
           onChange={(e) => setData((prev) => ({ ...prev, custom_blocked_agents: e.target.value }))}
           placeholder={t('form.security.botFilter.customBlockedPlaceholder')}
           rows={3}
-          className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm font-mono focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors dark:bg-slate-700 dark:text-white"
+          spellCheck={false}
+          className="font-mono"
         />
-      </div>
+      </Field>
 
       {/* Custom allowed agents */}
-      <div>
-        <label htmlFor={`${fid}-custom-allowed`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label htmlFor={`${fid}-custom-allowed`} className="text-label text-fg-muted">
           {t('form.security.botFilter.customAllowed')}
         </label>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+        <p id={`${fid}-custom-allowed-desc`} className="text-caption text-fg-subtle">
           {t('form.security.botFilter.customAllowedDescription')}
         </p>
-        <textarea
+        <Textarea
           id={`${fid}-custom-allowed`}
           value={data.custom_allowed_agents || ''}
           onChange={(e) => setData((prev) => ({ ...prev, custom_allowed_agents: e.target.value }))}
           placeholder={t('form.security.botFilter.customAllowedPlaceholder')}
           rows={3}
-          className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm font-mono focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-primary-500 transition-colors dark:bg-slate-700 dark:text-white"
+          spellCheck={false}
+          aria-describedby={`${fid}-custom-allowed-desc ${fid}-custom-allowed-hint`}
+          className="font-mono"
         />
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        <p id={`${fid}-custom-allowed-hint`} className="text-caption text-fg-subtle">
           {t('form.security.botFilter.customAllowedScopeHint')}
         </p>
         {showAllowedPreview && (
-          <ul className="mt-2 space-y-0.5 text-xs">
+          <ul className="space-y-0.5 text-caption">
             {allowedLines.map((l) => (
-              <li
-                key={l.line}
-                className={l.kind === 'invalid' ? 'text-red-600 dark:text-red-400' : 'text-slate-600 dark:text-slate-300'}
-              >
+              <li key={l.line} className={l.kind === 'invalid' ? 'text-danger' : 'text-fg-muted'}>
                 <span className="font-mono break-all">{l.kind === 'invalid' ? l.text : l.agent}</span>
                 {' — '}
                 {l.kind === 'site' && t('form.security.botFilter.allowedPreview.wholeSite')}

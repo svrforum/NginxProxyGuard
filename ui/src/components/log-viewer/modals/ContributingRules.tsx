@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fetchWAFEventRules, type WAFEventRule } from '../../../api/waf';
 import type { Log } from '../../../types/log';
+import { Badge, Checkbox, cx } from '../../ui';
 
 /**
  * Every rule behind one WAF event, as a checklist.
@@ -57,7 +58,7 @@ export function ContributingRules({ log, scopeType, scopeValue, selected, setSel
   }, [data, scopeType, scopeValue]);
 
   if (isLoading) {
-    return <p className="text-xs text-slate-500 dark:text-slate-400">{t('disableRule.contributing.loading')}</p>;
+    return <p className="text-caption text-fg-muted">{t('disableRule.contributing.loading')}</p>;
   }
   // No audit record to read (old row, or not a modsec event): the form falls
   // back to the single rule on the row, as before.
@@ -68,33 +69,31 @@ export function ContributingRules({ log, scopeType, scopeValue, selected, setSel
 
   return (
     <div data-testid="contributing-rules">
-      <label className="mb-1 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
-        {t('disableRule.contributing.title', { count: rules.length })}
-      </label>
-      {rules.length > 1 && (
-        <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">{t('disableRule.contributing.hint')}</p>
-      )}
-      <ul className="max-h-48 space-y-1 overflow-y-auto">
+      <span className="block text-label text-fg-muted">{t('disableRule.contributing.title', { count: rules.length })}</span>
+      {rules.length > 1 && <p className="mt-0.5 text-caption text-fg-subtle">{t('disableRule.contributing.hint')}</p>}
+      <ul className="mt-2 max-h-48 overflow-y-auto overscroll-contain rounded-control bg-surface p-1">
         {rules.map((r) => {
           const covered = isCovered(r, scopeType, scopeValue);
           return (
             <li key={r.rule_id}>
-              <label className={`flex items-start gap-2 rounded px-2 py-1 text-sm ${covered ? 'opacity-60' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'}`}>
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
+              <label
+                className={cx(
+                  'flex items-start gap-2.5 rounded-control-sm px-2 py-1.5 text-sm',
+                  covered ? 'cursor-not-allowed text-fg-disabled' : 'cursor-pointer hover:bg-hover',
+                )}
+              >
+                <Checkbox
+                  className="mt-px"
                   data-testid={`contributing-rule-${r.rule_id}`}
                   disabled={covered}
                   checked={covered || selected.includes(r.rule_id)}
                   onChange={() => toggle(r.rule_id)}
                 />
                 <span className="min-w-0">
-                  <span className="font-mono text-slate-900 dark:text-white">{r.rule_id}</span>{' '}
-                  <span className="text-slate-600 dark:text-slate-300">{r.message}</span>
+                  <span className="font-mono font-medium text-fg">{r.rule_id}</span>{' '}
+                  <span className="text-fg-muted">{r.message}</span>
                   {covered && (
-                    <span className="ml-1 rounded bg-slate-200 px-1 text-[10px] text-slate-600 dark:bg-slate-600 dark:text-slate-300">
-                      {t('disableRule.contributing.alreadyExcluded')}
-                    </span>
+                    <Badge className="ms-1.5">{t('disableRule.contributing.alreadyExcluded')}</Badge>
                   )}
                 </span>
               </label>
@@ -103,7 +102,7 @@ export function ContributingRules({ log, scopeType, scopeValue, selected, setSel
         })}
       </ul>
       {open.length === 0 && (
-        <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{t('disableRule.contributing.allCovered')}</p>
+        <p className="mt-1.5 text-caption text-warning">{t('disableRule.contributing.allCovered')}</p>
       )}
     </div>
   );

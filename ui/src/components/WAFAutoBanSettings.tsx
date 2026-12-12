@@ -19,6 +19,9 @@ import {
 } from './common/dns/dnsListField';
 import { isIPOrCIDR } from './proxy-host/tabs/security/priorityAllowEntries';
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations';
+import { SaveBar } from './global-defaults/SaveBar';
+import { useSaveFeedback } from './global-defaults/useSaveFeedback';
+import { ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Spinner, Switch, Textarea, cx } from './ui';
 
 export default function WAFAutoBanSettings() {
   // The duration labels live in the waf namespace beside the ban list they
@@ -28,14 +31,14 @@ export default function WAFAutoBanSettings() {
   // The global trusted list's save and its confirm route need settings:write (#320).
   const { can } = usePermissions();
   const [editedSettings, setEditedSettings] = useState<UpdateSystemSettingsRequest>({});
-  const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const { feedback, showSuccess, showError, clear } = useSaveFeedback(3000);
   const [nameErrors, setNameErrors] = useState<DnsNamesError[]>([]);
   // Opens on the free-text field when the stored value is not one of the
   // offered durations, so an existing custom setting is not silently rounded
   // to whichever option happens to render first. (#252)
   const [customDuration, setCustomDuration] = useState(false);
 
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, isError, refetch } = useQuery({
     queryKey: ['systemSettings'],
     queryFn: getSystemSettings,
     // Only while a trusted domain waits for its answer or for nginx (#320).
@@ -50,19 +53,24 @@ export default function WAFAutoBanSettings() {
       queryClient.invalidateQueries({ queryKey: ['systemSettings'] });
       setEditedSettings({});
       setNameErrors([]);
-      setSaveMessage({ type: 'success', text: t('messages.saveSuccess') });
-      setTimeout(() => setSaveMessage(null), 3000);
+      showSuccess(t('messages.saveSuccess'));
     },
     onError: (error: Error, sent) => {
       // A refused trusted domain is marked on its chip as well (#320).
       setNameErrors(dnsNamesErrorsOf(error, 'global_trusted_hostnames', sent.global_trusted_hostnames));
-      setSaveMessage({ type: 'error', text: `${t('messages.saveFailed')}: ${error.message}` });
-      setTimeout(() => setSaveMessage(null), 5000);
+      showError(t('messages.saveFailed'), error);
     },
   });
 
   const handleChange = (key: keyof UpdateSystemSettingsRequest, value: string | number | boolean | object) => {
     setEditedSettings((prev) => ({ ...prev, [key]: value }));
+    clear();
+  };
+
+  const handleDiscard = () => {
+    setEditedSettings({});
+    setCustomDuration(false);
+    setNameErrors([]);
   };
 
   const handleSave = () => {
@@ -92,312 +100,222 @@ export default function WAFAutoBanSettings() {
   );
   const trustedNames = getValue('global_trusted_hostnames') ?? [];
   const canWriteTrusted = can('settings:write');
+  const readOnly = !canWriteTrusted;
+  const autoBanOn = !!getValue('waf_auto_ban_enabled');
+  const bypassWaf = !!getValue('global_trusted_ips_bypass_waf');
+  const duration = getValue('waf_auto_ban_duration') ?? 3600;
+  const showCustomDuration = customDuration || isCustomDuration(duration);
 
-  const inputClass = "mt-1 w-full px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors";
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  const helpLabel = (label: string, helpKey: string) => (
+    <span className="inline-flex items-center">
+      {label}
+      <HelpTip contentKey={helpKey} ns="settings" />
+    </span>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 dark:text-white">{t('system.waf.title')}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {t('system.waf.description')}
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('navigation:sidebar.items.autoBan')} description={t('system.waf.description')} />
+
+      {isLoading ? (
+        <Section aria-busy="true">
+          <p className="flex items-center gap-2 py-6 text-sm text-fg-subtle">
+            <Spinner size={18} />
+            {t('common:status.loading')}
           </p>
-        </div>
-        <button
-          onClick={handleSave}
-          disabled={!isModified || updateMutation.isPending}
-          className="px-4 py-2 text-[13px] font-semibold bg-primary-600 text-white hover:bg-primary-700 rounded-lg disabled:opacity-50 disabled:bg-slate-300 transition-colors"
-        >
-          {updateMutation.isPending ? t('system.buttons.saving') : t('system.buttons.save')}
-        </button>
-      </div>
-
-      {/* Save Message */}
-      {saveMessage && (
-        <div className={`px-4 py-3 rounded-lg text-sm font-medium ${saveMessage.type === 'success'
-          ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-900/30'
-          : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/30'
-          }`}>
-          {saveMessage.text}
-        </div>
-      )}
-
-      {/* Status Card */}
-      <div className={`p-5 rounded-xl ${getValue('waf_auto_ban_enabled') ? 'bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-800' : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700'
-        }`}>
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-semibold text-slate-800 dark:text-white">{t('system.waf.status.title')}</h3>
-            <p className="text-sm mt-1.5 text-slate-600 dark:text-slate-400">
-              {getValue('waf_auto_ban_enabled')
-                ? t('system.waf.status.activeDescription')
-                : t('system.waf.status.inactiveDescription')}
-            </p>
-          </div>
-          <div className={`px-3 py-1.5 rounded-full text-sm font-medium ${getValue('waf_auto_ban_enabled')
-            ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300'
-            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
-            }`}>
-            {getValue('waf_auto_ban_enabled') ? t('system.waf.status.active') : t('system.waf.status.inactive')}
-          </div>
-        </div>
-      </div>
-
-      {/* Enable/Disable */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h4 className="text-sm font-semibold text-slate-800 dark:text-white">{t('system.waf.enable.label')}</h4>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              {t('system.waf.enable.description')}
-            </p>
-          </div>
-          <button
-            onClick={() => handleChange('waf_auto_ban_enabled', !getValue('waf_auto_ban_enabled'))}
-            className={`relative w-12 h-6 rounded-full transition-colors ${getValue('waf_auto_ban_enabled') ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-600'
-              }`}
-          >
-            <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${getValue('waf_auto_ban_enabled') ? 'translate-x-6' : ''
-              }`}></span>
-          </button>
-        </div>
-      </div>
-
-      {/* Auto-Ban Configuration */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-            <h3 className="text-base font-semibold text-slate-800 dark:text-white">{t('system.waf.config.title')}</h3>
-          </div>
-        </div>
-
-        <div className="divide-y divide-slate-200 dark:divide-slate-700">
-          {/* Threshold */}
-          <div className="flex items-center justify-between p-4">
-            <div className="flex-1">
-              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                {t('system.waf.config.threshold.label')}
-                <HelpTip contentKey="help.waf.threshold" ns="settings" />
-              </label>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {t('system.waf.config.threshold.description')}
-              </p>
-            </div>
-            <div className="w-24">
-              <input
-                type="number"
-                min="1"
-                max="1000"
-                value={getValue('waf_auto_ban_threshold') ?? 10}
-                onChange={(e) => handleChange('waf_auto_ban_threshold', parseInt(e.target.value) || 10)}
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          {/* Time Window */}
-          <div className="flex items-center justify-between p-4">
-            <div className="flex-1">
-              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                {t('system.waf.config.window.label')}
-                <HelpTip contentKey="help.waf.window" ns="settings" />
-              </label>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {t('system.waf.config.window.description')}
-              </p>
-            </div>
-            <div className="w-24">
-              <input
-                type="number"
-                min="60"
-                max="86400"
-                value={getValue('waf_auto_ban_window') ?? 300}
-                onChange={(e) => handleChange('waf_auto_ban_window', parseInt(e.target.value) || 300)}
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          {/* Ban Duration */}
-          <div className="flex items-center justify-between p-4">
-            <div className="flex-1">
-              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                {t('system.waf.config.duration.label')}
-                <HelpTip contentKey="help.waf.duration" ns="settings" />
-              </label>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {t('system.waf.config.duration.description')}
-              </p>
-            </div>
-            <div className="w-44">
-              <select
-                aria-label="waf-auto-ban-duration"
-                value={
-                  customDuration || isCustomDuration(getValue('waf_auto_ban_duration') ?? 3600)
-                    ? CUSTOM_DURATION
-                    : (getValue('waf_auto_ban_duration') ?? 3600)
-                }
-                onChange={(e) => {
-                  const picked = parseInt(e.target.value);
-                  if (picked === CUSTOM_DURATION) {
-                    setCustomDuration(true);
-                    return;
-                  }
-                  setCustomDuration(false);
-                  handleChange('waf_auto_ban_duration', picked);
-                }}
-                className={inputClass}
-              >
-                {BAN_DURATIONS.map((d) => (
-                  <option key={d.key} value={d.seconds}>
-                    {t(`bannedIp.durations.${d.key}`, { ns: 'waf' })}
-                  </option>
-                ))}
-                <option value={CUSTOM_DURATION}>{t('system.waf.config.duration.custom')}</option>
-              </select>
-              {(customDuration || isCustomDuration(getValue('waf_auto_ban_duration') ?? 3600)) && (
-                <input
-                  type="number"
-                  min="0"
-                  aria-label="waf-auto-ban-duration-seconds"
-                  value={getValue('waf_auto_ban_duration') ?? 3600}
-                  onChange={(e) => handleChange('waf_auto_ban_duration', e.target.value === '' ? 0 : parseInt(e.target.value))}
-                  className={inputClass}
-                  placeholder={t('system.waf.config.duration.secondsPlaceholder')}
+        </Section>
+      ) : isError && !settings ? (
+        <ErrorBanner title={t('common:messages.loadingError')} onRetry={() => refetch()} />
+      ) : (
+        // A role without settings:write sees every value; the fieldset disables each control.
+        <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+          {/* On/off, with the state in words next to the switch. */}
+          <Section
+            level={2}
+            title={t('system.waf.enable.label')}
+            description={t('system.waf.enable.description')}
+            action={
+              <div className="flex items-center gap-3">
+                <span
+                  className={cx(
+                    'inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold',
+                    autoBanOn ? 'text-accent' : 'text-fg-subtle',
+                  )}
+                >
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                  {autoBanOn ? t('common:status.on') : t('common:status.off')}
+                </span>
+                <Switch
+                  checked={autoBanOn}
+                  onChange={(on) => handleChange('waf_auto_ban_enabled', on)}
+                  aria-label={t('system.waf.enable.label')}
+                  title={readOnly ? t('common:noPermission') : undefined}
                 />
+              </div>
+            }
+          />
+
+          {/* Auto-ban configuration */}
+          <Section level={2} title={t('system.waf.config.title')}>
+            <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
+              <Field
+                label={helpLabel(t('system.waf.config.threshold.label'), 'help.waf.threshold')}
+                hint={t('system.waf.config.threshold.description')}
+              >
+                <Input
+                  type="number"
+                  min="1"
+                  max="1000"
+                  value={getValue('waf_auto_ban_threshold') ?? 10}
+                  onChange={(e) => handleChange('waf_auto_ban_threshold', parseInt(e.target.value) || 10)}
+                />
+              </Field>
+              <Field
+                label={helpLabel(t('system.waf.config.window.label'), 'help.waf.window')}
+                hint={t('system.waf.config.window.description')}
+              >
+                <Input
+                  type="number"
+                  min="60"
+                  max="86400"
+                  value={getValue('waf_auto_ban_window') ?? 300}
+                  onChange={(e) => handleChange('waf_auto_ban_window', parseInt(e.target.value) || 300)}
+                />
+              </Field>
+              <Field
+                label={helpLabel(t('system.waf.config.duration.label'), 'help.waf.duration')}
+                hint={t('system.waf.config.duration.description')}
+              >
+                <Select
+                  value={showCustomDuration ? CUSTOM_DURATION : duration}
+                  onChange={(e) => {
+                    const picked = parseInt(e.target.value);
+                    if (picked === CUSTOM_DURATION) {
+                      setCustomDuration(true);
+                      return;
+                    }
+                    setCustomDuration(false);
+                    handleChange('waf_auto_ban_duration', picked);
+                  }}
+                >
+                  {BAN_DURATIONS.map((d) => (
+                    <option key={d.key} value={d.seconds}>
+                      {t(`bannedIp.durations.${d.key}`, { ns: 'waf' })}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_DURATION}>{t('system.waf.config.duration.custom')}</option>
+                </Select>
+              </Field>
+              {showCustomDuration && (
+                <Field label={t('system.waf.config.duration.custom')}>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={duration}
+                    onChange={(e) => handleChange('waf_auto_ban_duration', e.target.value === '' ? 0 : parseInt(e.target.value))}
+                    placeholder={t('system.waf.config.duration.secondsPlaceholder')}
+                  />
+                </Field>
               )}
             </div>
-          </div>
-        </div>
-      </div>
+            <Notice tone="info">
+              <p className="font-semibold">{t('system.waf.info.title')}</p>
+              <p className="mt-0.5">{t('system.waf.info.description')}</p>
+            </Notice>
+          </Section>
 
-      {/* Info Box */}
-      <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
-        <div className="flex gap-3">
-          <svg className="w-5 h-5 text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <div className="text-sm text-blue-800 dark:text-blue-300">
-            <p className="font-semibold">{t('system.waf.info.title')}</p>
-            <p className="mt-1">
-              {t('system.waf.info.description')}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Global Trusted IPs */}
-      <div className="mt-6 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-            <svg className="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-            </svg>
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-              {t('system.waf.trustedIps.title')}
-            </h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {t('system.waf.trustedIps.description')}
-            </p>
-          </div>
-          <HelpTip content={t('system.waf.trustedIps.help')} />
-        </div>
-
-        <div>
-          <textarea
-            value={(getValue('global_trusted_ips') as string) || ''}
-            onChange={(e) => handleChange('global_trusted_ips', e.target.value)}
-            rows={10}
-            className={`${inputClass} font-mono`}
-            placeholder={t('system.waf.trustedIps.placeholder')}
-          />
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            {t('system.waf.trustedIps.format')}
-          </p>
-          {typedDomains.length > 0 && (
-            <p role="alert" className="mt-1 break-all text-xs text-amber-700 dark:text-amber-300">
-              {t('dnsEntries:ipField.domainHint', { entries: typedDomains.slice(0, 5).join(', ') })}
-            </p>
-          )}
-        </div>
-
-        {ignoredLines.length > 0 && (
-          <div className="mt-3">
-            <IgnoredEntries
-              entries={ignoredLines}
-              disabled={!canWriteTrusted}
-              onMove={(entry, name) => {
-                handleChange('global_trusted_ips', withoutLine(trustedText, entry));
-                handleChange('global_trusted_hostnames', withName(trustedNames, name));
-              }}
-              onRemove={(entry) => handleChange('global_trusted_ips', withoutLine(trustedText, entry))}
-            />
-          </div>
-        )}
-
-        {/* Global trusted domains (#320): never past bans, filter subscription IP blocks or the WAF */}
-        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-700">
-          <DnsHostnamesField
-            names={trustedNames}
-            onChange={(next) => handleChange('global_trusted_hostnames', next)}
-            statuses={settings?.global_trusted_hostname_status}
-            canWrite={canWriteTrusted}
-            onConfirm={confirmTrustedDNS}
-            onRefetch={() => queryClient.invalidateQueries({ queryKey: ['systemSettings'] })}
-            errors={nameErrors}
-            note={t('dnsEntries:notes.trusted')}
-          />
-        </div>
-
-        {/* Opt-in: also bypass ModSecurity/WAF for trusted IPs */}
-        <div className={`mt-4 p-4 rounded-lg border ${getValue('global_trusted_ips_bypass_waf')
-          ? 'bg-red-50 dark:bg-red-900/10 border-red-200 dark:border-red-800'
-          : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'
-          }`}>
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-semibold text-slate-800 dark:text-white">
-                  {t('system.waf.trustedIps.bypassWaf.label')}
-                </h4>
-                <HelpTip content={t('system.waf.trustedIps.bypassWaf.help')} />
-              </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                {t('system.waf.trustedIps.bypassWaf.description')}
-              </p>
-              {getValue('global_trusted_ips_bypass_waf') ? (
-                <p className="mt-2 text-xs font-medium text-red-700 dark:text-red-400">
-                  ⚠ {t('system.waf.trustedIps.bypassWaf.warning')}
-                </p>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => handleChange('global_trusted_ips_bypass_waf', !getValue('global_trusted_ips_bypass_waf'))}
-              className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${getValue('global_trusted_ips_bypass_waf') ? 'bg-red-500' : 'bg-slate-300 dark:bg-slate-600'
-                }`}
+          {/* Global Trusted IPs */}
+          <Section
+            level={2}
+            title={
+              <span className="inline-flex items-center">
+                {t('system.waf.trustedIps.title')}
+                <HelpTip content={t('system.waf.trustedIps.help')} />
+              </span>
+            }
+            description={t('system.waf.trustedIps.description')}
+          >
+            <Field
+              hint={t('system.waf.trustedIps.format')}
+              error={
+                typedDomains.length > 0
+                  ? t('dnsEntries:ipField.domainHint', { entries: typedDomains.slice(0, 5).join(', ') })
+                  : undefined
+              }
             >
-              <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${getValue('global_trusted_ips_bypass_waf') ? 'translate-x-6' : ''
-                }`}></span>
-            </button>
-          </div>
-        </div>
-      </div>
+              <Textarea
+                aria-label={t('system.waf.trustedIps.title')}
+                value={trustedText}
+                onChange={(e) => handleChange('global_trusted_ips', e.target.value)}
+                rows={10}
+                spellCheck={false}
+                className="font-mono"
+                placeholder={t('system.waf.trustedIps.placeholder')}
+              />
+            </Field>
+
+            {ignoredLines.length > 0 && (
+              <IgnoredEntries
+                entries={ignoredLines}
+                disabled={!canWriteTrusted}
+                onMove={(entry, name) => {
+                  handleChange('global_trusted_ips', withoutLine(trustedText, entry));
+                  handleChange('global_trusted_hostnames', withName(trustedNames, name));
+                }}
+                onRemove={(entry) => handleChange('global_trusted_ips', withoutLine(trustedText, entry))}
+              />
+            )}
+
+            {/* Global trusted domains (#320): never past bans, filter subscription IP blocks or the WAF */}
+            <div className="border-t border-subtle pt-4">
+              <DnsHostnamesField
+                names={trustedNames}
+                onChange={(next) => handleChange('global_trusted_hostnames', next)}
+                statuses={settings?.global_trusted_hostname_status}
+                canWrite={canWriteTrusted}
+                onConfirm={confirmTrustedDNS}
+                onRefetch={() => queryClient.invalidateQueries({ queryKey: ['systemSettings'] })}
+                errors={nameErrors}
+                note={t('dnsEntries:notes.trusted')}
+              />
+            </div>
+
+            {/* Opt-in: also bypass ModSecurity/WAF for trusted IPs */}
+            <div className="flex flex-col gap-3 border-t border-subtle pt-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <p className="inline-flex items-center text-sm font-semibold text-fg">
+                    {t('system.waf.trustedIps.bypassWaf.label')}
+                    <HelpTip content={t('system.waf.trustedIps.bypassWaf.help')} />
+                  </p>
+                  <p className="mt-0.5 text-caption text-fg-subtle">{t('system.waf.trustedIps.bypassWaf.description')}</p>
+                </div>
+                <Switch
+                  checked={bypassWaf}
+                  onChange={(on) => handleChange('global_trusted_ips_bypass_waf', on)}
+                  aria-label={t('system.waf.trustedIps.bypassWaf.label')}
+                  title={readOnly ? t('common:noPermission') : undefined}
+                />
+              </div>
+              {bypassWaf && <Notice tone="danger">{t('system.waf.trustedIps.bypassWaf.warning')}</Notice>}
+            </div>
+          </Section>
+        </fieldset>
+      )}
+
+      {!isLoading && !(isError && !settings) && (
+        <SaveBar
+          dirty={isModified}
+          saving={updateMutation.isPending}
+          readOnly={readOnly}
+          onSave={handleSave}
+          onDiscard={handleDiscard}
+          unsavedText={t('common:messages.unsavedChanges')}
+          saveLabel={t('system.buttons.save')}
+          feedback={feedback}
+          onDismissFeedback={clear}
+        />
+      )}
     </div>
   );
 }

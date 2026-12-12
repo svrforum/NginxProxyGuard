@@ -11,7 +11,9 @@
         "addRule": "Add Rule",
         "removeRule": "Remove Rule",
         "addUser": "Add User",
-        "removeUser": "Remove"
+        "removeUser": "Remove",
+        "more": "More actions",
+        "discard": "Discard"
     },
     "form": {
         "newTitle": "New Access List",
@@ -53,18 +55,27 @@
     "list": {
         "title": "Access Lists (IP Allow/Deny)",
         "name": "Name",
-        "rules": "Rules",
         "options": "Options",
         "actions": "Actions",
         "empty": "No access lists configured. Create one to manage IP-based access control.",
-        "rulesCount": "{{count}} rules",
+        "rulesCount_one": "{{count}} rule",
+        "rulesCount_other": "{{count}} rules",
         "expand": "[+]",
         "collapse": "[-]",
         "satisfyAny": "Satisfy Any",
         "passAuth": "Pass Auth",
         "domainsTitle": "Allowed domains (checked after the IP rules)",
         "needsReview": "Review needed",
-        "authUsers": "Users: {{count}}"
+        "authUsers": "Users: {{count}}",
+        "search": "Search names and entries...",
+        "clearSearch": "Clear search",
+        "noResults": "No results found",
+        "noResultsDescription": "No access lists match '{{query}}'",
+        "usedBy_one": "Used by {{count}} host",
+        "usedBy_other": "Used by {{count}} hosts",
+        "unused": "Not used by any host",
+        "moreHosts": "+{{count}}",
+        "usedByTitle": "Hosts using this list"
     },
     "messages": {
         "deleteConfirm": "Are you sure you want to delete this access list?",
@@ -75,7 +86,13 @@
         "reloadRejectedSave": "The access list is saved, but nginx did not accept the new configuration. Check the reason below.",
         "reloadRejectedDelete": "The access list is deleted, but nginx did not accept the new configuration. Check the reason below.",
         "reloadRejectedConfirm": "The domain is allowed again, but nginx did not accept the new configuration. Check the reason below.",
-        "fixUsers": "Fix the marked users and save again."
+        "fixUsers": "Fix the marked users and save again.",
+        "deleteConfirmNamed": "Delete access list '{{name}}'?",
+        "deleteWarning": "Hosts that use this list are no longer restricted by it. This cannot be undone.",
+        "discardConfirm": "Discard your unsaved changes and close?",
+        "deleteUsedBy_one": "{{count}} host uses this list now:",
+        "deleteUsedBy_other": "{{count}} hosts use this list now:",
+        "deleteUnused": "No host uses this list now."
     },
     "errors": {
         "hostname_needs_kind": "Add a domain as a domain entry.",

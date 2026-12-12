@@ -1,6 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * Access List management page object model.
@@ -40,22 +41,21 @@ export class AccessListPage extends BasePage {
 
     // Page elements
     this.pageTitle = page.locator('h1, h2').filter({ hasText: /access.*list/i }).first();
-    this.addListButton = page.locator('button').filter({ hasText: /add|new|create/i }).first();
+    this.addListButton = page.getByRole('button', { name: /add access list|접근 목록 추가/i }).first();
     this.searchInput = page.locator('input[type="search"], input[placeholder*="search"]');
 
-    // List display — redesigned to EntityCard-based cards (div.group.rounded-xl.border),
-    // no longer a table. The EmptyState box uses rounded-xl/border but lacks `group`.
-    this.accessLists = page.locator('main .space-y-4, main .grid, main > div').first();
-    this.accessListItems = page.locator('main div.group.rounded-xl.border');
+    // List display: one card of rows, each an <li data-testid="access-list-row">.
+    this.accessLists = page.getByRole('list', { name: /access lists|접근 목록/i });
+    this.accessListItems = page.locator('[data-testid="access-list-row"]');
     this.emptyState = page.locator('text=/no access lists configured|no.*access.*list/i');
     this.loadingState = page.locator('.animate-spin, .animate-pulse');
 
     // Form modal
-    this.modal = page.locator('.fixed.inset-0, [role="dialog"], [class*="modal"]').first();
-    // The form's first text input is the name field (inside the modal)
-    this.nameInput = page.locator('.fixed.inset-0 input[type="text"], [role="dialog"] input[type="text"], input[name*="name"], input[placeholder*="name"]').first();
-    this.saveButton = page.locator('.fixed.inset-0 button[type="submit"], [role="dialog"] button[type="submit"]').first();
-    this.cancelButton = page.locator('.fixed.inset-0 button, [role="dialog"] button').filter({ hasText: /cancel|close/i }).first();
+    // The form dialog (the in-app confirm dialog has no <form>).
+    this.modal = page.getByRole('dialog').filter({ has: page.locator('form') });
+    this.nameInput = this.modal.locator('input[name="name"]');
+    this.saveButton = this.modal.locator('button[type="submit"]');
+    this.cancelButton = this.modal.getByRole('button', { name: /^(cancel|취소)$/i });
 
     // IP management
     this.allowedIpsSection = page.locator('section, div').filter({ hasText: /allowed|whitelist/i }).first();
@@ -67,7 +67,7 @@ export class AccessListPage extends BasePage {
 
     // Status messages
     this.successMessage = page.locator('text=/success|saved|created/i');
-    this.errorMessage = page.locator('.text-red-500, .text-red-600, [class*="error"]');
+    this.errorMessage = this.modal.locator('[role="alert"], [aria-invalid="true"]');
   }
 
   /**
@@ -109,9 +109,7 @@ export class AccessListPage extends BasePage {
    * Get list by name.
    */
   getListByName(name: string): Locator {
-    return this.page.locator('main div.group.rounded-xl.border').filter({
-      hasText: name,
-    }).first();
+    return this.accessListItems.filter({ hasText: name }).first();
   }
 
   /**
@@ -154,10 +152,8 @@ export class AccessListPage extends BasePage {
    * Fill list name (clears existing value first).
    */
   async fillName(name: string): Promise<void> {
-    // Use the name input inside the modal's form grid (first text input in the grid-cols-2 row)
-    const nameField = this.page.locator('.fixed.inset-0 .grid.grid-cols-2 input[type="text"]').first();
-    await nameField.clear();
-    await nameField.fill(name);
+    await this.nameInput.clear();
+    await this.nameInput.fill(name);
   }
 
   /**
@@ -165,29 +161,19 @@ export class AccessListPage extends BasePage {
    * Each item has a select (allow/deny), an address input, and a description input.
    */
   private async addRuleItem(directive: 'allow' | 'deny', ip: string): Promise<void> {
-    // The form uses a space-y-2 container with flex rows containing a select and inputs.
-    // Each row: <div class="flex gap-2 items-start"><select>...<input address>...<input desc>...
-    const ruleRowSelector = '.fixed.inset-0 .flex.gap-2, [role="dialog"] .flex.gap-2';
-    const ruleRows = this.page.locator(ruleRowSelector).filter({
-      has: this.page.locator('select'),
-    });
+    // Each rule row: allow/deny select, the address (first text input), a description.
+    const ruleRows = this.modal.locator('[data-testid="access-rule-row"]');
 
     // Find the last empty row or add a new one
     let targetRow = ruleRows.last();
     const lastAddress = await targetRow.locator('input[type="text"]').first().inputValue().catch(() => '');
 
     if (lastAddress.trim() !== '') {
-      // All rows are filled, click "add rule" button (text: "+ Add Rule" or "+ 규칙 추가")
-      const addRuleBtn = this.page.locator('.fixed.inset-0 button[type="button"], [role="dialog"] button[type="button"]')
-        .filter({ hasText: /add.*rule|\+|규칙/i }).first();
-      if (await addRuleBtn.isVisible()) {
-        await addRuleBtn.click();
-        await this.page.waitForTimeout(300);
-      }
-      // Re-query after adding
-      targetRow = this.page.locator(ruleRowSelector).filter({
-        has: this.page.locator('select'),
-      }).last();
+      // All rows are filled: add one.
+      const count = await ruleRows.count();
+      await this.modal.getByRole('button', { name: /add rule|규칙 추가/i }).click();
+      await expect(ruleRows).toHaveCount(count + 1);
+      targetRow = ruleRows.last();
     }
 
     // Set directive
@@ -280,44 +266,22 @@ export class AccessListPage extends BasePage {
   }
 
   /**
-   * Click on list to edit.
-   * The access list cards expose an icon-only edit button (aria-label / title = "Edit").
+   * Click on list to edit: the row's Edit button (icon and word on a wide row, the named icon on a narrow one).
    */
   async clickList(name: string): Promise<void> {
-    const list = this.getListByName(name);
-    const editBtn = list.getByRole('button', { name: /edit/i }).first();
-    if (await editBtn.isVisible()) {
-      await editBtn.click();
-    } else {
-      await list.click();
-    }
+    await this.getListByName(name).getByRole('button', { name: /^(edit|편집)$/i }).click();
     await this.modal.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
   }
 
   /**
-   * Delete an access list.
-   * The access list component uses a browser confirm() dialog.
+   * Delete an access list: the row menu's Delete, then the in-app confirm dialog.
    */
   async deleteList(name: string): Promise<void> {
     const list = this.getListByName(name);
-    const deleteBtn = list.getByRole('button', { name: /delete/i }).first();
-
-    // Set up dialog handler for the browser confirm() dialog
-    this.page.once('dialog', async dialog => {
-      await dialog.accept();
-    });
-
-    if (await deleteBtn.isVisible()) {
-      await deleteBtn.click();
-    } else {
-      const menuBtn = list.locator('button[title*="menu"], button:has(svg)').last();
-      if (await menuBtn.isVisible()) {
-        await menuBtn.click();
-        await this.page.locator('button, [role="menuitem"]').filter({ hasText: /delete/i }).click();
-      }
-    }
-
-    await this.page.waitForTimeout(500);
+    await list.getByRole('button', { name: /more actions|더보기/i }).click();
+    await this.page.getByRole('menuitem', { name: /^(delete|삭제)$/i }).click();
+    await acceptConfirm(this.page);
+    await expect(list).toHaveCount(0, { timeout: TIMEOUTS.medium });
     await this.waitForLoad();
   }
 

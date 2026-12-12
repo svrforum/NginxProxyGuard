@@ -2,6 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { HelpTip } from '../../../common/HelpTip'
 import { api } from '../../../../api/client'
+import { useId } from 'react'
+import { Button, Checkbox, Chip, Spinner } from '../../../ui'
+import { OptionCheckbox } from '../../OptionCheckbox'
 
 interface CloudProviderSummary {
   slug: string
@@ -28,13 +31,6 @@ interface CloudProviderFieldsProps {
   setAllowSearchBots: (enabled: boolean) => void
 }
 
-const REGION_FLAGS: Record<string, string> = {
-  us: '🇺🇸',
-  eu: '🇪🇺',
-  cn: '🇨🇳',
-  kr: '🇰🇷',
-}
-
 const QUICK_PRESETS = {
   majorClouds: ['aws', 'gcp', 'azure', 'oracle', 'alibaba'],
   budgetVps: ['digitalocean', 'linode', 'vultr', 'hetzner', 'contabo', 'ovh'],
@@ -56,6 +52,7 @@ export function CloudProviderFields({
   setAllowSearchBots,
 }: CloudProviderFieldsProps) {
   const { t } = useTranslation('proxyHost')
+  const fid = useId()
 
   const { data: providers, isLoading } = useQuery({
     queryKey: ['cloud-providers-by-region'],
@@ -97,10 +94,10 @@ export function CloudProviderFields({
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-3 text-slate-500 py-4">
-        <div className="w-6 h-6 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
-        <span className="text-sm">{t('common:loading')}</span>
-      </div>
+      <p className="flex items-center gap-2 py-2 text-sm text-fg-subtle">
+        <Spinner size={18} />
+        {t('common:status.loading')}
+      </p>
     )
   }
 
@@ -108,87 +105,65 @@ export function CloudProviderFields({
     return null
   }
 
-  return (
-    <div className="space-y-4">
-      {/* Challenge Mode */}
-      <label className="flex items-center gap-2 cursor-pointer py-2 px-3 bg-blue-50 dark:bg-blue-900/10 rounded-lg border border-blue-200 dark:border-blue-800">
-        <input
-          type="checkbox"
-          checked={challengeMode}
-          onChange={(e) => setChallengeMode(e.target.checked)}
-          className="rounded border-blue-300 dark:border-blue-700 text-blue-600 focus:ring-blue-500 bg-white dark:bg-slate-700 focus:ring-offset-0 dark:focus:ring-offset-slate-800"
-        />
-        <div>
-          <span className="text-sm font-medium text-blue-800 dark:text-blue-300 flex items-center gap-2">
-            {t('form.security.cloudProvider.challengeMode', 'Challenge Mode')}
-            <HelpTip contentKey="help.security.cloudProviderChallenge" />
-          </span>
-          <p className="text-xs text-blue-600 dark:text-blue-400">
-            {t('form.security.cloudProvider.challengeModeDescription', 'Show CAPTCHA verification instead of blocking')}
-          </p>
-        </div>
-      </label>
+  const presets: Array<{ slugs: string[]; label: string }> = [
+    { slugs: QUICK_PRESETS.majorClouds, label: t('form.security.cloudProvider.majorClouds', 'Major Clouds') },
+    { slugs: QUICK_PRESETS.budgetVps, label: t('form.security.cloudProvider.budgetVps', 'Budget VPS') },
+    { slugs: QUICK_PRESETS.asiaProviders, label: t('form.security.cloudProvider.asiaProviders', 'Asian Clouds') },
+  ]
 
-      {/* Allow Search Bots */}
-      <label className="flex items-center gap-2 cursor-pointer py-2 px-3 bg-green-50 dark:bg-green-900/10 rounded-lg border border-green-200 dark:border-green-800">
-        <input
-          type="checkbox"
-          checked={allowSearchBots}
-          onChange={(e) => setAllowSearchBots(e.target.checked)}
-          className="rounded border-green-300 dark:border-green-700 text-green-600 focus:ring-green-500 bg-white dark:bg-slate-700 focus:ring-offset-0 dark:focus:ring-offset-slate-800"
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-x-7 gap-y-3.5 sm:grid-cols-2">
+        {/* Challenge Mode */}
+        <OptionCheckbox
+          id={`${fid}-challenge`}
+          checked={challengeMode}
+          onChange={setChallengeMode}
+          title={t('form.security.cloudProvider.challengeMode', 'Challenge Mode')}
+          titleExtra={<HelpTip contentKey="help.security.cloudProviderChallenge" />}
+          description={t('form.security.cloudProvider.challengeModeDescription', 'Show CAPTCHA verification instead of blocking')}
         />
-        <div>
-          <span className="text-sm font-medium text-green-800 dark:text-green-300 flex items-center gap-2">
-            {t('form.security.cloudProvider.allowSearchBots', 'Allow Search Bots')}
-            <HelpTip contentKey="help.security.cloudProviderAllowSearchBots" />
-          </span>
-          <p className="text-xs text-green-600 dark:text-green-400">
-            {t('form.security.cloudProvider.allowSearchBotsDescription', 'Allow search engine bots (Google, Bing, etc.) to bypass cloud blocking')}
-          </p>
-        </div>
-      </label>
+
+        {/* Allow Search Bots */}
+        <OptionCheckbox
+          id={`${fid}-search-bots`}
+          checked={allowSearchBots}
+          onChange={setAllowSearchBots}
+          title={t('form.security.cloudProvider.allowSearchBots', 'Allow Search Bots')}
+          titleExtra={<HelpTip contentKey="help.security.cloudProviderAllowSearchBots" />}
+          description={t('form.security.cloudProvider.allowSearchBotsDescription', 'Allow search engine bots (Google, Bing, etc.) to bypass cloud blocking')}
+        />
+      </div>
 
       {/* Quick Actions */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-label text-fg-muted">
             {t('form.security.cloudProvider.selectProviders', 'Select Providers')}
-          </label>
+          </span>
           <div className="flex gap-1">
-            <button
-              type="button"
-              onClick={selectAll}
-              className="px-2 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/30 hover:bg-emerald-200 dark:hover:bg-emerald-900/50 rounded transition-colors"
-            >
+            <Button size="sm" variant="ghost" onClick={selectAll}>
               {t('common:buttons.selectAll', 'Select All')}
-            </button>
-            <button
-              type="button"
-              onClick={clearAll}
-              className="px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded transition-colors"
-            >
+            </Button>
+            <Button size="sm" variant="ghost" onClick={clearAll}>
               {t('common:buttons.clearAll', 'Clear All')}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Quick Add Presets */}
-        <div className="flex flex-wrap gap-1 pt-1">
-          <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">{t('form.security.cloudProvider.quickAdd', 'Quick Add')}:</span>
-          <button type="button" onClick={() => applyPreset(QUICK_PRESETS.majorClouds)} className="px-2 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded transition-colors">
-            + {t('form.security.cloudProvider.majorClouds', 'Major Clouds')}
-          </button>
-          <button type="button" onClick={() => applyPreset(QUICK_PRESETS.budgetVps)} className="px-2 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded transition-colors">
-            + {t('form.security.cloudProvider.budgetVps', 'Budget VPS')}
-          </button>
-          <button type="button" onClick={() => applyPreset(QUICK_PRESETS.asiaProviders)} className="px-2 py-0.5 text-xs font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/40 rounded transition-colors">
-            + {t('form.security.cloudProvider.asiaProviders', 'Asian Clouds')}
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="me-1 text-caption text-fg-subtle">{t('form.security.cloudProvider.quickAdd', 'Quick Add')}:</span>
+          {presets.map((preset) => (
+            <Chip key={preset.label} onClick={() => applyPreset(preset.slugs)}>
+              + {preset.label}
+            </Chip>
+          ))}
         </div>
       </div>
 
       {/* Provider List */}
-      <div className="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-800/50">
+      <div className="max-h-64 overflow-y-auto rounded-control border border-subtle p-2">
         {(['us', 'eu', 'cn', 'kr'] as const).map((region) => {
           const regionProviders = providers[region]
           if (regionProviders.length === 0) return null
@@ -196,35 +171,36 @@ export function CloudProviderFields({
           const allSelected = regionSlugs.every((slug) => blockedProviders.includes(slug)) && regionSlugs.length > 0
           return (
             <div key={region} className="mb-2 last:mb-0">
-              <div className="flex items-center justify-between px-2 py-1 bg-slate-50 dark:bg-slate-700/50 rounded mb-1">
-                <div className="flex items-center gap-2">
-                  <span>{REGION_FLAGS[region]}</span>
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{t(`form.security.cloudProvider.regions.${region}`)}</span>
-                </div>
-                <button type="button" onClick={() => toggleAllInRegion(region)} className="text-[10px] text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium">
+              <div className="mb-1 flex items-center justify-between rounded-control-sm bg-well px-2.5 py-1">
+                <span className="text-micro text-fg-muted">{t(`form.security.cloudProvider.regions.${region}`)}</span>
+                <button
+                  type="button"
+                  onClick={() => toggleAllInRegion(region)}
+                  className="rounded-badge px-1 text-micro text-accent hover:underline"
+                >
                   {allSelected ? t('common:buttons.deselectAll') : t('common:buttons.selectAll')}
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+              <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                 {regionProviders.map((provider) => {
                   const isSelected = blockedProviders.includes(provider.slug)
                   return (
-                    <label key={provider.slug} className={`flex items-start gap-2 p-1.5 rounded cursor-pointer text-sm ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}>
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleProvider(provider.slug)}
-                        className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 bg-white dark:bg-slate-700 focus:ring-offset-0 dark:focus:ring-offset-slate-800"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <span className={`block text-xs ${isSelected ? 'font-medium text-blue-900 dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'}`}>
-                          {provider.name}
+                    <Checkbox
+                      key={provider.slug}
+                      checked={isSelected}
+                      onChange={() => toggleProvider(provider.slug)}
+                      className="rounded-control-sm px-1.5 py-1 hover:bg-hover"
+                      label={
+                        <span className="block min-w-0">
+                          <span className={`block text-caption ${isSelected ? 'font-semibold text-fg' : 'text-fg-muted'}`}>
+                            {provider.name}
+                          </span>
+                          <span className="block text-micro font-normal text-fg-subtle tabular-nums">
+                            {provider.ip_count.toLocaleString()} IPs
+                          </span>
                         </span>
-                        <span className="block text-[10px] text-slate-400 dark:text-slate-500">
-                          {provider.ip_count.toLocaleString()} IPs
-                        </span>
-                      </div>
-                    </label>
+                      }
+                    />
                   )
                 })}
               </div>

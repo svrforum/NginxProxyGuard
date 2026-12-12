@@ -1,37 +1,64 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { getInstanceInfo } from '../../api/instance';
+import { usePermissions } from '../../hooks/usePermissions';
+import { isPathOffered, navLabelKey } from '../../navigation';
 
-// The header's instance name and nginx version (#369). Both read one query.
+const PRODUCT_NAME = 'Nginx Proxy Guard';
+
+// The instance name under the brand and nginx's version in the sidebar foot (#369). Both read one query.
 function useInstanceInfo() {
   return useQuery({ queryKey: ['instance'], queryFn: getInstanceInfo, staleTime: 5 * 60 * 1000 });
 }
 
-/** The instance name beside the logo. The browser tab carries it too. */
-export function InstanceNameBadge() {
-  const name = useInstanceInfo().data?.instance_name;
+/**
+ * The browser tab: "<page> · <instance name, or Nginx Proxy Guard>", the page
+ * being the label the sidebar shows for the route, in the current language, so
+ * open tabs and the history tell pages apart. The no-permission screen and a
+ * path no section claims get the title without a page. Rendered once, by the
+ * signed-in shell; leaving it (signing out) puts the product name back for the
+ * login screen.
+ */
+export function DocumentTitle() {
+  const { t } = useTranslation('navigation');
+  const { pathname } = useLocation();
+  const perms = usePermissions();
+  const site = useInstanceInfo().data?.instance_name || PRODUCT_NAME;
+  const pageKey = navLabelKey(pathname);
+  const offered = !perms.isLoading && isPathOffered(pathname, perms) !== false;
+  const title = pageKey && offered ? `${t(pageKey)} · ${site}` : site;
   useEffect(() => {
-    document.title = name ? `${name} · Nginx Proxy Guard` : 'Nginx Proxy Guard';
-  }, [name]);
-  if (!name) return null;
+    document.title = title;
+  }, [title]);
+  useEffect(() => () => {
+    document.title = PRODUCT_NAME;
+  }, []);
+  return null;
+}
+
+/**
+ * The instance name under the product name.
+ * Without a name it renders `fallback` (the product subtitle).
+ */
+export function InstanceNameBadge({ fallback = null }: { fallback?: ReactNode }) {
+  const name = useInstanceInfo().data?.instance_name;
+  if (!name) return <>{fallback}</>;
   return (
-    <span
-      data-testid="instance-name"
-      title={name}
-      className="max-w-[9rem] sm:max-w-[14rem] truncate rounded-md bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700 ring-1 ring-primary-200 dark:bg-primary-900/30 dark:text-primary-300 dark:ring-primary-800"
-    >
+    <span data-testid="instance-name" title={name} className="block truncate text-micro leading-[1.3] font-medium text-fg-subtle">
       {name}
     </span>
   );
 }
 
-/** NPG's version, and nginx's under it when the API could read it. */
+/** NPG's version, and nginx's next to it when the API could read it. */
 export function HeaderVersion({ version }: { version?: string }) {
   const nginxVersion = useInstanceInfo().data?.nginx_version;
   return (
-    <div className="hidden sm:block text-right text-xs leading-tight text-slate-500 dark:text-slate-400">
-      <div>v{version || '...'}</div>
-      {nginxVersion && <div data-testid="nginx-version">nginx {nginxVersion}</div>}
-    </div>
+    <p className="flex min-w-0 flex-wrap gap-x-2 text-micro leading-[1.4] font-normal text-fg-subtle tabular-nums">
+      <span>v{version || '...'}</span>
+      {nginxVersion && <span data-testid="nginx-version">nginx {nginxVersion}</span>}
+    </p>
   );
 }

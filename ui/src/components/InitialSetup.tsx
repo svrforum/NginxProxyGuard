@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeCredentials, User } from '../api/auth'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { AuthLayout } from './AuthLayout'
+import { Button, Field, Input, Notice } from './ui'
 
 interface InitialSetupProps {
   user: User
   onComplete: () => void
 }
+
+type SetupField = 'newUsername' | 'newPassword' | 'confirmPassword'
 
 export function InitialSetup({ user, onComplete }: InitialSetupProps) {
   const { t } = useTranslation(['auth', 'common'])
@@ -16,31 +20,41 @@ export function InitialSetup({ user, onComplete }: InitialSetupProps) {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [error, setError] = useState('')
+  // A check that fails before the request is shown under the field it is about.
+  const [fieldError, setFieldError] = useState<{ field: SetupField; message: string } | null>(null)
   const [loading, setLoading] = useState(false)
+  const inputs = useRef<Partial<Record<SetupField, HTMLInputElement | null>>>({})
+
+  const fail = (field: SetupField, message: string) => {
+    setFieldError({ field, message })
+    inputs.current[field]?.focus()
+  }
+  const errorFor = (field: SetupField) => (fieldError?.field === field ? fieldError.message : undefined)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setFieldError(null)
 
     // Validation
     if (newUsername.length < 3) {
-      setError(t('initialSetup.usernameMinLength'))
+      fail('newUsername', t('initialSetup.usernameMinLength'))
       return
     }
 
     if (newPassword.length < 10) {
-      setError(t('initialSetup.passwordMinLength'))
+      fail('newPassword', t('initialSetup.passwordMinLength'))
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setError(t('initialSetup.passwordMismatch'))
+      fail('confirmPassword', t('initialSetup.passwordMismatch'))
       return
     }
 
     // Check if username is same as default
     if (newUsername.toLowerCase() === 'admin') {
-      setError(t('initialSetup.changeDefaultUsername'))
+      fail('newUsername', t('initialSetup.changeDefaultUsername'))
       return
     }
 
@@ -63,165 +77,117 @@ export function InitialSetup({ user, onComplete }: InitialSetupProps) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="w-full max-w-md">
-        {/* Logo/Title */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-500 rounded-2xl mb-4">
-            <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <h1 className="text-3xl font-bold text-white">{t('initialSetup.title')}</h1>
-          <p className="text-slate-400 mt-2">
-            {t('initialSetup.subtitle')}
-          </p>
+    <AuthLayout
+      title={t('initialSetup.title')}
+      subtitle={t('initialSetup.subtitle')}
+      footer={
+        <>
+          <span>{t('initialSetup.footer')}</span>
+          <LanguageSwitcher variant="dropdown" className="w-32" />
+        </>
+      }
+    >
+      <Notice tone="warning">
+        <p className="font-semibold">{t('initialSetup.securityNotice')}</p>
+        <p className="mt-0.5">
+          {t('initialSetup.loggedInAs', { username: user.username }).split('<code>').map((part, i) =>
+            i === 0 ? part : (
+              <span key={i}>
+                <code className="font-mono font-semibold">{part.split('</code>')[0]}</code>
+                {part.split('</code>')[1]}
+              </span>
+            )
+          )}
+        </p>
+      </Notice>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+
+        <Field label={t('initialSetup.currentPassword')} hint={t('initialSetup.defaultPasswordHint')}>
+          <Input
+            type="password"
+            id="currentPassword"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder={t('initialSetup.currentPasswordPlaceholder')}
+            required
+          />
+        </Field>
+
+        <div className="flex flex-col gap-4 border-t border-subtle pt-5">
+          <h2 className="text-label text-fg">{t('initialSetup.newCredentials')}</h2>
+
+          <Field label={t('initialSetup.newUsername')} error={errorFor('newUsername')}>
+            <Input
+              ref={(el) => { inputs.current.newUsername = el }}
+              type="text"
+              id="newUsername"
+              autoComplete="username"
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              placeholder={t('initialSetup.newUsernamePlaceholder')}
+              required
+              minLength={3}
+            />
+          </Field>
+
+          <Field label={t('initialSetup.newPassword')} error={errorFor('newPassword')}>
+            <Input
+              ref={(el) => { inputs.current.newPassword = el }}
+              type="password"
+              id="newPassword"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder={t('initialSetup.newPasswordPlaceholder')}
+              required
+              minLength={8}
+            />
+          </Field>
+
+          <Field label={t('initialSetup.confirmPassword')} error={errorFor('confirmPassword')}>
+            <Input
+              ref={(el) => { inputs.current.confirmPassword = el }}
+              type="password"
+              id="confirmPassword"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder={t('initialSetup.confirmPasswordPlaceholder')}
+              required
+            />
+          </Field>
+
+          <Field
+            label={
+              <>
+                {t('initialSetup.newEmail')}
+                <span className="ms-1.5 text-caption font-normal text-fg-subtle">{t('initialSetup.optional')}</span>
+              </>
+            }
+            hint={t('initialSetup.newEmailHint')}
+          >
+            <Input
+              type="email"
+              id="newEmail"
+              autoComplete="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder={t('initialSetup.newEmailPlaceholder')}
+            />
+          </Field>
         </div>
 
-        {/* Setup Form */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-8">
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
-            <div className="flex items-start gap-3">
-              <svg className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <div>
-                <p className="font-medium text-amber-800">{t('initialSetup.securityNotice')}</p>
-                <p className="text-sm text-amber-700 mt-1">
-                  {t('initialSetup.loggedInAs', { username: user.username }).split('<code>').map((part, i) =>
-                    i === 0 ? part : (
-                      <span key={i}>
-                        <code className="bg-amber-100 px-1 rounded">{part.split('</code>')[0]}</code>
-                        {part.split('</code>')[1]}
-                      </span>
-                    )
-                  )}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {error && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
-                {error}
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="currentPassword" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('initialSetup.currentPassword')}
-              </label>
-              <input
-                type="password"
-                id="currentPassword"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                placeholder={t('initialSetup.currentPasswordPlaceholder')}
-                required
-              />
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('initialSetup.defaultPasswordHint')}</p>
-            </div>
-
-            <div className="border-t dark:border-slate-700 pt-5">
-              <h3 className="text-sm font-medium text-slate-900 dark:text-white mb-4">{t('initialSetup.newCredentials')}</h3>
-
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="newUsername" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('initialSetup.newUsername')}
-                  </label>
-                  <input
-                    type="text"
-                    id="newUsername"
-                    value={newUsername}
-                    onChange={(e) => setNewUsername(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                    placeholder={t('initialSetup.newUsernamePlaceholder')}
-                    required
-                    minLength={3}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="newPassword" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('initialSetup.newPassword')}
-                  </label>
-                  <input
-                    type="password"
-                    id="newPassword"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                    placeholder={t('initialSetup.newPasswordPlaceholder')}
-                    required
-                    minLength={8}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('initialSetup.confirmPassword')}
-                  </label>
-                  <input
-                    type="password"
-                    id="confirmPassword"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                    placeholder={t('initialSetup.confirmPasswordPlaceholder')}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="newEmail" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('initialSetup.newEmail')}
-                    <span className="ml-1.5 text-xs font-normal text-slate-400">{t('initialSetup.optional')}</span>
-                  </label>
-                  <input
-                    type="email"
-                    id="newEmail"
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                    placeholder={t('initialSetup.newEmailPlaceholder')}
-                  />
-                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t('initialSetup.newEmailHint')}</p>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-primary-600 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-primary-700 focus:ring-4 focus:ring-primary-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                  {t('initialSetup.submitting')}
-                </span>
-              ) : (
-                t('initialSetup.submit')
-              )}
-            </button>
-          </form>
-        </div>
-
-        {/* Footer with Language Switcher */}
-        <div className="flex items-center justify-center gap-4 mt-6">
-          <p className="text-slate-500 text-sm">
-            {t('initialSetup.footer')}
-          </p>
-          <span className="text-slate-600">|</span>
-          <LanguageSwitcher variant="dropdown" className="text-slate-400" />
-        </div>
-      </div>
-    </div>
+        <Button type="submit" variant="primary" size="lg" block loading={loading}>
+          {loading ? t('initialSetup.submitting') : t('initialSetup.submit')}
+        </Button>
+      </form>
+    </AuthLayout>
   )
 }

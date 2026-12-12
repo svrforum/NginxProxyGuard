@@ -1,5 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import type { AccountInfo, ChangeUsernameRequest } from '../../api/auth';
+import { Badge, Button, Field, Input } from '../ui';
+import { accountRoleLabel } from '../settings/roleLabel';
+
+/** id of the new-username input, so the dialog can focus it when a check fails. */
+export const USERNAME_INPUT_ID = 'account-new-username';
 
 interface ProfileTabProps {
   accountInfo: AccountInfo;
@@ -10,9 +15,15 @@ interface ProfileTabProps {
   setUsernameForm: (form: ChangeUsernameRequest) => void;
   changingUsername: boolean;
   onUsernameChange: (e: React.FormEvent) => Promise<void>;
+  /** A check on the new username that failed before sending. */
+  usernameError?: string;
   onLogout: () => void;
   children?: React.ReactNode;
 }
+
+const cell = 'flex min-w-0 flex-col gap-1 rounded-control bg-well p-4';
+const term = 'text-caption text-fg-subtle';
+const value = 'font-medium break-words text-fg';
 
 export function ProfileTab({
   accountInfo,
@@ -23,98 +34,105 @@ export function ProfileTab({
   setUsernameForm,
   changingUsername,
   onUsernameChange,
+  usernameError,
   onLogout,
   children,
 }: ProfileTabProps) {
   const { t } = useTranslation(['auth', 'common', 'navigation']);
+  // Built-in role names are translated where the Roles page translates them.
+  const { t: tRoles } = useTranslation('settings');
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-          <p className="text-gray-500 dark:text-gray-400 text-sm">{t('account.info.username')}</p>
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={`${cell} sm:col-span-2`} data-testid="account-username">
+          <dt className={term}>{t('account.info.username')}</dt>
           {!showUsernameForm ? (
-            <div className="flex items-center justify-between">
-              <p className="text-gray-900 dark:text-white font-medium">{accountInfo.username}</p>
-              <button
+            <dd className="flex items-center justify-between gap-3">
+              <span className={value}>{accountInfo.username}</span>
+              <Button
+                size="sm"
+                variant="ghost"
                 onClick={() => {
                   setShowUsernameForm(true);
                   setUsernameForm({ ...usernameForm, new_username: accountInfo.username });
                 }}
-                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm"
               >
                 {t('common:buttons.edit')}
-              </button>
-            </div>
+              </Button>
+            </dd>
           ) : (
-            <form onSubmit={onUsernameChange} className="mt-2 space-y-2">
-              <input
-                type="text"
-                value={usernameForm.new_username}
-                onChange={(e) => setUsernameForm({ ...usernameForm, new_username: e.target.value })}
-                className="w-full px-3 py-1.5 bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded text-gray-900 dark:text-white text-sm focus:border-blue-500 focus:outline-none"
-                placeholder={t('account.username.newUsername')}
-                minLength={3}
-                required
-              />
-              <input
-                type="password"
-                value={usernameForm.current_password}
-                onChange={(e) => setUsernameForm({ ...usernameForm, current_password: e.target.value })}
-                className="w-full px-3 py-1.5 bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded text-gray-900 dark:text-white text-sm focus:border-blue-500 focus:outline-none"
-                placeholder={t('account.username.currentPassword')}
-                required
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={changingUsername}
-                  className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded disabled:opacity-50"
-                >
-                  {changingUsername ? t('common:buttons.saving') : t('common:buttons.save')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowUsernameForm(false);
-                    setUsernameForm({ current_password: '', new_username: '' });
-                  }}
-                  className="px-3 py-1 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-700 dark:text-white text-sm rounded"
-                >
-                  {t('common:buttons.cancel')}
-                </button>
-              </div>
-            </form>
+            <dd>
+              <form onSubmit={onUsernameChange} className="mt-1 flex flex-col gap-3">
+                <Field label={t('account.username.newUsername')} error={usernameError}>
+                  <Input
+                    id={USERNAME_INPUT_ID}
+                    type="text"
+                    autoComplete="username"
+                    value={usernameForm.new_username}
+                    onChange={(e) => setUsernameForm({ ...usernameForm, new_username: e.target.value })}
+                    minLength={3}
+                    required
+                    autoFocus
+                  />
+                </Field>
+                <Field label={t('account.username.currentPassword')}>
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    value={usernameForm.current_password}
+                    onChange={(e) => setUsernameForm({ ...usernameForm, current_password: e.target.value })}
+                    required
+                  />
+                </Field>
+                <div className="flex gap-2">
+                  <Button type="submit" variant="primary" size="sm" loading={changingUsername}>
+                    {changingUsername ? t('common:status.saving') : t('common:buttons.save')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setShowUsernameForm(false);
+                      setUsernameForm({ current_password: '', new_username: '' });
+                    }}
+                  >
+                    {t('common:buttons.cancel')}
+                  </Button>
+                </div>
+              </form>
+            </dd>
           )}
         </div>
-        <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-          <p className="text-gray-500 dark:text-gray-400 text-sm">{t('account.info.role')}</p>
-          <p className="text-gray-900 dark:text-white font-medium capitalize">{accountInfo.role}</p>
+        <div className={cell}>
+          <dt className={term}>{t('account.info.role')}</dt>
+          {/* A custom role is shown as typed; only the legacy fallback is capitalised. */}
+          <dd className={accountInfo.role_name ? value : `${value} capitalize`}>
+            {accountRoleLabel(accountInfo, tRoles)}
+          </dd>
         </div>
-        <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-          <p className="text-gray-500 dark:text-gray-400 text-sm">{t('account.info.twoFactorStatus')}</p>
-          <p className={`font-medium ${accountInfo.totp_enabled ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}>
-            {accountInfo.totp_enabled ? t('common:status.enabled') : t('common:status.disabled')}
-          </p>
+        <div className={cell}>
+          <dt className={term}>{t('account.info.twoFactorStatus')}</dt>
+          <dd>
+            <Badge tone={accountInfo.totp_enabled ? 'success' : 'warning'}>
+              {accountInfo.totp_enabled ? t('common:status.enabled') : t('common:status.disabled')}
+            </Badge>
+          </dd>
         </div>
-        <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-          <p className="text-gray-500 dark:text-gray-400 text-sm">{t('account.info.lastLogin')}</p>
-          <p className="text-gray-900 dark:text-white font-medium text-sm">{formatDate(accountInfo.last_login_at)}</p>
+        <div className={cell}>
+          <dt className={term}>{t('account.info.lastLogin')}</dt>
+          <dd className={`${value} tabular-nums`}>{formatDate(accountInfo.last_login_at)}</dd>
         </div>
-        <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded">
-          <p className="text-gray-500 dark:text-gray-400 text-sm">{t('account.info.lastLoginIP')}</p>
-          <p className="text-gray-900 dark:text-white font-medium">{accountInfo.last_login_ip || t('account.info.na')}</p>
+        <div className={cell}>
+          <dt className={term}>{t('account.info.lastLoginIP')}</dt>
+          <dd className={`${value} font-mono text-sm`}>{accountInfo.last_login_ip || t('account.info.na')}</dd>
         </div>
-        {children}
-      </div>
+      </dl>
 
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-        <button
-          onClick={onLogout}
-          className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded"
-        >
-          {t('navigation:account.logout')}
-        </button>
+      {/* Preferences: language and font, applied as soon as they change. */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
+
+      <div className="border-t border-subtle pt-4">
+        <Button onClick={onLogout}>{t('navigation:account.logout')}</Button>
       </div>
     </div>
   );

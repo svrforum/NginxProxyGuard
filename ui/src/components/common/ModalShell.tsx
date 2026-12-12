@@ -13,6 +13,8 @@ interface ModalShellProps {
    * Extra classes for the panel — primarily width (e.g. "max-w-2xl").
    * Base panel already provides bg/rounded/shadow/border/animation; pass the
    * max-width here since the base intentionally omits it to avoid conflicts.
+   * For the inner regions use ModalHeader / ModalTabs / ModalBody / ModalFooter
+   * from components/ui.
    */
   panelClassName?: string;
   /** Close when the backdrop (outside the panel) is clicked. Default true. */
@@ -89,16 +91,18 @@ export function ModalShell({
       onMouseDown={(e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim"
     >
       <div
         ref={panelRef}
         tabIndex={-1}
         onKeyDown={onKeyDown}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`m-4 w-full outline-none ${panelClassName} max-h-[90vh] ${
+        // `surface`: controls inside use their in-surface shades. The
+        // transparent border keeps an outline in forced-colours mode.
+        className={`surface m-4 w-full outline-none ${panelClassName} max-h-[90dvh] ${
           bodyScroll ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'
-        } rounded-lg border bg-white shadow-xl transition-[transform,opacity] duration-200 will-change-transform dark:border-slate-700 dark:bg-slate-800 motion-reduce:transition-none motion-reduce:transform-none ${
+        } rounded-modal border border-transparent bg-surface shadow-modal transition-[scale,opacity] duration-200 ease-out will-change-[scale,opacity] motion-reduce:transition-none motion-reduce:scale-100 ${
           visible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
         }`}
       >

@@ -7,7 +7,6 @@
     "redirects": "리다이렉트",
     "redirectHosts": "리다이렉트 호스트",
     "waf": "WAF",
-    "wafBanIp": "WAF / 차단관리",
     "access": "접근",
     "accessControl": "접근 제어",
     "accessLists": "접근 목록",
@@ -103,12 +102,49 @@
       "notifications": "알림",
       "trustedProxies": "신뢰 프록시",
       "dnsEntries": "도메인 항목(DDNS)",
-      "errorPages": "에러 페이지"
+      "errorPages": "에러 페이지",
+      "apiTokens": "API 토큰"
     }
   },
   "loading": "로딩 중...",
   "noPermission": {
     "title": "이 화면에 접근할 권한이 없습니다",
-    "hint": "필요하면 관리자에게 역할 권한을 요청하세요."
+    "hint": "필요하면 관리자에게 역할 권한을 요청하세요.",
+    "goTo": "{{page}} 화면으로 이동"
+  },
+  "sidebar": {
+    "mainMenu": "주 메뉴",
+    "openMenu": "메뉴",
+    "groups": {
+      "hosts": "호스트",
+      "security": "보안",
+      "operations": "운영"
+    },
+    "sections": {
+      "blocking": "차단 관리",
+      "waf": "WAF",
+      "globalDefaults": "전역 기본값"
+    },
+    "items": {
+      "bannedIps": "차단 IP",
+      "uriBlocks": "차단 URI",
+      "fail2ban": "Fail2ban (호스트별)",
+      "globalFail2ban": "Fail2ban (미등록 도메인)",
+      "filterSubscriptions": "필터 구독",
+      "wafPolicy": "정책 설정",
+      "exploitRules": "취약점 차단 규칙",
+      "autoBan": "자동 차단",
+      "tester": "테스터",
+      "globalWaf": "WAF",
+      "globalGeo": "GeoIP",
+      "globalBotFilter": "봇 필터",
+      "globalRateLimit": "레이트 리밋",
+      "globalCloud": "클라우드 차단",
+      "globalSecurityHeaders": "보안 헤더",
+      "geoipDatabase": "GeoIP 데이터베이스",
+      "botLists": "봇 리스트",
+      "systemLogCollection": "시스템 로그 수집"
+    },
+    "skipToContent": "본문으로 건너뛰기"
   }
 }

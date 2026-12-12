@@ -1,4 +1,5 @@
-import { SettingField, CheckboxField, inputClass } from './SettingFields';
+import { SettingField, CheckboxField } from './SettingFields';
+import { Input } from '../ui';
 import type { TabContentProps } from './types';
 
 export default function HttpTab({ getNumberValue, getStringValue, getBoolValue, handleChange }: TabContentProps) {
@@ -6,39 +7,35 @@ export default function HttpTab({ getNumberValue, getStringValue, getBoolValue, 
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <SettingField settingKey="keepalive_timeout">
-          <input
+          <Input
             type="number"
             value={getNumberValue('keepalive_timeout', 65)}
             onChange={(e) => handleChange('keepalive_timeout', parseInt(e.target.value))}
-            className={inputClass}
           />
         </SettingField>
         <SettingField settingKey="keepalive_requests">
-          <input
+          <Input
             type="number"
             value={getNumberValue('keepalive_requests', 100)}
             onChange={(e) => handleChange('keepalive_requests', parseInt(e.target.value))}
-            className={inputClass}
           />
         </SettingField>
         <SettingField settingKey="client_max_body_size">
-          <input
+          <Input
             type="text"
             value={getStringValue('client_max_body_size', '100m')}
             onChange={(e) => handleChange('client_max_body_size', e.target.value)}
-            className={inputClass}
           />
         </SettingField>
         <SettingField settingKey="types_hash_max_size">
-          <input
+          <Input
             type="number"
             value={getNumberValue('types_hash_max_size', 2048)}
             onChange={(e) => handleChange('types_hash_max_size', parseInt(e.target.value))}
-            className={inputClass}
           />
         </SettingField>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-slate-200 dark:border-slate-700 pt-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-subtle pt-6">
         <CheckboxField
           settingKey="sendfile"
           checked={getBoolValue('sendfile')}

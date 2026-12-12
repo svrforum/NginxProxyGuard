@@ -7,7 +7,6 @@
     "redirects": "Redirects",
     "redirectHosts": "Redirect Hosts",
     "waf": "WAF",
-    "wafBanIp": "WAF / Blocking",
     "access": "Access",
     "accessControl": "Access Control",
     "accessLists": "Access Lists",
@@ -103,12 +102,49 @@
       "notifications": "Notifications",
       "trustedProxies": "Trusted Proxies",
       "dnsEntries": "Domain entries (DDNS)",
-      "errorPages": "Error Pages"
+      "errorPages": "Error Pages",
+      "apiTokens": "API Tokens"
     }
   },
   "loading": "Loading...",
   "noPermission": {
     "title": "You do not have permission to view this page",
-    "hint": "Ask an administrator to grant your role access."
+    "hint": "Ask an administrator to grant your role access.",
+    "goTo": "Go to {{page}}"
+  },
+  "sidebar": {
+    "mainMenu": "Main menu",
+    "openMenu": "Menu",
+    "groups": {
+      "hosts": "Hosts",
+      "security": "Security",
+      "operations": "Operations"
+    },
+    "sections": {
+      "blocking": "Blocking",
+      "waf": "WAF",
+      "globalDefaults": "Global defaults"
+    },
+    "items": {
+      "bannedIps": "Banned IPs",
+      "uriBlocks": "Blocked URIs",
+      "fail2ban": "Fail2ban (per host)",
+      "globalFail2ban": "Fail2ban (unmatched requests)",
+      "filterSubscriptions": "Filter subscriptions",
+      "wafPolicy": "Policy",
+      "exploitRules": "Exploit rules",
+      "autoBan": "Auto-ban",
+      "tester": "Tester",
+      "globalWaf": "WAF",
+      "globalGeo": "GeoIP",
+      "globalBotFilter": "Bot filter",
+      "globalRateLimit": "Rate limit",
+      "globalCloud": "Cloud blocking",
+      "globalSecurityHeaders": "Security headers",
+      "geoipDatabase": "GeoIP database",
+      "botLists": "Bot lists",
+      "systemLogCollection": "System log collection"
+    },
+    "skipToContent": "Skip to main content"
   }
 }

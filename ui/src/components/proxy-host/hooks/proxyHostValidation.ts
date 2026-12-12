@@ -1,5 +1,5 @@
 import type { CreateProxyHostRequest } from '../../../types/proxy-host'
-import type { FormErrors } from '../types'
+import type { FormErrors, TabType } from '../types'
 
 const ipv4AddressPattern =
   /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/
@@ -83,6 +83,14 @@ export function validateProxyHostForm({
   }
 
   return newErrors
+}
+
+/**
+ * The tab that shows a field's error: the HTTP certificate on SSL, everything
+ * else (a stream's certificate included) on Basic.
+ */
+export function tabOfError(field: string, isStream: boolean): TabType {
+  return field === 'certificate_id' && !isStream ? 'ssl' : 'basic'
 }
 
 /**

@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/robfig/cron/v3"
@@ -29,7 +30,8 @@ type BackupScheduler struct {
 	cronScheduler   *cron.Cron
 	currentEntryID  cron.EntryID
 	currentSchedule string
-	wasEnabled      bool // Track if auto backup was previously enabled
+	badSchedule     string // Last stored schedule the parser refused, logged once
+	wasEnabled      bool   // Track if auto backup was previously enabled
 	stopChan        chan struct{}
 	running         bool
 	// notify is optional: nil means notifications are not configured.
@@ -111,8 +113,25 @@ func (s *BackupScheduler) updateSchedule() {
 		return
 	}
 
+	// Run immediate backup when auto backup is first enabled
+	if s.applySchedule(settings.AutoBackupEnabled, settings.AutoBackupSchedule) {
+		log.Println("[BackupScheduler] Auto backup just enabled, running immediate backup...")
+		go s.runBackup()
+	}
+}
+
+// applySchedule brings the cron entry in line with the settings and reports
+// whether auto backup was just switched on, for the caller to run a backup.
+//
+// A schedule the parser refuses never replaces a working one. The old code
+// removed the entry first and then failed to add the new one, so automatic
+// backups stopped with one log line. Now the entry in place keeps running and
+// the refusal is logged once per schedule. The API refuses such a schedule
+// when it is saved; this guards what reaches the table another way (a restore
+// of an older backup, a row written before the check).
+func (s *BackupScheduler) applySchedule(enabled bool, schedule string) bool {
 	// If auto backup is disabled, remove any existing schedule
-	if !settings.AutoBackupEnabled {
+	if !enabled {
 		if s.currentEntryID != 0 {
 			s.cronScheduler.Remove(s.currentEntryID)
 			s.currentEntryID = 0
@@ -120,53 +139,51 @@ func (s *BackupScheduler) updateSchedule() {
 			log.Println("[BackupScheduler] Auto backup disabled, schedule removed")
 		}
 		s.wasEnabled = false
-		return
+		s.badSchedule = ""
+		return false
 	}
 
 	// Check if auto backup was just enabled (transition from disabled to enabled)
-	justEnabled := !s.wasEnabled && settings.AutoBackupEnabled
+	justEnabled := !s.wasEnabled
 	s.wasEnabled = true
 
 	// Get schedule, default to "0 2 * * *" (daily at 2 AM)
-	schedule := settings.AutoBackupSchedule
-	if schedule == "" {
-		schedule = "0 2 * * *"
+	if strings.TrimSpace(schedule) == "" {
+		schedule = model.DefaultAutoBackupSchedule
 	}
 
 	// If schedule hasn't changed and wasn't just enabled, do nothing
 	if schedule == s.currentSchedule && !justEnabled {
-		return
+		s.badSchedule = ""
+		return false
 	}
 
-	// Remove old schedule if exists
+	// The scheduler's own parser, the one the API validates with.
+	sched, err := model.ParseBackupSchedule(schedule)
+	if err != nil {
+		if schedule != s.badSchedule {
+			s.badSchedule = schedule
+			if s.currentEntryID != 0 {
+				log.Printf("[BackupScheduler] Ignoring invalid cron schedule %q (%v); automatic backups keep running on %q", schedule, err, s.currentSchedule)
+			} else {
+				log.Printf("[BackupScheduler] Invalid cron schedule %q (%v); no automatic backup runs until the schedule is corrected in Settings > Backup", schedule, err)
+			}
+		}
+		return false
+	}
+	s.badSchedule = ""
+
+	// Replace the old schedule
 	if s.currentEntryID != 0 {
 		s.cronScheduler.Remove(s.currentEntryID)
 	}
-
-	// Add new schedule
-	entryID, err := s.cronScheduler.AddFunc(schedule, s.runBackup)
-	if err != nil {
-		log.Printf("[BackupScheduler] Invalid cron schedule '%s': %v", schedule, err)
-		return
-	}
-
-	s.currentEntryID = entryID
+	s.currentEntryID = s.cronScheduler.Schedule(sched, cron.FuncJob(s.runBackup))
 	s.currentSchedule = schedule
 
 	// Log the next scheduled run time
-	entries := s.cronScheduler.Entries()
-	for _, entry := range entries {
-		if entry.ID == entryID {
-			log.Printf("[BackupScheduler] Auto backup schedule updated: %s (next run: %s)", schedule, entry.Next.Format("2006-01-02 15:04:05"))
-			break
-		}
-	}
+	log.Printf("[BackupScheduler] Auto backup schedule updated: %s (next run: %s)", schedule, sched.Next(time.Now()).Format("2006-01-02 15:04:05"))
 
-	// Run immediate backup when auto backup is first enabled
-	if justEnabled {
-		log.Println("[BackupScheduler] Auto backup just enabled, running immediate backup...")
-		go s.runBackup()
-	}
+	return justEnabled
 }
 
 // runBackup performs the actual backup

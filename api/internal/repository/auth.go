@@ -393,3 +393,14 @@ func (r *AuthRepository) IsInitialSetupRequired(ctx context.Context) (bool, erro
 	err := r.db.QueryRowContext(ctx, query).Scan(&exists)
 	return exists, err
 }
+
+// GetRoleLabel returns a role's stored name and whether it is built-in — what
+// Settings › Roles shows for it. A separate statement rather than a join in
+// the user queries: the API boots without the RBAC tables when their
+// migration fails (RoleRepository.TablesExist), and sign-in must not depend on
+// them. sql.ErrNoRows when the role is gone.
+func (r *AuthRepository) GetRoleLabel(ctx context.Context, roleID string) (name string, builtin bool, err error) {
+	err = r.db.QueryRowContext(ctx,
+		`SELECT name, is_builtin FROM roles WHERE id = $1`, roleID).Scan(&name, &builtin)
+	return name, builtin, err
+}

@@ -1,20 +1,24 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AccessList } from '../../types/access';
-import { ChevronRightIcon, EntityCard, IconButton, PencilIcon, TrashIcon } from '../common/listui';
 import { DnsEntryStatusList } from '../common/dns/DnsEntryStatusList';
 import { DnsLoginBypassWarning } from '../common/dns/DnsLoginBypassWarning';
+import {
+  Badge,
+  Button,
+  IconButton,
+  IconChevronRight,
+  IconEdit,
+  IconMore,
+  IconTrash,
+  List,
+  ListRow,
+  Menu,
+  MenuItem,
+  Skeleton,
+  cx,
+} from '../ui';
 import { itemKind, legacyEffect } from './accessListItems';
-
-function DirectiveBadge({ directive }: { directive: 'allow' | 'deny' }) {
-  return (
-    <span className={`px-2 py-0.5 text-xs font-medium rounded ${directive === 'allow'
-      ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
-      : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
-      }`}>
-      {directive}
-    </span>
-  );
-}
 
 interface AccessListCardProps {
   list: AccessList;
@@ -26,115 +30,165 @@ interface AccessListCardProps {
   canWrite: boolean;
   /** Opens "Allow again" for a domain of this list. */
   onConfirmDns: (hostname: string) => void;
+  /** Names of the hosts using the list; undefined when the role may not read hosts or they are not loaded. */
+  usedBy?: string[];
 }
 
-export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, deleting, canWrite, onConfirmDns }: AccessListCardProps) {
+/** Hosts named on the closed card; the rest are counted, and all are listed in the open panel. */
+const USED_BY_SHOWN = 3;
+
+/** Every host name, as chips in a box that scrolls on its own. `chip` is the chip's background for the surface it sits on. */
+export function HostNames({ names, className, chip = 'bg-surface' }: { names: string[]; className?: string; chip?: string }) {
+  return (
+    <ul className={cx('flex flex-wrap gap-1.5 overflow-y-auto pe-1', className)}>
+      {names.map((name, i) => (
+        <li key={`${name}-${i}`} title={name} className={cx('max-w-full truncate rounded-badge px-1.5 py-0.5 font-mono text-caption text-fg', chip)}>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * One access list in the list card. The whole summary (name, description,
+ * rule count, options) is the button that opens the rules and domains below;
+ * Edit and the row menu sit on the right. Without access:write they are not
+ * shown at all, as before.
+ */
+export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, deleting, canWrite, onConfirmDns, usedBy }: AccessListCardProps) {
   const { t } = useTranslation(['accessControl', 'dnsEntries']);
+  const panelId = useId();
   const items = list.items ?? [];
   const ruleCount = items.length;
   const ruleItems = items.filter((item) => itemKind(item) !== 'hostname');
   const domainItems = items.filter((item) => itemKind(item) === 'hostname');
   const needsReview = domainItems.some((item) => item.dns?.status === 'needs_review');
+  const userCount = list.auth_users?.length ?? 0;
   const bypass = list.login_bypass_hosts;
+  const editLabel = t('actions.edit');
+  const usedShown = usedBy?.slice(0, USED_BY_SHOWN) ?? [];
+  const usedMore = (usedBy?.length ?? 0) - usedShown.length;
 
   return (
-    <EntityCard active={isOpen}>
-      <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+    <li data-testid="access-list-row" className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 items-center gap-1 pe-1.5">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={isOpen}
-          className="flex flex-1 items-center gap-3 min-w-0 text-left focus:outline-none"
+          aria-controls={panelId}
+          className="flex min-w-0 flex-1 items-start gap-2.5 rounded-control py-3 ps-2.5 pe-3 text-start transition-[background-color] duration-150 ease-out hover:bg-hover"
         >
-          <ChevronRightIcon
-            className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
+          <IconChevronRight
+            size={18}
+            className={cx(
+              'mt-0.5 text-fg-subtle transition-[rotate] duration-150 ease-out motion-reduce:transition-none',
+              isOpen && 'rotate-90',
+            )}
           />
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{list.name}</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span title={list.name} className="truncate text-base leading-[1.35] font-semibold text-fg">
+              {list.name}
+            </span>
             {list.description && (
-              <span className="block truncate text-xs text-slate-400 dark:text-slate-500">{list.description}</span>
+              <span title={list.description} className="-mt-0.5 truncate text-sm text-fg-subtle">
+                {list.description}
+              </span>
+            )}
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-sm text-fg-muted tabular-nums">{t('list.rulesCount', { count: ruleCount })}</span>
+              {needsReview && (
+                <Badge tone="warning" dot>
+                  {t('list.needsReview')}
+                </Badge>
+              )}
+              {list.satisfy_any && <Badge>{t('list.satisfyAny')}</Badge>}
+              {userCount > 0 && <Badge className="tabular-nums">{t('list.authUsers', { count: userCount })}</Badge>}
+              {list.pass_auth && <Badge>{t('list.passAuth')}</Badge>}
+            </span>
+            {usedBy && (
+              <span className="flex min-w-0 items-center gap-1.5 text-sm text-fg-muted">
+                <span className="shrink-0 tabular-nums">
+                  {usedBy.length > 0 ? t('list.usedBy', { count: usedBy.length }) : t('list.unused')}
+                </span>
+                {usedShown.length > 0 && (
+                  <span title={usedShown.join(', ')} className="min-w-0 truncate font-mono text-caption text-fg-subtle">
+                    {usedShown.join(', ')}
+                  </span>
+                )}
+                {usedMore > 0 && (
+                  <span className="shrink-0 text-caption text-fg-subtle tabular-nums">{t('list.moreHosts', { count: usedMore })}</span>
+                )}
+              </span>
             )}
           </span>
         </button>
 
-        <div className="hidden sm:flex items-center gap-1.5">
-          {needsReview && (
-            <span className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-300">
-              {t('list.needsReview')}
-            </span>
-          )}
-          {list.satisfy_any && (
-            <span className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
-              {t('list.satisfyAny')}
-            </span>
-          )}
-          {(list.auth_users?.length ?? 0) > 0 && (
-            <span className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-              {t('list.authUsers', { count: list.auth_users?.length ?? 0 })}
-            </span>
-          )}
-          {list.pass_auth && (
-            <span className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-purple-50 text-purple-700 dark:bg-purple-900/20 dark:text-purple-300">
-              {t('list.passAuth')}
-            </span>
-          )}
-        </div>
-
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${ruleCount > 0 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400'}`}
-          title={t('list.rules')}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${ruleCount > 0 ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-          {ruleCount}
-        </span>
-
         {canWrite && (
-          <div className="flex items-center gap-0.5">
-            <IconButton onClick={onEdit} title={t('actions.edit')}>
-              <PencilIcon />
-            </IconButton>
-            <IconButton onClick={onDelete} title={t('actions.delete')} disabled={deleting} variant="danger">
-              <TrashIcon />
-            </IconButton>
+          <div className="flex shrink-0 items-center gap-1">
+            {/* Icon and word on a wide row, the named icon alone on a narrow one. */}
+            <div className="hidden @3xl:block">
+              <Button variant="ghost" size="sm" leadingIcon={<IconEdit />} onClick={onEdit}>
+                {editLabel}
+              </Button>
+            </div>
+            <div className="@3xl:hidden">
+              <IconButton variant="ghost" size="sm" icon={<IconEdit />} aria-label={editLabel} title={editLabel} onClick={onEdit} />
+            </div>
+            <Menu
+              trigger={
+                <IconButton
+                  variant="ghost"
+                  size="sm"
+                  icon={<IconMore />}
+                  aria-label={t('actions.more')}
+                  title={t('actions.more')}
+                />
+              }
+            >
+              <MenuItem icon={<IconTrash />} danger disabled={deleting} onSelect={onDelete}>
+                {t('actions.delete')}
+              </MenuItem>
+            </Menu>
           </div>
         )}
       </div>
 
-      <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+      {/* Closed, the panel is inert: its buttons are out of the tab order as well as out of sight. */}
+      <div
+        id={panelId}
+        inert={!isOpen}
+        className={cx(
+          'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+          isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+        )}
+      >
         <div className="overflow-hidden">
-          <div className="border-t border-slate-100 dark:border-slate-700/60 px-4 py-4 sm:px-5 bg-slate-50/60 dark:bg-slate-900/20 space-y-4">
-            {ruleCount === 0 && (
-              <p className="text-sm text-slate-400 dark:text-slate-500">{t('list.rulesCount', { count: 0 })}</p>
-            )}
+          <div className="mx-2.5 mt-0.5 mb-2.5 flex flex-col gap-4 rounded-control bg-well p-4">
+            {ruleCount === 0 && <p className="text-sm text-fg-subtle">{t('list.rulesCount', { count: 0 })}</p>}
             {ruleItems.length > 0 && (
-              <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+              <ul className="flex max-h-64 flex-col gap-1.5 overflow-y-auto pe-1">
                 {ruleItems.map((item, index) => (
-                  <div key={item.id || index} className="flex flex-wrap items-center gap-2 text-sm">
-                    <DirectiveBadge directive={item.directive} />
-                    <span className="break-all font-mono text-slate-700 dark:text-slate-300">{item.address}</span>
+                  <li key={item.id || index} className="flex flex-wrap items-center gap-2 text-sm">
+                    <Badge tone={item.directive === 'allow' ? 'success' : 'danger'}>
+                      {item.directive === 'allow' ? t('form.allow') : t('form.deny')}
+                    </Badge>
+                    <span className="font-mono break-all text-fg">{item.address}</span>
                     {itemKind(item) === 'legacy' && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                      <Badge tone="warning">
                         {legacyEffect(item) === 'deny_all' ? t('form.legacyDenyAll') : t('form.legacyIgnored')}
-                      </span>
+                      </Badge>
                     )}
-                    {item.description && (
-                      <span className="text-slate-500 dark:text-slate-400">- {item.description}</span>
-                    )}
-                  </div>
+                    {item.description && <span className="text-fg-subtle">- {item.description}</span>}
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
             {domainItems.length > 0 && (
-              <div>
-                <h5 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t('list.domainsTitle')}
-                </h5>
-                <div className="max-h-96 overflow-y-auto pr-1">
+              <div className="flex flex-col gap-2">
+                <h3 className="text-label text-fg-muted">{t('list.domainsTitle')}</h3>
+                <div className="max-h-96 overflow-y-auto pe-1">
                   <DnsEntryStatusList
                     entries={domainItems.map((item) => ({
                       hostname: item.address,
@@ -148,9 +202,36 @@ export function AccessListCard({ list, isOpen, onToggle, onEdit, onDelete, delet
               </div>
             )}
             {bypass && <DnsLoginBypassWarning count={bypass.count} hosts={bypass.hosts} />}
+            {usedBy && usedBy.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h3 className="text-label text-fg-muted">{t('list.usedByTitle')}</h3>
+                <HostNames names={usedBy} className="max-h-48" />
+              </div>
+            )}
           </div>
         </div>
       </div>
-    </EntityCard>
+    </li>
+  );
+}
+
+/** Placeholder rows with the real row's shape, so the page does not jump when the lists arrive. */
+export function AccessListSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <List as="ul" aria-hidden="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <ListRow key={i} as="li" interactive={false} className="items-start gap-2.5 ps-2.5">
+          <Skeleton className="mt-0.5 size-[18px] rounded-full" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-2/5" />
+            <div className="flex gap-1.5">
+              <Skeleton className="h-[18px] w-14" />
+              <Skeleton className="h-[18px] w-16" />
+            </div>
+          </div>
+          <Skeleton className="h-6 w-20" />
+        </ListRow>
+      ))}
+    </List>
   );
 }

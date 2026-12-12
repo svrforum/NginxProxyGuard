@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { DNSEntryStatus } from '../../../types/dnsEntries';
 import { DnsStatusBadge } from './DnsStatusBadge';
+import { Button } from '../../ui';
 import { familyStateKey, formatDnsTime } from './dnsName';
 
 /** One domain as a list shows it. status is null until the server has checked the name. */
@@ -30,12 +31,12 @@ function AddressList({ addresses }: { addresses: string[] }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {shown.map((address) => (
-        <span key={address} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:bg-slate-700/60 dark:text-slate-200">
+        <span key={address} className="rounded-badge bg-chip px-1.5 py-0.5 font-mono text-caption text-fg">
           {address}
         </span>
       ))}
       {rest.length > 0 && (
-        <span className="text-xs text-slate-500 dark:text-slate-400" title={rest.join(', ')}>
+        <span className="text-caption text-fg-subtle" title={rest.join(', ')}>
           {t('list.more', { count: rest.length })}
         </span>
       )}
@@ -59,9 +60,9 @@ function EntryDetails({ hostname, status }: { hostname: string; status: DNSEntry
   });
 
   return (
-    <div className="mt-1.5 space-y-1 text-xs">
+    <div className="mt-1.5 space-y-1 text-caption">
       {status.status === 'needs_review' && status.review_reason && (
-        <p className="text-orange-700 dark:text-orange-300">
+        <p className="text-warning">
           {t(`review.${status.review_reason}`, {
             from: status.canonical_name || '-',
             to: status.observed_canonical_name || '-',
@@ -73,10 +74,10 @@ function EntryDetails({ hostname, status }: { hostname: string; status: DNSEntry
         {addresses.length > 0 ? (
           <AddressList addresses={addresses} />
         ) : (
-          <span className="text-slate-500 dark:text-slate-400">{t('list.noAddresses')}</span>
+          <span className="text-fg-subtle">{t('list.noAddresses')}</span>
         )}
         {status.canonical_name && status.canonical_name !== hostname && (
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300">
+          <span className="rounded-badge bg-chip px-1.5 py-0.5 text-fg-muted">
             {t('list.canonical', { name: status.canonical_name })}
           </span>
         )}
@@ -84,7 +85,7 @@ function EntryDetails({ hostname, status }: { hostname: string; status: DNSEntry
           <span
             key={warning}
             title={t(`warningHelp.${warning}`, { defaultValue: '' })}
-            className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+            className="rounded-badge bg-warning-subtle px-1.5 py-0.5 font-semibold text-warning"
           >
             {t(`warnings.${warning}`, { defaultValue: warning })}
           </span>
@@ -92,7 +93,7 @@ function EntryDetails({ hostname, status }: { hostname: string; status: DNSEntry
       </div>
 
       {pending.length > 0 && (
-        <p className="text-amber-700 dark:text-amber-300">
+        <p className="text-warning">
           {status.next_apply_at
             ? t('list.pendingAt', { time: time(status.next_apply_at), addresses: pendingText })
             : t('list.pending', { addresses: pendingText })}
@@ -100,14 +101,14 @@ function EntryDetails({ hostname, status }: { hostname: string; status: DNSEntry
       )}
 
       {status.blocked_reason && (
-        <p className={status.revoke_pending ? 'text-red-700 dark:text-red-300' : 'text-amber-700 dark:text-amber-300'}>
+        <p className={status.revoke_pending ? 'text-danger' : 'text-warning'}>
           {t('list.notAppliedBecause', { reason: t(`blocked.${status.blocked_reason}`, { defaultValue: status.blocked_reason }) })}
-          {status.blocking_file && <span className="ml-1 font-mono">{t('blocked.file', { file: status.blocking_file })}</span>}
+          {status.blocking_file && <span className="ms-1 font-mono">{t('blocked.file', { file: status.blocking_file })}</span>}
         </p>
       )}
 
       {!status.blocked_reason && !status.applied && !status.revoke_pending && addresses.length > 0 && (
-        <p className="text-slate-500 dark:text-slate-400">{t('list.notApplied')}</p>
+        <p className="text-fg-subtle">{t('list.notApplied')}</p>
       )}
 
       {familyProblems.map((family) => {
@@ -115,7 +116,7 @@ function EntryDetails({ hostname, status }: { hostname: string; status: DNSEntry
         const state = t(`familyState.${familyStateKey(fam?.state)}`);
         const code = fam?.code ? t(`errorCodes.${fam.code}`, { defaultValue: fam.code }) : '';
         return (
-          <p key={family} className="text-slate-600 dark:text-slate-300">
+          <p key={family} className="text-fg-muted">
             {code
               ? t('list.familyWithCode', { family: t(`families.${family}`), state, code })
               : t('list.family', { family: t(`families.${family}`), state })}
@@ -124,16 +125,16 @@ function EntryDetails({ hostname, status }: { hostname: string; status: DNSEntry
       })}
 
       {status.status === 'stale' && status.stale_until && (
-        <p className="text-amber-700 dark:text-amber-300">{t('list.staleUntil', { time: time(status.stale_until) })}</p>
+        <p className="text-warning">{t('list.staleUntil', { time: time(status.stale_until) })}</p>
       )}
 
       {status.error_code && familyProblems.length === 0 && (
-        <p className="text-slate-600 dark:text-slate-300">
+        <p className="text-fg-muted">
           {t('list.lastError', { code: t(`errorCodes.${status.error_code}`, { defaultValue: status.error_code }) })}
         </p>
       )}
 
-      <p className="text-slate-400 dark:text-slate-500">
+      <p className="text-fg-subtle">
         {status.last_checked_at ? t('list.checkedAt', { time: time(status.last_checked_at) }) : t('list.neverChecked')}
       </p>
     </div>
@@ -154,22 +155,18 @@ export function DnsEntryStatusList({ entries, canConfirm, onConfirm }: DnsEntryS
           key={entry.hostname}
           data-testid="dns-entry"
           data-hostname={entry.hostname}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
+          className="rounded-control border border-subtle bg-surface px-3.5 py-2.5"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="break-all font-mono text-sm text-slate-800 dark:text-slate-100">{entry.hostname}</span>
+            <span className="break-all font-mono text-sm text-fg">{entry.hostname}</span>
             <DnsStatusBadge status={entry.status} />
             {entry.description && (
-              <span className="text-xs text-slate-500 dark:text-slate-400">- {entry.description}</span>
+              <span className="text-caption text-fg-subtle">- {entry.description}</span>
             )}
             {canConfirm && entry.status?.status === 'needs_review' && (
-              <button
-                type="button"
-                onClick={() => onConfirm(entry.hostname)}
-                className="ml-auto rounded-md bg-orange-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600"
-              >
+              <Button size="sm" variant="primary" onClick={() => onConfirm(entry.hostname)} className="ms-auto">
                 {t('actions.confirm')}
-              </button>
+              </Button>
             )}
           </div>
           {entry.status && <EntryDetails hostname={entry.hostname} status={entry.status} />}

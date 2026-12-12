@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TagInputProps } from '../types';
+import { Button, Checkbox, IconX, Spinner, cx } from '../../ui';
 
-export function TagInput({ values, onChange, placeholder, fetchSuggestions, className, helpText }: TagInputProps) {
+export function TagInput({ id, values, onChange, placeholder, fetchSuggestions, className, helpText }: TagInputProps) {
   const { t } = useTranslation('logs');
   const [inputValue, setInputValue] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -183,83 +184,89 @@ export function TagInput({ values, onChange, placeholder, fetchSuggestions, clas
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingSelections, values]);
 
+  const helpId = id && helpText ? `${id}-help` : undefined;
+
   return (
     <div className="relative" ref={containerRef}>
       <div
-        className={`flex flex-wrap gap-1 p-1.5 min-h-[38px] border rounded-lg bg-white dark:bg-slate-700 dark:border-slate-600 focus-within:ring-2 focus-within:ring-primary-500 ${className}`}
+        className={cx(
+          'flex min-h-10 flex-wrap items-center gap-1 rounded-control border border-control bg-surface p-1.5',
+          'transition-[border-color] duration-150 ease-out focus-within:border-accent',
+          'focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent',
+          className,
+        )}
         onClick={() => inputRef.current?.focus()}
       >
         {values.map((tag, index) => (
           <span
             key={index}
-            className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-100 dark:bg-primary-900/30 text-primary-800 dark:text-primary-300 rounded text-xs font-medium"
+            className="inline-flex h-6 max-w-full items-center gap-0.5 rounded-badge bg-control ps-2 pe-0.5 text-caption font-medium text-fg"
           >
-            {tag}
+            <span className="truncate" title={tag}>{tag}</span>
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); removeTag(index); }}
-              className="hover:text-primary-600 dark:hover:text-primary-200"
+              aria-label={`${t('filters.remove')}: ${tag}`}
+              className="grid size-5 shrink-0 place-items-center rounded-badge text-fg-muted hover:bg-control-hover hover:text-fg"
             >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <IconX size={12} />
             </button>
           </span>
         ))}
         <input
           ref={inputRef}
+          id={id}
           type="text"
           value={inputValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
           placeholder={values.length === 0 ? placeholder : ''}
-          className="flex-1 min-w-[100px] px-1 py-0.5 text-sm bg-transparent border-none outline-none dark:text-white dark:placeholder-slate-400"
+          aria-describedby={helpId}
+          aria-autocomplete={fetchSuggestions ? 'list' : undefined}
+          aria-expanded={fetchSuggestions ? showSuggestions && suggestions.length > 0 : undefined}
+          className="min-w-[100px] flex-1 border-none bg-transparent px-1.5 py-0.5 text-base text-fg outline-none placeholder:text-fg-subtle sm:text-[0.9375rem]"
         />
         {loading && (
-          <div className="flex items-center pr-1">
-            <div className="w-4 h-4 border-2 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
-          </div>
+          <span className="flex items-center pe-1 text-fg-subtle">
+            <Spinner size={16} />
+          </span>
         )}
       </div>
       {helpText && (
-        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{helpText}</p>
+        <p id={helpId} className="mt-1 text-caption text-fg-subtle">{helpText}</p>
       )}
       {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute z-50 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg overflow-hidden">
-          <ul ref={listRef} className="max-h-48 overflow-y-auto">
+        <div className="surface absolute z-50 mt-1 w-full overflow-hidden rounded-control bg-raised shadow-raised">
+          <ul ref={listRef} className="max-h-48 overflow-y-auto py-1">
             {suggestions.map((suggestion, index) => (
               <li
                 key={index}
                 onClick={() => handleItemClick(suggestion)}
-                className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer transition-colors ${
-                  index === selectedIndex
-                    ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-800 dark:text-primary-200'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-700 dark:text-slate-300'
-                }`}
+                className={cx(
+                  'flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-fg',
+                  index === selectedIndex ? 'bg-accent-subtle' : 'hover:bg-hover',
+                )}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={pendingSelections.includes(suggestion)}
                   readOnly
-                  className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-primary-600 focus:ring-primary-500 pointer-events-none"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="pointer-events-none"
                 />
-                <span className="truncate flex-1">{suggestion}</span>
+                <span className="flex-1 truncate">{suggestion}</span>
               </li>
             ))}
           </ul>
           {pendingSelections.length > 0 && (
-            <div className="flex items-center justify-between px-3 py-2 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-2 border-t border-subtle px-3 py-2">
+              <span className="text-caption text-fg-muted">
                 {t('filters.nSelected', { count: pendingSelections.length })}
               </span>
-              <button
-                type="button"
-                onClick={handleApplySelection}
-                className="px-3 py-1 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded transition-colors"
-              >
+              <Button size="sm" variant="primary" onClick={handleApplySelection}>
                 {t('filters.addSelection')}
-              </button>
+              </Button>
             </div>
           )}
         </div>

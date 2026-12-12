@@ -1,6 +1,8 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HelpTip } from '../common/HelpTip';
+import { Button, IconButton, IconPlus, IconX, Input, Section } from '../ui';
 import { keepsPassword, type AuthUserError, type AuthUserRow } from './authUsers';
+import { HelpLabel } from './HelpLabel';
 
 interface AuthUserRowsProps {
   rows: AuthUserRow[];
@@ -10,75 +12,72 @@ interface AuthUserRowsProps {
   onRemove: (key: string) => void;
 }
 
-const FIELD =
-  'w-full rounded-lg border px-3 py-2.5 transition-colors focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 bg-white dark:bg-slate-700 dark:text-white dark:placeholder-slate-400';
-const FIELD_OK = 'border-slate-300 dark:border-slate-600';
-const FIELD_BAD = 'border-red-400 dark:border-red-500';
-
-/**
- * The basic auth accounts of the access-list form. It sits after the rule rows:
- * E2E clicks the first button matching "+" for a new rule.
- */
+/** The basic auth accounts of the access-list form, after the rule rows. */
 export function AuthUserRows({ rows, errors, onAdd, onChange, onRemove }: AuthUserRowsProps) {
   const { t } = useTranslation('accessControl');
+  const idBase = useId();
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/40">
-      <div className="mb-3 flex items-center justify-between">
-        <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          {t('form.authUsers')}
-          <HelpTip contentKey="help.authUsers" ns="accessControl" />
-        </h4>
-        <button
-          type="button"
-          onClick={onAdd}
-          className="rounded text-sm text-indigo-600 transition-colors hover:text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
-        >
-          + {t('actions.addUser')}
-        </button>
-      </div>
+    <Section
+      title={<HelpLabel text={t('form.authUsers')} help="help.authUsers" />}
+      action={
+        <Button variant="ghost" size="sm" leadingIcon={<IconPlus />} onClick={onAdd}>
+          {t('actions.addUser')}
+        </Button>
+      }
+    >
+      {rows.length === 0 && <p className="text-sm text-fg-subtle">{t('form.authUsersEmpty')}</p>}
 
-      {rows.length === 0 && <p className="text-sm text-slate-400 dark:text-slate-500">{t('form.authUsersEmpty')}</p>}
-
-      <div className="space-y-2">
-        {rows.map((row) => {
-          const error = errors[row.key];
-          const badName = error === 'usernameRequired' || error === 'usernameInvalid';
-          const badPassword = error === 'passwordRequired' || error === 'passwordTooShort';
-          return (
-            <div key={row.key} data-testid="auth-user-row">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                <input
-                  type="text"
-                  value={row.username}
-                  onChange={(e) => onChange(row.key, 'username', e.target.value)}
-                  placeholder={t('form.username')}
-                  aria-label={t('form.username')}
-                  autoComplete="off"
-                  className={`${FIELD} ${badName ? FIELD_BAD : FIELD_OK}`}
-                />
-                <input
-                  type="password"
-                  value={row.password}
-                  onChange={(e) => onChange(row.key, 'password', e.target.value)}
-                  placeholder={keepsPassword(row) ? t('form.passwordKeep') : t('form.passwordNew')}
-                  aria-label={t('form.password')}
-                  autoComplete="new-password"
-                  className={`${FIELD} ${badPassword ? FIELD_BAD : FIELD_OK}`}
-                />
-                <button
-                  type="button"
-                  onClick={() => onRemove(row.key)}
-                  className="rounded-lg px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
-                >
-                  {t('actions.removeUser')}
-                </button>
-              </div>
-              {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t(`form.userErrors.${error}`)}</p>}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+      {rows.length > 0 && (
+        <ul className="flex flex-col gap-3">
+          {rows.map((row) => {
+            const error = errors[row.key];
+            const badName = error === 'usernameRequired' || error === 'usernameInvalid';
+            const badPassword = error === 'passwordRequired' || error === 'passwordTooShort';
+            const errorId = `${idBase}${row.key}-error`;
+            return (
+              <li key={row.key} data-testid="auth-user-row" className="flex min-w-0 flex-col gap-1.5">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                  <Input
+                    type="text"
+                    value={row.username}
+                    onChange={(e) => onChange(row.key, 'username', e.target.value)}
+                    placeholder={t('form.username')}
+                    aria-label={t('form.username')}
+                    autoComplete="off"
+                    invalid={badName}
+                    aria-describedby={badName ? errorId : undefined}
+                  />
+                  <Input
+                    type="password"
+                    value={row.password}
+                    onChange={(e) => onChange(row.key, 'password', e.target.value)}
+                    placeholder={keepsPassword(row) ? t('form.passwordKeep') : t('form.passwordNew')}
+                    aria-label={t('form.password')}
+                    autoComplete="new-password"
+                    invalid={badPassword}
+                    aria-describedby={badPassword ? errorId : undefined}
+                    className="col-start-1 row-start-2 sm:col-start-2 sm:row-start-1"
+                  />
+                  <IconButton
+                    variant="ghost"
+                    icon={<IconX />}
+                    aria-label={t('actions.removeUser')}
+                    title={t('actions.removeUser')}
+                    onClick={() => onRemove(row.key)}
+                    className="col-start-2 row-start-1 sm:col-start-3"
+                  />
+                </div>
+                {error && (
+                  <p id={errorId} className="text-caption text-danger">
+                    {t(`form.userErrors.${error}`)}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
   );
 }

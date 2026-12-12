@@ -1,6 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * DNS Provider management page object model.
@@ -42,11 +43,11 @@ export class DnsProviderPage extends BasePage {
     // Page elements
     this.pageTitle = page.locator('h1, h2').filter({ hasText: /dns.*provider/i }).first();
     this.addProviderButton = page.locator('button').filter({ hasText: /add\s*provider|create\s*provider/i }).first();
-    this.providerList = page.locator('main .space-y-4, main .grid, main > div').first();
-    // Provider list is now EntityCard-based cards (div.group.rounded-xl.border), not a table.
-    this.providerItems = page.locator('main div.group.rounded-xl.border');
+    this.providerList = page.locator('main ul').filter({ has: page.getByTestId('dns-provider-row') }).first();
+    // One list, one row per provider (DNSProviderList's ProviderRow).
+    this.providerItems = page.getByTestId('dns-provider-row');
     this.emptyState = page.locator('text=/no.*provider|empty|no.*data/i');
-    this.loadingState = page.locator('.animate-spin, .animate-pulse');
+    this.loadingState = page.locator('[aria-busy="true"], .animate-pulse');
 
     // Form modal
     this.modal = page.locator('.fixed.inset-0, [role="dialog"], [class*="modal"]').first();
@@ -69,7 +70,8 @@ export class DnsProviderPage extends BasePage {
     // Status
     this.connectionStatus = page.locator('[class*="status"], .badge').first();
     this.successMessage = page.locator('text=/success|connected|valid/i');
-    this.errorMessage = page.locator('.text-red-500, .text-red-600, [class*="error"]');
+    // Form failure / failed test (role=alert Notice) and field errors (ids ending in "error")
+    this.errorMessage = page.locator('.fixed.inset-0 [role="alert"], .fixed.inset-0 [id$="error"]');
   }
 
   /**
@@ -81,14 +83,13 @@ export class DnsProviderPage extends BasePage {
     // Navigate directly to dns-providers URL
     await this.page.goto('/certificates/dns-providers');
     await this.page.waitForLoadState('networkidle');
-    // Wait for the DNS Providers heading to appear (proves correct tab is active)
-    const dnsHeading = this.page.locator('h2').filter({ hasText: /dns\s*providers/i });
+    // Wait for the DNS Providers page title to appear (proves the right sub-page is open)
+    const dnsHeading = this.page.locator('h1').filter({ hasText: /dns\s*providers/i });
     try {
       await dnsHeading.waitFor({ state: 'visible', timeout: 5000 });
     } catch {
-      // If heading didn't appear, click the DNS Providers tab manually
-      const dnsProvidersTab = this.page.locator('main button').filter({ hasText: /dns\s*providers/i }).first();
-      await dnsProvidersTab.click();
+      // If heading didn't appear, open the sub-page from the sidebar
+      await this.openSubPage('/certificates/dns-providers');
       await this.page.waitForTimeout(1000);
     }
     await this.waitForLoad();
@@ -125,9 +126,7 @@ export class DnsProviderPage extends BasePage {
    * Get provider table row by name.
    */
   getProviderByName(name: string): Locator {
-    return this.page.locator('main div.group.rounded-xl.border').filter({
-      hasText: name,
-    }).first();
+    return this.providerItems.filter({ hasText: name }).first();
   }
 
   /**
@@ -265,7 +264,7 @@ export class DnsProviderPage extends BasePage {
    */
   async clickProvider(name: string): Promise<void> {
     const provider = this.getProviderByName(name);
-    // Icon-only button; accessible name comes from i18n title/aria-label ("Edit").
+    // Labelled button (icon-only in a narrow column, aria-label "Edit").
     const editBtn = provider.getByRole('button', { name: /edit/i }).first();
     await editBtn.click();
     await this.modal.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
@@ -276,15 +275,10 @@ export class DnsProviderPage extends BasePage {
    */
   async deleteProvider(name: string): Promise<void> {
     const provider = this.getProviderByName(name);
-    // Icon-only button; accessible name comes from i18n title/aria-label ("Delete").
-    const deleteBtn = provider.getByRole('button', { name: /delete/i }).first();
-
-    // Set up dialog handler before clicking delete (native confirm dialog)
-    this.page.once('dialog', async (dialog) => {
-      await dialog.accept();
-    });
-
-    await deleteBtn.click();
+    // Delete sits in the row's "More actions" menu and asks in the app.
+    await provider.getByRole('button', { name: /more actions/i }).click();
+    await this.page.getByRole('menuitem', { name: /delete/i }).click();
+    await acceptConfirm(this.page);
 
     // Wait for the provider to be removed from the list
     await this.page.waitForTimeout(1000);

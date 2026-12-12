@@ -4,6 +4,7 @@ import { isNginxReloadRefusal } from '../../api/client';
 import { applyDNSEntriesNow } from '../../api/dnsEntries';
 import type { DNSApplyState } from '../../types/dnsEntries';
 import { HelpTip } from '../common/HelpTip';
+import { Button, Notice } from '../ui';
 import { formatDnsTime } from '../common/dns/dnsName';
 import { applyOutcomeTone, DNS_APPLY_OUTCOMES, type DnsNotice } from './dnsEntryOverview';
 
@@ -19,7 +20,7 @@ interface DnsEntryApplyBarProps {
  * file and nginx's message arrive only for callers with proxy:read.
  */
 export default function DnsEntryApplyBar({ apply, canWrite, onMessage }: DnsEntryApplyBarProps) {
-  const { t, i18n } = useTranslation('dnsEntries');
+  const { t, i18n } = useTranslation(['dnsEntries', 'common']);
   const queryClient = useQueryClient();
   const time = (iso: string | null) => formatDnsTime(iso, i18n.language);
 
@@ -59,59 +60,52 @@ export default function DnsEntryApplyBar({ apply, canWrite, onMessage }: DnsEntr
     : '';
 
   return (
-    <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-slate-700 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 space-y-1 text-sm">
-        <p className="text-slate-700 dark:text-slate-200">
+    <div className="flex flex-col gap-3 border-b border-subtle pb-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-1 text-sm">
+        <p className="text-fg">
           {apply.last_dns_reload_at
             ? t('overview.apply.lastReload', { time: time(apply.last_dns_reload_at) })
             : t('overview.apply.noReload')}
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span
-            className={apply.pending_additions > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400'}
-          >
+          <span className={apply.pending_additions > 0 ? 'text-warning' : 'text-fg-muted'}>
             {t('overview.apply.pendingAdditions', { count: apply.pending_additions })}
           </span>
-          <div className="inline-flex items-center">
-            <span
-              className={
-                apply.revoke_pending > 0 ? 'font-semibold text-red-700 dark:text-red-300' : 'text-slate-500 dark:text-slate-400'
-              }
-            >
+          <span className="inline-flex items-center">
+            <span className={apply.revoke_pending > 0 ? 'font-semibold text-danger' : 'text-fg-muted'}>
               {t('overview.apply.revokePending', { count: apply.revoke_pending })}
             </span>
             <HelpTip contentKey="overview.apply.revokePendingHelp" ns="dnsEntries" />
-          </div>
+          </span>
         </div>
         {apply.blocked_outcome && (
-          <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800 dark:border-red-800/60 dark:bg-red-900/20 dark:text-red-200">
-            <p className="font-medium">{t('overview.apply.blockedTitle', { reason: blockedReason })}</p>
+          <Notice tone="danger" className="mt-2">
+            <p className="font-semibold">{t('overview.apply.blockedTitle', { reason: blockedReason })}</p>
             {apply.blocking_file && (
-              <p className="mt-1 break-all font-mono text-xs">
+              <p className="mt-1 font-mono text-caption [overflow-wrap:anywhere]">
                 {t('overview.apply.blockingFile', { file: apply.blocking_file })}
               </p>
             )}
-            {apply.blocked_detail && <p className="mt-1 break-all font-mono text-xs">{apply.blocked_detail}</p>}
+            {apply.blocked_detail && <p className="mt-1 font-mono text-caption [overflow-wrap:anywhere]">{apply.blocked_detail}</p>}
             {apply.next_retry_at && (
-              <p className="mt-1 text-xs">{t('overview.apply.nextRetry', { time: time(apply.next_retry_at) })}</p>
+              <p className="mt-1 text-caption">{t('overview.apply.nextRetry', { time: time(apply.next_retry_at) })}</p>
             )}
-          </div>
+          </Notice>
         )}
       </div>
-      {canWrite && (
-        <div className="flex shrink-0 items-center">
-          <button
-            type="button"
-            data-testid="dns-entries-apply"
-            onClick={() => applyNow.mutate()}
-            disabled={applyNow.isPending}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
-          >
-            {applyNow.isPending ? t('overview.apply.applying') : t('overview.apply.button')}
-          </button>
-          <HelpTip contentKey="overview.apply.buttonHelp" ns="dnsEntries" />
-        </div>
-      )}
+      {/* Says what the button does before it is pressed: it reloads nginx. */}
+      <div className="flex shrink-0 flex-col gap-1 sm:max-w-72 sm:items-end">
+        <Button
+          data-testid="dns-entries-apply"
+          onClick={() => applyNow.mutate()}
+          disabled={!canWrite}
+          title={canWrite ? undefined : t('common:noPermission')}
+          loading={applyNow.isPending}
+        >
+          {applyNow.isPending ? t('overview.apply.applying') : t('overview.apply.button')}
+        </Button>
+        <p className="text-caption text-fg-muted sm:text-end">{t('overview.apply.buttonHelp')}</p>
+      </div>
     </div>
   );
 }

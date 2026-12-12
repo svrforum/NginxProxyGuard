@@ -26,22 +26,22 @@ export class CertificatesPage extends BasePage {
     super(page);
 
     // Sub-navigation tabs
-    this.listTab = page.locator('button, [role="tab"]').filter({ hasText: /list|certificate/i }).first();
-    this.historyTab = page.locator('button, [role="tab"]').filter({ hasText: /history/i }).first();
-    this.dnsProvidersTab = page.locator('button, [role="tab"]').filter({ hasText: /dns.*provider/i }).first();
+    this.listTab = this.subPageLink('/certificates/list');
+    this.historyTab = this.subPageLink('/certificates/history');
+    this.dnsProvidersTab = this.subPageLink('/certificates/dns-providers');
 
     // Certificate list
-    this.certificateList = page.locator('main .space-y-4, main .grid, main > div').first();
-    this.certificateItems = page.locator('[class*="card"], .bg-white.rounded').filter({
-      has: page.locator('text=/\\.(com|local|net|org|io)|certificate|ssl/i'),
-    });
+    // One list, one row per certificate (CertificateRow).
+    this.certificateList = page.locator('main ul').filter({ has: page.getByTestId('certificate-row') }).first();
+    this.certificateItems = page.getByTestId('certificate-row');
     this.addCertificateButton = page.locator('button').filter({ hasText: /new certificate|add.*certificate/i }).first();
     this.emptyState = page.locator('text=/no.*certificate|empty|no.*data/i');
 
     // Certificate details
-    this.certificateDomain = page.locator('[class*="domain"], .font-medium');
-    this.certificateExpiry = page.locator('text=/expire|valid.*until/i');
-    this.certificateStatus = page.locator('[class*="status"], .badge');
+    // Line one of a row is the domain; line two the status, expiry and provider badges.
+    this.certificateDomain = this.certificateItems.locator('span.font-semibold');
+    this.certificateExpiry = this.certificateItems.getByText(/^Expires\b/);
+    this.certificateStatus = this.certificateItems.getByText(/^(Issued|Pending|Expired|Error|Renewing)$/);
   }
 
   /**
@@ -94,23 +94,20 @@ export class CertificatesPage extends BasePage {
    * Switch to list tab.
    */
   async switchToList(): Promise<void> {
-    await this.listTab.click();
-    await this.page.waitForURL(/\/certificates\/list/);
+    await this.openSubPage('/certificates/list');
   }
 
   /**
    * Switch to history tab.
    */
   async switchToHistory(): Promise<void> {
-    await this.historyTab.click();
-    await this.page.waitForURL(/\/certificates\/history/);
+    await this.openSubPage('/certificates/history');
   }
 
   /**
    * Switch to DNS providers tab.
    */
   async switchToDnsProviders(): Promise<void> {
-    await this.dnsProvidersTab.click();
-    await this.page.waitForURL(/\/certificates\/dns-providers/);
+    await this.openSubPage('/certificates/dns-providers');
   }
 }

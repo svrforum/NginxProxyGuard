@@ -34,7 +34,7 @@ test.describe('Proxy Host Sync', () => {
     await dashboardPage.syncAllButton.click();
 
     // Should show sync progress modal
-    const syncModal = page.locator('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]');
+    const syncModal = page.locator('[role="dialog"]');
     await expect(syncModal).toBeVisible({ timeout: TIMEOUTS.medium });
 
     // Wait for sync to complete
@@ -56,7 +56,7 @@ test.describe('Proxy Host Sync', () => {
     await dashboardPage.syncAllButton.click();
 
     // Wait for sync to complete
-    const syncModal = page.locator('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]');
+    const syncModal = page.locator('[role="dialog"]');
     await expect(syncModal).toBeVisible();
 
     // Wait for success indicator
@@ -71,7 +71,7 @@ test.describe('Proxy Host Sync', () => {
     await dashboardPage.syncAllButton.click();
 
     // Sync should complete (even if no hosts)
-    const syncModal = page.locator('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]');
+    const syncModal = page.locator('[role="dialog"]');
     await expect(syncModal).toBeVisible();
 
     // Wait for completion
@@ -98,7 +98,7 @@ test.describe('Proxy Host Sync', () => {
     await listPage.syncAllButton.click();
 
     // Wait for sync to complete
-    await page.waitForSelector('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]', { state: 'visible' });
+    await page.waitForSelector('[role="dialog"]', { state: 'visible' });
     await page.waitForFunction(
       () => !document.querySelector('[class*="animate-spin"]'),
       { timeout: TIMEOUTS.veryLong }
@@ -115,7 +115,7 @@ test.describe('Proxy Host Sync', () => {
     await dashboardPage.goto();
     await dashboardPage.syncAllButton.click();
 
-    const syncModal = page.locator('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]');
+    const syncModal = page.locator('[role="dialog"]');
     await expect(syncModal).toBeVisible();
 
     // Wait for sync to complete
@@ -133,7 +133,7 @@ test.describe('Proxy Host Sync', () => {
     await dashboardPage.goto();
     await dashboardPage.syncAllButton.click();
 
-    const syncModal = page.locator('.fixed.inset-0[class*="bg-black/50"], [class*="modal"], [role="dialog"]');
+    const syncModal = page.locator('[role="dialog"]');
     await expect(syncModal).toBeVisible();
 
     // Wait for sync to complete

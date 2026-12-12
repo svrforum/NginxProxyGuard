@@ -11,7 +11,9 @@
         "addRule": "규칙 추가",
         "removeRule": "규칙 제거",
         "addUser": "사용자 추가",
-        "removeUser": "삭제"
+        "removeUser": "삭제",
+        "more": "더보기",
+        "discard": "버리기"
     },
     "form": {
         "newTitle": "새 접근 목록",
@@ -53,7 +55,6 @@
     "list": {
         "title": "접근 목록 (IP 허용/차단)",
         "name": "이름",
-        "rules": "규칙",
         "options": "옵션",
         "actions": "작업",
         "empty": "구성된 접근 목록이 없습니다. IP 기반 접근 제어를 관리하려면 목록을 생성하세요.",
@@ -64,7 +65,15 @@
         "passAuth": "인증 전달",
         "domainsTitle": "도메인 허용 (IP 규칙 다음에 확인)",
         "needsReview": "검토 필요",
-        "authUsers": "사용자 {{count}}명"
+        "authUsers": "사용자 {{count}}명",
+        "search": "이름·항목 검색...",
+        "clearSearch": "검색 초기화",
+        "noResults": "검색 결과가 없습니다",
+        "noResultsDescription": "'{{query}}'에 해당하는 접근 목록이 없습니다",
+        "usedBy_other": "사용 중: 호스트 {{count}}개",
+        "unused": "사용 중인 호스트 없음",
+        "moreHosts": "+{{count}}",
+        "usedByTitle": "이 목록을 쓰는 호스트"
     },
     "messages": {
         "deleteConfirm": "이 접근 목록을 삭제하시겠습니까?",
@@ -75,7 +84,12 @@
         "reloadRejectedSave": "접근 목록은 저장됐지만 nginx가 새 설정을 받아들이지 않았습니다. 아래 이유를 확인하세요.",
         "reloadRejectedDelete": "접근 목록은 삭제됐지만 nginx가 새 설정을 받아들이지 않았습니다. 아래 이유를 확인하세요.",
         "reloadRejectedConfirm": "도메인은 다시 허용됐지만 nginx가 새 설정을 받아들이지 않았습니다. 아래 이유를 확인하세요.",
-        "fixUsers": "표시된 사용자를 고친 뒤 다시 저장하세요."
+        "fixUsers": "표시된 사용자를 고친 뒤 다시 저장하세요.",
+        "deleteConfirmNamed": "'{{name}}' 접근 목록을 삭제할까요?",
+        "deleteWarning": "이 목록을 쓰던 호스트는 이 목록의 제한 없이 열립니다. 되돌릴 수 없습니다.",
+        "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
+        "deleteUsedBy_other": "지금 이 목록을 쓰는 호스트 {{count}}개:",
+        "deleteUnused": "지금 이 목록을 쓰는 호스트는 없습니다."
     },
     "errors": {
         "hostname_needs_kind": "도메인은 도메인 항목으로 넣으세요.",

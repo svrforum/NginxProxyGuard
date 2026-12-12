@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ApiError } from '../../../api/client';
 import type { DNSConfirmRequest, DNSEntryStatus } from '../../../types/dnsEntries';
 import { HelpTip } from '../HelpTip';
-import { XIcon } from '../listui';
+import { IconButton, IconX, Notice } from '../../ui';
 import { DnsConfirmDialog } from './DnsConfirmDialog';
 import { DnsEntryStatusList, type DnsEntryRow } from './DnsEntryStatusList';
 import { DnsNameInput } from './DnsNameInput';
@@ -91,54 +91,50 @@ export function DnsHostnamesField({
   }, [confirming]);
 
   return (
-    <div data-testid="dns-hostnames-field" className="space-y-2">
-      <div className="flex items-center gap-2">
-        <h4 className="text-sm font-medium text-slate-900 dark:text-white">{t('field.title')}</h4>
+    <div data-testid="dns-hostnames-field" className="flex min-w-0 flex-col gap-2">
+      <h4 className="inline-flex items-center text-label text-fg-muted">
+        {t('field.title')}
         <HelpTip contentKey="field.help" ns="dnsEntries" />
-      </div>
+      </h4>
 
       {note && (
-        <div
-          role="note"
-          className="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs text-sky-900 dark:border-sky-800/60 dark:bg-sky-900/20 dark:text-sky-200"
-        >
+        <div role="note" className="rounded-control bg-well px-3.5 py-2.5 text-caption text-fg-muted">
           {note}
         </div>
       )}
 
       <DnsNameInput names={names} onChange={onChange} errors={errors} disabled={disabled} readOnly={!canWrite} />
-      {!canWrite && <p className="text-xs text-slate-500 dark:text-slate-400">{t('field.readOnly')}</p>}
+      {!canWrite && <p className="text-caption text-fg-subtle">{t('field.readOnly')}</p>}
 
       {rows.length > 0 && (
         <DnsEntryStatusList entries={rows} canConfirm={canWrite} onConfirm={(hostname) => setConfirming(hostname)} />
       )}
 
       {names.length > 0 && (
-        <p className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <p className="flex items-start gap-1.5 text-caption text-fg-subtle">
           <span>{t('guide.common')}</span>
           <HelpTip contentKey="guide.ipv6" ns="dnsEntries" />
         </p>
       )}
 
       {refusal && (
-        <div
+        <Notice
+          tone="warning"
           role="status"
-          className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200"
+          action={
+            <IconButton
+              variant="ghost"
+              size="sm"
+              icon={<IconX />}
+              onClick={() => setRefusal(null)}
+              aria-label={t('common:buttons.close')}
+              title={t('common:buttons.close')}
+            />
+          }
         >
-          <div className="min-w-0 flex-1">
-            <p>{t('field.confirmReloadRejected')}</p>
-            {refusal.details && <p className="mt-1 break-all font-mono text-xs">{refusal.details}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={() => setRefusal(null)}
-            aria-label={t('common:buttons.close')}
-            title={t('common:buttons.close')}
-            className="rounded p-1 opacity-70 hover:opacity-100"
-          >
-            <XIcon />
-          </button>
-        </div>
+          <p>{t('field.confirmReloadRejected')}</p>
+          {refusal.details && <p className="mt-1 break-all font-mono text-caption">{refusal.details}</p>}
+        </Notice>
       )}
 
       {/* On document.body: a modal around the field would otherwise hold the

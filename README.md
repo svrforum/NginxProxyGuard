@@ -16,7 +16,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/svrforum/NginxProxyGuard?style=for-the-badge&logo=github&color=gold)](https://github.com/svrforum/NginxProxyGuard/stargazers)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/u/svrforum)
 
-[![Nginx](https://img.shields.io/badge/Nginx-1.30.4-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
+[![Nginx](https://img.shields.io/badge/Nginx-1.30.7-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
 [![ModSecurity](https://img.shields.io/badge/ModSecurity-v3.0.15-red?style=for-the-badge)](https://modsecurity.org/)
 [![OWASP CRS](https://img.shields.io/badge/OWASP_CRS-v4.26.0-orange?style=for-the-badge)](https://coreruleset.org/)
 [![HTTP/3](https://img.shields.io/badge/HTTP/3-QUIC-blue?style=for-the-badge)]()
@@ -48,6 +48,8 @@
 
 **Robust Security, Easy Management** - Reduced Nginx complexity, maximized security
 
+![Proxy host list](./docs/images/proxy-hosts.en.png)
+
 ### 🔒 SSL Automation
 Let's Encrypt integration with automatic renewal. Supports wildcard certificates via DNS-01 challenge. Multiple DNS providers supported: **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud**.
 
@@ -59,14 +61,20 @@ Block 80+ malicious bots and 50+ AI crawlers automatically. Search engine allowl
 ### 📊 Intuitive Dashboard
 Real-time traffic monitoring, security block logs, certificate status, and server health at a glance.
 
+![Dashboard](./docs/images/dashboard.en.png)
+
 ### 🌍 GeoIP Access Control
 Block or allow traffic by country with interactive world map visualization. MaxMind GeoIP2 integration with auto-update.
 
 ### 📝 Log Viewer & Analytics
 Analyze Nginx access/error logs with powerful filtering and exclusion patterns. **TimescaleDB** time-series optimization with automatic compression.
 
+![WAF events log](./docs/images/waf-events.en.png)
+
 ### 🛡️ Web Application Firewall
 ModSecurity v3 with OWASP Core Rule Set v4.26. Paranoia Level 1-4, a global WAF default with per-host override, rule exclusions that are global or per host and can be scoped host-wide, to a URI path, or to a single argument, plus exploit blocking rules.
+
+![Security tab of the proxy host editor](./docs/images/host-security.en.png)
 
 ### ⚡ Rate Limiting
 Protect against DDoS and brute-force attacks with configurable rate limits per IP, URI, or IP+URI combination.
@@ -79,9 +87,9 @@ Manage Nginx `stream` reverse proxies from the same UI. Supports TCP and UDP lis
 
 **Stream security scope** — `stream` operates at L4 (TCP/UDP), so HTTP-layer protections do **not** apply: ModSecurity (WAF), exploit blocking, bot filter, URI blocking, rate limit, and access lists are HTTP-only. IP-based controls (banned IPs) work at L4 and are auto-injected. fail2ban and GeoIP for stream listeners are tracked as follow-ups.
 
-> Stream traffic is logged to `/var/log/nginx/stream_access.log` (and `stream_error.log`) inside the nginx container. LogCollector ingestion of stream traffic into the NPG dashboard is tracked as a follow-up; for now use `docker logs npg-proxy` or read the file directly.
+> Stream sessions are collected into NPG's logs (**Logs → Stream**). nginx writes them to `/etc/nginx/logs/stream_raw.log` (and errors to `/var/log/nginx/stream_error.log`) inside the nginx container.
 
-> `worker_connections` is shared between HTTP and stream listeners. Large numbers of long-lived stream sessions can pressure HTTP capacity — increase `worker_connections` (Settings → Global → "Apply recommended" raises it to 8192) if you run heavy stream workloads.
+> `worker_connections` is shared between HTTP and stream listeners. Large numbers of long-lived stream sessions can pressure HTTP capacity — increase `worker_connections` (Settings → Global Settings → "Apply recommended" raises it to 8192) if you run heavy stream workloads.
 
 > `CustomStreamConfig` (Advanced tab) accepts raw nginx `stream` directives and can bind arbitrary ports on any interface. Treat it as an admin-only capability.
 
@@ -165,7 +173,7 @@ Also since June: saved log filter presets (v2.33.0), a per-IP activity view for 
 
 | Technology | Purpose |
 |------------|---------|
-| **Nginx 1.30.4** | High-performance HTTP and stream reverse proxy core with HTTP/3 & QUIC support |
+| **Nginx 1.30.7** | High-performance HTTP and stream reverse proxy core with HTTP/3 & QUIC support |
 | **TimescaleDB (PostgreSQL 17)** | Time-series-optimized database with automatic log compression |
 | **Valkey 9** | Redis-compatible high-speed caching and session management (optional — without it the API caches in its own bounded memory) |
 | **Go 1.26 (Echo v4)** | Backend API with efficient resource management and concurrency |

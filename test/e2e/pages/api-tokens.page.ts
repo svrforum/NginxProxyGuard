@@ -1,14 +1,15 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
+import { acceptConfirm } from '../utils/confirm-dialog';
 
 /**
  * API Tokens management page object model.
  * API Tokens is a tab inside the Account Settings modal (.fixed.inset-0).
  * The create form is inline (toggled by "Create Token" button), not a sub-modal.
- * After creation, a separate modal (.fixed.inset-0 z-50) shows the generated token.
- * Token list uses a <table> with <tr> rows.
- * Delete and revoke use native confirm() dialogs.
+ * After creation, a panel in the same tab (data-testid="api-token-created") shows the generated token.
+ * Each token is a row (data-testid="api-token-row"); delete sits in the row's "More actions" menu.
+ * Delete and revoke ask through the app's confirm dialog.
  */
 export class ApiTokensPage extends BasePage {
   // The Account Settings modal container
@@ -53,11 +54,10 @@ export class ApiTokensPage extends BasePage {
     this.accountModal = page.locator('.fixed.inset-0').first();
 
     // Token list - table rows within the API tokens tab
-    this.tokenTable = page.locator('table').first();
-    this.tokenRows = page.locator('table tbody tr').filter({
-      hasNot: page.locator('td[colspan]'), // Exclude the "no tokens" empty state row
-    });
-    this.emptyState = page.locator('td[colspan]').filter({ hasText: /no.*token|empty/i });
+    // The token list, or the empty state when there are none.
+    this.tokenTable = page.getByTestId('api-token-row').first().or(page.getByTestId('api-token-empty'));
+    this.tokenRows = page.getByTestId('api-token-row');
+    this.emptyState = page.getByTestId('api-token-empty');
     this.loadingState = page.locator('.animate-spin');
 
     // Create form toggle button - the "Create Token" button in the header area
@@ -78,17 +78,20 @@ export class ApiTokensPage extends BasePage {
     // Individual permission checkboxes (inside the form's permission grid)
     this.permissionCheckboxes = page.locator('form input[type="checkbox"]');
 
-    // Token display modal (appears after successful creation, separate .fixed.inset-0 with z-50)
-    this.tokenDisplayModal = page.locator('.fixed.inset-0.bg-black');
-    this.tokenDisplay = page.locator('.fixed.inset-0 code').first();
-    this.copyTokenButton = page.locator('.fixed.inset-0 button').filter({ hasText: /copy/i }).first();
+    // Token display panel (appears in the tab after successful creation)
+    this.tokenDisplayModal = page.getByTestId('api-token-created');
+    this.tokenDisplay = page.getByTestId('api-token-created-value');
+    this.copyTokenButton = this.tokenDisplayModal.getByRole('button', { name: /copy|복사/i });
     this.tokenWarning = page.locator('text=/won.*t.*shown.*again|copy.*safe/i');
     // The token display modal has z-50 and bg-black, its Close button is at the bottom
-    this.closeTokenModalButton = page.locator('.fixed.inset-0.bg-black button, .fixed.inset-0 .bg-black button').filter({ hasText: /close|닫기/i }).first();
+    this.closeTokenModalButton = this.tokenDisplayModal.getByRole('button', { name: /^(close|닫기)$/i });
 
     // Status messages
     this.successMessage = page.locator('text=/success|created|generated/i');
-    this.errorMessage = page.locator('.text-red-500, .text-red-600, [class*="error"]');
+    // Inside the Account Settings dialog only. The dashboard behind it can show
+    // an alert of its own (the disk-space banner), which made save() return at
+    // once and the next check race the token panel.
+    this.errorMessage = page.locator('[role="dialog"]').first().locator('[role="alert"]');
   }
 
   /**
@@ -97,14 +100,12 @@ export class ApiTokensPage extends BasePage {
   async goto(): Promise<void> {
     await super.goto('/dashboard');
     await this.page.waitForLoadState('networkidle');
-    // Click the username button in the header to open Account Settings modal
-    const userButton = this.page.locator('header button').filter({
-      has: this.page.locator('.text-sm.font-medium'),
-    }).first();
+    // The account row in the sidebar foot opens the Account Settings dialog.
+    const userButton = this.accountButton;
     await userButton.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
     await userButton.click();
     // Wait for modal to appear
-    await this.page.locator('.fixed.inset-0, [role="dialog"]').first()
+    await this.page.locator('[role="dialog"]').first()
       .waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
     // Click the API Tokens tab
     const apiTokensTab = this.page.locator('button').filter({ hasText: /api.*token/i }).first();
@@ -147,7 +148,7 @@ export class ApiTokensPage extends BasePage {
    * Get token row by name.
    */
   getTokenByName(name: string): Locator {
-    return this.page.locator('table tbody tr').filter({
+    return this.tokenRows.filter({
       hasText: name,
     }).first();
   }
@@ -291,16 +292,15 @@ export class ApiTokensPage extends BasePage {
   }
 
   /**
-   * Revoke a token by name. Uses native confirm() dialog.
+   * Revoke a token by name. Asks through the app's confirm dialog.
    */
   async revokeToken(name: string): Promise<void> {
     const tokenRow = this.getTokenByName(name);
     // Match both English "Revoke" and Korean "비활성화"
     const revokeBtn = tokenRow.locator('button').filter({ hasText: /revoke|비활성화/i }).first();
 
-    // Use Playwright's dialog event handler to accept the confirm dialog
-    this.page.once('dialog', dialog => dialog.accept());
     await revokeBtn.click();
+    await acceptConfirm(this.page);
 
     // Wait for the mutation to complete
     await this.page.waitForTimeout(3000);
@@ -308,16 +308,15 @@ export class ApiTokensPage extends BasePage {
   }
 
   /**
-   * Delete a token by name. Uses native confirm() dialog.
+   * Delete a token by name. Delete is in the row's "More actions" menu and
+   * asks through the app's confirm dialog.
    */
   async deleteToken(name: string): Promise<void> {
     const tokenRow = this.getTokenByName(name);
+    await tokenRow.getByRole('button', { name: /more actions|더보기/i }).click();
     // Match both English "Delete" and Korean "삭제"
-    const deleteBtn = tokenRow.locator('button').filter({ hasText: /delete|삭제/i }).first();
-
-    // Use Playwright's dialog event handler to accept the confirm dialog
-    this.page.once('dialog', dialog => dialog.accept());
-    await deleteBtn.click();
+    await this.page.getByRole('menuitem', { name: /delete|삭제/i }).click();
+    await acceptConfirm(this.page);
 
     // Wait for the token row to be removed from the DOM after React Query refetches
     await tokenRow.waitFor({ state: 'hidden', timeout: TIMEOUTS.medium });
@@ -336,8 +335,7 @@ export class ApiTokensPage extends BasePage {
    */
   async getTokenLastUsed(name: string): Promise<string | null> {
     const tokenRow = this.getTokenByName(name);
-    // Last used is in the 4th column (index 3)
-    const lastUsedCell = tokenRow.locator('td').nth(3);
+    const lastUsedCell = tokenRow.getByTestId('api-token-last-used');
     if (await lastUsedCell.isVisible()) {
       return await lastUsedCell.textContent();
     }

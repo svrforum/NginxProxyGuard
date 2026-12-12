@@ -1,31 +1,47 @@
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HelpTip } from '../common/HelpTip';
+import { Checkbox, Field, cx } from '../ui';
 
-// Common input class
-export const inputClass = "mt-1 w-full px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors";
+/** A field's label with its help button (settings namespace, help.global.<key>). */
+function FieldLabel({ settingKey }: { settingKey: string }) {
+  const { t } = useTranslation('settings');
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {t(`global.fields.${settingKey}.label`)}
+      <HelpTip contentKey={`help.global.${settingKey}`} ns="settings" />
+    </span>
+  );
+}
 
+/**
+ * Label (+ help) → control → hint. The wrapper keeps the `group` class: the
+ * E2E page object finds the proxy buffering selects through `div.group`.
+ */
 export function SettingField({
   settingKey,
   children,
-  className = '',
+  className,
+  note,
 }: {
   settingKey: string;
-  children: React.ReactNode;
+  children: React.ReactElement;
   className?: string;
+  /** A remark under the hint about the value now chosen (e.g. a side effect). */
+  note?: ReactNode;
 }) {
   const { t } = useTranslation('settings');
   return (
-    <div className={`${className} group`}>
-      <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-2">
-        {t(`global.fields.${settingKey}.label`)}
-        <HelpTip contentKey={`help.global.${settingKey}`} ns="settings" />
-      </label>
-      {children}
-      <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{t(`global.fields.${settingKey}.description`)}</p>
+    <div className={cx('group flex min-w-0 flex-col gap-1.5', className)}>
+      <Field label={<FieldLabel settingKey={settingKey} />} hint={t(`global.fields.${settingKey}.description`)}>
+        {children}
+      </Field>
+      {note}
     </div>
   );
 }
 
+/** An option saved with the form: a checkbox in a plain row, its hint under the label. */
 export function CheckboxField({
   settingKey,
   checked,
@@ -36,23 +52,47 @@ export function CheckboxField({
   onChange: (checked: boolean) => void;
 }) {
   const { t } = useTranslation('settings');
+  const hintId = useId();
   return (
-    <div className="py-3 px-4 rounded-lg bg-slate-50 dark:bg-slate-700/30 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-      <label className="flex items-start gap-3 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-          className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0 bg-white dark:bg-slate-700"
-        />
-        <div className="flex-1">
-          <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            {t(`global.fields.${settingKey}.label`)}
-            <HelpTip contentKey={`help.global.${settingKey}`} ns="settings" />
+    <div className="flex min-w-0 flex-col gap-1">
+      <Checkbox
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={hintId}
+        label={
+          <span className="text-body font-semibold">
+            <FieldLabel settingKey={settingKey} />
           </span>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{t(`global.fields.${settingKey}.description`)}</p>
+        }
+      />
+      <p id={hintId} className="ps-[30px] text-caption text-fg-subtle">
+        {t(`global.fields.${settingKey}.description`)}
+      </p>
+    </div>
+  );
+}
+
+/** A titled group of fields inside a tab; `divided` draws the rule above it. */
+export function SettingGroup({
+  title,
+  description,
+  divided = false,
+  children,
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  divided?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cx('flex flex-col gap-4', divided && 'border-t border-subtle pt-6')}>
+      {(title || description) && (
+        <div>
+          {title && <h3 className="text-base leading-[1.35] font-bold tracking-[-0.01em] text-fg">{title}</h3>}
+          {description && <p className="mt-0.5 text-caption text-fg-subtle">{description}</p>}
         </div>
-      </label>
+      )}
+      {children}
     </div>
   );
 }

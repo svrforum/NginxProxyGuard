@@ -42,6 +42,8 @@
     "save": "Save"
   },
   "editModal": {
+    "discardConfirm": "Discard your unsaved changes and close?",
+    "discard": "Discard",
     "title": "Fail2ban Settings - {{host}}"
   },
   "global": {
@@ -49,7 +51,7 @@
     "subtitle": "Automatic banning for requests that matched no host",
     "intro": "Counts requests that arrived by IP address, or with a hostname you have not configured. Those belong to no proxy host, so a per-host jail structurally cannot see them — which is why putting 444 in a host's fail codes never did anything.",
     "hostsFollow": "Max retries, find time and ban time also apply to hosts set to follow the global settings, even with \"Enable global fail2ban\" off. Fail codes and action are used by this jail only.",
-    "blastRadius": "⚠️ Bans created here apply to **every host at once**. A false positive affects all your sites, not one. That is why it ships disabled, and why starting with \"Log Only\" — which records without banning — is the safer order. Watch the log for a few days, confirm only the traffic you want is being caught, then switch it on.",
+    "blastRadius": "Bans created here apply to **every host at once**. A false positive affects all your sites, not one. That is why it ships disabled, and why starting with \"Log Only\" — which records without banning — is the safer order. Watch the log for a few days, confirm only the traffic you want is being caught, then switch it on.",
     "excluded": "Not counted: domains you configured as redirect hosts (those are your hosts, and their visitors are not scanners), requests too malformed for the hostname to be read (the option below counts the binary ones), NPG's own self-checks, and loopback or trusted-proxy addresses.",
     "enable": "Enable global fail2ban",
     "enableHelp": "If a CDN or reverse proxy sits in front of NPG, configure Settings → Trusted Proxies first. Without it every request appears to come from that proxy, and banning its address blocks every visitor behind it on every host.",

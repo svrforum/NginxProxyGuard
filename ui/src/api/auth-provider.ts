@@ -9,6 +9,20 @@ export async function getAuthProviders(page = 1, perPage = 100): Promise<{ data:
   return res.json();
 }
 
+// One page is at most 100 providers; the provider page lists every one, so a
+// 101st stays reachable. A provider that moves between pages while they are
+// read is kept once.
+export async function getAllAuthProviders(): Promise<AuthProvider[]> {
+  const perPage = 100;
+  const providers = new Map<string, AuthProvider>();
+  for (let page = 1; ; page++) {
+    const { data, total } = await getAuthProviders(page, perPage);
+    const onPage = data ?? [];
+    for (const provider of onPage) providers.set(provider.id, provider);
+    if (onPage.length < perPage || page * perPage >= total) return [...providers.values()];
+  }
+}
+
 export async function getAuthProvider(id: string): Promise<AuthProvider> {
   const res = await fetch(`${API_BASE}/auth-providers/${id}`, { headers: getAuthHeaders() });
   if (!res.ok) throw new Error('Failed to fetch auth provider');

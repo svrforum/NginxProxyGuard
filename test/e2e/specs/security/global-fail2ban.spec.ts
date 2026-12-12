@@ -314,7 +314,7 @@ test.describe('Global fail2ban jail (#275)', () => {
     await page.goto('/waf/global-fail2ban');
     const select = page.locator('select:has(option[value="-1"])').first();
     await select.selectOption('-1');
-    const seconds = select.locator('xpath=following-sibling::input[@type="number"]');
+    const seconds = page.getByRole('spinbutton', { name: /^(Custom \(seconds\)|직접 입력 \(초\))$/ });
     await expect(seconds).toBeVisible();
     await expect(select).toHaveValue('-1');
     await seconds.fill('5400');

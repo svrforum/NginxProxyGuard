@@ -36,7 +36,8 @@
     "blockIo": "Block I/O",
     "totalCpu": "Total CPU",
     "totalMemory": "Total Memory",
-    "cloudflareTunnel": "Cloudflare Tunnel"
+    "cloudflareTunnel": "Cloudflare Tunnel",
+    "storage": "Storage"
   },
   "stats": {
     "blockedRequests": "Blocked Requests",
@@ -46,7 +47,8 @@
     "requests": "Requests",
     "bandwidth": "Bandwidth",
     "avgResponseTime": "Avg Response Time",
-    "errorRate": "Error Rate"
+    "errorRate": "Error Rate",
+    "errorRateHelp": "Share of the last 24 hours' requests answered with a 4xx or 5xx status (from the hourly totals). Requests NPG blocked (403, 429 …) and missing paths (404) count too, so a public server that scanners visit shows a high rate."
   },
   "security": {
     "title": "Security (24h)",
@@ -91,7 +93,17 @@
     "intensity": "Intensity",
     "low": "Low",
     "high": "High",
-    "legendTotal": "Total requests"
+    "legendTotal": "Total requests",
+    "regions": {
+      "northAmerica": "North America",
+      "southAmerica": "South America",
+      "europe": "Europe",
+      "russia": "Russia",
+      "africa": "Africa",
+      "middleEast": "Middle East",
+      "asia": "Asia",
+      "oceania": "Oceania"
+    }
   },
   "storage": {
     "banner": {
@@ -134,5 +146,20 @@
       "docker_unavailable": "Docker is not reachable from the API"
     },
     "stalled": "Not answering, so not measured (a hung network mount?): {{disks}}"
+  },
+  "links": {
+    "errorRate": "Error rate {{value}}%: view logs",
+    "blockedRequests_one": "View logs of {{count, number}} blocked request",
+    "blockedRequests_other": "View logs of {{count, number}} blocked requests",
+    "blockedIps_one": "View logs of {{count, number}} blocked unique IP",
+    "blockedIps_other": "View logs of {{count, number}} blocked unique IPs",
+    "bannedIps_one": "View {{count, number}} banned IP",
+    "bannedIps_other": "View {{count, number}} banned IPs",
+    "hostLogs_one": "View logs of {{count, number}} request to {{host}}",
+    "hostLogs_other": "View logs of {{count, number}} requests to {{host}}",
+    "ipLogs_one": "View logs of {{count, number}} request from {{ip}}",
+    "ipLogs_other": "View logs of {{count, number}} requests from {{ip}}",
+    "expiring_one": "View {{count, number}} certificate expiring soon",
+    "expiring_other": "View {{count, number}} certificates expiring soon"
   }
 }

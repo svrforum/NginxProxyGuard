@@ -82,103 +82,161 @@ func generateChallengePageHTML(data map[string]interface{}) string {
 		htmlLang = "ko"
 	}
 
+	// The page is drawn in the theme the admin chose for the CAPTCHA widget,
+	// not the visitor's system theme: the widget follows the same setting.
+	colorScheme := "light"
+	if theme == "dark" {
+		colorScheme = "dark"
+	}
+
 	return `<!DOCTYPE html>
 <html lang="` + htmlLang + `">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="` + colorScheme + `">
     <title>` + escapeHTML(pageTitle) + ` - Nginx Proxy Guard</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     ` + captchaScript + `
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        /* Tokens copied from ui/src/index.css (light :root, dark .dark). */
+        :root {
+` + challengePageTokens(theme) + `
+        }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: ` + getBackgroundColor(theme) + `;
-            color: ` + getTextColor(theme) + `;
+            margin: 0;
             min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            padding: 24px;
+            background: var(--bg-page);
+            color: var(--text-fg);
+            font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+            font-size: 15px;
+            line-height: 1.55;
+            word-break: keep-all;
+            overflow-wrap: break-word;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* The provider widget is 300-304px wide: below 352px the page gives up
+           side padding so the card (and the widget row) stays that wide. */
+        @media (max-width: 351px) { body { padding-left: 8px; padding-right: 8px; } }
+        .container, .footer { width: 100%; max-width: 420px; }
+        .container {
+            padding: 24px;
+            border: 1px solid transparent;
+            border-radius: 20px;
+            background: var(--bg-surface);
+            text-align: center;
+        }
+        .logo {
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
-        }
-        .container {
-            background: ` + getCardColor(theme) + `;
-            border-radius: 16px;
-            padding: 40px;
-            max-width: 480px;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-        .logo {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 24px;
-        }
-        .logo img { width: 100%; height: 100%; object-fit: contain; }
-        .brand { font-size: 0.75rem; color: ` + getSubtextColor(theme) + `; margin-bottom: 20px; letter-spacing: 0.5px; }
-        h1 { font-size: 1.5rem; margin-bottom: 12px; font-weight: 600; }
-        p.message { color: ` + getSubtextColor(theme) + `; margin-bottom: 28px; line-height: 1.6; font-size: 0.95rem; }
-        .g-recaptcha, .cf-turnstile { display: inline-block; margin-bottom: 20px; }
-        #recaptcha-v3-notice { padding: 16px; background: ` + getNoticeBackground(theme) + `; border-radius: 8px; margin-bottom: 20px; color: ` + getSubtextColor(theme) + `; }
-        .error { color: #ef4444; margin-top: 12px; display: none; font-size: 0.9rem; }
-        .success { color: #22c55e; margin-top: 12px; display: none; font-size: 0.9rem; }
-        .manual-link { display: none; margin-top: 16px; }
-        .manual-link a { color: #3b82f6; text-decoration: underline; font-size: 0.9rem; }
-        .loading { display: none; margin-top: 12px; }
-        .spinner {
-            border: 3px solid ` + getSpinnerBg(theme) + `;
-            border-top: 3px solid #3b82f6;
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 16px;
             border-radius: 50%;
+            background: var(--bg-accent-subtle);
+            color: var(--text-accent);
+        }
+        .logo svg { display: block; width: 28px; height: 28px; }
+        .brand { margin: 0 0 4px; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text-fg-subtle); }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+            color: var(--text-fg);
+            text-wrap: balance;
+        }
+        p.message { margin: 8px 0 0; color: var(--text-fg-muted); text-wrap: balance; }
+        /* Runs edge to edge of the card, so a 304px widget fits a 304px card. */
+        .widget { display: flex; justify-content: center; margin: 24px -24px 0; }
+        #recaptcha-v3-notice { padding: 0 24px; font-size: 13px; line-height: 1.5; color: var(--text-fg-muted); }
+        .loading { display: none; margin-top: 16px; }
+        .spinner {
             width: 24px;
             height: 24px;
-            animation: spin 1s linear infinite;
             margin: 0 auto;
+            border: 2px solid var(--bg-well-on-surface);
+            border-top-color: var(--bg-accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
         }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .footer { margin-top: 28px; font-size: 0.8rem; color: ` + getSubtextColor(theme) + `; line-height: 1.5; }
-        .lang-switch { margin-top: 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+        .error {
+            display: none;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: var(--bg-danger-subtle);
+            color: var(--text-danger);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .success { display: none; margin-top: 16px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--text-success); }
+        .manual-link { display: none; margin-top: 12px; font-size: 13px; line-height: 1.5; }
+        .manual-link a { border-radius: 4px; color: var(--text-accent); text-decoration: underline; text-underline-offset: 2px; }
+        @media (min-width: 640px) {
+            .container { padding: 32px; }
+            .widget { margin-left: -32px; margin-right: -32px; }
+            #recaptcha-v3-notice { padding: 0 32px; }
+        }
+        .footer { font-size: 12px; line-height: 1.45; color: var(--text-fg-subtle); text-align: center; }
+        .footer p { margin: 0; }
+        .lang-switch { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
         .lang-switch button {
+            min-height: 32px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 8px;
             background: transparent;
-            border: 1px solid ` + getLangBtnBorder(theme) + `;
-            color: ` + getSubtextColor(theme) + `;
-            padding: 4px 12px;
-            border-radius: 6px;
+            color: var(--text-fg-subtle);
+            font: inherit;
+            font-size: 13px;
             cursor: pointer;
-            font-size: 0.75rem;
-            margin: 0 4px;
-            transition: all 0.2s;
         }
-        .lang-switch button:hover { background: ` + getLangBtnHover(theme) + `; }
-        .lang-switch button.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+        .lang-switch button:hover { color: var(--text-fg); }
+        .lang-switch button[aria-pressed="true"] { color: var(--text-fg); font-weight: 600; }
+        .manual-link a:focus-visible, .lang-switch button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
     </style>
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <div class="logo">
-            <img src="/api/v1/challenge/favicon.ico" alt="Nginx Proxy Guard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/>
+                <path d="M9 12l2 2 4-4"/>
+            </svg>
         </div>
-        <div class="brand">NGINX PROXY GUARD</div>
+        <p class="brand">Nginx Proxy Guard</p>
         <h1 id="title">` + escapeHTML(pageTitle) + `</h1>
         <p class="message" id="message">` + escapeHTML(pageMessage) + `</p>
 
-        ` + captchaWidget + `
+        <div class="widget">` + captchaWidget + `</div>
 
         <div class="loading"><div class="spinner"></div></div>
         <div class="error" id="error"></div>
         <div class="success" id="success"></div>
         <div class="manual-link" id="manual-link"><a id="manual-link-a" href="/"></a></div>
+    </main>
 
-        <div class="footer">
-            <span id="footer-text"></span>
-        </div>
-
+    <footer class="footer">
+        <p><span id="footer-text"></span></p>
         <div class="lang-switch">
-            <button onclick="setLang('ko')" id="lang-ko">한국어</button>
-            <button onclick="setLang('en')" id="lang-en">English</button>
+            <button type="button" onclick="setLang('ko')" id="lang-ko" aria-pressed="false">한국어</button>
+            <button type="button" onclick="setLang('en')" id="lang-en" aria-pressed="false">English</button>
         </div>
-    </div>
+    </footer>
 
     <script>
         const proxyHostId = '` + escapeJS(proxyHostID) + `';
@@ -232,8 +290,12 @@ func generateChallengePageHTML(data map[string]interface{}) string {
             localStorage.setItem('npg_language', lang);
             document.documentElement.lang = lang;
             updateTexts();
-            document.querySelectorAll('.lang-switch button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.lang-switch button').forEach(btn => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+            });
             document.getElementById('lang-' + lang).classList.add('active');
+            document.getElementById('lang-' + lang).setAttribute('aria-pressed', 'true');
         }
 
         function t(key) {
@@ -253,6 +315,7 @@ func generateChallengePageHTML(data map[string]interface{}) string {
         document.documentElement.lang = currentLang;
         updateTexts();
         document.getElementById('lang-' + currentLang).classList.add('active');
+        document.getElementById('lang-' + currentLang).setAttribute('aria-pressed', 'true');
 
         function showError(msg) {
             document.getElementById('error').textContent = msg || t('error');
@@ -337,58 +400,35 @@ func generateChallengePageHTML(data map[string]interface{}) string {
 </html>`
 }
 
-func getNoticeBackground(theme string) string {
+// challengePageTokens returns the custom properties of the page's theme, the
+// hex values of ui/src/index.css (light :root, dark .dark) under the same names.
+func challengePageTokens(theme string) string {
 	if theme == "dark" {
-		return "#1e293b"
+		return `            --bg-page: #0d1116;
+            --bg-surface: #171c22;
+            --bg-well-on-surface: #0d1116;
+            --bg-accent: #096feb;
+            --bg-accent-subtle: #152741;
+            --bg-danger-subtle: #391919;
+            --text-fg: #f2f4f6;
+            --text-fg-muted: #b0b6bf;
+            --text-fg-subtle: #8b939e;
+            --text-accent: #6aa6fe;
+            --text-danger: #fa7878;
+            --text-success: #56d089;
+            --focus-ring: #096feb;`
 	}
-	return "#f1f5f9"
-}
-
-func getSpinnerBg(theme string) string {
-	if theme == "dark" {
-		return "#475569"
-	}
-	return "#f3f3f3"
-}
-
-func getLangBtnBorder(theme string) string {
-	if theme == "dark" {
-		return "#475569"
-	}
-	return "#e2e8f0"
-}
-
-func getLangBtnHover(theme string) string {
-	if theme == "dark" {
-		return "#475569"
-	}
-	return "#f1f5f9"
-}
-
-func getBackgroundColor(theme string) string {
-	if theme == "dark" {
-		return "#1e293b"
-	}
-	return "#f8fafc"
-}
-
-func getTextColor(theme string) string {
-	if theme == "dark" {
-		return "#f1f5f9"
-	}
-	return "#1e293b"
-}
-
-func getCardColor(theme string) string {
-	if theme == "dark" {
-		return "#334155"
-	}
-	return "#ffffff"
-}
-
-func getSubtextColor(theme string) string {
-	if theme == "dark" {
-		return "#94a3b8"
-	}
-	return "#64748b"
+	return `            --bg-page: #f2f4f6;
+            --bg-surface: #ffffff;
+            --bg-well-on-surface: #f2f4f6;
+            --bg-accent: #096feb;
+            --bg-accent-subtle: #f1f6fe;
+            --bg-danger-subtle: #fef3f2;
+            --text-fg: #171f28;
+            --text-fg-muted: #4a5563;
+            --text-fg-subtle: #646e7b;
+            --text-accent: #005cc9;
+            --text-danger: #bc162e;
+            --text-success: #007a44;
+            --focus-ring: #096feb;`
 }

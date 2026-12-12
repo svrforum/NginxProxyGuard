@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Log } from '../types';
 
 interface GeoIPBadgeProps {
@@ -5,14 +6,27 @@ interface GeoIPBadgeProps {
 }
 
 export function GeoIPBadge({ log }: GeoIPBadgeProps) {
-  if (!log.geo_country_code) return <span className="text-slate-400">-</span>;
+  const { t } = useTranslation('common');
+  const code = log.geo_country_code;
+  // nginx writes "--" when GeoIP has no answer (a private address, an unknown
+  // range). Every table shows that, and a missing code, as one muted dash.
+  if (!code || code === '--') {
+    const unknown = t('status.unknown');
+    // role="img" names the dash without an sr-only span, whose absolute box would
+    // escape the table's scroll box and widen the page.
+    return (
+      <span role="img" aria-label={unknown} title={unknown} className="text-fg-subtle">
+        –
+      </span>
+    );
+  }
 
   return (
     <span
-      className="px-2 py-0.5 bg-slate-100 dark:bg-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300"
-      title={`${log.geo_country || log.geo_country_code} ${log.geo_org ? `(${log.geo_org})` : ''}`}
+      className="font-mono text-caption font-medium text-fg-muted"
+      title={`${log.geo_country || code} ${log.geo_org ? `(${log.geo_org})` : ''}`}
     >
-      {log.geo_country_code}
+      {code}
     </span>
   );
 }
