@@ -161,6 +161,11 @@ func (d *NotificationDispatcher) Prune(ctx context.Context) {
 	} else if n > 0 {
 		log.Printf("[Notify] pruned %d outbox rows", n)
 	}
+	if n, err := d.repo.PruneOrphanStates(ctx); err != nil {
+		log.Printf("[Notify] alert state prune failed: %v", err)
+	} else if n > 0 {
+		log.Printf("[Notify] removed %d alert state row(s) for deleted certificates or DDNS records", n)
+	}
 }
 
 // SendTest delivers a sample message immediately and records the attempt, so

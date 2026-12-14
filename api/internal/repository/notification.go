@@ -307,12 +307,36 @@ func (r *NotificationRepository) SetSubjectLabel(ctx context.Context, eventKey, 
 	return nil
 }
 
+// orphanStatePredicate matches state rows whose subject was deleted. A
+// certificate or DDNS record that is gone can never be checked again, so its
+// row would stay 'failing' and appear in every daily summary (#436). Rows are
+// keyed by the subject's id; nothing links the tables, so every delete path
+// (single delete, error cleanup, host delete, backup restore) is covered here
+// rather than in each of them.
+const orphanStatePredicate = `
+	(event_key = 'cert.renewal_failed'
+	 AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c.id::text = notification_state.subject))
+	OR (event_key = 'ddns.sync_failed'
+	 AND NOT EXISTS (SELECT 1 FROM ddns_records d WHERE d.id::text = notification_state.subject))`
+
+// PruneOrphanStates removes state rows whose subject no longer exists.
+func (r *NotificationRepository) PruneOrphanStates(ctx context.Context) (int64, error) {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM notification_state WHERE `+orphanStatePredicate)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}
+
 // OutstandingFailures backs the digest section that keeps a long-running
-// breakage visible after its single edge-triggered alert.
+// breakage visible after its single edge-triggered alert. Rows whose subject
+// was deleted are left out even before the hourly prune removes them.
 func (r *NotificationRepository) OutstandingFailures(ctx context.Context) ([]model.NotificationState, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT event_key, subject, COALESCE(subject_label, ''), since, COALESCE(last_detail, '')
-		FROM notification_state WHERE state = 'failing' ORDER BY since`)
+		FROM notification_state WHERE state = 'failing' AND NOT (`+orphanStatePredicate+`)
+		ORDER BY since`)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list outstanding failures: %w", err)
 	}

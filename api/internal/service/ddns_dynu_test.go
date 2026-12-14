@@ -165,3 +165,70 @@ func TestDynuUpdate_MissingAPIKey(t *testing.T) {
 		t.Fatalf("expected missing api_key error, got %v", err)
 	}
 }
+
+// Dynu's POST /dns/{id} replaces the whole domain, so the update must carry the
+// domain's own settings back. Sending only name+ipv4Address turned the
+// operator's wildcard off on every sync (#435).
+func TestDynuUpdate_KeepsDomainSettings(t *testing.T) {
+	full := `{"statusCode":200,"id":42,"name":"home.example.org","unicodeName":"home.example.org","token":"t0k","state":"Complete",` +
+		`"group":"lab","ipv4Address":"192.0.2.1","ipv6Address":"2001:db8::1","ttl":300,"ipv4":true,"ipv6":true,` +
+		`"ipv4WildcardAlias":true,"ipv6WildcardAlias":true,"allowZoneTransfer":false,"dnssec":false,` +
+		`"createdOn":"2026-01-01T00:00:00","updatedOn":"2026-01-02T00:00:00"}`
+	listEntry := map[string]interface{}{"id": 42, "name": "home.example.org", "ipv4Address": "192.0.2.1",
+		"ttl": 120, "ipv4WildcardAlias": true}
+
+	for _, tc := range []struct {
+		name      string
+		getStatus int // GET /dns/42
+		wantTTL   float64
+		wantIPv6  bool
+	}{
+		{"from domain record", http.StatusOK, 300, true},
+		{"falls back to list entry", http.StatusInternalServerError, 120, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got map[string]interface{}
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.Method == http.MethodGet && r.URL.Path == "/dns":
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{"domains": []interface{}{listEntry}})
+				case r.Method == http.MethodGet && r.URL.Path == "/dns/42":
+					w.WriteHeader(tc.getStatus)
+					if tc.getStatus == http.StatusOK {
+						_, _ = w.Write([]byte(full))
+					}
+				case r.Method == http.MethodPost && r.URL.Path == "/dns/42":
+					b, _ := io.ReadAll(r.Body)
+					_ = json.Unmarshal(b, &got)
+					_, _ = w.Write([]byte(`{"statusCode":200}`))
+				default:
+					w.WriteHeader(http.StatusNotFound)
+				}
+			}))
+			defer srv.Close()
+
+			u := &dynuUpdater{client: srv.Client(), apiBase: srv.URL}
+			creds, _ := json.Marshal(model.DynuCredentials{APIKey: "k123"})
+			if err := u.Update(context.Background(), model.DDNSRecord{Hostname: "home.example.org"}, creds, "203.0.113.7"); err != nil {
+				t.Fatalf("update: %v", err)
+			}
+			if got["ipv4Address"] != "203.0.113.7" || got["name"] != "home.example.org" {
+				t.Errorf("address/name not set: %v", got)
+			}
+			if got["ipv4WildcardAlias"] != true {
+				t.Errorf("wildcard not kept: %v", got)
+			}
+			if got["ttl"] != tc.wantTTL {
+				t.Errorf("ttl = %v, want %v", got["ttl"], tc.wantTTL)
+			}
+			if _, ok := got["ipv6Address"]; ok != tc.wantIPv6 {
+				t.Errorf("ipv6Address present = %v, want %v (%v)", ok, tc.wantIPv6, got)
+			}
+			for _, k := range []string{"id", "token", "state", "statusCode", "createdOn", "updatedOn", "unicodeName"} {
+				if _, ok := got[k]; ok {
+					t.Errorf("read-only field %q sent: %v", k, got)
+				}
+			}
+		})
+	}
+}

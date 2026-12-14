@@ -776,7 +776,6 @@ func registerGeoRoutes(v1 *echo.Group, h *handler.GeoHandler) {
 	// GeoIP filtering is per-proxy-host configuration → proxy scopes (H2).
 	proxyRead := authMiddleware.RequireAPIPermission(model.PermissionProxyRead)
 	proxyWrite := authMiddleware.RequireAPIPermission(model.PermissionProxyWrite)
-	proxyDelete := authMiddleware.RequireAPIPermission(model.PermissionProxyDelete)
 	settingsRead := authMiddleware.RequireAPIPermission(model.PermissionSettingsRead)
 	settingsWrite := authMiddleware.RequireAPIPermission(model.PermissionSettingsWrite)
 
@@ -786,7 +785,7 @@ func registerGeoRoutes(v1 *echo.Group, h *handler.GeoHandler) {
 	v1.GET("/proxy-hosts/:id/geo", h.GetByProxyHost, proxyRead)
 	v1.POST("/proxy-hosts/:id/geo", h.SetForProxyHost, proxyWrite)
 	v1.PUT("/proxy-hosts/:id/geo", h.UpdateForProxyHost, proxyWrite)
-	v1.DELETE("/proxy-hosts/:id/geo", h.DeleteForProxyHost, proxyDelete)
+	v1.DELETE("/proxy-hosts/:id/geo", h.DeleteForProxyHost, proxyWrite)
 	v1.GET("/geo/countries", h.GetCountryCodes, proxyRead)
 }
 
@@ -994,7 +993,6 @@ func registerChallengeConfigRoutes(v1 *echo.Group, h *handler.ChallengeHandler) 
 	settingsWrite := authMiddleware.RequireAPIPermission(model.PermissionSettingsWrite)
 	proxyRead := authMiddleware.RequireAPIPermission(model.PermissionProxyRead)
 	proxyWrite := authMiddleware.RequireAPIPermission(model.PermissionProxyWrite)
-	proxyDelete := authMiddleware.RequireAPIPermission(model.PermissionProxyDelete)
 
 	challengeConfig := v1.Group("/challenge-config")
 	challengeConfig.GET("", h.GetGlobalConfig, settingsRead)
@@ -1003,7 +1001,7 @@ func registerChallengeConfigRoutes(v1 *echo.Group, h *handler.ChallengeHandler) 
 
 	v1.GET("/proxy-hosts/:id/challenge", h.GetProxyHostConfig, proxyRead)
 	v1.PUT("/proxy-hosts/:id/challenge", h.UpdateProxyHostConfig, proxyWrite)
-	v1.DELETE("/proxy-hosts/:id/challenge", h.DeleteProxyHostConfig, proxyDelete)
+	v1.DELETE("/proxy-hosts/:id/challenge", h.DeleteProxyHostConfig, proxyWrite)
 }
 
 func registerCloudProviderRoutes(v1 *echo.Group, h *handler.CloudProviderHandler) {

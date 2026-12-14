@@ -16,7 +16,8 @@ import (
 // dynuUpdater syncs a managed DDNS record to Dynu via its REST API v2
 // (https://api.dynu.com/v2) using the API-Key header. Credentials carry only an
 // API key (model.DynuCredentials); the domain is resolved from the hostname, so
-// the flow is: GET /dns (list domains) -> match -> POST /dns/{id} {name, ipv4Address}.
+// the flow is: GET /dns (list domains) -> match -> GET /dns/{id} -> POST /dns/{id}
+// with the domain's own settings and the new ipv4Address.
 type dynuUpdater struct {
 	client  *http.Client
 	apiBase string // default https://api.dynu.com/v2
@@ -93,18 +94,34 @@ func (u *dynuUpdater) Update(ctx context.Context, rec model.DDNSRecord, rawCreds
 		return ddnsStatusError(code, "dynu: list domains failed (%d): %s", code, strings.TrimSpace(string(raw)))
 	}
 	var list struct {
-		Domains []dynuDomain `json:"domains"`
+		Domains []json.RawMessage `json:"domains"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		return fmt.Errorf("dynu: bad domains response: %s", strings.TrimSpace(string(raw)))
 	}
-	dom, ok := matchDynuDomain(list.Domains, rec.Hostname)
+	domains := make([]dynuDomain, 0, len(list.Domains))
+	listed := make(map[int64]json.RawMessage, len(list.Domains))
+	for _, r := range list.Domains {
+		var d dynuDomain
+		if json.Unmarshal(r, &d) == nil {
+			domains = append(domains, d)
+			listed[d.ID] = r
+		}
+	}
+	dom, ok := matchDynuDomain(domains, rec.Hostname)
 	if !ok {
 		return fmt.Errorf("%w: dynu: no domain in this Dynu account matches %q", model.ErrInvalidInput, rec.Hostname)
 	}
 
 	// 2. Update the domain's IPv4 address (Dynu's DDNS-managed A record).
-	body, _ := json.Marshal(map[string]interface{}{"name": dom.Name, "ipv4Address": ip})
+	// POST /dns/{id} replaces the whole domain: a field left out goes back to
+	// its default. Sending only name+ipv4Address turned the operator's
+	// wildcard off on every sync and reset TTL and IPv6 the same way (#435).
+	// Start from the domain as Dynu has it and change only the address.
+	fields := u.domainSettings(ctx, c.APIKey, dom, listed[dom.ID])
+	fields["name"], _ = json.Marshal(dom.Name)
+	fields["ipv4Address"], _ = json.Marshal(ip)
+	body, _ := json.Marshal(fields)
 	raw, code, err = u.do(ctx, http.MethodPost, fmt.Sprintf("%s/dns/%d", u.apiBase, dom.ID), c.APIKey, body)
 	if err != nil {
 		return err
@@ -113,4 +130,38 @@ func (u *dynuUpdater) Update(ctx context.Context, rec model.DDNSRecord, rawCreds
 		return ddnsStatusError(code, "dynu: update failed (%d): %s", code, strings.TrimSpace(string(raw)))
 	}
 	return nil
+}
+
+// dynuReadOnlyFields are returned by GET /dns but are not settings: they are
+// left out of the update body.
+var dynuReadOnlyFields = []string{"statusCode", "id", "unicodeName", "token", "state", "createdOn", "updatedOn"}
+
+// domainSettings returns the domain's current fields for the update body.
+// GET /dns/{id} is the full record; when it fails or does not describe this
+// domain, the entry from the list is used instead, which carries the same
+// settings for the fields it has.
+func (u *dynuUpdater) domainSettings(ctx context.Context, apiKey string, dom dynuDomain, listed json.RawMessage) map[string]json.RawMessage {
+	pick := func(raw []byte) map[string]json.RawMessage {
+		var m map[string]json.RawMessage
+		if json.Unmarshal(raw, &m) != nil {
+			return nil
+		}
+		var d dynuDomain
+		if json.Unmarshal(raw, &d) != nil || d.ID != dom.ID {
+			return nil
+		}
+		for _, k := range dynuReadOnlyFields {
+			delete(m, k)
+		}
+		return m
+	}
+	if raw, code, err := u.do(ctx, http.MethodGet, fmt.Sprintf("%s/dns/%d", u.apiBase, dom.ID), apiKey, nil); err == nil && code == http.StatusOK {
+		if m := pick(raw); m != nil {
+			return m
+		}
+	}
+	if m := pick(listed); m != nil {
+		return m
+	}
+	return map[string]json.RawMessage{}
 }
