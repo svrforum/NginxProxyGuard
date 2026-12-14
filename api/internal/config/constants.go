@@ -3,7 +3,7 @@ package config
 import "time"
 
 // Application version
-const AppVersion = "2.75.0"
+const AppVersion = "2.75.1"
 
 // Health status constants
 const (
