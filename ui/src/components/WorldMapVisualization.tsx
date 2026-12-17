@@ -81,14 +81,16 @@ const REGIONS = [
 ];
 
 // Intensity steps on the data ramp (strongest = data-1). Land without traffic
-// is the grid grey. The same three steps are drawn in the legend.
+// is the grid grey. The same three steps are drawn in the legend. Counts, not
+// rounded percentages, so a country with a handful of requests is not drawn
+// as if it had none.
 function intensityColor(
-  percentage: number,
-  maxPercentage: number,
+  count: number,
+  maxCount: number,
   colors: ChartColors,
 ): string {
-  if (percentage === 0) return colors.grid;
-  const ratio = maxPercentage > 0 ? percentage / maxPercentage : 0;
+  if (count <= 0) return colors.grid;
+  const ratio = maxCount > 0 ? count / maxCount : 0;
   if (ratio >= 0.6) return colors.data[0];
   if (ratio >= 0.3) return colors.data[1];
   return colors.data[2];
@@ -136,7 +138,7 @@ type CursorPosition = Pick<MouseEvent, "clientX" | "clientY">;
 
 interface CountryDotsProps {
   countries: GeoData[];
-  maxPercentage: number;
+  maxCount: number;
   colors: ChartColors;
   onEnter: (country: GeoData, cursor: CursorPosition) => void;
   onLeave: () => void;
@@ -147,7 +149,7 @@ interface CountryDotsProps {
 // as Hong Kong and Macao separate as the map zooms in.
 function CountryDots({
   countries,
-  maxPercentage,
+  maxCount,
   colors,
   onEnter,
   onLeave,
@@ -162,7 +164,7 @@ function CountryDots({
         >
           <circle
             r={4 / k}
-            fill={intensityColor(country.percentage, maxPercentage, colors)}
+            fill={intensityColor(country.count, maxCount, colors)}
             stroke={colors.surface}
             strokeWidth={1 / k}
             onMouseEnter={(evt) => onEnter(country, evt)}
@@ -212,8 +214,16 @@ function WorldMapVisualization({
     return map;
   }, [data]);
 
-  const maxPercentage = useMemo(() => {
-    return Math.max(...data.map((d) => d.percentage), 1);
+  // The busiest country sets the top of the scale. LAN and unknown traffic is
+  // left out: it is not on the map, and when it was most of the traffic it
+  // pushed every country into the lowest step (#437).
+  const maxCount = useMemo(() => {
+    return Math.max(
+      0,
+      ...data
+        .filter((d) => COUNTRY_REGIONS[d.country_code?.toUpperCase()])
+        .map((d) => d.count),
+    );
   }, [data]);
 
   // Countries with traffic that the map has no shape for, shown as dots
@@ -252,8 +262,8 @@ function WorldMapVisualization({
     };
   }, [data]);
 
-  const maxRegionPercentage = useMemo(() => {
-    return Math.max(...Object.values(regionData).map((r) => r.percentage), 1);
+  const maxRegionCount = useMemo(() => {
+    return Math.max(0, ...Object.values(regionData).map((r) => r.count));
   }, [regionData]);
 
   const totalRequests = useMemo(() => {
@@ -310,7 +320,7 @@ function WorldMapVisualization({
                       const countryData = iso2 ? countryDataMap[iso2] : undefined;
                       const hasData = countryData && countryData.count > 0;
                       const color = hasData
-                        ? intensityColor(countryData.percentage, maxPercentage, colors)
+                        ? intensityColor(countryData.count, maxCount, colors)
                         : colors.grid;
 
                       return (
@@ -340,7 +350,7 @@ function WorldMapVisualization({
               )}
               <CountryDots
                 countries={dotCountries}
-                maxPercentage={maxPercentage}
+                maxCount={maxCount}
                 colors={colors}
                 onEnter={showTooltip}
                 onLeave={hideTooltip}
@@ -372,7 +382,7 @@ function WorldMapVisualization({
                 <RegionRow
                   key={regionId}
                   label={t(REGION_LABEL_KEYS[regionId])}
-                  color={intensityColor(region.percentage, maxRegionPercentage, colors)}
+                  color={intensityColor(region.count, maxRegionCount, colors)}
                   percentage={region.percentage}
                   count={region.count}
                 />
