@@ -1123,6 +1123,19 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 					"error":  handler.SafeErrorMessage(err),
 				})
 			}
+			if !result.Success && model.NormalizeStreamProtocol(host.StreamProtocol) == model.StreamProtocolTCP &&
+				probeUpstreamFromNginx(host.ForwardHost) &&
+				probeStreamViaNginx(ec.Request().Context(), c.Config.NginxContainer,
+					model.NormalizeForwardHost(host.ForwardHost), strconv.Itoa(host.ForwardPort)) {
+				// The same retry HTTP hosts get: a private or IPv6 backend can
+				// sit on a docker network only nginx, in host network mode,
+				// reaches. (#440)
+				return ec.JSON(http.StatusOK, map[string]interface{}{
+					"status":   config.StatusOK,
+					"host":     host,
+					"upstream": result.Domain,
+				})
+			}
 			status := config.StatusOK
 			if !result.Success {
 				status = config.StatusError
