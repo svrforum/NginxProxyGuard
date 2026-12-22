@@ -10,6 +10,7 @@ import type { SystemSettings, UpdateSystemSettingsRequest } from '../types/setti
 import { HelpTip } from './common/HelpTip';
 import { usePermissions } from '../hooks/usePermissions';
 import { Button, ErrorBanner, Field, IconAlert, IconCheck, Input, Notice, PageHeader, Section, Skeleton, Switch, cx } from './ui';
+import { UnsavedGuard } from './shell/UnsavedGuard';
 
 /** An on/off setting: label and description on the left, the switch on the right. */
 function ToggleRow({
@@ -138,6 +139,7 @@ export default function SSLACMESettings() {
 
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedGuard when={isModified && canWrite} />
       {header}
 
       {/* Save Message */}
@@ -163,15 +165,6 @@ export default function SSLACMESettings() {
       )}
 
       <Section>
-        <ToggleRow
-          label={t('system.acme.enable.label')}
-          description={t('system.acme.enable.description')}
-          checked={getValue('acme_enabled') ?? true}
-          onChange={(v) => handleChange('acme_enabled', v)}
-          disabled={!canWrite}
-          title={noPermission}
-        />
-
         <Field
           label={
             <span className="inline-flex items-center">
@@ -211,16 +204,7 @@ export default function SSLACMESettings() {
         />
       </Section>
 
-      <Section title={t('system.acme.autoRenew.title')}>
-        <ToggleRow
-          label={t('system.acme.autoRenew.enableLabel')}
-          description={t('system.acme.autoRenew.enableDescription')}
-          checked={getValue('acme_auto_renew') ?? true}
-          onChange={(v) => handleChange('acme_auto_renew', v)}
-          disabled={!canWrite}
-          title={noPermission}
-        />
-
+      <Section title={t('system.acme.autoRenew.title')} description={t('system.acme.autoRenew.perCertificate')}>
         <Field
           label={
             <span className="inline-flex items-center">
@@ -236,7 +220,7 @@ export default function SSLACMESettings() {
                 <Input
                   {...control}
                   type="number"
-                  min="1"
+                  min="7"
                   max="60"
                   value={getValue('acme_renew_days_before') ?? 30}
                   onChange={(e) => handleChange('acme_renew_days_before', parseInt(e.target.value))}

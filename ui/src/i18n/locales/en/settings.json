@@ -247,7 +247,6 @@
         "disabled": "ACME Disabled"
       },
       "enable": {
-        "label": "Enable ACME / Let's Encrypt",
         "description": "Automatically issue and renew free SSL certificates."
       },
       "email": {
@@ -261,16 +260,14 @@
       },
       "autoRenew": {
         "title": "Auto Renew Settings",
-        "enableLabel": "Auto Renew",
-        "enableDescription": "Automatically renew certificates before expiration.",
         "daysBeforeLabel": "Renew Before (Days)",
         "daysBeforeHelp": "days before",
-        "help": "Recommended: 30 days (Let's Encrypt certificates are valid for 90 days)"
+        "help": "Recommended: 30 days (Let's Encrypt certificates are valid for 90 days)",
+        "perCertificate": "Automatic renewal is switched on or off for each certificate. This sets when it happens."
       },
       "testButton": "Test ACME Settings",
       "testResult": {
         "ok": "ACME configuration is valid.",
-        "disabled": "ACME is disabled.",
         "pending": "ACME email is not configured. Some certificate authorities require an email."
       }
     },
@@ -1037,7 +1034,7 @@
       },
       "ddos": {
         "title": "DDoS Protection (Global)",
-        "description": "Global DDoS protection settings applied to all hosts. Proxy Host-specific Rate Limits are applied in addition to these settings.",
+        "description": "Global DDoS protection for all hosts. A host with its own rate limit uses that instead of the request rate below.",
         "connectionLimit": {
           "title": "Connection Limit",
           "description": "Limit maximum simultaneous connections per IP.",
@@ -1072,7 +1069,7 @@
         },
         "info": {
           "title": "Difference from Proxy Host Rate Limit",
-          "description": "These settings are **applied to all hosts by default**. Rate Limits configured in Proxy Hosts are **additionally applied** as more granular control for that specific host."
+          "description": "These settings are **applied to all hosts by default**. A host with its own rate limit uses that **instead of** the request rate here. The connection limit still applies."
         }
       },
       "nginxConfNote": {

@@ -10,12 +10,25 @@ import (
 	"nginx-proxy-guard/internal/service"
 )
 
+// The window the settings page offers. The floor leaves a week of retries: the
+// setting had no effect before v2.76.0, so a stored 1 was never tried out.
+const (
+	minRenewDaysBefore = 7
+	maxRenewDaysBefore = 60
+)
+
+// RenewalSettings is where the operator's "renew N days before expiry" is read.
+type RenewalSettings interface {
+	Get(ctx context.Context) (*model.SystemSettings, error)
+}
+
 // RenewalScheduler handles automatic certificate renewals
 type RenewalScheduler struct {
 	certRepo    *repository.CertificateRepository
 	certService *service.CertificateService
+	settings    RenewalSettings
 	interval    time.Duration
-	daysBuffer  int // Renew certificates expiring within this many days
+	daysBuffer  int // Used when the settings cannot be read
 	stopChan    chan struct{}
 	running     bool
 }
@@ -24,6 +37,7 @@ type RenewalScheduler struct {
 func NewRenewalScheduler(
 	certRepo *repository.CertificateRepository,
 	certService *service.CertificateService,
+	settings RenewalSettings,
 	interval time.Duration,
 	daysBuffer int,
 ) *RenewalScheduler {
@@ -37,6 +51,7 @@ func NewRenewalScheduler(
 	return &RenewalScheduler{
 		certRepo:    certRepo,
 		certService: certService,
+		settings:    settings,
 		interval:    interval,
 		daysBuffer:  daysBuffer,
 		stopChan:    make(chan struct{}),
@@ -51,7 +66,7 @@ func (s *RenewalScheduler) Start() {
 	s.running = true
 
 	go s.run()
-	log.Printf("[Scheduler] Certificate renewal scheduler started (interval: %v, buffer: %d days)", s.interval, s.daysBuffer)
+	log.Printf("[Scheduler] Certificate renewal scheduler started (interval: %v)", s.interval)
 }
 
 // Stop stops the renewal scheduler
@@ -87,7 +102,7 @@ func (s *RenewalScheduler) checkAndRenew() {
 	log.Println("[Scheduler] Checking for certificates needing renewal...")
 
 	// Get certificates expiring soon with auto_renew enabled
-	certs, err := s.certRepo.GetExpiringSoon(ctx, s.daysBuffer)
+	certs, err := s.certRepo.GetExpiringSoon(ctx, s.renewDaysBefore(ctx))
 	if err != nil {
 		log.Printf("[Scheduler] Error getting expiring certificates: %v", err)
 		return
@@ -110,6 +125,10 @@ func (s *RenewalScheduler) checkAndRenew() {
 		// Skip custom uploaded certificates (they can't be auto-renewed)
 		if cert.Provider == model.CertProviderCustom {
 			log.Printf("[Scheduler] Certificate %s is a custom upload, cannot auto-renew", cert.ID)
+			continue
+		}
+
+		if renewedTooRecently(cert, time.Now()) {
 			continue
 		}
 
@@ -136,6 +155,32 @@ func (s *RenewalScheduler) checkAndRenew() {
 
 		log.Printf("[Scheduler] Successfully initiated renewal for certificate %s", cert.ID)
 	}
+}
+
+// renewDaysBefore is read at every check, so a change on the settings page
+// applies without a restart.
+func (s *RenewalScheduler) renewDaysBefore(ctx context.Context) int {
+	settings, err := s.settings.Get(ctx)
+	if err != nil || settings == nil {
+		log.Printf("[Scheduler] Could not read the renewal window, using %d days: %v", s.daysBuffer, err)
+		return s.daysBuffer
+	}
+	days := settings.ACMERenewDaysBefore
+	if days < 1 {
+		return s.daysBuffer
+	}
+	return min(max(days, minRenewDaysBefore), maxRenewDaysBefore)
+}
+
+// renewedTooRecently holds back a certificate that still has more than two
+// thirds of its life left. One shorter-lived than the window is inside it from
+// the day it is issued, and would be renewed again at every check.
+func renewedTooRecently(cert model.Certificate, now time.Time) bool {
+	if cert.IssuedAt == nil || cert.ExpiresAt == nil {
+		return false
+	}
+	life := cert.ExpiresAt.Sub(*cert.IssuedAt)
+	return life > 0 && cert.ExpiresAt.Sub(now) > life*2/3
 }
 
 // CheckNow triggers an immediate renewal check

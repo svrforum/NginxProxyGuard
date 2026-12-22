@@ -397,10 +397,7 @@ func (h *SystemSettingsHandler) TestACME(c echo.Context) error {
 		"message":      "ACME configuration is valid",
 	}
 
-	if !settings.ACMEEnabled {
-		result["status"] = config.StatusDisabled
-		result["message"] = "ACME is disabled"
-	} else if settings.ACMEEmail == "" {
+	if settings.ACMEEmail == "" {
 		result["status"] = config.StatusPending
 		result["message"] = "ACME email is not configured. Some certificate authorities require an email."
 	}

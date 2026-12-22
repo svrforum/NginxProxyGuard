@@ -86,6 +86,7 @@ func NewSchedulers(cfg *config.Config, db *database.DB, nginxManager *nginx.Mana
 		Renewal: scheduler.NewRenewalScheduler(
 			repos.Certificate,
 			svcs.Certificate,
+			repos.SystemSettings,
 			6*time.Hour,
 			30,
 		),
