@@ -81,22 +81,22 @@
         if ($npg_request_path ~* "\.(?:php\d?|phtml|aspx?|ashx|asmx|svc|jsp|cgi|pl)/") {
             set $cache_bypass 1;
         }
-        proxy_no_cache $cache_bypass $http_authorization;
-        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization;
+        proxy_no_cache $cache_bypass $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
+        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
         {{else}}
         # All content except API paths
         set $cache_bypass 0;
         if ($request_uri ~* ^/api/) {
             set $cache_bypass 1;
         }
-        proxy_no_cache $cache_bypass $http_authorization;
-        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization;
+        proxy_no_cache $cache_bypass $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
+        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
         {{end}}
-        proxy_cache proxy_cache;
+        proxy_cache proxy_cache;{{template "_waf_cache_range" .}}
         proxy_cache_key $scheme$host$request_uri;
         proxy_cache_valid 200 301 302 {{if .Host.CacheTTL}}{{.Host.CacheTTL}}{{else}}1h{{end}};
         proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
-        add_header X-Cache-Status $upstream_cache_status always;
+        add_header X-Cache-Status $upstream_cache_status always;{{template "_waf_accept_ranges" .}}
         {{end}}
 {{if .AdvancedConfigLocationLevel}}{{if not .AdvancedConfigHasLocation}}
         # Custom configuration
@@ -218,22 +218,22 @@
         if ($npg_request_path ~* "\.(?:php\d?|phtml|aspx?|ashx|asmx|svc|jsp|cgi|pl)/") {
             set $cache_bypass 1;
         }
-        proxy_no_cache $cache_bypass $http_authorization;
-        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization;
+        proxy_no_cache $cache_bypass $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
+        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
         {{else}}
         # All content except API paths
         set $cache_bypass 0;
         if ($request_uri ~* ^/api/) {
             set $cache_bypass 1;
         }
-        proxy_no_cache $cache_bypass $http_authorization;
-        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization;
+        proxy_no_cache $cache_bypass $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
+        proxy_cache_bypass $cache_bypass $http_pragma $http_authorization{{if .Host.WAFEnabled}} $http_range{{end}};
         {{end}}
-        proxy_cache proxy_cache;
+        proxy_cache proxy_cache;{{template "_waf_cache_range" .}}
         proxy_cache_key $scheme$host$request_uri;
         proxy_cache_valid 200 301 302 {{if .Host.CacheTTL}}{{.Host.CacheTTL}}{{else}}1h{{end}};
         proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
-        add_header X-Cache-Status $upstream_cache_status always;
+        add_header X-Cache-Status $upstream_cache_status always;{{template "_waf_accept_ranges" .}}
         {{end}}
 {{if .AdvancedConfigLocationLevel}}{{if not .AdvancedConfigHasLocation}}
         # Custom configuration

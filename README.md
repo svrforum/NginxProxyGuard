@@ -17,7 +17,7 @@
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/u/svrforum)
 
 [![Nginx](https://img.shields.io/badge/Nginx-1.30.7-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
-[![ModSecurity](https://img.shields.io/badge/ModSecurity-v3.0.15-red?style=for-the-badge)](https://modsecurity.org/)
+[![ModSecurity](https://img.shields.io/badge/ModSecurity-v3.0.19-red?style=for-the-badge)](https://modsecurity.org/)
 [![OWASP CRS](https://img.shields.io/badge/OWASP_CRS-v4.26.0-orange?style=for-the-badge)](https://coreruleset.org/)
 [![HTTP/3](https://img.shields.io/badge/HTTP/3-QUIC-blue?style=for-the-badge)]()
 
@@ -178,7 +178,7 @@ Also since June: saved log filter presets (v2.33.0), a per-IP activity view for 
 | **Valkey 9** | Redis-compatible high-speed caching and session management (optional — without it the API caches in its own bounded memory) |
 | **Go 1.26 (Echo v4)** | Backend API with efficient resource management and concurrency |
 | **React 19 & TypeScript 6** | Type-safe, component-based modern UI (Vite 8 + Tailwind 4) |
-| **ModSecurity v3.0.15** | Web Application Firewall with OWASP Core Rule Set v4.26.0 |
+| **ModSecurity v3.0.19** | Web Application Firewall with OWASP Core Rule Set v4.26.0 |
 | **MaxMind GeoIP2** | Geographic IP database for country-level access control |
 
 ---

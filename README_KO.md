@@ -17,7 +17,7 @@
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/u/svrforum)
 
 [![Nginx](https://img.shields.io/badge/Nginx-1.30.7-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://nginx.org/)
-[![ModSecurity](https://img.shields.io/badge/ModSecurity-v3.0.15-red?style=for-the-badge)](https://modsecurity.org/)
+[![ModSecurity](https://img.shields.io/badge/ModSecurity-v3.0.19-red?style=for-the-badge)](https://modsecurity.org/)
 [![OWASP CRS](https://img.shields.io/badge/OWASP_CRS-v4.26.0-orange?style=for-the-badge)](https://coreruleset.org/)
 [![HTTP/3](https://img.shields.io/badge/HTTP/3-QUIC-blue?style=for-the-badge)]()
 
@@ -178,7 +178,7 @@ Cloudflare나 다른 프록시 뒤에서 운영한다면 설정 → 신뢰 프�
 | **Valkey 9** | Redis 호환 고속 캐싱 및 세션 관리 (선택 — 없으면 API가 크기 제한이 있는 자체 메모리에 캐시) |
 | **Go 1.26 (Echo v4)** | 효율적인 리소스 관리와 동시성 처리 백엔드 API |
 | **React 19 & TypeScript 6** | 타입 안전성과 컴포넌트 기반의 모던 UI (Vite 8 + Tailwind 4) |
-| **ModSecurity v3.0.15** | OWASP Core Rule Set v4.26.0 기반 웹 애플리케이션 방화벽 |
+| **ModSecurity v3.0.19** | OWASP Core Rule Set v4.26.0 기반 웹 애플리케이션 방화벽 |
 | **MaxMind GeoIP2** | 국가별 접근 제어를 위한 지리 IP 데이터베이스 |
 
 ---

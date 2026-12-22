@@ -6,8 +6,8 @@
 #   CVE-2026-123633 HTTP/2, CVE-2026-121810 HTTP/3, CVE-2026-118899 request
 #   body over SSL, CVE-2026-123634 resolver, CVE-2026-125283 alias/try_files,
 #   CVE-2026-123640 ssl_preread, CVE-2026-120967 stream SSL, CVE-2026-113425 mail)
-# - ModSecurity: 3.0.15
-# - ModSecurity-nginx: 1.0.4
+# - ModSecurity: 3.0.19
+# - ModSecurity-nginx: 1.0.6
 # - OWASP CRS: 4.26.0
 #
 # References:
@@ -17,8 +17,8 @@
 # - https://github.com/coreruleset/coreruleset
 
 ARG NGINX_VERSION=1.30.7
-ARG MODSECURITY_VERSION=3.0.15
-ARG MODSECURITY_NGINX_VERSION=1.0.4
+ARG MODSECURITY_VERSION=3.0.19
+ARG MODSECURITY_NGINX_VERSION=1.0.6
 ARG OWASP_CRS_VERSION=4.26.0
 ARG CLOUDFLARED_VERSION=2026.10.5
 

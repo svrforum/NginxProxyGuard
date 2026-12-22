@@ -715,6 +715,22 @@
         add_header Permissions-Policy "{{headerValue .SecurityHeaders.PermissionsPolicy}}" always;
         {{end}}
         {{end}}{{end}}{{end -}}
+{{- define "_waf_cache_range"}}{{if .Host.WAFEnabled}}
+        # With the WAF on, nginx answers no range request itself: the
+        # connector (1.0.5+) drops the client's Range, so a cached video or
+        # download could not be sought or resumed (#441). A request for part
+        # of a file goes to the backend instead, as on a host without a
+        # cache, and its answer is not stored.
+        proxy_set_header Range $http_range;
+        proxy_set_header If-Range $http_if_range;{{end}}{{end}}
+
+{{- /* Only for a location with add_header lines of its own: the first one in a
+       location drops the http-level security headers. */ -}}
+{{- define "_waf_accept_ranges"}}{{if .Host.WAFEnabled}}
+        # The connector also removes Accept-Ranges. Range requests reach the
+        # backend, so what it says about them is still true.
+        add_header Accept-Ranges $upstream_http_accept_ranges;{{end}}{{end}}
+
 {{- define "_basic_auth_strip"}}{{if and .BasicAuth (not .AccessList.PassAuth)}}
         # The access list's username and password are not passed on (#387).
         proxy_set_header Authorization "";{{end}}{{end}}

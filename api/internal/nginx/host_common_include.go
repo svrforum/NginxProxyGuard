@@ -53,6 +53,11 @@ error_page 504 /error_504.html;
 # Custom error page for security blocks (WAF, block_exploits, geo restriction, bot filter, etc.)
 error_page 403 @blocked;
 location @blocked {
+    # A request the WAF refused comes here too, and since connector 1.0.6 the
+    # WAF ends it again, with nginx's own page, unless this location turns the
+    # WAF off itself; "off" at the server level does not count (#441). The
+    # refusal is logged all the same, and nothing here reaches a backend.
+    modsecurity off;
     # A challenge-mode host gates every location with auth_request; a block
     # page must not be gated again (a 401 would replace the 403).
     auth_request off;

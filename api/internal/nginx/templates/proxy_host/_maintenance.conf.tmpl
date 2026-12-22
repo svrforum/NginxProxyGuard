@@ -36,6 +36,10 @@
     location = /__npg_maintenance.html {
         internal;
         auth_request off;
+        # The WAF (connector 1.0.5+) inspects a request answered before it ran
+        # when its error page is served, and would put nginx's 403 in place of
+        # this page (#441). The request never reaches the backend.
+        modsecurity off;
         root {{.MaintenanceRoot}};
         # The shared and 503 pages change without a reload; the http-level file cache
         # would keep serving the old one for up to 30 s.
