@@ -23,10 +23,10 @@ type autoRecoveryNginx interface {
 //
 //   - Retry budget: up to 5 attempts per call (one initial failure +
 //     up to 5 removal-and-retry cycles).
-//   - Error → host matching is string-based via parseNginxErrorForHost
-//     (matches the proxy_host_<domain>.conf filename) and findHostByDomain.
+//   - Error → host matching is by the config filename nginx names
+//     (findHostByConfigError), for HTTP and stream hosts alike.
 //   - A host marked !Success does NOT decrement SuccessCount a second time.
-//   - If the failing domain can't be mapped to a host in result.Hosts, the
+//   - If the failing file can't be mapped to a host in result.Hosts, the
 //     loop exits early and recovered=false.
 //   - WAF config removal (RemoveHostWAFConfig) is always attempted for a
 //     failing host, even if WAF was disabled for it.
@@ -48,11 +48,17 @@ func runAutoRecovery(
 ) (recovered bool, lastErr error) {
 	testErr := initialErr
 	for attempt := 0; attempt < 5; attempt++ {
-		failingDomain := parseNginxErrorForHost(testErr.Error())
-		if failingDomain == "" {
+		failingHost := findHostByConfigError(hosts, testErr.Error())
+		if failingHost == nil {
 			break
 		}
-		hostIdx := findHostByDomain(result.Hosts, failingDomain)
+		hostIdx := -1
+		for i := range result.Hosts {
+			if result.Hosts[i].HostID == failingHost.ID {
+				hostIdx = i
+				break
+			}
+		}
 		if hostIdx < 0 {
 			break
 		}
@@ -68,12 +74,9 @@ func runAutoRecovery(
 			metrics.NginxConfigStatus.WithLabelValues(result.Hosts[hostIdx].HostID).Set(0)
 		}
 		// Remove the failing host's config and WAF config to recover nginx
-		failingHost := findHostByID(hosts, result.Hosts[hostIdx].HostID)
-		if failingHost != nil {
-			log.Printf("[SyncConfigs] Removing failing config for %s to recover nginx", result.Hosts[hostIdx].DomainNames)
-			_ = nm.RemoveConfig(ctx, failingHost)
-			_ = nm.RemoveHostWAFConfig(ctx, failingHost.ID)
-		}
+		log.Printf("[SyncConfigs] Removing failing config for %s to recover nginx", result.Hosts[hostIdx].DomainNames)
+		_ = nm.RemoveConfig(ctx, failingHost)
+		_ = nm.RemoveHostWAFConfig(ctx, failingHost.ID)
 		// Retry nginx test
 		if retryErr := nm.TestConfig(ctx); retryErr != nil {
 			testErr = retryErr

@@ -90,18 +90,18 @@ func TestParseAdvancedConfigDirectives_Characterization(t *testing.T) {
 			input: "# c1\n# c2\n# c3\nproxy_read_timeout 60s;",
 			want:  []string{"proxy_read_timeout"},
 		},
-		// 10. Directives inside a location block — BOTH "location" and the
-		//     inner directive are captured.
+		// 10. Directives inside a location block — "location" only: the inner
+		//     one does not conflict with the template's line for the site.
 		{
 			name:  "inside_location_block",
 			input: "location / {\n    proxy_read_timeout 60s;\n}",
-			want:  []string{"location", "proxy_read_timeout"},
+			want:  []string{"location"},
 		},
-		// 11. if block — "if" and "return" are both captured.
+		// 11. if block — "if" only.
 		{
 			name:  "if_block",
 			input: "if ($request_uri ~ \"/blocked\") {\n    return 403;\n}",
-			want:  []string{"if", "return"},
+			want:  []string{"if"},
 		},
 		// 12. Multiple directives on a single line — only the FIRST is
 		//     captured (the parser is line-oriented, not semicolon-aware).
@@ -143,11 +143,11 @@ func TestParseAdvancedConfigDirectives_Characterization(t *testing.T) {
 			input: "rewrite ^/old/(.*)$ /new/$1 permanent;",
 			want:  []string{"rewrite"},
 		},
-		// 18. Nested location block — "location" + inner directive.
+		// 18. Nested location block — the outer "location" only.
 		{
 			name:  "nested_location_block",
 			input: "location / {\n    location /api {\n        proxy_read_timeout 60s;\n    }\n}",
-			want:  []string{"location", "proxy_read_timeout"},
+			want:  []string{"location"},
 		},
 		// 19. Commented-out directive + real directive.
 		{
@@ -163,10 +163,28 @@ func TestParseAdvancedConfigDirectives_Characterization(t *testing.T) {
 			input: "xxxx;\nproxy_read_timeout 60s;",
 			want:  []string{"proxy_read_timeout"},
 		},
+		// 21. The line after a block is outside it again.
+		{
+			name:  "after_a_block",
+			input: "location /api2 {\n    client_max_body_size 1m;\n}\nproxy_read_timeout 60s;",
+			want:  []string{"location", "proxy_read_timeout"},
+		},
+		// 22. Braces in a quoted regex and in ${name} open no block.
+		{
+			name:  "braces_that_open_no_block",
+			input: "if ($uri ~ \"^/a{2}}{\") {\n    set $x \"${host}\";\n}\nset $y ${host}x;\nsend_timeout 5s;",
+			want:  []string{"if", "set", "send_timeout"},
+		},
+		// 23. A brace in a comment opens no block.
+		{
+			name:  "brace_in_comment",
+			input: "# location / {\nsend_timeout 5s;",
+			want:  []string{"send_timeout"},
+		},
 	}
 
-	if len(cases) != 20 {
-		t.Fatalf("test suite expects exactly 20 cases, got %d", len(cases))
+	if len(cases) != 23 {
+		t.Fatalf("test suite expects exactly 23 cases, got %d", len(cases))
 	}
 
 	for _, tc := range cases {

@@ -11,8 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
-
 	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/internal/repository"
 	"nginx-proxy-guard/pkg/cache"
@@ -230,8 +228,9 @@ func (s *Fail2banService) RecordFailedRequest(ctx context.Context, hostID string
 
 	// Check if threshold exceeded
 	if eventCount >= config.MaxRetries {
-		// Check if already banned (try cache first)
-		if s.isIPBannedCached(ctx, clientIP, hostID) {
+		// The database decides, not a cache: a cached "already banned" that
+		// outlived its ban kept the address from ever being banned again.
+		if s.isIPBanned(ctx, clientIP, hostID) {
 			return
 		}
 
@@ -317,21 +316,6 @@ func (s *Fail2banService) recordFailedRequestInMemory(hostID string, clientIP st
 	s.ipEvents[hostID][clientIP] = recentEvents
 
 	return len(recentEvents)
-}
-
-// isIPBannedCached checks ban status with cache first
-func (s *Fail2banService) isIPBannedCached(ctx context.Context, ip string, hostID string) bool {
-	// Try Redis cache first
-	if s.redisCache != nil && s.redisCache.IsReady() {
-		banned, err := s.redisCache.IsBannedIPForHost(ctx, ip, hostID)
-		if err == nil {
-			return banned
-		}
-		// Fall through to DB check on cache error
-	}
-
-	// Fallback to database
-	return s.isIPBanned(ctx, ip, hostID)
 }
 
 // isFailCode checks if the status code is in the fail_codes list
@@ -463,7 +447,7 @@ func (s *Fail2banService) RecordUnattributedFailure(ctx context.Context, clientI
 	if eventCount < config.MaxRetries {
 		return
 	}
-	if s.isIPBannedCached(ctx, clientIP, "") {
+	if s.isIPBanned(ctx, clientIP, "") {
 		return
 	}
 
@@ -564,13 +548,7 @@ func (s *Fail2banService) banGlobally(ctx context.Context, ip, reason string, fa
 		}
 	}
 	if s.proxyHostService != nil {
-		go func() {
-			bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-			defer cancel()
-			if err := s.proxyHostService.SyncAllConfigs(bgCtx); err != nil {
-				log.Printf("[Fail2ban/global] ban recorded but config sync failed: %v (run Sync All to apply)", err)
-			}
-		}()
+		s.proxyHostService.RequestHostRefresh("")
 	}
 	return nil
 }
@@ -591,47 +569,14 @@ func (s *Fail2banService) clearIPEvents(ctx context.Context, ip string, hostID s
 // banIP adds an IP to the banned list (action=block only — notify/log are
 // handled by the caller and never reach here)
 func (s *Fail2banService) banIP(ctx context.Context, ip string, hostID string, reason string, failCount int, banTime int) error {
-	id := uuid.New().String()
-	now := time.Now()
-
-	var expiresAt *time.Time
-	isPermanent := false
-	var ttl time.Duration
-
-	if banTime > 0 {
-		exp := now.Add(time.Duration(banTime) * time.Second)
-		expiresAt = &exp
-		ttl = time.Duration(banTime) * time.Second
-	} else {
-		isPermanent = true
-		ttl = 0 // No TTL for permanent bans
+	if banTime < 0 {
+		banTime = 0 // permanent, as for 0
 	}
-
-	// Fail2ban creates host-specific bans
-	// Uses partial unique index idx_banned_ips_ip_host_unique
-	// Note: fail_count is replaced, not accumulated to prevent unbounded growth
-	query := `
-		INSERT INTO banned_ips (id, proxy_host_id, ip_address, reason, fail_count, banned_at, expires_at, is_permanent, is_auto_banned, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $6)
-		ON CONFLICT (ip_address, proxy_host_id) WHERE proxy_host_id IS NOT NULL DO UPDATE SET
-			reason = EXCLUDED.reason,
-			fail_count = EXCLUDED.fail_count,
-			banned_at = EXCLUDED.banned_at,
-			expires_at = EXCLUDED.expires_at,
-			is_permanent = EXCLUDED.is_permanent,
-			is_auto_banned = true
-	`
-
-	_, err := s.db.ExecContext(ctx, query, id, hostID, ip, reason, failCount, now, expiresAt, isPermanent)
+	// Through the repository, which also drops the cached ban list the host's
+	// config is rendered from.
+	banned, err := s.rateLimitRepo.BanAutoIP(ctx, &hostID, ip, reason, banTime, failCount)
 	if err != nil {
 		return fmt.Errorf("failed to insert banned IP: %w", err)
-	}
-
-	// Add to Redis cache for fast lookup
-	if s.redisCache != nil && s.redisCache.IsReady() {
-		if err := s.redisCache.AddBannedIP(ctx, ip, hostID, ttl); err != nil {
-			log.Printf("[Fail2ban] Warning: Failed to add banned IP to cache: %v", err)
-		}
 	}
 
 	// Record ban history
@@ -650,8 +595,8 @@ func (s *Fail2banService) banIP(ctx context.Context, ip string, hostID string, r
 			Reason:      reason,
 			Source:      model.BanSourceFail2ban,
 			BanDuration: &banTime,
-			ExpiresAt:   expiresAt,
-			IsPermanent: isPermanent,
+			ExpiresAt:   banned.ExpiresAt,
+			IsPermanent: banned.IsPermanent,
 			IsAuto:      true,
 			FailCount:   &failCount,
 		}
@@ -660,16 +605,9 @@ func (s *Fail2banService) banIP(ctx context.Context, ip string, hostID string, r
 		}
 	}
 
-	// Regenerate nginx config to apply the ban (async for speed)
 	if s.proxyHostService != nil {
-		go func() {
-			bgCtx := context.Background()
-			if _, err := s.proxyHostService.Update(bgCtx, hostID, &model.UpdateProxyHostRequest{}); err != nil {
-				log.Printf("[Fail2ban] Warning: Failed to regenerate nginx config: %v", err)
-			}
-		}()
+		s.proxyHostService.RequestHostRefresh(hostID)
 	}
-
 	return nil
 }
 
@@ -722,119 +660,36 @@ func (s *Fail2banService) cleanupOldEvents() {
 	}
 }
 
-// cleanupExpiredBans removes expired bans from the database
+// cleanupExpiredBans lifts every ban whose time is up, whoever set it: it
+// deletes the rows, records the unban and renders the affected hosts again.
+// This service does it for the manual and WAF bans too, because it always runs.
 func (s *Fail2banService) cleanupExpiredBans(ctx context.Context) {
-	// First, get all expired bans before deleting them (for history recording)
-	selectQuery := `
-		SELECT id, proxy_host_id, ip_address, reason
-		FROM banned_ips
-		WHERE expires_at IS NOT NULL AND expires_at < NOW() AND is_auto_banned = true
-	`
-	rows, err := s.db.QueryContext(ctx, selectQuery)
+	expired, err := s.rateLimitRepo.DeleteExpiredBans(ctx)
 	if err != nil {
-		log.Printf("[Fail2ban] Failed to query expired bans: %v", err)
+		log.Printf("[Fail2ban] Failed to clean up expired bans: %v", err)
+		// Go on with the rows that were read: they are deleted.
+	}
+	if len(expired) == 0 {
 		return
 	}
+	log.Printf("[Fail2ban] Cleaned up %d expired bans", len(expired))
 
-	type expiredBan struct {
-		id          string
-		proxyHostID sql.NullString
-		ipAddress   string
-		reason      string
-	}
-
-	var expiredBans []expiredBan
-	var affectedHostIDs []string
-	affectedHostMap := make(map[string]bool)
-	hasGlobalBan := false
-
-	for rows.Next() {
-		var ban expiredBan
-		var reason sql.NullString
-		if err := rows.Scan(&ban.id, &ban.proxyHostID, &ban.ipAddress, &reason); err != nil {
-			continue
-		}
-		ban.reason = reason.String
-		expiredBans = append(expiredBans, ban)
-
-		if ban.proxyHostID.Valid && ban.proxyHostID.String != "" {
-			if !affectedHostMap[ban.proxyHostID.String] {
-				affectedHostMap[ban.proxyHostID.String] = true
-				affectedHostIDs = append(affectedHostIDs, ban.proxyHostID.String)
-			}
-		} else {
-			hasGlobalBan = true
-		}
-	}
-	rows.Close()
-
-	if len(expiredBans) == 0 {
-		return // No expired bans
-	}
-
-	// Record unban history for each expired ban
-	if s.historyRepo != nil {
-		for _, ban := range expiredBans {
-			var hostID *string
-			if ban.proxyHostID.Valid {
-				hostID = &ban.proxyHostID.String
-			}
-			historyEvent := &model.IPBanHistory{
+	for _, ban := range expired {
+		if s.historyRepo != nil {
+			event := &model.IPBanHistory{
 				EventType:   model.BanEventTypeUnban,
-				IPAddress:   ban.ipAddress,
-				ProxyHostID: hostID,
+				IPAddress:   ban.IPAddress,
+				ProxyHostID: ban.ProxyHostID,
 				Reason:      "Ban expired",
 				Source:      model.BanSourceExpired,
 				IsAuto:      true,
 			}
-			if err := s.historyRepo.RecordBanEvent(ctx, historyEvent); err != nil {
-				log.Printf("[Fail2ban] Warning: Failed to record unban history for %s: %v", ban.ipAddress, err)
+			if err := s.historyRepo.RecordBanEvent(ctx, event); err != nil {
+				log.Printf("[Fail2ban] Warning: Failed to record unban history for %s: %v", ban.IPAddress, err)
 			}
 		}
-	}
-
-	// Delete expired bans
-	deleteQuery := `DELETE FROM banned_ips WHERE expires_at IS NOT NULL AND expires_at < NOW() AND is_auto_banned = true`
-	result, err := s.db.ExecContext(ctx, deleteQuery)
-	if err != nil {
-		log.Printf("[Fail2ban] Failed to cleanup expired bans: %v", err)
-		return
-	}
-
-	deletedRows, _ := result.RowsAffected()
-	if deletedRows > 0 {
-		log.Printf("[Fail2ban] Cleaned up %d expired bans", deletedRows)
-	}
-
-	// Regenerate nginx configs for affected hosts
-	if s.proxyHostService == nil {
-		return
-	}
-
-	if hasGlobalBan {
-		// Global ban expired - need to regenerate all enabled proxy hosts
-		hosts, _, err := s.proxyHostRepo.List(ctx, 1, 1000, "", "", "", model.ProxyHostListFilter{})
-		if err != nil {
-			log.Printf("[Fail2ban] Failed to list proxy hosts for config regeneration: %v", err)
-			return
-		}
-		for _, host := range hosts {
-			if host.Enabled {
-				if _, err := s.proxyHostService.Update(ctx, host.ID, &model.UpdateProxyHostRequest{}); err != nil {
-					log.Printf("[Fail2ban] Warning: Failed to regenerate nginx config for host %s: %v", host.ID, err)
-				}
-			}
-		}
-		log.Printf("[Fail2ban] Regenerated nginx configs for all hosts after global ban expiry")
-	} else {
-		// Regenerate only affected hosts
-		for _, hostID := range affectedHostIDs {
-			if _, err := s.proxyHostService.Update(ctx, hostID, &model.UpdateProxyHostRequest{}); err != nil {
-				log.Printf("[Fail2ban] Warning: Failed to regenerate nginx config for host %s: %v", hostID, err)
-			}
-		}
-		if len(affectedHostIDs) > 0 {
-			log.Printf("[Fail2ban] Regenerated nginx configs for %d affected hosts", len(affectedHostIDs))
+		if s.proxyHostService != nil {
+			s.proxyHostService.RequestHostRefresh(derefString(ban.ProxyHostID))
 		}
 	}
 }

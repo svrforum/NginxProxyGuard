@@ -262,7 +262,7 @@ func (s *FilterSubscriptionService) Create(ctx context.Context, req *model.Creat
 	}
 
 	// Trigger async nginx reload
-	s.triggerNginxReload()
+	s.triggerNginxReload(true)
 
 	return created, nil
 }
@@ -276,7 +276,7 @@ func (s *FilterSubscriptionService) Update(ctx context.Context, id string, req *
 
 	// If enabled state or exclude_private_ips changed, trigger nginx reload
 	if req.Enabled != nil || req.ExcludePrivateIPs != nil {
-		s.triggerNginxReload()
+		s.triggerNginxReload(req.Enabled != nil)
 	}
 
 	return updated, nil
@@ -287,7 +287,7 @@ func (s *FilterSubscriptionService) Delete(ctx context.Context, id string) error
 	if err := s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
-	s.triggerNginxReload()
+	s.triggerNginxReload(true)
 	return nil
 }
 
@@ -350,7 +350,7 @@ func (s *FilterSubscriptionService) Refresh(ctx context.Context, id string) (*mo
 	}
 
 	// Trigger async nginx reload
-	s.triggerNginxReload()
+	s.triggerNginxReload(false)
 
 	// Return updated subscription
 	sub, _ = s.repo.GetByID(ctx, id)
@@ -377,7 +377,7 @@ func (s *FilterSubscriptionService) AddExclusion(ctx context.Context, subscripti
 	if err := s.repo.AddExclusion(ctx, subscriptionID, hostID); err != nil {
 		return err
 	}
-	s.triggerNginxReload()
+	s.triggerNginxReload(true)
 	return nil
 }
 
@@ -386,7 +386,7 @@ func (s *FilterSubscriptionService) RemoveExclusion(ctx context.Context, subscri
 	if err := s.repo.RemoveExclusion(ctx, subscriptionID, hostID); err != nil {
 		return err
 	}
-	s.triggerNginxReload()
+	s.triggerNginxReload(true)
 	return nil
 }
 
@@ -400,7 +400,7 @@ func (s *FilterSubscriptionService) AddEntryExclusion(ctx context.Context, subsc
 	if err := s.repo.AddEntryExclusion(ctx, subscriptionID, value); err != nil {
 		return err
 	}
-	s.triggerNginxReload()
+	s.triggerNginxReload(false)
 	return nil
 }
 
@@ -409,7 +409,7 @@ func (s *FilterSubscriptionService) RemoveEntryExclusion(ctx context.Context, su
 	if err := s.repo.RemoveEntryExclusion(ctx, subscriptionID, value); err != nil {
 		return err
 	}
-	s.triggerNginxReload()
+	s.triggerNginxReload(false)
 	return nil
 }
 
@@ -785,7 +785,11 @@ func isPrivateIPOrCIDR(value string) bool {
 // triggerNginxReload regenerates shared filter subscription config files and triggers nginx reload.
 // Instead of regenerating ALL host configs (which duplicated 50k+ entries per host),
 // this writes two shared files (filter_sub_ips.conf, filter_sub_uas.conf) and reloads once.
-func (s *FilterSubscriptionService) triggerNginxReload() {
+//
+// hostsChanged says the change may add the lists to a host or take them away
+// (a subscription switched on or off, a host excluded). A host's config checks
+// the lists only if it was rendered for that, so all of them are rendered again.
+func (s *FilterSubscriptionService) triggerNginxReload(hostsChanged bool) {
 	if s.nginxManager == nil {
 		return
 	}
@@ -801,6 +805,11 @@ func (s *FilterSubscriptionService) triggerNginxReload() {
 
 		if err := s.regenerateSharedConfigs(ctx); err != nil {
 			log.Printf("[FilterSubscription] Failed to regenerate shared configs: %v", err)
+			return
+		}
+
+		if hostsChanged && s.proxyHostService != nil {
+			s.proxyHostService.RequestHostRefresh("") // reloads nginx too
 			return
 		}
 

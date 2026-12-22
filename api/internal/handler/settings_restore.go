@@ -281,6 +281,15 @@ func (h *SettingsHandler) performRestore(ctx context.Context, backup *model.Back
 			}
 		}
 
+		// Hosts that are not in the backup are gone from the database; their
+		// config files would keep serving them. A backup without the database
+		// says nothing about the hosts here.
+		if h.proxyHostRepo != nil && result.DatabaseRestored {
+			if removed := h.nginxManager.RemoveOrphanedHostConfigs(ctx, h.proxyHostRepo.GetAllEnabled); len(removed) > 0 {
+				log.Printf("[Backup] Removed %d config file(s) of hosts that are not in the backup", len(removed))
+			}
+		}
+
 		// Regenerate Redirect Host configs
 		if h.redirectHostRepo != nil {
 			redirectHosts, _, err := h.redirectHostRepo.List(ctx, 1, config.MaxWAFRulesLimit)

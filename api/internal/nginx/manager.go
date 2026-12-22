@@ -359,84 +359,7 @@ func (m *Manager) testAndReloadNginx(ctx context.Context) error {
 // This is a centralized operation that ensures all file writes complete before test/reload
 // On test failure, it rolls back to the previous config
 func (m *Manager) GenerateConfigAndReload(ctx context.Context, data ProxyHostConfigData, wafExclusions []model.WAFRuleExclusion) error {
-	return m.executeWithLock(ctx, func() error {
-		configFilename := GetConfigFilename(data.Host)
-		configFile := filepath.Join(m.configPath, configFilename)
-		wafConfigFile := filepath.Join(m.modsecPath, fmt.Sprintf("host_%s.conf", data.Host.ID))
-
-		// 1. Backup existing configs for rollback
-		var configBackup []byte
-		var wafConfigBackup []byte
-		configExists := false
-		wafConfigExists := false
-
-		if content, err := os.ReadFile(configFile); err == nil {
-			configBackup = content
-			configExists = true
-		}
-		if content, err := os.ReadFile(wafConfigFile); err == nil {
-			wafConfigBackup = content
-			wafConfigExists = true
-		}
-
-		// 2. Generate main proxy host config
-		if err := m.GenerateConfigFull(ctx, data); err != nil {
-			return fmt.Errorf("failed to generate proxy host config: %w", err)
-		}
-
-		// 3. Generate or remove WAF config based on WAF enabled status
-		if data.Host.WAFEnabled {
-			var allowedIPs []string
-			if data.GeoRestriction != nil {
-				allowedIPs = data.GeoRestriction.AllowedIPs
-			}
-			if err := m.GenerateHostWAFConfig(ctx, data.Host, wafExclusions, allowedIPs); err != nil {
-				return fmt.Errorf("failed to generate WAF config: %w", err)
-			}
-		} else {
-			if err := m.RemoveHostWAFConfig(ctx, data.Host.ID); err != nil {
-				log.Printf("[WARN] Failed to remove WAF config for host %s: %v", data.Host.ID, err)
-			}
-		}
-
-		// 4. Test and reload nginx (all config files are complete now)
-		if err := m.testAndReloadNginxWithRetry(ctx); err != nil {
-			if errors.Is(err, ErrReloadRejected) {
-				return err // nginx -t accepted these files: keep them (ErrReloadRejected)
-			}
-			// Rollback: restore previous configs
-			log.Printf("[WARN] Nginx test failed, rolling back config for host %s", data.Host.ID)
-			if configExists && len(configBackup) > 0 {
-				if writeErr := m.writeFileAtomic(configFile, configBackup, 0644); writeErr != nil {
-					log.Printf("[ERROR] Failed to restore proxy host config %s: %v", configFilename, writeErr)
-				}
-			} else if !configExists {
-				// Config didn't exist before (new host) - remove the invalid one
-				if removeErr := os.Remove(configFile); removeErr != nil && !os.IsNotExist(removeErr) {
-					log.Printf("[ERROR] Failed to remove invalid new config %s: %v", configFilename, removeErr)
-				}
-			}
-			if wafConfigExists && len(wafConfigBackup) > 0 {
-				if writeErr := m.writeFileAtomic(wafConfigFile, wafConfigBackup, 0644); writeErr != nil {
-					log.Printf("[ERROR] Failed to restore WAF config for host %s: %v", data.Host.ID, writeErr)
-				}
-			} else if !wafConfigExists && data.Host.WAFEnabled {
-				if removeErr := os.Remove(wafConfigFile); removeErr != nil && !os.IsNotExist(removeErr) {
-					log.Printf("[ERROR] Failed to remove invalid WAF config for host %s: %v", data.Host.ID, removeErr)
-				}
-			}
-			// After restoring backups, re-apply the previous-good config so nginx
-			// is guaranteed to be running the rolled-back state rather than any
-			// partial state from the failed attempt.
-			if reloadErr := m.testAndReloadNginx(ctx); reloadErr != nil {
-				log.Printf("[ERROR] Rollback reload failed for host %s (config restored but nginx may need manual intervention): %v",
-					data.Host.ID, reloadErr)
-			}
-			return err
-		}
-
-		return nil
-	})
+	return m.GenerateConfigAndReloadWithCleanup(ctx, data, wafExclusions, "")
 }
 
 // UpdateConfigAndReload updates existing proxy host config, WAF config, tests and reloads nginx
@@ -448,77 +371,19 @@ func (m *Manager) UpdateConfigAndReload(ctx context.Context, data ProxyHostConfi
 // GenerateConfigAndReloadWithCleanup generates config, removes old config, tests and reloads
 // Use this when domain name changes (config filename changes but zone names stay same)
 // This prevents limit_req_zone duplicate errors by removing the old config BEFORE nginx test
+//
+// It is RegenerateConfigsAtomic for one host, and shares its rollback. The
+// rollback written out here looked for a stream host's file in conf.d, so a
+// stream config nginx refused stayed in stream.d and failed every later test.
 func (m *Manager) GenerateConfigAndReloadWithCleanup(ctx context.Context, data ProxyHostConfigData, wafExclusions []model.WAFRuleExclusion, oldConfigFilename string) error {
-	return m.executeWithLock(ctx, func() error {
-		newConfigFilename := GetConfigFilename(data.Host)
-		oldConfigFile := filepath.Join(m.configPath, oldConfigFilename)
-		var oldConfigBackup []byte
-		var oldConfigExists bool
-
-		// 1. Backup old config for potential rollback
-		if oldConfigFilename != "" && oldConfigFilename != newConfigFilename {
-			if content, err := os.ReadFile(oldConfigFile); err == nil {
-				oldConfigBackup = content
-				oldConfigExists = true
-			}
-		}
-
-		// 2. Generate new config
-		if err := m.GenerateConfigFull(ctx, data); err != nil {
-			return fmt.Errorf("failed to generate proxy host config: %w", err)
-		}
-
-		// 3. Generate or remove WAF config
-		if data.Host.WAFEnabled {
-			var allowedIPs []string
-			if data.GeoRestriction != nil {
-				allowedIPs = data.GeoRestriction.AllowedIPs
-			}
-			if err := m.GenerateHostWAFConfig(ctx, data.Host, wafExclusions, allowedIPs); err != nil {
-				return fmt.Errorf("failed to generate WAF config: %w", err)
-			}
-		} else {
-			if err := m.RemoveHostWAFConfig(ctx, data.Host.ID); err != nil {
-				log.Printf("[WARN] Failed to remove WAF config for host %s: %v", data.Host.ID, err)
-			}
-		}
-
-		// 4. Remove old config BEFORE nginx test (prevents zone duplication)
-		if oldConfigFilename != "" && oldConfigFilename != newConfigFilename {
-			if err := os.Remove(oldConfigFile); err != nil && !os.IsNotExist(err) {
-				log.Printf("[WARN] Failed to remove old config file %s: %v", oldConfigFilename, err)
-			}
-		}
-
-		// 5. Test and reload nginx
-		if err := m.testAndReloadNginxWithRetry(ctx); err != nil {
-			if errors.Is(err, ErrReloadRejected) {
-				return err // nginx -t accepted these files: keep them (ErrReloadRejected)
-			}
-			// Rollback: restore old config file if test fails
-			if oldConfigExists && len(oldConfigBackup) > 0 {
-				log.Printf("[WARN] Nginx test failed, attempting to restore old config: %s", oldConfigFilename)
-				if writeErr := m.writeFileAtomic(oldConfigFile, oldConfigBackup, 0644); writeErr != nil {
-					log.Printf("[ERROR] Failed to restore old config file %s: %v", oldConfigFilename, writeErr)
-				}
-				// Also remove the new (invalid) config file
-				newConfigFile := filepath.Join(m.configPath, newConfigFilename)
-				if removeErr := os.Remove(newConfigFile); removeErr != nil && !os.IsNotExist(removeErr) {
-					log.Printf("[ERROR] Failed to remove invalid new config file %s: %v", newConfigFilename, removeErr)
-				}
-			}
-			// After restoring backups, re-apply the previous-good config so nginx
-			// is guaranteed to be running the rolled-back state rather than any
-			// partial state from the failed attempt.
-			if reloadErr := m.testAndReloadNginx(ctx); reloadErr != nil {
-				log.Printf("[ERROR] Rollback reload failed for host %s (config restored but nginx may need manual intervention): %v",
-					data.Host.ID, reloadErr)
-			}
-			return err
-		}
-
-		return nil
-	})
+	render := HostConfigRender{Data: data, WAFExclusions: wafExclusions}
+	if data.GeoRestriction != nil {
+		render.WAFAllowedIPs = data.GeoRestriction.AllowedIPs
+	}
+	if oldConfigFilename != GetConfigFilename(data.Host) {
+		render.RemoveOldFilename = oldConfigFilename
+	}
+	return m.RegenerateConfigsAtomic(ctx, []HostConfigRender{render}, true)
 }
 
 // RemoveConfigAndReload removes proxy host config, WAF config, tests and reloads nginx
@@ -702,7 +567,14 @@ func (m *Manager) GenerateConfigFull(ctx context.Context, data ProxyHostConfigDa
 	// Note: WAF config is generated separately by the service layer
 	// to properly include any rule exclusions
 	if data.Host != nil && data.Host.IsStream() {
-		return m.GenerateStreamConfig(ctx, data)
+		data.BannedIPs = renderableBans(data.BannedIPs)
+		if err := m.GenerateStreamConfig(ctx, data); err != nil {
+			return err
+		}
+		if data.Written != nil {
+			data.Written()
+		}
+		return nil
 	}
 
 	// Set listen ports from manager config
@@ -842,17 +714,22 @@ func (m *Manager) GenerateConfigFull(ctx context.Context, data ProxyHostConfigDa
 	if err := m.writeFileAtomic(configFile, buf.Bytes(), 0644); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
+	if data.Written != nil {
+		data.Written()
+	}
 
 	return nil
 }
 
 // parseAdvancedConfigDirectives extracts nginx directive names from AdvancedConfig text.
 // This is used to skip template-generated directives that would conflict when AdvancedConfig
-// is injected inside the same location block.
+// is injected inside the same location block. A directive inside a block of its
+// own ("location /api { ... }") conflicts with nothing outside it, and is not
+// reported: skipping the template's line for it left the site without it.
 func parseAdvancedConfigDirectives(advancedConfig string) map[string]bool {
 	directives := make(map[string]bool)
 	directivePattern := regexp.MustCompile(`(?m)^\s*([a-z_]+)\s+`)
-	for _, match := range directivePattern.FindAllStringSubmatch(advancedConfig, -1) {
+	for _, match := range directivePattern.FindAllStringSubmatch(outsideBlocks(advancedConfig), -1) {
 		directives[match[1]] = true
 	}
 	return directives
@@ -1121,4 +998,3 @@ func (m *Manager) GetModsecPath() string {
 // - GenerateHostWAFConfig, RemoveHostWAFConfig -> waf_config.go
 // - GenerateRedirectConfig, RemoveRedirectConfig, GenerateAllRedirectConfigs -> redirect_config.go
 // - GenerateDefaultServerConfig -> default_server_config.go
-// - UpdateBannedIPs -> banned_ips.go

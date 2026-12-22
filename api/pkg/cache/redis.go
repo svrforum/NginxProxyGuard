@@ -29,7 +29,6 @@ const KeyPrefix = "nginx_proxy_guard:"
 
 // Cache prefixes for different data types
 const (
-	PrefixBannedIP     = KeyPrefix + "banned_ip:"       // Set of banned IPs
 	PrefixRateLimit    = KeyPrefix + "rate_limit:"      // Rate limiting counters
 	PrefixFail2ban     = KeyPrefix + "fail2ban:"        // Fail2ban event counters (legacy INCR keys, expire on their own)
 	// PrefixFail2banWindow holds the sorted-set sliding window. Separate from
@@ -247,143 +246,6 @@ func (r *RedisClient) Close() error {
 // Client returns the underlying Redis client (use with caution)
 func (r *RedisClient) Client() *redis.Client {
 	return r.client
-}
-
-// ========================================
-// Banned IP Cache Operations
-// ========================================
-
-// IsBannedIP checks if an IP is in the banned set (fast O(1) lookup)
-func (r *RedisClient) IsBannedIP(ctx context.Context, ip string) (bool, error) {
-	if !r.IsReady() {
-		return false, ErrNotReady
-	}
-
-	// Check global ban first
-	exists, err := r.client.SIsMember(ctx, PrefixBannedIP+"global", ip).Result()
-	if err != nil {
-		return false, err
-	}
-	if exists {
-		return true, nil
-	}
-
-	return false, nil
-}
-
-// IsBannedIPForHost checks if an IP is banned for a specific host
-func (r *RedisClient) IsBannedIPForHost(ctx context.Context, ip string, hostID string) (bool, error) {
-	if !r.IsReady() {
-		return false, ErrNotReady
-	}
-
-	// Check global ban
-	globalKey := PrefixBannedIP + "global"
-	exists, err := r.client.SIsMember(ctx, globalKey, ip).Result()
-	if err != nil {
-		return false, err
-	}
-	if exists {
-		return true, nil
-	}
-
-	// Check host-specific ban
-	if hostID != "" {
-		hostKey := PrefixBannedIP + "host:" + hostID
-		exists, err = r.client.SIsMember(ctx, hostKey, ip).Result()
-		if err != nil {
-			return false, err
-		}
-		if exists {
-			return true, nil
-		}
-	}
-
-	return false, nil
-}
-
-// AddBannedIP adds an IP to the banned set with optional TTL
-func (r *RedisClient) AddBannedIP(ctx context.Context, ip string, hostID string, ttl time.Duration) error {
-	if !r.IsReady() {
-		return ErrNotReady
-	}
-
-	key := PrefixBannedIP + "global"
-	if hostID != "" {
-		key = PrefixBannedIP + "host:" + hostID
-	}
-
-	pipe := r.client.Pipeline()
-	pipe.SAdd(ctx, key, ip)
-
-	// If TTL is set, track individual IP expiry
-	if ttl > 0 {
-		expiryKey := PrefixBannedIP + "expiry:" + ip
-		pipe.Set(ctx, expiryKey, key, ttl)
-	}
-
-	_, err := pipe.Exec(ctx)
-	return err
-}
-
-// RemoveBannedIP removes an IP from the banned set
-func (r *RedisClient) RemoveBannedIP(ctx context.Context, ip string, hostID string) error {
-	if !r.IsReady() {
-		return ErrNotReady
-	}
-
-	key := PrefixBannedIP + "global"
-	if hostID != "" {
-		key = PrefixBannedIP + "host:" + hostID
-	}
-
-	pipe := r.client.Pipeline()
-	pipe.SRem(ctx, key, ip)
-	pipe.Del(ctx, PrefixBannedIP+"expiry:"+ip)
-
-	_, err := pipe.Exec(ctx)
-	return err
-}
-
-// SyncBannedIPs syncs all banned IPs from database to cache
-func (r *RedisClient) SyncBannedIPs(ctx context.Context, ips []BannedIPEntry) error {
-	if !r.IsReady() {
-		return ErrNotReady
-	}
-
-	pipe := r.client.Pipeline()
-
-	// Clear existing sets
-	keys, _ := r.client.Keys(ctx, PrefixBannedIP+"*").Result()
-	if len(keys) > 0 {
-		pipe.Del(ctx, keys...)
-	}
-
-	// Add all banned IPs
-	for _, entry := range ips {
-		key := PrefixBannedIP + "global"
-		if entry.HostID != "" {
-			key = PrefixBannedIP + "host:" + entry.HostID
-		}
-		pipe.SAdd(ctx, key, entry.IP)
-
-		// Set expiry tracking if applicable
-		if entry.ExpiresAt != nil && entry.ExpiresAt.After(time.Now()) {
-			ttl := time.Until(*entry.ExpiresAt)
-			expiryKey := PrefixBannedIP + "expiry:" + entry.IP
-			pipe.Set(ctx, expiryKey, key, ttl)
-		}
-	}
-
-	_, err := pipe.Exec(ctx)
-	return err
-}
-
-// BannedIPEntry represents a banned IP for cache sync
-type BannedIPEntry struct {
-	IP        string
-	HostID    string
-	ExpiresAt *time.Time
 }
 
 // ========================================
@@ -783,10 +645,6 @@ func (r *RedisClient) Stats(ctx context.Context) (map[string]interface{}, error)
 		"raw":    info,
 	}
 
-	// Count banned IPs
-	globalBanned, _ := r.client.SCard(ctx, PrefixBannedIP+"global").Result()
-	stats["banned_ips_global"] = globalBanned
-
 	// Log buffer size
 	logBufferSize, _ := r.GetLogBufferSize(ctx)
 	stats["log_buffer_size"] = logBufferSize
@@ -1022,7 +880,7 @@ func (r *RedisClient) GetCacheStats(ctx context.Context) (map[string]interface{}
 
 	// Count keys by prefix
 	prefixes := []string{
-		PrefixBannedIP, PrefixRateLimit, PrefixFail2ban, PrefixWAFCounter,
+		PrefixRateLimit, PrefixFail2ban, PrefixWAFCounter,
 		PrefixConfig, PrefixSession, PrefixLogBuffer, PrefixURIBlock,
 		PrefixDashboard, PrefixGeoIP, PrefixProxyHost, PrefixJWTBlacklist, PrefixAPIRateLimit,
 	}
@@ -1041,10 +899,6 @@ func (r *RedisClient) GetCacheStats(ctx context.Context) (map[string]interface{}
 	// Log buffer size
 	logBufferSize, _ := r.GetLogBufferSize(ctx)
 	stats["log_buffer_size"] = logBufferSize
-
-	// Banned IPs count
-	globalBanned, _ := r.client.SCard(ctx, PrefixBannedIP+"global").Result()
-	stats["banned_ips_global"] = globalBanned
 
 	return stats, nil
 }

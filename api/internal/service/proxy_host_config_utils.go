@@ -6,42 +6,23 @@ import (
 	"strings"
 
 	"nginx-proxy-guard/internal/model"
+	"nginx-proxy-guard/internal/nginx"
 )
 
-// parseNginxErrorForHost extracts the failing host's domain from an nginx error message
-func parseNginxErrorForHost(errorMsg string) string {
-	// Pattern matches config filenames like "proxy_host_example_com.conf:123" or "/etc/nginx/conf.d/proxy_host_example_com.conf:123"
-	re := regexp.MustCompile(`proxy_host_([a-zA-Z0-9_-]+(?:_[a-zA-Z0-9_-]+)*)\.conf`)
-	matches := re.FindStringSubmatch(errorMsg)
-	if len(matches) > 1 {
-		// Convert underscores back to dots (filename uses underscores, domain uses dots)
-		return strings.ReplaceAll(matches[1], "_", ".")
-	}
-	return ""
-}
+// hostConfigFilename matches the config files of proxy and stream hosts.
+var hostConfigFilename = regexp.MustCompile(`(?:proxy|stream)_host_[a-zA-Z0-9._-]+?\.conf\b`)
 
-// findHostByID finds a host by ID in the hosts slice
-func findHostByID(hosts []model.ProxyHost, id string) *model.ProxyHost {
-	for i := range hosts {
-		if hosts[i].ID == id {
-			return &hosts[i]
-		}
-	}
-	return nil
-}
-
-// findHostByDomain finds which host in the results matches the given domain
-// Returns the index in the hosts slice, or -1 if not found
-func findHostByDomain(hosts []SyncHostResult, domain string) int {
-	domain = strings.ToLower(domain)
-	for i, host := range hosts {
-		for _, d := range host.DomainNames {
-			if strings.ToLower(d) == domain || strings.HasPrefix(strings.ToLower(d), domain+".") || strings.HasPrefix(domain, strings.ToLower(d)+".") {
-				return i
+// findHostByConfigError returns the host whose config file an nginx error
+// message names, or nil.
+func findHostByConfigError(hosts []model.ProxyHost, errorMsg string) *model.ProxyHost {
+	for _, file := range hostConfigFilename.FindAllString(errorMsg, -1) {
+		for i := range hosts {
+			if nginx.GetConfigFilename(&hosts[i]) == file {
+				return &hosts[i]
 			}
 		}
 	}
-	return -1
+	return nil
 }
 
 // mergeURIBlocks merges global and host-specific URI block settings

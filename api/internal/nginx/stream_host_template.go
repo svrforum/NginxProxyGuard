@@ -28,12 +28,9 @@ server {
     listen {{streamListen .Host}}{{if streamTLSTerminate}} ssl{{end}}{{if eq (streamProtocol .Host) "udp"}} udp reuseport{{end}}{{if .Host.StreamAcceptProxyProtocol}} proxy_protocol{{end}};
 {{if and .Host.StreamSSLPreread .Host.DomainNames}}    server_name {{join .Host.DomainNames " "}};
 {{end}}    # IP-based security (L3/L4 only — stream module supports allow/deny
-    # via ngx_stream_access_module). banned_ips.conf is shared with HTTP hosts
-    # so a banned IP is blocked across both protocols. Glob is used instead of
-    # a fixed filename so nginx does not fail on fresh installs where the file
-    # has not been generated yet (an empty glob is silently ignored).
-    include /etc/nginx/includes/banned_ips*.conf;
-{{if streamTLSTerminate}}    ssl_certificate /etc/nginx/certs/{{certPath .Host}}/fullchain.pem;
+    # via ngx_stream_access_module): the bans on this host and the global ones.
+{{range .BannedIPs}}    deny {{.IPAddress}};
+{{end}}{{if streamTLSTerminate}}    ssl_certificate /etc/nginx/certs/{{certPath .Host}}/fullchain.pem;
     ssl_certificate_key /etc/nginx/certs/{{certPath .Host}}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
 {{end}}{{if .Host.StreamProxyConnectTimeout}}    proxy_connect_timeout {{.Host.StreamProxyConnectTimeout}}s;

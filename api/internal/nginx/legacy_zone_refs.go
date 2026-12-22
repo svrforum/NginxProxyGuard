@@ -104,6 +104,53 @@ func uncommented(text string) string {
 	return b.String()
 }
 
+// outsideBlocks returns text without its comments and without what stands
+// between the braces of a block, whatever the depth. It reads quotes, escapes
+// and "${name}" as uncommented does. A closing brace too many is ignored.
+func outsideBlocks(text string) string {
+	text = uncommented(text)
+	var b strings.Builder
+	depth := 0
+	tokenStart := true
+	var quote byte
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		from := i
+		opened := false
+		switch {
+		case c == '\\':
+			if i+1 < len(text) {
+				i++
+			}
+			tokenStart = false
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == ';':
+			tokenStart = true
+		case c == '{' && (tokenStart || text[i-1] != '$'):
+			opened = depth == 0
+			depth++
+			tokenStart = true
+		case c == '}' && tokenStart:
+			if depth > 0 {
+				depth--
+			}
+			continue
+		case tokenStart && (c == '"' || c == '\''):
+			quote = c
+			tokenStart = false
+		default:
+			tokenStart = false
+		}
+		if depth == 0 || opened {
+			b.WriteString(text[from : i+1])
+		}
+	}
+	return b.String()
+}
+
 // RateZone reports whether host hostID's old zone name is used.
 func (r LegacyZoneRefs) RateZone(hostID string) bool {
 	return r.RateHosts[strings.ReplaceAll(hostID, "-", "_")]

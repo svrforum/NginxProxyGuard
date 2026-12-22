@@ -654,7 +654,7 @@ func (r *RateLimitRepository) ListHostBannedIPs(ctx context.Context, banType, se
 
 // GetActiveBansForHost returns up to activeBansLimit active bans scoped to
 // the given proxy host. Used during nginx config generation; cached in
-// Valkey with activeBansTTL. Invalidated on Ban/Unban/CleanExpiredBans.
+// Valkey with activeBansTTL. Invalidated on Ban/Unban/DeleteExpiredBans.
 func (r *RateLimitRepository) GetActiveBansForHost(ctx context.Context, proxyHostID string) ([]model.BannedIP, error) {
 	key := r.bansCacheKeyHost(proxyHostID)
 	if r.cache != nil {
@@ -1044,13 +1044,48 @@ func (r *RateLimitRepository) UnbanIPByAddress(ctx context.Context, ip string) e
 	return nil
 }
 
-func (r *RateLimitRepository) CleanExpiredBans(ctx context.Context) (int64, error) {
-	result, err := r.db.ExecContext(ctx, "DELETE FROM banned_ips WHERE expires_at < NOW() AND is_permanent = FALSE")
+// DeleteExpiredBans removes every ban whose time is up, host-scoped and global,
+// manual and automatic, and returns the removed rows. The active-ban caches go
+// with them: a config rendered from a cached list would keep blocking.
+func (r *RateLimitRepository) DeleteExpiredBans(ctx context.Context) ([]model.BannedIP, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		DELETE FROM banned_ips
+		WHERE expires_at IS NOT NULL AND expires_at < NOW() AND is_permanent = FALSE
+		RETURNING id, proxy_host_id, ip_address, reason
+	`)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	r.invalidateBans(ctx, nil)
-	return result.RowsAffected()
+	defer rows.Close()
+
+	var bans []model.BannedIP
+	hostIDs := make(map[string]struct{})
+	// The rows are gone once the first one is read, so every exit invalidates.
+	defer func() {
+		if len(bans) > 0 {
+			r.invalidateBansForHosts(context.WithoutCancel(ctx), hostIDs)
+		}
+	}()
+	for rows.Next() {
+		var b model.BannedIP
+		var phID, reason sql.NullString
+		if err := rows.Scan(&b.ID, &phID, &b.IPAddress, &reason); err != nil {
+			return bans, err
+		}
+		if phID.Valid {
+			b.ProxyHostID = &phID.String
+			hostIDs[phID.String] = struct{}{}
+		}
+		b.Reason = reason.String
+		bans = append(bans, b)
+	}
+	return bans, rows.Err()
+}
+
+// InvalidateActiveBans drops the cached active-ban lists of the given hosts and
+// the global one, so that the next render reads them from the database.
+func (r *RateLimitRepository) InvalidateActiveBans(ctx context.Context, hostIDs map[string]struct{}) {
+	r.invalidateBansForHosts(ctx, hostIDs)
 }
 
 func (r *RateLimitRepository) IsIPBanned(ctx context.Context, proxyHostID *string, ip string) (bool, error) {

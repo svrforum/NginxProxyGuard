@@ -81,7 +81,6 @@ func (s *WAFAutoBanService) Start(ctx context.Context) {
 				s.refreshSettings(ctx)
 			case <-cleanupTicker.C:
 				s.cleanupOldEvents()
-				s.cleanupExpiredBans(ctx)
 			}
 		}
 	}()
@@ -266,59 +265,10 @@ func (s *WAFAutoBanService) banIP(ctx context.Context, ip string, host string, r
 		}
 	}
 
-	// Regenerate nginx configs for all enabled hosts (global ban)
-	if s.proxyHostService != nil && s.proxyHostRepo != nil {
-		hosts, _, err := s.proxyHostRepo.List(ctx, 1, 1000, "", "", "", model.ProxyHostListFilter{})
-		if err != nil {
-			log.Printf("[WAF Auto-Ban] Warning: Failed to list proxy hosts: %v", err)
-			return nil
-		}
-
-		for _, h := range hosts {
-			if h.Enabled {
-				if _, err := s.proxyHostService.Update(ctx, h.ID, nil); err != nil {
-					log.Printf("[WAF Auto-Ban] Warning: Failed to regenerate nginx config for host %s: %v", h.ID, err)
-				}
-			}
-		}
+	// A global ban is in every host's config.
+	if s.proxyHostService != nil {
+		s.proxyHostService.RequestHostRefresh("")
 	}
-
-	return nil
-}
-
-// updateNginxDenyList regenerates the nginx deny configuration
-func (s *WAFAutoBanService) updateNginxDenyList(ctx context.Context) error {
-	// Get all active banned IPs
-	query := `
-		SELECT ip_address FROM banned_ips
-		WHERE expires_at IS NULL OR expires_at > NOW()
-	`
-
-	rows, err := s.db.QueryContext(ctx, query)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	var ips []string
-	for rows.Next() {
-		var ip string
-		if err := rows.Scan(&ip); err != nil {
-			continue
-		}
-		ips = append(ips, ip)
-	}
-
-	// Write to nginx deny list file
-	// This will be picked up by nginx includes
-	denyConf := "# Auto-generated banned IPs - DO NOT EDIT\n"
-	for _, ip := range ips {
-		denyConf += fmt.Sprintf("deny %s;\n", ip)
-	}
-
-	// Write to shared nginx config volume
-	// Note: In production, this should use the nginx manager
-	// For now, we'll rely on the rate_limit repository's existing mechanism
 
 	return nil
 }
@@ -345,99 +295,6 @@ func (s *WAFAutoBanService) cleanupOldEvents() {
 			delete(s.ipEvents, ip)
 		} else {
 			s.ipEvents[ip] = recent
-		}
-	}
-}
-
-// cleanupExpiredBans removes expired bans from the database and regenerates nginx configs
-// Note: This only handles bans with proxy_host_id IS NULL (global bans from WAF)
-// Fail2ban service handles bans with specific proxy_host_id
-func (s *WAFAutoBanService) cleanupExpiredBans(ctx context.Context) {
-	// Get expired global bans before deleting (for history recording)
-	selectQuery := `
-		SELECT id, ip_address, reason FROM banned_ips
-		WHERE expires_at IS NOT NULL AND expires_at < NOW()
-		AND proxy_host_id IS NULL
-	`
-	rows, err := s.db.QueryContext(ctx, selectQuery)
-	if err != nil {
-		log.Printf("[WAF Auto-Ban] Failed to query expired bans: %v", err)
-		return
-	}
-
-	type expiredBan struct {
-		id        string
-		ipAddress string
-		reason    string
-	}
-	var expiredBans []expiredBan
-
-	for rows.Next() {
-		var ban expiredBan
-		var reason sql.NullString
-		if err := rows.Scan(&ban.id, &ban.ipAddress, &reason); err != nil {
-			continue
-		}
-		ban.reason = reason.String
-		expiredBans = append(expiredBans, ban)
-	}
-	rows.Close()
-
-	if len(expiredBans) == 0 {
-		return // No expired global bans
-	}
-
-	// Record unban history for each expired ban
-	if s.historyRepo != nil {
-		for _, ban := range expiredBans {
-			historyEvent := &model.IPBanHistory{
-				EventType: model.BanEventTypeUnban,
-				IPAddress: ban.ipAddress,
-				Reason:    "Ban expired",
-				Source:    model.BanSourceExpired,
-				IsAuto:    true,
-			}
-			if err := s.historyRepo.RecordBanEvent(ctx, historyEvent); err != nil {
-				log.Printf("[WAF Auto-Ban] Warning: Failed to record unban history for %s: %v", ban.ipAddress, err)
-			}
-		}
-	}
-
-	// Delete expired global bans
-	deleteQuery := `
-		DELETE FROM banned_ips
-		WHERE expires_at IS NOT NULL AND expires_at < NOW()
-		AND proxy_host_id IS NULL
-	`
-	result, err := s.db.ExecContext(ctx, deleteQuery)
-	if err != nil {
-		log.Printf("[WAF Auto-Ban] Failed to cleanup expired bans: %v", err)
-		return
-	}
-
-	deletedRows, _ := result.RowsAffected()
-	if deletedRows > 0 {
-		log.Printf("[WAF Auto-Ban] Cleaned up %d expired global bans", deletedRows)
-
-		// Regenerate nginx configs for all enabled hosts
-		if s.proxyHostService != nil && s.proxyHostRepo != nil {
-			hosts, _, err := s.proxyHostRepo.List(ctx, 1, 1000, "", "", "", model.ProxyHostListFilter{})
-			if err != nil {
-				log.Printf("[WAF Auto-Ban] Failed to list proxy hosts: %v", err)
-				return
-			}
-
-			regeneratedCount := 0
-			for _, host := range hosts {
-				if host.Enabled {
-					if _, err := s.proxyHostService.Update(ctx, host.ID, nil); err != nil {
-						log.Printf("[WAF Auto-Ban] Warning: Failed to regenerate nginx config for host %s: %v", host.ID, err)
-					} else {
-						regeneratedCount++
-					}
-				}
-			}
-			log.Printf("[WAF Auto-Ban] Regenerated nginx configs for %d hosts after ban expiry", regeneratedCount)
 		}
 	}
 }

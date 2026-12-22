@@ -6,7 +6,6 @@ import (
 	"log"
 	"net"
 	"slices"
-	"time"
 
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
@@ -528,19 +527,6 @@ func (s *SecurityService) BanIP(ctx context.Context, req *BanIPRequest) (*model.
 		return nil, fmt.Errorf("failed to ban IP: %w", err)
 	}
 
-	// Add to Redis cache for fast lookup
-	if s.redisCache != nil && s.redisCache.IsReady() {
-		hostID := ""
-		if req.ProxyHostID != nil {
-			hostID = *req.ProxyHostID
-		}
-		var ttl time.Duration
-		if req.BanTime > 0 {
-			ttl = time.Duration(req.BanTime) * time.Second
-		}
-		s.redisCache.AddBannedIP(ctx, req.IPAddress, hostID, ttl)
-	}
-
 	// Record ban history
 	if s.historyRepo != nil {
 		domainName := ""
@@ -570,71 +556,16 @@ func (s *SecurityService) BanIP(ctx context.Context, req *BanIPRequest) (*model.
 		}
 	}
 
-	// Regenerate nginx config to apply banned IP (in background for speed)
-	go s.regenerateConfigsForBan(req.ProxyHostID)
+	s.refreshForBan(req.ProxyHostID)
 
 	return bannedIP, nil
 }
 
-// regenerateConfigsForBan regenerates configs after an IP ban/unban.
-func (s *SecurityService) regenerateConfigsForBan(proxyHostID *string) {
-	ctx, cancel := context.WithTimeout(context.Background(), config.ContextTimeout)
-	defer cancel()
-
-	if s.proxyHostService == nil {
-		return
-	}
-
-	if proxyHostID != nil {
-		// Regenerate specific host config without immediate reload
-		if _, err := s.proxyHostService.UpdateWithoutReload(ctx, *proxyHostID, nil); err != nil {
-			log.Printf("[SecurityService] IP ban change NOT applied to host %s — config regeneration failed (ban is saved in DB and will be enforced on the next successful config sync): %v", *proxyHostID, err)
-			return
-		}
-	} else {
-		// For global ban, regenerate all enabled hosts without reload
-		hosts, _, err := s.proxyHostRepo.List(ctx, 1, config.MaxWAFRulesLimit, "", "", "", model.ProxyHostListFilter{})
-		if err != nil {
-			log.Printf("[SecurityService] IP ban change NOT applied to nginx — failed to list proxy hosts (ban is saved in DB and will be enforced on the next successful config sync): %v", err)
-			return
-		}
-		for _, host := range hosts {
-			if host.Enabled {
-				if _, err := s.proxyHostService.UpdateWithoutReload(ctx, host.ID, nil); err != nil {
-					log.Printf("[SecurityService] IP ban change NOT applied to host %s — config regeneration failed (ban is saved in DB and will be enforced on the next successful config sync): %v", host.ID, err)
-				}
-			}
-		}
-	}
-	// Request single debounced reload after all configs are generated
-	if s.nginxReloader != nil {
-		s.nginxReloader.RequestReload(ctx)
-	}
-}
-
-// regenerateAllConfigsForBan regenerates all host configs and requests a debounced reload.
-func (s *SecurityService) regenerateAllConfigsForBan() {
-	ctx, cancel := context.WithTimeout(context.Background(), config.ContextTimeout)
-	defer cancel()
-
-	if s.proxyHostService == nil || s.proxyHostRepo == nil {
-		return
-	}
-
-	hosts, _, err := s.proxyHostRepo.List(ctx, 1, config.MaxWAFRulesLimit, "", "", "", model.ProxyHostListFilter{})
-	if err != nil {
-		log.Printf("[SecurityService] IP ban list change NOT applied to nginx — failed to list proxy hosts (the change is saved in DB and will be enforced on the next successful config sync): %v", err)
-		return
-	}
-	for _, host := range hosts {
-		if host.Enabled {
-			if _, err := s.proxyHostService.UpdateWithoutReload(ctx, host.ID, nil); err != nil {
-				log.Printf("[SecurityService] IP ban list change NOT applied to host %s — config regeneration failed (the change is saved in DB and will be enforced on the next successful config sync): %v", host.ID, err)
-			}
-		}
-	}
-	if s.nginxReloader != nil {
-		s.nginxReloader.RequestReload(ctx)
+// refreshForBan renders the hosts a changed ban covers again, in the
+// background: one host, or all of them for a global ban.
+func (s *SecurityService) refreshForBan(proxyHostID *string) {
+	if s.proxyHostService != nil {
+		s.proxyHostService.RequestHostRefresh(derefString(proxyHostID))
 	}
 }
 
@@ -680,22 +611,11 @@ func (s *SecurityService) UpdateBanDuration(ctx context.Context, id string, seco
 }
 
 func (s *SecurityService) UnbanIP(ctx context.Context, id string, userID *string, userEmail string) error {
-	// Get banned IP info before deleting (for history and cache removal)
+	// Get banned IP info before deleting (for the history and the refresh)
 	bannedIP, _ := s.rateLimitRepo.GetBannedIPByID(ctx, id)
 
 	if err := s.rateLimitRepo.UnbanIP(ctx, id); err != nil {
 		return fmt.Errorf("failed to unban IP: %w", err)
-	}
-
-	// Remove from Redis cache
-	if s.redisCache != nil && bannedIP != nil {
-		hostID := ""
-		if bannedIP.ProxyHostID != nil {
-			hostID = *bannedIP.ProxyHostID
-		}
-		if err := s.redisCache.RemoveBannedIP(ctx, bannedIP.IPAddress, hostID); err != nil {
-			log.Printf("[SecurityService] Failed to remove banned IP from cache: %v", err)
-		}
 	}
 
 	// Record unban history
@@ -715,23 +635,25 @@ func (s *SecurityService) UnbanIP(ctx context.Context, id string, userID *string
 		}
 	}
 
-	// Regenerate all enabled host configs in background
-	go s.regenerateAllConfigsForBan()
+	if bannedIP != nil {
+		s.refreshForBan(bannedIP.ProxyHostID)
+	} else {
+		s.refreshForBan(nil)
+	}
 
 	return nil
 }
 
 // UnbanIPs unbans a batch of IPs by ID in a single transaction. Returns the
 // number of rows actually deleted (IDs no longer present are silently skipped).
-// Records one history event per IP, removes each from Redis cache, then
-// regenerates nginx configs ONCE — avoiding N regenerations that the
+// Records one history event per IP, then regenerates nginx configs ONCE — avoiding N regenerations that the
 // per-IP loop would cause.
 func (s *SecurityService) UnbanIPs(ctx context.Context, ids []string, userID *string, userEmail string) (int64, error) {
 	if len(ids) == 0 {
 		return 0, nil
 	}
 
-	// Pre-fetch IP/host info for cache removal and history records.
+	// Pre-fetch IP/host info for the refresh and the history records.
 	// Done BEFORE delete so we have the data we need.
 	records, err := s.rateLimitRepo.GetBannedIPsByIDs(ctx, ids)
 	if err != nil {
@@ -743,18 +665,7 @@ func (s *SecurityService) UnbanIPs(ctx context.Context, ids []string, userID *st
 		return 0, fmt.Errorf("failed to unban IPs: %w", err)
 	}
 
-	// Remove each IP from Redis cache (per-host or global) and record history.
 	for _, b := range records {
-		if s.redisCache != nil {
-			hostID := ""
-			if b.ProxyHostID != nil {
-				hostID = *b.ProxyHostID
-			}
-			if err := s.redisCache.RemoveBannedIP(ctx, b.IPAddress, hostID); err != nil {
-				log.Printf("[SecurityService] Failed to remove banned IP from cache (bulk): %v", err)
-			}
-		}
-
 		if s.historyRepo != nil {
 			historyEvent := &model.IPBanHistory{
 				EventType:   model.BanEventTypeUnban,
@@ -772,8 +683,9 @@ func (s *SecurityService) UnbanIPs(ctx context.Context, ids []string, userID *st
 		}
 	}
 
-	// Single nginx config regeneration covers all hosts affected by the bulk.
-	go s.regenerateAllConfigsForBan()
+	for _, b := range records {
+		s.refreshForBan(b.ProxyHostID)
+	}
 
 	return deleted, nil
 }
@@ -799,23 +711,8 @@ func (s *SecurityService) UnbanIPByAddress(ctx context.Context, ip string, userI
 		return fmt.Errorf("failed to unban IP by address: %w", err)
 	}
 
-	// Remove from Redis cache (both global and all host-specific)
-	if s.redisCache != nil {
-		if err := s.redisCache.RemoveBannedIP(ctx, ip, ""); err != nil {
-			log.Printf("[SecurityService] Failed to remove banned IP from global cache: %v", err)
-		}
-		if s.proxyHostRepo != nil {
-			hosts, _, err := s.proxyHostRepo.List(ctx, 1, config.MaxWAFRulesLimit, "", "", "", model.ProxyHostListFilter{})
-			if err == nil && hosts != nil {
-				for _, host := range hosts {
-					s.redisCache.RemoveBannedIP(ctx, ip, host.ID)
-				}
-			}
-		}
-	}
-
-	// Regenerate all enabled host configs in background with debounced reload
-	go s.regenerateAllConfigsForBan()
+	// The address may have been banned on any host.
+	s.refreshForBan(nil)
 
 	return nil
 }

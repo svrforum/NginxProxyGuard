@@ -68,7 +68,7 @@ func (h *RedirectHostHandler) Create(c echo.Context) error {
 
 	// Generate nginx config (atomic: snapshot + test + reload, rollback on failure)
 	if host.Enabled {
-		if err := h.nginxManager.GenerateRedirectConfigAndReload(c.Request().Context(), host); err != nil {
+		if err := h.nginxManager.GenerateRedirectConfigAndReload(c.Request().Context(), host, ""); err != nil {
 			return internalError(c, "apply redirect nginx config", err)
 		}
 	}
@@ -108,6 +108,15 @@ func (h *RedirectHostHandler) Update(c echo.Context) error {
 		return badRequestError(c, err.Error())
 	}
 
+	before, err := h.repo.GetByID(c.Request().Context(), id)
+	if err != nil {
+		return databaseError(c, "get redirect host for update", err)
+	}
+	if before == nil {
+		return notFoundError(c, "Redirect host")
+	}
+	oldFilename := nginx.GetRedirectConfigFilename(before)
+
 	host, err := h.repo.Update(c.Request().Context(), id, &req)
 	if err != nil {
 		if errors.Is(err, model.ErrRedirectHostInvalid) {
@@ -122,7 +131,7 @@ func (h *RedirectHostHandler) Update(c echo.Context) error {
 	// Regenerate nginx config (atomic: snapshot + test + reload, rollback on
 	// failure — a failed -t must not leave the invalid file on disk; handles
 	// the disabled case by removing the config)
-	if err := h.nginxManager.GenerateRedirectConfigAndReload(c.Request().Context(), host); err != nil {
+	if err := h.nginxManager.GenerateRedirectConfigAndReload(c.Request().Context(), host, oldFilename); err != nil {
 		return internalError(c, "apply redirect nginx config", err)
 	}
 
@@ -167,22 +176,22 @@ func (h *RedirectHostHandler) Delete(c echo.Context) error {
 		return notFoundError(c, "Redirect host")
 	}
 
-	// Remove nginx config
-	if err := h.nginxManager.RemoveRedirectConfig(c.Request().Context(), host); err != nil {
-		return internalError(c, "remove redirect nginx config", err)
+	// Remove its config and reload, under the nginx lock: a file that went away
+	// while another save ran nginx -t failed that save. A refused reload keeps
+	// the file gone, so the row goes too.
+	off := *host
+	off.Enabled = false
+	applyErr := h.nginxManager.GenerateRedirectConfigAndReload(c.Request().Context(), &off, "")
+	if applyErr != nil && !errors.Is(applyErr, nginx.ErrReloadRejected) {
+		return internalError(c, "remove redirect nginx config", applyErr)
 	}
 
 	// Delete from database
 	if err := h.repo.Delete(c.Request().Context(), id); err != nil {
 		return databaseError(c, "delete redirect host", err)
 	}
-
-	// Reload nginx
-	if err := h.nginxManager.TestConfig(c.Request().Context()); err != nil {
-		return internalError(c, "test nginx config", err)
-	}
-	if err := h.nginxManager.ReloadNginx(c.Request().Context()); err != nil {
-		return internalError(c, "reload nginx", err)
+	if applyErr != nil {
+		return internalError(c, "reload nginx", applyErr)
 	}
 
 	// Audit log

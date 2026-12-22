@@ -10,8 +10,7 @@ package service
 //
 // A fake NginxManager (fakeAutoRecoveryNginx) stands in for the real one.
 // Its TestConfig returns an error whose text references a specific host's
-// config filename (proxy_host_<domain>.conf) matching the pattern that
-// parseNginxErrorForHost expects, and its RemoveConfig / RemoveHostWAFConfig
+// config filename (proxy_host_<domain>.conf), as nginx does, and its RemoveConfig / RemoveHostWAFConfig
 // simply track what was removed. The fake intentionally implements only the
 // subset of NginxManager that runAutoRecovery uses (via the
 // autoRecoveryNginx interface).
@@ -72,7 +71,7 @@ func (f *fakeAutoRecoveryNginx) TestConfig(_ context.Context) error {
 			continue
 		}
 		if f.writtenConfigs[hostID] {
-			// The error format must match parseNginxErrorForHost's regex:
+			// nginx names the failing host's config file:
 			// `proxy_host_<domain-with-underscores>\.conf`.
 			fileLabel := strings.ReplaceAll(domain, ".", "_")
 			return fmt.Errorf("nginx: [emerg] invalid host config in /etc/nginx/conf.d/proxy_host_%s.conf:42", fileLabel)

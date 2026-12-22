@@ -180,6 +180,42 @@
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
 {{- end}}
+{{- template "_bypass_limits" $}}
     }
 {{- end}}
 {{ end -}}
+{{- /* The upload limit, timeouts and buffering of the host, else the global
+     ones, as "location /" has them: without these a bypass path fell back to
+     nginx.conf's. Advanced Config at the server level is inherited here, so a
+     directive it sets is left to it. */ -}}
+{{- define "_bypass_limits" -}}
+{{- $inherits := or .AdvancedConfigHasLocation .HasCustomLocationRoot}}
+{{- with .GlobalSettings}}
+{{- if not (and $inherits (hasDirective $.AdvancedConfigDirectives "client_max_body_size"))}}
+        {{- if $.Host.ClientMaxBodySize}}
+        client_max_body_size {{$.Host.ClientMaxBodySize}};{{else if .ClientMaxBodySize}}
+        client_max_body_size {{.ClientMaxBodySize}};{{end}}{{end}}
+{{- if not (and $inherits (hasDirective $.AdvancedConfigDirectives "proxy_connect_timeout"))}}
+        {{- if gt $.Host.ProxyConnectTimeout 0}}
+        proxy_connect_timeout {{$.Host.ProxyConnectTimeout}}s;{{else if gt .ProxyConnectTimeout 0}}
+        proxy_connect_timeout {{.ProxyConnectTimeout}}s;{{end}}{{end}}
+{{- if not (and $inherits (hasDirective $.AdvancedConfigDirectives "proxy_send_timeout"))}}
+        {{- if $.Host.AllowWebsocketUpgrade}}
+        proxy_send_timeout 86400s;{{else if gt $.Host.ProxySendTimeout 0}}
+        proxy_send_timeout {{$.Host.ProxySendTimeout}}s;{{else if gt .ProxySendTimeout 0}}
+        proxy_send_timeout {{.ProxySendTimeout}}s;{{end}}{{end}}
+{{- if not (and $inherits (hasDirective $.AdvancedConfigDirectives "proxy_read_timeout"))}}
+        {{- if $.Host.AllowWebsocketUpgrade}}
+        proxy_read_timeout 86400s;{{else if gt $.Host.ProxyReadTimeout 0}}
+        proxy_read_timeout {{$.Host.ProxyReadTimeout}}s;{{else if gt .ProxyReadTimeout 0}}
+        proxy_read_timeout {{.ProxyReadTimeout}}s;{{end}}{{end}}
+{{- if not (and $inherits (hasDirective $.AdvancedConfigDirectives "proxy_buffering"))}}
+        {{- if $.Host.ProxyBuffering}}
+        proxy_buffering {{$.Host.ProxyBuffering}};{{else if .ProxyBuffering}}
+        proxy_buffering {{.ProxyBuffering}};{{end}}{{end}}
+{{- if not (and $inherits (hasDirective $.AdvancedConfigDirectives "proxy_request_buffering"))}}
+        {{- if $.Host.ProxyRequestBuffering}}
+        proxy_request_buffering {{$.Host.ProxyRequestBuffering}};{{else if .ProxyRequestBuffering}}
+        proxy_request_buffering {{.ProxyRequestBuffering}};{{end}}{{end}}
+{{- end}}
+{{- end -}}

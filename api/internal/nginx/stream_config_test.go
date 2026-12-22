@@ -195,7 +195,7 @@ func TestGenerateConfigFull_StreamUDPHostWritesUDPListen(t *testing.T) {
 		t.Fatalf("GenerateConfigFull: %v", err)
 	}
 
-	body, err := os.ReadFile(filepath.Join(streamDir, "stream_host_dns_example_com_1053.conf"))
+	body, err := os.ReadFile(filepath.Join(streamDir, "stream_host_dns_example_com_1053_udp.conf"))
 	if err != nil {
 		t.Fatalf("read stream config: %v", err)
 	}

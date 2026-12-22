@@ -82,6 +82,20 @@ func sanitizeFilename(domain string) string {
 	return strings.ToLower(safe)
 }
 
+// domainFileStem returns the part of a config filename that stands for a
+// domain, or "" if nothing of it can be written in one. A wildcard has its own:
+// without it, *.example.com and example.com shared a file, and the host saved
+// last took the other one offline. The dot keeps it apart from every other
+// name, since sanitizeFilename never returns one.
+func domainFileStem(domain string) string {
+	if rest, ok := strings.CutPrefix(strings.TrimSpace(domain), "*."); ok {
+		if safe := sanitizeFilename(rest); safe != "" {
+			return "wildcard." + safe
+		}
+	}
+	return sanitizeFilename(domain)
+}
+
 // GetConfigFilename returns the config filename for a proxy host
 func GetConfigFilename(host *model.ProxyHost) string {
 	if host != nil && host.IsStream() {
@@ -91,7 +105,7 @@ func GetConfigFilename(host *model.ProxyHost) string {
 		return fmt.Sprintf("proxy_host_%s.conf", host.ID)
 	}
 	// Use first domain name for filename
-	safeName := sanitizeFilename(host.DomainNames[0])
+	safeName := domainFileStem(host.DomainNames[0])
 	if safeName == "" {
 		return fmt.Sprintf("proxy_host_%s.conf", host.ID)
 	}
@@ -99,25 +113,29 @@ func GetConfigFilename(host *model.ProxyHost) string {
 }
 
 // GetStreamConfigFilename returns the config filename for a stream proxy host.
+// TCP and UDP on one port are two hosts, and so are two listen addresses with
+// one port, so both are part of the name.
 func GetStreamConfigFilename(host *model.ProxyHost) string {
 	port := host.StreamListenPort
 	if port <= 0 {
 		port = host.ForwardPort
 	}
-	if len(host.DomainNames) == 0 {
-		if port > 0 {
-			return fmt.Sprintf("stream_host_%s_%d.conf", host.ID, port)
+	name := host.ID
+	if len(host.DomainNames) > 0 {
+		if stem := domainFileStem(host.DomainNames[0]); stem != "" {
+			name = stem
 		}
-		return fmt.Sprintf("stream_host_%s.conf", host.ID)
-	}
-	safeName := sanitizeFilename(host.DomainNames[0])
-	if safeName == "" {
-		safeName = host.ID
 	}
 	if port > 0 {
-		return fmt.Sprintf("stream_host_%s_%d.conf", safeName, port)
+		name += "_" + strconv.Itoa(port)
 	}
-	return fmt.Sprintf("stream_host_%s.conf", safeName)
+	if listen := model.NormalizeStreamListenHost(host.StreamListenHost); listen != "" && listen != "*" {
+		name += "_on_" + sanitizeFilename(listen)
+	}
+	if model.NormalizeStreamProtocol(host.StreamProtocol) == "udp" {
+		name += "_udp"
+	}
+	return "stream_host_" + name + ".conf"
 }
 
 func formatHostPort(host string, port int) string {
@@ -144,7 +162,7 @@ func GetRedirectConfigFilename(host *model.RedirectHost) string {
 	if len(host.DomainNames) == 0 {
 		return fmt.Sprintf("redirect_host_%s.conf", host.ID)
 	}
-	safeName := sanitizeFilename(host.DomainNames[0])
+	safeName := domainFileStem(host.DomainNames[0])
 	if safeName == "" {
 		return fmt.Sprintf("redirect_host_%s.conf", host.ID)
 	}

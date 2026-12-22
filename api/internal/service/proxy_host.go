@@ -32,6 +32,8 @@ type NginxManager interface {
 	RemoveConfigAndReload(ctx context.Context, host *model.ProxyHost) error
 	// Bulk atomic regeneration: one lock, snapshot + rollback on nginx -t failure
 	RegenerateConfigsAtomic(ctx context.Context, renders []nginx.HostConfigRender, reload bool) error
+	// Same, for renders built under the lock
+	RegenerateConfigsAtomicFunc(ctx context.Context, build func(context.Context) []nginx.HostConfigRender, reload bool) error
 	// Same, but additionally renders redirect host configs under the same lock
 	// (certificate fan-out: redirect host configs embed certificate paths too)
 	RegenerateConfigsAtomicWithRedirects(ctx context.Context, renders []nginx.HostConfigRender, redirectHosts []*model.RedirectHost, reload bool) error
@@ -66,6 +68,7 @@ type ddnsSyncer interface {
 }
 
 type ProxyHostService struct {
+	hostRefresh            hostRefreshQueue // see RequestHostRefresh
 	repo                   *repository.ProxyHostRepository
 	wafRepo                *repository.WAFRepository
 	accessListRepo         *repository.AccessListRepository

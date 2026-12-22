@@ -39,7 +39,7 @@ func (s *ProxyHostService) buildHostRender(ctx context.Context, host *model.Prox
 			return render, fmt.Errorf("failed to get WAF exclusions for host %s: %w", host.ID, err)
 		}
 		render.WAFExclusions = mergedExclusions
-		render.WAFAllowedIPs = s.getPriorityAllowIPs(ctx, host.ID)
+		render.WAFAllowedIPs = priorityAllowIPs(configData)
 	}
 	return render, nil
 }
@@ -306,7 +306,7 @@ func (s *ProxyHostService) SyncAllConfigsWithDetails(ctx context.Context) (*Sync
 				result.Hosts = append(result.Hosts, hostResult)
 				continue
 			}
-			allowedIPs := s.getPriorityAllowIPs(ctx, host.ID)
+			allowedIPs := priorityAllowIPs(configData)
 			if err := s.nginx.GenerateHostWAFConfig(ctx, configData.Host, mergedExclusions, allowedIPs); err != nil {
 				hostResult.Success = false
 				hostResult.Error = fmt.Sprintf("failed to generate WAF config: %v", err)
@@ -391,6 +391,53 @@ func (s *ProxyHostService) updateConfigStatuses(ctx context.Context, result *Syn
 	}
 }
 
+// hostIDsInheritingCloudProviders returns the enabled hosts that block the
+// given providers (any provider when the list is empty) through the global
+// default. Their own rows name no provider, so the lookup by row misses them.
+func (s *ProxyHostService) hostIDsInheritingCloudProviders(ctx context.Context, providers []string) ([]string, error) {
+	if s.globalCloudRepo == nil {
+		return nil, nil
+	}
+	global, err := s.globalCloudRepo.GetGlobal(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get the global cloud provider settings: %w", err)
+	}
+	if global == nil || !sharesString(global.BlockedProviders, providers) {
+		return nil, nil
+	}
+	hosts, err := s.repo.GetAllEnabled(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list proxy hosts: %w", err)
+	}
+	var ids []string
+	for i := range hosts {
+		settings, err := s.cloudProviderRepo.GetCloudProviderBlockingSettings(ctx, hosts[i].ID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get cloud provider settings of host %s: %w", hosts[i].ID, err)
+		}
+		if sharesString(resolveCloudProviders(global, settings).BlockedProviders, providers) {
+			ids = append(ids, hosts[i].ID)
+		}
+	}
+	return ids, nil
+}
+
+// sharesString reports whether have holds one of want, or anything at all when
+// want is empty.
+func sharesString(have, want []string) bool {
+	if len(want) == 0 {
+		return len(have) > 0
+	}
+	for _, w := range want {
+		for _, h := range have {
+			if h == w {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // RegenerateConfigsForCloudProviders regenerates nginx configs for proxy hosts
 // that have cloud provider blocking enabled for the specified providers
 // If updatedProviders is nil or empty, regenerates for all hosts with any cloud provider blocking
@@ -400,6 +447,12 @@ func (s *ProxyHostService) RegenerateConfigsForCloudProviders(ctx context.Contex
 	if err != nil {
 		return fmt.Errorf("failed to get proxy hosts with cloud provider blocking: %w", err)
 	}
+
+	inheriting, err := s.hostIDsInheritingCloudProviders(ctx, updatedProviders)
+	if err != nil {
+		return err
+	}
+	hostIDs = unionStrings(hostIDs, inheriting)
 
 	if len(hostIDs) == 0 {
 		log.Println("[CloudProvider] No proxy hosts with cloud provider blocking found")

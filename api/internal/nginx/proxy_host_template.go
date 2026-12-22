@@ -84,6 +84,8 @@ type ProxyHostConfigData struct {
 	ExploitBlockRules             []model.ExploitBlockRuleForRender // Dynamic exploit blocking rules + URI exclusions (service layer populates)
 	UseFilterSubscription         bool                    // If true, include shared filter subscription configs (IPs + UAs)
 	HasCustomLocationRoot         bool                  // True if AdvancedConfig contains a location / block
+	// Written, if set, is called once the config file has been written.
+	Written func()
 	AdvancedConfigHasLocation     bool                  // True if AdvancedConfig contains any location directive
 	AdvancedConfigDirectives      map[string]bool       // Set of directive names present in AdvancedConfig (e.g. "proxy_connect_timeout")
 	AdvancedConfigServerLevel     string                // Server-level directives extracted from AdvancedConfig (ssl_stapling, etc.)

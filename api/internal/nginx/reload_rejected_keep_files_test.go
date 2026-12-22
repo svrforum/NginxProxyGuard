@@ -134,7 +134,7 @@ func TestRejectedReloadKeepsARedirectHostsConfig(t *testing.T) {
 	}
 	path := filepath.Join(m.configPath, GetRedirectConfigFilename(host))
 	writePrevious(t, path)
-	if err := m.GenerateRedirectConfigAndReload(context.Background(), host); !errors.Is(err, ErrReloadRejected) {
+	if err := m.GenerateRedirectConfigAndReload(context.Background(), host, ""); !errors.Is(err, ErrReloadRejected) {
 		t.Fatalf("err = %v, want ErrReloadRejected", err)
 	}
 	assertNotPrevious(t, path)
