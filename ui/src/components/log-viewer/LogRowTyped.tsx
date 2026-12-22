@@ -1,11 +1,11 @@
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Log } from '../../types/log';
-import { formatBytes } from './utils';
+import { formatBytes, isUnrecordedBlock } from './utils';
 import { formatLogTime } from '../../utils/logTime';
 import { StatusCodeBadge, BlockReasonBadge, MethodBadge, GeoIPBadge, BannedIPBadge } from './badges';
 import type { AccessColumnKey } from './hooks/useColumnVisibility';
-import { Badge, type BadgeTone } from '../ui';
+import { Badge, cx, type BadgeTone } from '../ui';
 
 interface LogRowTypedProps {
   log: Log;
@@ -108,9 +108,26 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
     // `visibleColumns === undefined` means "show everything" — used by callers that
     // haven't opted into per-column control (e.g. the related-logs modal).
     const show = (key: AccessColumnKey) => !visibleColumns || visibleColumns.has(key);
+    const statusBadge = log.status_code ? <StatusCodeBadge code={log.status_code} /> : null;
+    const blockBadge = isUnrecordedBlock(log) ? (
+      <Badge tone="danger" title={t('reasons.unrecordedHint')}>
+        <span className="truncate">{t('reasons.unrecorded')}</span>
+      </Badge>
+    ) : (
+      <BlockReasonBadge reason={log.block_reason} category={log.bot_category} />
+    );
     return (
       <tr {...rowProps}>
-        {show('time') && <td className={timeCell}>{formatTime(log.timestamp)}</td>}
+        {show('time') && (
+          <td className={timeCell}>
+            {formatTime(log.timestamp)}
+            {/* On a phone the status columns are past the edge of the table; the time column stays in view. */}
+            <span className="mt-1 flex items-center gap-1 sm:hidden">
+              {show('status') && statusBadge}
+              {show('block') && blockBadge}
+            </span>
+          </td>
+        )}
         {show('host') && (
           <td className="truncate font-medium" title={log.host}>
             {log.host || '-'}
@@ -133,14 +150,10 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
           </td>
         )}
         {show('status') && (
-          <td className="overflow-hidden whitespace-nowrap">
-            {log.status_code && <StatusCodeBadge code={log.status_code} />}
-          </td>
+          <td className={cx('overflow-hidden whitespace-nowrap', show('time') && 'max-sm:hidden')}>{statusBadge}</td>
         )}
         {show('block') && (
-          <td className="overflow-hidden">
-            <BlockReasonBadge reason={log.block_reason} category={log.bot_category} />
-          </td>
+          <td className={cx('overflow-hidden', show('time') && 'max-sm:hidden')}>{blockBadge}</td>
         )}
         {show('size') && (
           <td className={numCell}>{log.body_bytes_sent ? formatBytes(log.body_bytes_sent) : '-'}</td>

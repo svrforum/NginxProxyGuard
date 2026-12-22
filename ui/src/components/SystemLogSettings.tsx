@@ -10,6 +10,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { HelpTip } from './common/HelpTip';
 import { OfferedLink } from './common/OfferedLink';
 import { Button, Card, CardHeader, Checkbox, Field, IconInfo, Notice, PageHeader, Select, Spinner, Textarea } from './ui';
+import { UnsavedGuard } from './shell/UnsavedGuard';
 
 const CONTAINERS = ['npg-proxy', 'npg-api', 'npg-db', 'npg-ui'];
 const LEVELS = ['debug', 'info', 'warn', 'error', 'fatal'] as const;
@@ -90,6 +91,7 @@ export default function SystemLogSettings() {
 
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedGuard when={isModified && canWrite} />
       <PageHeader
         title={t('system.systemlogs.title')}
         description={t('system.systemlogs.description')}

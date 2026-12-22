@@ -50,7 +50,10 @@
             "usernameInvalid": "A username cannot contain a colon or a space, and is at most 64 characters.",
             "passwordRequired": "A new user needs a password.",
             "passwordTooShort": "The password must be at least 8 characters."
-        }
+        },
+        "denyOnlyTitle": "As it is, this blocks every visitor",
+        "denyOnlyBody": "Any address that is not in the list is denied. To block only the ones you entered, add a rule that allows the rest.",
+        "allowRest": "Allow everyone else"
     },
     "list": {
         "title": "Access Lists (IP Allow/Deny)",

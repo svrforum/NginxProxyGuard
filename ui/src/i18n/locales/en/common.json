@@ -215,5 +215,11 @@
     "disable": "Disable"
   },
   "noPermission": "You do not have permission",
-  "readOnly": "Read-only"
+  "readOnly": "Read-only",
+  "leave": {
+    "title": "Leave without saving?",
+    "description": "Your changes on this page will be lost.",
+    "confirm": "Leave without saving",
+    "stay": "Keep editing"
+  }
 }

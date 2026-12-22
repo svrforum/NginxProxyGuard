@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import type { ProxyHost } from '../../types/proxy-host';
 import type { TabType } from '../proxy-host/types';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -9,6 +10,7 @@ import {
   IconCopy,
   IconEdit,
   IconEye,
+  IconLogs,
   IconMore,
   IconStar,
   IconTrash,
@@ -68,6 +70,9 @@ function ProxyHostRowImpl({
   const { can } = usePermissions();
   const canWrite = can('proxy:write');
   const canDelete = can('proxy:delete');
+  const canReadLogs = can('logs:read');
+  const navigate = useNavigate();
+  const logsPath = `/logs/${host.proxy_type === 'stream' ? 'stream' : 'access'}?host=${encodeURIComponent(host.domain_names[0] ?? '')}`;
   const noPermission = t('common:noPermission');
   const favoriteLabel = host.is_favorite ? t('actions.unfavorite') : t('actions.favorite');
 
@@ -145,11 +150,19 @@ function ProxyHostRowImpl({
               size="sm"
               icon={<IconMore />}
               aria-label={t('actions.more')}
-              title={canWrite || canDelete ? t('actions.more') : noPermission}
-              disabled={!canWrite && !canDelete}
+              title={canWrite || canDelete || canReadLogs ? t('actions.more') : noPermission}
+              disabled={!canWrite && !canDelete && !canReadLogs}
             />
           }
         >
+          <MenuItem
+            icon={<IconLogs />}
+            disabled={!canReadLogs}
+            title={canReadLogs ? undefined : noPermission}
+            onSelect={() => navigate(logsPath)}
+          >
+            {t('actions.viewLogs')}
+          </MenuItem>
           <MenuItem
             icon={<IconCheckCircle />}
             disabled={!canWrite}

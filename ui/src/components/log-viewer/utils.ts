@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { Log } from '../../types/log';
 
 // Debounce hook for search input
 export function useDebounce<T>(value: T, delay: number): T {
@@ -43,3 +44,11 @@ export function formatBytes(bytes: number): string {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
+
+/**
+ * A 403 NPG answered itself (no upstream) with no reason recorded. ModSecurity
+ * blocks that way: it tags nothing in the access log, and the access line and
+ * its audit event share no id to pair them by.
+ */
+export const isUnrecordedBlock = (log: Log) =>
+  log.status_code === 403 && (!log.block_reason || log.block_reason === 'none') && !log.upstream_addr;

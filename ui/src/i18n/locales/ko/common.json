@@ -215,5 +215,11 @@
     "disable": "비활성화"
   },
   "noPermission": "권한이 없습니다",
-  "readOnly": "읽기 전용"
+  "readOnly": "읽기 전용",
+  "leave": {
+    "title": "저장하지 않고 나갈까요?",
+    "description": "이 페이지에서 바꾼 내용이 사라집니다.",
+    "confirm": "저장하지 않고 나가기",
+    "stay": "계속 편집"
+  }
 }

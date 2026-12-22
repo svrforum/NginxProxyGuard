@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button, IconAlert, IconButton, IconCheckCircle, IconX, cx } from '../ui'
 import type { SaveFeedback } from './useSaveFeedback'
+import { UnsavedGuard } from '../shell/UnsavedGuard'
 
 export interface SaveBarProps {
   dirty: boolean
@@ -43,6 +44,7 @@ export function SaveBar({
 
   return (
     <div className="surface sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-section border border-transparent bg-surface px-5 py-3 shadow-raised">
+      <UnsavedGuard when={dirty && !readOnly} />
       <div role="status" className="me-auto flex min-w-0 flex-1 basis-56 items-start gap-2 text-sm">
         {feedback ? (
           <>

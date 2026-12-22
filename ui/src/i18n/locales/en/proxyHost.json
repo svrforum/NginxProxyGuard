@@ -216,7 +216,24 @@
       "creatingCertificate": "Creating certificate...",
       "certificateSuccess": "Certificate created",
       "certificateFailed": "Failed to create certificate",
-      "disabledHint": "Enable SSL to configure HTTPS settings"
+      "disabledHint": "Enable SSL to configure HTTPS settings",
+      "providerLetsEncryptDescription": "Free, renewed automatically",
+      "providerSelfSigned": "Self-signed",
+      "providerSelfSignedDescription": "For testing",
+      "certificateDomains": "Domains on the certificate",
+      "certificateDomainsEmpty": "Add domains in the Basic tab first",
+      "dnsProviderHint": "Use the DNS challenge for a wildcard certificate, or when port 80 cannot be reached",
+      "autoRenew": "Renew automatically before it expires",
+      "validityDays": "Validity (days)",
+      "issuingLetsEncrypt": "Let's Encrypt is checking your domain. This usually takes 10-30 seconds.",
+      "issuingSelfSigned": "Creating the self-signed certificate.",
+      "elapsed": "{{seconds}}s elapsed (120s at most)",
+      "issueOnSaveLetsEncrypt": "The Let's Encrypt certificate is issued when you save the host. It can take 10-30 seconds.",
+      "issueOnSaveSelfSigned": "The certificate is created when you save the host.",
+      "progressRequest": "Requesting the certificate...",
+      "progressWaiting": "Waiting for the certificate...",
+      "progressIssuing": "Issuing the certificate... ({{seconds}}s)",
+      "certificateTimeout": "The certificate was not issued within 2 minutes. Check its status under Certificates."
     },
     "security": {
       "priorityAllowIPs": {
@@ -319,7 +336,8 @@
         "noCountries": "No countries found",
         "removeConfirm": "Remove this host's GeoIP restriction?",
         "inheritHint": "This host uses the global GeoIP default.",
-        "disableHint": "This host has no GeoIP restriction (the global default is ignored)."
+        "disableHint": "This host has no GeoIP restriction (the global default is ignored).",
+        "searchPlaceholder": "Search by name or code (China, CN)"
       },
       "cloudProvider": {
         "title": "Cloud Provider Blocking",

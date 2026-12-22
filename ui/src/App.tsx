@@ -1,6 +1,6 @@
-import { useCallback, useState, useEffect, lazy, Suspense } from 'react'
+import { createContext, useCallback, useContext, useState, useEffect, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import ErrorBoundary from './components/ErrorBoundary'
 import { Login } from './components/Login'
@@ -11,6 +11,9 @@ import { getAuthStatus, logout, getToken, User } from './api/auth'
 import { apiPost } from './api/client'
 import { AppShell } from './components/shell/AppShell'
 import { RouteGuard } from './components/shell/RouteGuard'
+import { UnsavedChangesPrompt } from './components/shell/UnsavedChangesPrompt'
+import { hasUnsavedChanges } from './utils/unsavedChanges'
+import { useLeaveConfirm } from './components/shell/useLeaveConfirm'
 import { Spinner } from './components/ui'
 import type { ProxyHost } from './types/proxy-host'
 import type { TabType as ProxyHostTabType } from './components/proxy-host/types'
@@ -142,7 +145,9 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
     setInitialFormTab('basic')
   }
 
+  const confirmLeave = useLeaveConfirm()
   const handleLogout = async () => {
+    if (hasUnsavedChanges() && !(await confirmLeave())) return
     await logout()
     onLogout()
   }
@@ -160,6 +165,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       onOpenAccount={(tab) => setAccountTab(tab ?? 'info')}
       onLogout={handleLogout}
     >
+      <UnsavedChangesPrompt />
       <Suspense fallback={<PageSpinner />}>
         <RouteGuard loading={<PageSpinner />}>
         <Routes>
@@ -278,6 +284,21 @@ function OverlaySpinner() {
 
 type AuthState = 'loading' | 'unauthenticated' | 'authenticated' | 'initial-setup' | 'must-change-password'
 
+const AppContentContext = createContext<AppContentProps | null>(null)
+
+function RoutedApp() {
+  const props = useContext(AppContentContext)
+  // The boundary is inside the route: the router would catch a render error
+  // first and show its own bare page.
+  return <ErrorBoundary>{props && <AppContent {...props} />}</ErrorBoundary>
+}
+
+// A data router, because only that kind can hold a navigation back while the
+// operator is asked about unsaved edits. Created at the first sign-in, not on
+// load: the SSO return rewrites the address before that.
+let router: ReturnType<typeof createBrowserRouter> | undefined
+const appRouter = () => (router ??= createBrowserRouter([{ path: '*', element: <RoutedApp /> }]))
+
 function App() {
   const [authState, setAuthState] = useState<AuthState>('loading')
   const [user, setUser] = useState<User | null>(null)
@@ -379,11 +400,9 @@ function App() {
   // Authenticated
   if (authState === 'authenticated' && user) {
     return (
-      <ErrorBoundary>
-        <BrowserRouter>
-          <AppContent user={user} onLogout={handleLogout} isDark={isDark} onToggleTheme={toggleTheme} />
-        </BrowserRouter>
-      </ErrorBoundary>
+      <AppContentContext value={{ user, onLogout: handleLogout, isDark, onToggleTheme: toggleTheme }}>
+        <RouterProvider router={appRouter()} />
+      </AppContentContext>
     )
   }
 

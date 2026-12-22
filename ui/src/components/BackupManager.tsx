@@ -24,6 +24,7 @@ import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
 import { ApiError } from '../api/client';
 import { Button, ErrorBanner, IconPlus, PageHeader, Pagination, useConfirm } from './ui';
+import { UnsavedGuard } from './shell/UnsavedGuard';
 
 const PER_PAGE = 50;
 
@@ -318,6 +319,7 @@ export default function BackupManager() {
         />
       )}
 
+      <UnsavedGuard when={isSettingsModified && canWriteSettings} />
       {/* Auto Backup Settings */}
       {canReadSettings && (
         <BackupScheduleCard

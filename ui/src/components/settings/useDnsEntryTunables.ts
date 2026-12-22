@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { updateSystemSettings } from '../../api/settings';
@@ -6,6 +6,7 @@ import type { DNSEntrySettings } from '../../types/dnsEntries';
 import { useConfirm } from '../ui';
 import { dnsEntrySettingsPatch, invalidDnsEntryFields, type DnsEntrySettingsDraft } from './dnsEntryLimits';
 import type { DnsNotice } from './dnsEntryOverview';
+import { holdUnsavedChanges } from '../../utils/unsavedChanges';
 
 /**
  * The draft of the domain entry tunables, held by the page so its Save can sit
@@ -27,6 +28,7 @@ export function useDnsEntryTunables(
   const invalid = invalidDnsEntryFields(draft);
   const patch = stored ? dnsEntrySettingsPatch(stored, draft) : {};
   const modified = Object.keys(patch).length > 0;
+  useEffect(() => (modified && canWrite ? holdUnsavedChanges() : undefined), [modified, canWrite]);
   const turningOff = !!stored?.enabled && values?.enabled === false;
   const turningOn = !!stored && !stored.enabled && values?.enabled === true;
 

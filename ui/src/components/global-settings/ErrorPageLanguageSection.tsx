@@ -7,6 +7,7 @@ import { ResultNotice } from '../settings/ResultNotice';
 import { useActionResult } from '../settings/useActionResult';
 import { Button, Field, Select } from '../ui';
 import { SettingGroup } from './SettingFields';
+import { UnsavedGuard } from '../shell/UnsavedGuard';
 
 const ERROR_PAGE_LANGUAGE_OPTIONS = [
   { value: 'auto', label: 'Auto (browser language)', labelKo: '자동 (브라우저 언어)' },
@@ -85,6 +86,7 @@ export default function ErrorPageLanguageSection() {
                 </option>
               ))}
             </Select>
+            <UnsavedGuard when={isModified && canWrite} />
             <Button
               onClick={handleSave}
               disabled={!isModified || !canWrite}

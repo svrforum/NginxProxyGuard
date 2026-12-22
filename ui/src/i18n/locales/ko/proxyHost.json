@@ -216,7 +216,24 @@
       "creatingCertificate": "인증서 생성 중...",
       "certificateSuccess": "인증서가 생성되었습니다",
       "certificateFailed": "인증서 생성에 실패했습니다",
-      "disabledHint": "SSL을 활성화하면 HTTPS 설정을 구성할 수 있습니다"
+      "disabledHint": "SSL을 활성화하면 HTTPS 설정을 구성할 수 있습니다",
+      "providerLetsEncryptDescription": "무료, 자동 갱신",
+      "providerSelfSigned": "자체 서명",
+      "providerSelfSignedDescription": "테스트용",
+      "certificateDomains": "인증서에 넣을 도메인",
+      "certificateDomainsEmpty": "기본 탭에서 도메인을 먼저 추가하세요",
+      "dnsProviderHint": "와일드카드 인증서가 필요하거나 80번 포트를 열 수 없으면 DNS 챌린지를 쓰세요",
+      "autoRenew": "만료 전에 자동으로 갱신",
+      "validityDays": "유효 기간 (일)",
+      "issuingLetsEncrypt": "Let's Encrypt가 도메인을 확인하고 있습니다. 보통 10~30초 걸립니다.",
+      "issuingSelfSigned": "자체 서명 인증서를 만들고 있습니다.",
+      "elapsed": "{{seconds}}초 지남 (최대 120초)",
+      "issueOnSaveLetsEncrypt": "호스트를 저장할 때 Let's Encrypt 인증서를 발급합니다. 10~30초 걸릴 수 있습니다.",
+      "issueOnSaveSelfSigned": "호스트를 저장할 때 인증서를 만듭니다.",
+      "progressRequest": "인증서를 요청하고 있습니다...",
+      "progressWaiting": "인증서 발급을 기다리고 있습니다...",
+      "progressIssuing": "인증서 발급 중... ({{seconds}}초)",
+      "certificateTimeout": "2분 안에 인증서가 발급되지 않았습니다. 인증서 메뉴에서 상태를 확인하세요."
     },
     "security": {
       "priorityAllowIPs": {
@@ -319,7 +336,8 @@
         "noCountries": "국가를 찾을 수 없습니다",
         "removeConfirm": "이 호스트의 GeoIP 제한을 제거할까요?",
         "inheritHint": "이 호스트는 전역 GeoIP 기본값을 사용합니다.",
-        "disableHint": "이 호스트에는 GeoIP 제한이 적용되지 않습니다(전역 기본값도 무시)."
+        "disableHint": "이 호스트에는 GeoIP 제한이 적용되지 않습니다(전역 기본값도 무시).",
+        "searchPlaceholder": "국가 이름이나 코드로 검색 (예: 중국, CN)"
       },
       "cloudProvider": {
         "title": "클라우드 서비스 차단",

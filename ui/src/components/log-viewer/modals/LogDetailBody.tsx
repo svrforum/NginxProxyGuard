@@ -5,11 +5,11 @@ import { ContributingRules } from './ContributingRules';
 import { RequestURIBlock } from './RequestURIBlock';
 import type { Log } from '../../../types/log';
 import type { URIMatchType } from '../../../types/security';
-import { formatBytes } from '../utils';
+import { formatBytes, isUnrecordedBlock } from '../utils';
 import { fetchExploitRules } from '../../../api/exploit-rules';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { StatusCodeBadge, MethodBadge, BlockReasonBadge } from '../badges';
-import { Badge, Button, Field, IconInfo, Input, Section, SegmentedControl, Select } from '../../ui';
+import { Badge, Button, Field, IconInfo, Input, Notice, Section, SegmentedControl, Select } from '../../ui';
 import { OfferedLink } from '../../common/OfferedLink';
 import { ActionWell, DetailGrid, DetailItem } from './DetailParts';
 
@@ -330,15 +330,10 @@ function BlockReasonSummary({ log }: { log: Log }) {
 /** How far either side of the request the WAF events link looks. */
 const WAF_EVENTS_WINDOW_MS = 60 * 60 * 1000;
 
-/**
- * A 403 NPG answered itself (no upstream) with no reason recorded. ModSecurity
- * blocks that way: it tags nothing in the access log, and the access line and
- * its audit event share no id to pair them by. So say what is known and point
- * at the WAF events of this address and host around that time.
- */
+/** Says what is known and points at the WAF events of this address and host around that time. */
 function UnrecordedBlockLine({ log, onLeave }: { log: Log; onLeave: (to: string) => void }) {
   const { t } = useTranslation('logs');
-  if (log.status_code !== 403 || (log.block_reason && log.block_reason !== 'none') || log.upstream_addr) return null;
+  if (!isUnrecordedBlock(log)) return null;
   const params = new URLSearchParams();
   if (log.client_ip) params.set('client_ip', log.client_ip);
   if (log.host) params.set('host', log.host);
@@ -364,6 +359,15 @@ function UnrecordedBlockLine({ log, onLeave }: { log: Log; onLeave: (to: string)
   );
 }
 
+const BACKEND_ERRORS = [502, 503, 504];
+
+// What a gateway error means and what to check first.
+function BackendErrorLine({ log }: { log: Log }) {
+  const { t } = useTranslation('logs');
+  if (!log.upstream_addr || !log.status_code || !BACKEND_ERRORS.includes(log.status_code)) return null;
+  return <Notice tone="warning">{t(`detail.backendErrors.${log.status_code}`)}</Notice>;
+}
+
 // Access-log specific body: why it was blocked, the response, the backend, the client.
 export function AccessLogBody({ log, onLeave }: { log: Log; onLeave: (to: string) => void }) {
   const { t } = useTranslation('logs');
@@ -377,6 +381,7 @@ export function AccessLogBody({ log, onLeave }: { log: Log; onLeave: (to: string
     <>
       <BlockReasonSummary log={log} />
       <UnrecordedBlockLine log={log} onLeave={onLeave} />
+      <BackendErrorLine log={log} />
       <Section>
         <DetailGrid>
           <DetailItem label={t('detail.method')}>{log.request_method ? <MethodBadge method={log.request_method} /> : '-'}</DetailItem>

@@ -6,6 +6,7 @@ import type { AccessList, CreateAccessListRequest } from '../../types/access';
 import {
   blankRow,
   buildItemsRequest,
+  deniesEveryone,
   errorTextKey,
   itemFieldError,
   rowsFromList,
@@ -43,6 +44,10 @@ export function useAccessListForm(accessList: AccessList | null, onSaved: (resul
     });
 
   const addRow = () => setRows((prev) => [...prev, blankRow()]);
+
+  // nginx takes the first rule that matches, so this goes after the denies.
+  const allowRest = () =>
+    setRows((prev) => [...prev.filter((row) => row.legacy || row.address.trim()), { ...blankRow(), address: 'all' }]);
 
   const removeRow = (key: string) => {
     setRows((prev) => prev.filter((row) => row.key !== key));
@@ -141,6 +146,8 @@ export function useAccessListForm(accessList: AccessList | null, onSaved: (resul
     rowErrors,
     isSubmitting,
     addRow,
+    allowRest,
+    blocksEveryone: deniesEveryone(rows) && !(satisfyAny && users.length > 0),
     removeRow,
     changeRow,
     moveToDomain,

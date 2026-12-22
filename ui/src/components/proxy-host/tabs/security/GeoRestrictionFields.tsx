@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { GeoDataState } from '../../types'
 import { useTranslation } from 'react-i18next'
+import { useCountryName } from '../../../../utils/countryName'
 import { Button, Checkbox, Chip, IconX, RadioCard, SearchInput } from '../../../ui'
 import { OptionCheckbox } from '../../OptionCheckbox'
 
@@ -26,12 +27,15 @@ export function GeoRestrictionFields({
   countryCodes,
 }: GeoRestrictionFieldsProps) {
   const { t } = useTranslation('proxyHost')
+  const countryName = useCountryName()
   const fid = useId()
 
-  const search = geoSearchTerm.toLowerCase()
+  // The API names countries in English; both names find a country.
+  const search = geoSearchTerm.trim().toLowerCase()
   const matches = countryCodes
     ? Object.entries(countryCodes).filter(
-        ([code, name]) => code.toLowerCase().includes(search) || name.toLowerCase().includes(search),
+        ([code, name]) =>
+          [code, name, countryName(code, name)].some((text) => text.toLowerCase().includes(search)),
       )
     : []
   const addCountries = (codes: string[]) =>
@@ -123,7 +127,7 @@ export function GeoRestrictionFields({
           id={`${fid}-country-search`}
           value={geoSearchTerm}
           onChange={(e) => setGeoSearchTerm(e.target.value)}
-          placeholder="Search by name or code..."
+          placeholder={t('form.security.geoip.searchPlaceholder')}
         />
 
         {/* Quick Presets */}
@@ -155,7 +159,7 @@ export function GeoRestrictionFields({
                   }))
                 }
               >
-                {code} {countryCodes?.[code] ? `- ${countryCodes[code]}` : ''}
+                {code} {countryCodes?.[code] ? `- ${countryName(code, countryCodes[code])}` : ''}
               </Chip>
             ))}
           </div>
@@ -177,7 +181,7 @@ export function GeoRestrictionFields({
                 }))
               }}
               className="min-w-0 rounded-control-sm px-1.5 py-1 hover:bg-hover"
-              label={<span className="block truncate text-caption text-fg-muted">{code} - {name}</span>}
+              label={<span className="block truncate text-caption text-fg-muted">{code} - {countryName(code, name)}</span>}
             />
           ))}
         </div>

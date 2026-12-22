@@ -34,6 +34,7 @@ import {
   type BadgeTone,
 } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
+import { UnsavedGuard } from './shell/UnsavedGuard';
 
 const HISTORY_PER_PAGE = 10;
 
@@ -302,6 +303,7 @@ export default function GeoIPSettings() {
       {/* One save for the three sections above, enabled once something changed. */}
       <div className="flex items-center justify-end gap-3">
         {!canWrite && <p className="me-auto text-caption text-fg-subtle">{noPermission}</p>}
+        <UnsavedGuard when={isModified && canWrite} />
         <Button
           variant="primary"
           onClick={handleSave}

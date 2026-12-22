@@ -26,6 +26,7 @@ import {
   useConfirm,
   type BadgeTone,
 } from '../ui'
+import { UnsavedGuard } from '../shell/UnsavedGuard'
 
 const stateTone: Record<TunnelStatus['state'], BadgeTone> = {
   disabled: 'neutral',
@@ -320,6 +321,7 @@ export default function CloudflareTunnelSettings() {
 
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedGuard when={hasChanges && canWrite} />
       <PageHeader
         title={
           <>

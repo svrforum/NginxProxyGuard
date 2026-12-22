@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Log, LogFilter, LogListResponse } from '../../types/log';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { LogRowTyped, type AccessColumnKey } from './index';
-import { Button, Card, DataTable, EmptyState, IconLogs, IconSearch, Select, Spinner, cx } from '../ui';
+import { Button, Card, DataTable, EmptyState, IconAlert, IconLogs, IconSearch, Select, Spinner, cx } from '../ui';
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 
@@ -77,11 +77,11 @@ export function LogTable({
   // The header row sticks to the top of the table's scroll box and the time
   // column to its start, so both stay readable while scrolling either way.
   const headCell = 'sticky top-0 z-[1] whitespace-nowrap bg-surface pt-3 shadow-[inset_0_-1px_0_var(--border-subtle)]';
-  const th = (label: string, width?: number | string, opts: { end?: boolean; first?: boolean } = {}) => (
+  const th = (label: string, width?: number | string, opts: { end?: boolean; first?: boolean; notOnPhone?: boolean } = {}) => (
     <th
       scope="col"
       style={width ? { width } : undefined}
-      className={cx(headCell, opts.end && 'text-end', opts.first && 'start-0 z-[2]')}
+      className={cx(headCell, opts.end && 'text-end', opts.first && 'start-0 z-[2]', opts.notOnPhone && 'max-sm:hidden')}
     >
       {label}
     </th>
@@ -162,8 +162,9 @@ export function LogTable({
               {has('country') && th(t('table.columns.country'), accessWidths.country)}
               {has('method') && th(t('table.columns.method'), accessWidths.method)}
               {has('uri') && th(t('table.columns.path'))}
-              {has('status') && th(t('table.columns.status'), accessWidths.status)}
-              {has('block') && th(t('table.columns.block'), accessWidths.block)}
+              {/* A phone shows these two under the time (LogRowTyped). */}
+              {has('status') && th(t('table.columns.status'), accessWidths.status, { notOnPhone: has('time') })}
+              {has('block') && th(t('table.columns.block'), accessWidths.block, { notOnPhone: has('time') })}
               {has('size') && sortTh('body_bytes_sent', t('table.columns.size'), accessWidths.size)}
               {has('responseTime') && sortTh('request_time', t('table.columns.responseTime'), accessWidths.responseTime)}
               {has('upstream') && th(t('table.columns.upstream'), accessWidths.upstream)}
@@ -212,6 +213,23 @@ export function LogTable({
                   <Spinner size={18} />
                   {t('table.loading')}
                 </div>
+              </td>
+            </tr>
+          ) : logsQuery.isError && !logsQuery.data ? (
+            // A failed load is not an empty log.
+            <tr>
+              <td colSpan={emptyColSpan}>
+                <EmptyState
+                  role="alert"
+                  icon={<IconAlert />}
+                  title={t('table.loadFailed')}
+                  description={logsQuery.error.message}
+                  action={
+                    <Button size="sm" onClick={() => void logsQuery.refetch()} loading={logsQuery.isFetching}>
+                      {t('common:buttons.retry')}
+                    </Button>
+                  }
+                />
               </td>
             </tr>
           ) : !logsQuery.data?.data?.length ? (

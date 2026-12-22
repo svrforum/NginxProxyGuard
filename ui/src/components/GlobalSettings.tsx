@@ -37,6 +37,7 @@ import {
   Tabs,
   useConfirm,
 } from './ui';
+import { UnsavedGuard } from './shell/UnsavedGuard';
 
 export default function GlobalSettings() {
   const { t } = useTranslation(['settings', 'navigation', 'common']);
@@ -227,6 +228,7 @@ export default function GlobalSettings() {
             >
               {t('global.buttons.reset')}
             </Button>
+            <UnsavedGuard when={isModified && canWrite} />
             <Button
               variant="primary"
               onClick={handleSave}

@@ -9,6 +9,7 @@ import { ResultNotice } from './settings/ResultNotice';
 import { useActionResult } from './settings/useActionResult';
 import { Button, Card, ErrorBanner, Field, Input, Notice, PageHeader, Section, Skeleton } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
+import { UnsavedGuard } from './shell/UnsavedGuard';
 
 // Access, WAF and error logs are one table, pruned by access_log_retention_days
 // alone; waf_/error_log_retention_days are stored but nothing deletes by them,
@@ -235,6 +236,7 @@ export default function MaintenanceSettings() {
 
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedGuard when={isModified && canWrite} />
       <PageHeader
         title={t('navigation:subTabs.settings.maintenance')}
         description={t('system.maintenance.description')}

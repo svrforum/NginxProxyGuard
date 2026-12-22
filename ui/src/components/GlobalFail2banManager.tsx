@@ -6,6 +6,7 @@ import { HelpTip } from './common/HelpTip'
 import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/banDurations'
 import { Button, Checkbox, ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Skeleton, Switch } from './ui'
 import { usePermissions } from '../hooks/usePermissions'
+import { UnsavedGuard } from './shell/UnsavedGuard'
 
 /** The blast-radius text marks its key phrase with **…**; render it bold. */
 function withBold(text: string) {
@@ -329,6 +330,7 @@ export function GlobalFail2banManager() {
           </span>
         )}
         {!canWrite && <p className="me-auto text-caption text-fg-subtle">{t('common:noPermission')}</p>}
+        <UnsavedGuard when={dirty && canWrite} />
         <Button
           variant="primary"
           onClick={save}

@@ -6,6 +6,7 @@ import { usePermissions } from '../../hooks/usePermissions'
 import { ResultNotice } from './ResultNotice'
 import { useActionResult } from './useActionResult'
 import { Button, Card, ErrorBanner, Field, Notice, PageHeader, Section, Select, Skeleton, Textarea, useConfirm } from '../ui'
+import { UnsavedGuard } from '../shell/UnsavedGuard'
 
 const REAL_IP_HEADERS = ['X-Forwarded-For', 'X-Real-IP', 'CF-Connecting-IP', 'True-Client-IP']
 
@@ -169,6 +170,7 @@ export default function TrustedProxySettings() {
 
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedGuard when={dirty && canWrite} />
       <PageHeader
         title={t('navigation:subTabs.settings.trustedProxies')}
         description={t('trustedProxies.summary')}

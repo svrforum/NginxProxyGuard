@@ -50,7 +50,10 @@
             "usernameInvalid": "아이디에는 콜론(:)이나 공백을 쓸 수 없고, 64자까지입니다.",
             "passwordRequired": "새 사용자는 비밀번호가 필요합니다.",
             "passwordTooShort": "비밀번호는 8자 이상이어야 합니다."
-        }
+        },
+        "denyOnlyTitle": "이대로 저장하면 모든 방문자가 막힙니다",
+        "denyOnlyBody": "목록에 없는 IP는 모두 차단됩니다. 적은 IP만 막으려면 나머지를 허용하는 규칙이 필요합니다.",
+        "allowRest": "나머지 모두 허용"
     },
     "list": {
         "title": "접근 목록 (IP 허용/차단)",

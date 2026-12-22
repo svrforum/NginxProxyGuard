@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { createCertificate, getCertificate } from '../../../api/certificates'
 import type { CreateCertificateRequest } from '../../../types/certificate'
 import type { CertificateState } from '../types'
@@ -37,6 +38,7 @@ export interface EnsureCertificateResult {
  *    to `issued`, and returns the resulting id.
  */
 export function useProxyHostCertificate() {
+  const { t } = useTranslation('proxyHost')
   const queryClient = useQueryClient()
 
   const [certCreating, setCertCreating] = useState(false)
@@ -70,19 +72,19 @@ export function useProxyHostCertificate() {
         // Null check for certificate response
         if (!cert) {
           console.error('Certificate not found:', certId)
-          setCertProgress(`Issuing certificate... (${elapsed}s)`)
+          setCertProgress(t('form.ssl.progressIssuing', { seconds: elapsed }))
           await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
           continue
         }
 
         if (cert.status === 'issued') {
-          setCertProgress('Certificate issued successfully!')
+          setCertProgress(t('form.ssl.certificateSuccess'))
           return true
         } else if (cert.status === 'error') {
-          setCertError(cert.error_message || 'Certificate issuance failed')
+          setCertError(cert.error_message || t('form.ssl.certificateFailed'))
           return false
         } else {
-          setCertProgress(`Issuing certificate... (${elapsed}s)`)
+          setCertProgress(t('form.ssl.progressIssuing', { seconds: elapsed }))
         }
       } catch (err) {
         console.error('Error polling certificate status:', err)
@@ -91,7 +93,7 @@ export function useProxyHostCertificate() {
       await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
     }
 
-    setCertError('Certificate issuance timed out. Please check the certificate status manually.')
+    setCertError(t('form.ssl.certificateTimeout'))
     return false
   }
 
@@ -107,7 +109,7 @@ export function useProxyHostCertificate() {
     setCertCreating(true)
     setCertError(null)
     setCertSuccess(null)
-    setCertProgress('Creating certificate request...')
+    setCertProgress(t('form.ssl.progressRequest'))
     setCertElapsedTime(0)
 
     try {
@@ -120,10 +122,10 @@ export function useProxyHostCertificate() {
       queryClient.invalidateQueries({ queryKey: ['certificates'] })
 
       if (cert.status === 'issued') {
-        setCertSuccess('Certificate created!')
+        setCertSuccess(t('form.ssl.certificateSuccess'))
         setPendingCertId(null) // Close log modal on success
       } else {
-        setCertProgress('Waiting for certificate issuance...')
+        setCertProgress(t('form.ssl.progressWaiting'))
         const success = await waitForCertificate(cert.id)
 
         if (!success) {
@@ -133,7 +135,7 @@ export function useProxyHostCertificate() {
           return { ok: false }
         }
 
-        setCertSuccess('Certificate issued successfully!')
+        setCertSuccess(t('form.ssl.certificateSuccess'))
         setPendingCertId(null) // Close log modal on success
       }
 
@@ -141,7 +143,7 @@ export function useProxyHostCertificate() {
       queryClient.invalidateQueries({ queryKey: ['certificates'] })
       return { ok: true, certificateId: cert.id }
     } catch (err) {
-      setCertError(err instanceof Error ? err.message : 'Failed to create certificate')
+      setCertError(err instanceof Error ? err.message : t('form.ssl.certificateFailed'))
       setCertCreating(false)
       // DON'T close the modal here - let user see the error.
       return { ok: false }

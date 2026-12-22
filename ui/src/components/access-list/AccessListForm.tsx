@@ -112,6 +112,21 @@ export function AccessListForm({ accessList, onClose, onSaved }: AccessListFormP
             onRemove={form.removeRow}
           />
 
+          {form.blocksEveryone && (
+            <Notice
+              role="status"
+              tone="warning"
+              action={
+                <Button size="sm" onClick={form.allowRest}>
+                  {t('form.allowRest')}
+                </Button>
+              }
+            >
+              <p className="font-semibold">{t('form.denyOnlyTitle')}</p>
+              <p className="mt-0.5 text-caption">{t('form.denyOnlyBody')}</p>
+            </Notice>
+          )}
+
           <LegacyRuleRows
             rows={form.legacyRows}
             errors={form.rowErrors}

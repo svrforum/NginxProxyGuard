@@ -14,6 +14,7 @@ import {
 import { useLogQuery } from "./log-viewer/useLogQuery";
 import { LogToolbar } from "./log-viewer/LogToolbar";
 import { LogTable } from "./log-viewer/LogTable";
+import { ErrorBanner } from "./ui";
 import { TIME, formatDateTime } from '../utils/dateTime';
 
 interface LogViewerProps {
@@ -22,7 +23,7 @@ interface LogViewerProps {
 }
 
 export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
-  const { i18n } = useTranslation("logs");
+  const { t, i18n } = useTranslation("logs");
   const [selectedLog, setSelectedLog] = useState<Log | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showCollectionRules, setShowCollectionRules] = useState(false);
@@ -125,6 +126,15 @@ export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
         onReset={handleResetFilters}
         canReset={isFiltered}
       />
+
+      {/* The rows below are from before the failure. */}
+      {logsQuery.isError && logsQuery.data && (
+        <ErrorBanner
+          title={t("table.refreshFailed")}
+          detail={logsQuery.error.message}
+          onRetry={() => void logsQuery.refetch()}
+        />
+      )}
 
       {/* Log Table */}
       <LogTable

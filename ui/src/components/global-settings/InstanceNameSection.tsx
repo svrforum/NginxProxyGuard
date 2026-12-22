@@ -7,6 +7,7 @@ import { ResultNotice } from '../settings/ResultNotice';
 import { useActionResult } from '../settings/useActionResult';
 import { Button, Field, Input } from '../ui';
 import { SettingGroup } from './SettingFields';
+import { UnsavedGuard } from '../shell/UnsavedGuard';
 
 const MAX_LENGTH = 32;
 
@@ -64,6 +65,7 @@ export default function InstanceNameSection() {
               onChange={(e) => setEditedValue(e.target.value)}
               disabled={!canWrite || saveMutation.isPending}
             />
+            <UnsavedGuard when={isModified && canWrite} />
             {canWrite && (
               <Button
                 onClick={() => editedValue !== null && saveMutation.mutate(editedValue.trim())}

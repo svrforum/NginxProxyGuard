@@ -49,6 +49,16 @@ export function blankRow(): AccessRuleRow {
   return { key: `rule-${rowSeq}`, directive: 'allow', address: '', description: '' };
 }
 
+/**
+ * Rules that let no address in: every list ends in "deny all", so one with only
+ * denies blocks everybody and not just the addresses it names. An ignored
+ * legacy allow does not count.
+ */
+export function deniesEveryone(rows: AccessRuleRow[]): boolean {
+  const rules = rows.filter((row) => row.address.trim() && row.legacy !== 'ignored');
+  return rules.length > 0 && rules.every((row) => row.directive === 'deny');
+}
+
 /** The kind of a stored rule. A rule without a kind is never read as a domain. */
 export function itemKind(item: AccessListItem): AccessListItemKind {
   if (item.kind) return item.kind;

@@ -12,6 +12,7 @@ import { HelpTip } from './common/HelpTip';
 import { usePageVisibility } from '../hooks/usePageVisibility';
 import { Button, Checkbox, ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Skeleton, StatCard, Textarea } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
+import { UnsavedGuard } from './shell/UnsavedGuard';
 
 /** A label with its help tip, for a Field. */
 function Label({ text, help }: { text: string; help: string }) {
@@ -243,6 +244,7 @@ export default function ChallengeSettings() {
       {/* One save for the page, enabled once something changed. */}
       <div className="flex items-center justify-end gap-3">
         {!canWrite && <p className="me-auto text-caption text-fg-subtle">{t('common:noPermission')}</p>}
+        <UnsavedGuard when={isModified && canWrite} />
         <Button
           variant="primary"
           onClick={handleSave}

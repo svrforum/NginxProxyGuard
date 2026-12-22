@@ -41,6 +41,7 @@ import {
   Tabs,
   useConfirm,
 } from './ui'
+import { UnsavedGuard } from './shell/UnsavedGuard'
 
 const HISTORY_PER_PAGE = 50
 
@@ -345,6 +346,7 @@ export function URIBlockManager() {
 
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedGuard when={hasGlobalPendingChanges} />
       <PageHeader
         title={t('navigation:sidebar.items.uriBlocks')}
         description={t('uriBlock.subtitle')}

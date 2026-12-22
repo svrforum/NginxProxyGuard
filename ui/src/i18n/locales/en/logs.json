@@ -163,7 +163,9 @@
     "cloudChallenge": "Cloud",
     "cloudBlock": "Cloud",
     "accessDenied": "Access Denied",
-    "filterSubscription": "Filter"
+    "filterSubscription": "Filter",
+    "unrecorded": "Blocked",
+    "unrecordedHint": "NPG refused this request without sending it to the backend. Open the entry to find out why."
   },
   "bots": {
     "badBot": "Bad Bot",
@@ -205,6 +207,8 @@
       "reset": "Reset to defaults",
       "required": "required"
     },
+    "loadFailed": "Could not load the logs",
+    "refreshFailed": "Could not load new logs. The list below is from before.",
     "noLogs": "No logs found",
     "noWafEvents": "No WAF events found",
     "noErrors": "No errors found",
@@ -277,7 +281,12 @@
     "exploitRule": "Exploit Rule",
     "botCategory": "Bot Category",
     "matchedURI": "Matched URI",
-    "unrecordedBlock": "No block reason was recorded. If the WAF blocked it, it is in the <events>WAF events</events>."
+    "unrecordedBlock": "No block reason was recorded. If the WAF blocked it, it is in the <events>WAF events</events>.",
+    "backendErrors": {
+      "502": "NPG could not connect to the backend server, or got an invalid response. Check that it is running and that the address, port and protocol (http/https) of the host are right.",
+      "503": "No backend server was available, or the backend said it cannot handle the request. Check the state of the server.",
+      "504": "The backend server did not answer in time. Check whether it is slow, and raise the timeout of the host if the work takes long."
+    }
   },
   "disableRule": {
     "button": "Disable This Policy",

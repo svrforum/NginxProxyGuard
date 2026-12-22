@@ -1,4 +1,5 @@
 import { getToken, clearToken } from './auth'
+import { dropUnsavedChanges } from '../utils/unsavedChanges'
 
 // A 401 means the session died. Reloading hands control to the login screen —
 // but a dashboard fires dozens of parallel queries, so an expired session used
@@ -13,6 +14,7 @@ export function handleSessionExpired(): void {
   clearToken()
   if (hadToken && !sessionExpiryHandled) {
     sessionExpiryHandled = true
+    dropUnsavedChanges()
     window.location.reload()
   }
 }

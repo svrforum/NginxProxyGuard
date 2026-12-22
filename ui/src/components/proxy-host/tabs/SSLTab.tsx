@@ -174,22 +174,22 @@ export function SSLTabContent({
                       checked={newCertData.provider === 'letsencrypt'}
                       onChange={() => setNewCertData(prev => ({ ...prev, provider: 'letsencrypt' }))}
                       title="Let's Encrypt"
-                      description="Free, auto-renew"
+                      description={t('form.ssl.providerLetsEncryptDescription')}
                     />
                     <RadioCard
                       name={`${fid}-cert-provider`}
                       value="selfsigned"
                       checked={newCertData.provider === 'selfsigned'}
                       onChange={() => setNewCertData(prev => ({ ...prev, provider: 'selfsigned' }))}
-                      title="Self-Signed"
-                      description="For testing"
+                      title={t('form.ssl.providerSelfSigned')}
+                      description={t('form.ssl.providerSelfSignedDescription')}
                     />
                   </div>
                 </div>
 
                 {/* Domains to cover */}
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <span className="text-label text-fg-muted">Domains (from above)</span>
+                  <span className="text-label text-fg-muted">{t('form.ssl.certificateDomains')}</span>
                   <div className="flex flex-wrap gap-1.5">
                     {newCertData.domain_names.length > 0 ? (
                       newCertData.domain_names.map((domain, i) => (
@@ -198,7 +198,7 @@ export function SSLTabContent({
                         </Badge>
                       ))
                     ) : (
-                      <span className="text-caption text-fg-subtle">Add domains in the Basic tab first</span>
+                      <span className="text-caption text-fg-subtle">{t('form.ssl.certificateDomainsEmpty')}</span>
                     )}
                   </div>
                 </div>
@@ -210,7 +210,7 @@ export function SSLTabContent({
                     {dnsProviders.some((p) => p.provider_type !== 'infomaniak') && (
                       <Field
                         label={`${t('form.ssl.dnsProvider')} (${t('form.ssl.dnsChallenge')})`}
-                        hint="Use DNS challenge for wildcard certs or when port 80 isn't accessible"
+                        hint={t('form.ssl.dnsProviderHint')}
                       >
                         <Select
                           value={newCertData.dns_provider_id || ''}
@@ -239,7 +239,7 @@ export function SSLTabContent({
 
                     {/* Auto-renew */}
                     <Checkbox
-                      label={<span className="text-sm">Auto-renew before expiry</span>}
+                      label={<span className="text-sm">{t('form.ssl.autoRenew')}</span>}
                       checked={newCertData.auto_renew}
                       onChange={(e) =>
                         setNewCertData((prev) => ({
@@ -253,7 +253,7 @@ export function SSLTabContent({
 
                 {/* Self-signed validity */}
                 {newCertData.provider === 'selfsigned' && (
-                  <Field label="Validity (days)">
+                  <Field label={t('form.ssl.validityDays')}>
                     <Input
                       type="number"
                       value={newCertData.validity_days || 365}
@@ -278,8 +278,8 @@ export function SSLTabContent({
                         <p className="text-sm font-semibold text-fg">{certProgress}</p>
                         <p className="mt-0.5 text-caption text-fg-muted">
                           {newCertData.provider === 'letsencrypt'
-                            ? 'Let\'s Encrypt is validating your domain. This usually takes 10-30 seconds.'
-                            : 'Generating self-signed certificate...'}
+                            ? t('form.ssl.issuingLetsEncrypt')
+                            : t('form.ssl.issuingSelfSigned')}
                         </p>
                       </div>
                     </div>
@@ -291,7 +291,7 @@ export function SSLTabContent({
                       />
                     </div>
                     <p className="text-center text-caption text-fg-subtle tabular-nums">
-                      Elapsed: {certElapsedTime}s (timeout: 120s)
+                      {t('form.ssl.elapsed', { seconds: certElapsedTime })}
                     </p>
                   </div>
                 )}
@@ -303,8 +303,8 @@ export function SSLTabContent({
                 {!certCreating && (
                   <Notice tone="info">
                     {newCertData.provider === 'letsencrypt'
-                      ? 'Let\'s Encrypt certificate will be issued when you click "Create Proxy Host". This may take 10-30 seconds.'
-                      : 'Certificate will be created when you click "Create Proxy Host".'}
+                      ? t('form.ssl.issueOnSaveLetsEncrypt')
+                      : t('form.ssl.issueOnSaveSelfSigned')}
                   </Notice>
                 )}
               </>
