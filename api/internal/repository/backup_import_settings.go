@@ -76,7 +76,10 @@ func (r *BackupRepository) importGlobalSettings(ctx context.Context, tx *sql.Tx,
 		gs.WorkerShutdownTimeout,
 		gs.DirectIPAccessAction,
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	return r.importGlobalTuning(ctx, tx, &gs.GlobalTuningExport)
 }
 
 // importSystemSettings updates the system settings from a backup and returns

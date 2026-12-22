@@ -240,6 +240,13 @@ func (r *BackupRepository) ExportAllData(ctx context.Context) (*model.ExportData
 	}
 	export.GlobalChallengeConfig = globalChallengeConfig
 
+	// Export Notification Channels
+	notificationChannels, err := r.exportNotificationChannels(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to export notification channels: %w", err)
+	}
+	export.NotificationChannels = notificationChannels
+
 	// Export Filter Subscriptions
 	filterSubscriptions, err := r.exportFilterSubscriptions(ctx)
 	if err != nil {

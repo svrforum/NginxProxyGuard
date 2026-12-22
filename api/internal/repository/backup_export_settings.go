@@ -75,6 +75,9 @@ func (r *BackupRepository) exportGlobalSettings(ctx context.Context) (*model.Glo
 	gs.CustomHTTPConfig = customHttp.String
 	gs.CustomStreamConfig = customStream.String
 	gs.EnableIPv6 = &enableIPv6
+	if gs.GlobalTuningExport, err = r.exportGlobalTuning(ctx); err != nil {
+		return nil, err
+	}
 
 	return &gs, nil
 }

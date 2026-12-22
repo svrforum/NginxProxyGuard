@@ -39,6 +39,11 @@ func (r *BackupRepository) ImportAllData(ctx context.Context, data *model.Export
 		}
 	}
 
+	// Import Notification Channels (nothing refers to them)
+	if err := r.importNotificationChannels(ctx, tx, data.NotificationChannels); err != nil {
+		return nil, fmt.Errorf("failed to import notification channels: %w", err)
+	}
+
 	// Import DNS Providers first (certificates depend on them).
 	// Postgres aborts the whole transaction on a unique violation, so a backup
 	// carrying two is_default=true providers cannot be repaired by an in-tx

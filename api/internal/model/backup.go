@@ -253,6 +253,10 @@ type ExportData struct {
 	// leaves the current pages alone. Present, it replaces them.
 	CustomErrorPages []CustomErrorPageExport `json:"custom_error_pages"`
 
+	// Notification channels. Absent in backups made before v2.75.4: a restore
+	// of one leaves the current channels alone. Present, it replaces them.
+	NotificationChannels []NotificationChannelExport `json:"notification_channels"`
+
 	// Roles (#222). Assignments are deliberately NOT exported — see RoleExport.
 	Roles []RoleExport `json:"roles,omitempty"`
 
@@ -408,6 +412,48 @@ type GlobalSettingsExport struct {
 
 	// IPv6 settings
 	EnableIPv6 *bool `json:"enable_ipv6,omitempty"` // pointer for old backup compatibility (nil = default true)
+
+	GlobalTuningExport
+}
+
+// GlobalTuningExport holds the global settings that backups made before
+// v2.75.4 lack. A field that is absent keeps the value the installation has.
+type GlobalTuningExport struct {
+	// Compression
+	BrotliEnabled   *bool   `json:"brotli_enabled,omitempty"`
+	BrotliStatic    *bool   `json:"brotli_static,omitempty"`
+	BrotliCompLevel *int    `json:"brotli_comp_level,omitempty"`
+	BrotliMinLength *int    `json:"brotli_min_length,omitempty"`
+	BrotliTypes     *string `json:"brotli_types,omitempty"`
+
+	// Proxy buffers
+	ProxyBufferSize        *string `json:"proxy_buffer_size,omitempty"`
+	ProxyBuffers           *string `json:"proxy_buffers,omitempty"`
+	ProxyBusyBuffersSize   *string `json:"proxy_busy_buffers_size,omitempty"`
+	ProxyMaxTempFileSize   *string `json:"proxy_max_temp_file_size,omitempty"`
+	ProxyTempFileWriteSize *string `json:"proxy_temp_file_write_size,omitempty"`
+	ProxyBuffering         *string `json:"proxy_buffering,omitempty"`
+	ProxyRequestBuffering  *string `json:"proxy_request_buffering,omitempty"`
+
+	// Open file cache
+	OpenFileCacheEnabled  *bool   `json:"open_file_cache_enabled,omitempty"`
+	OpenFileCacheMax      *int    `json:"open_file_cache_max,omitempty"`
+	OpenFileCacheInactive *string `json:"open_file_cache_inactive,omitempty"`
+	OpenFileCacheValid    *string `json:"open_file_cache_valid,omitempty"`
+	OpenFileCacheMinUses  *int    `json:"open_file_cache_min_uses,omitempty"`
+	OpenFileCacheErrors   *bool   `json:"open_file_cache_errors,omitempty"`
+
+	// DDoS protection
+	LimitConnEnabled        *bool   `json:"limit_conn_enabled,omitempty"`
+	LimitConnZoneSize       *string `json:"limit_conn_zone_size,omitempty"`
+	LimitConnPerIP          *int    `json:"limit_conn_per_ip,omitempty"`
+	LimitReqEnabled         *bool   `json:"limit_req_enabled,omitempty"`
+	LimitReqZoneSize        *string `json:"limit_req_zone_size,omitempty"`
+	LimitReqRate            *int    `json:"limit_req_rate,omitempty"`
+	LimitReqBurst           *int    `json:"limit_req_burst,omitempty"`
+	ResetTimedoutConnection *bool   `json:"reset_timedout_connection,omitempty"`
+	LimitRate               *int    `json:"limit_rate,omitempty"`
+	LimitRateAfter          *string `json:"limit_rate_after,omitempty"`
 }
 
 // ProxyHostData represents proxy host data for export
@@ -1136,4 +1182,23 @@ type LogSettingsExport struct {
 type CustomErrorPageExport struct {
 	StatusCode int    `json:"status_code"`
 	HTML       string `json:"html"`
+}
+
+// NotificationChannelExport is a notification channel without its delivery
+// record. Config holds the channel's secrets, like the keys and tokens
+// elsewhere in the backup.
+type NotificationChannelExport struct {
+	Name               string            `json:"name"`
+	Type               string            `json:"type"`
+	Enabled            bool              `json:"enabled"`
+	Config             map[string]string `json:"config"`
+	Events             []string          `json:"events"`
+	DigestEvents       []string          `json:"digest_events"`
+	RichFormat         bool              `json:"rich_format"`
+	Language           string            `json:"language"`
+	DashboardURL       string            `json:"dashboard_url,omitempty"`
+	DigestEnabled      bool              `json:"digest_enabled"`
+	DigestHour         int               `json:"digest_hour"`
+	AllowPrivateTarget bool              `json:"allow_private_target"`
+	Template           string            `json:"template,omitempty"`
 }

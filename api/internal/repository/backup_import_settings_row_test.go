@@ -23,6 +23,7 @@ func TestImportGlobalSettingsCreatesTheRowFirst(t *testing.T) {
 	mock.ExpectExec(`INSERT INTO global_settings \(id\)\s+SELECT gen_random_uuid\(\)\s+WHERE NOT EXISTS`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`UPDATE global_settings SET`).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(`UPDATE global_settings SET brotli_enabled = COALESCE`).WillReturnResult(sqlmock.NewResult(0, 1))
 
 	tx, err := db.Begin()
 	if err != nil {
