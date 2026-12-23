@@ -2,12 +2,13 @@ package scheduler
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/robfig/cron/v3"
 
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
@@ -189,93 +190,18 @@ func (s *FilterRefreshScheduler) isDailyDue(sub model.FilterSubscription, now ti
 	return true
 }
 
-// isCronDue checks if cron-based refresh is due (simple minute/hour cron)
+// isCronDue reports whether a time of the schedule has passed since the last
+// fetch. The check runs every few minutes, so waiting for the exact minute of
+// the schedule would miss most of them.
 func (s *FilterRefreshScheduler) isCronDue(sub model.FilterSubscription, now time.Time) bool {
-	parts := strings.Fields(sub.RefreshValue)
-	if len(parts) < 2 {
-		return false
-	}
-
-	minuteSpec := parts[0]
-	hourSpec := parts[1]
-
-	if !matchCronField(minuteSpec, now.Minute()) {
-		return false
-	}
-	if !matchCronField(hourSpec, now.Hour()) {
-		return false
-	}
-
-	// Matched current time, check if already fetched in this minute
-	if sub.LastFetchedAt != nil {
-		lastFetch := *sub.LastFetchedAt
-		if lastFetch.Year() == now.Year() && lastFetch.Month() == now.Month() &&
-			lastFetch.Day() == now.Day() && lastFetch.Hour() == now.Hour() &&
-			lastFetch.Minute() == now.Minute() {
-			return false
-		}
-	}
-
-	return true
-}
-
-// matchCronField matches a cron field spec against a value
-func matchCronField(spec string, value int) bool {
-	// Wildcard
-	if spec == "*" {
+	if sub.LastFetchedAt == nil {
 		return true
 	}
-
-	// Step: */N
-	if strings.HasPrefix(spec, "*/") {
-		step, err := strconv.Atoi(spec[2:])
-		if err != nil || step <= 0 {
-			return false
-		}
-		return value%step == 0
-	}
-
-	// Exact value
-	exact, err := strconv.Atoi(spec)
+	sched, err := cron.ParseStandard(sub.RefreshValue)
 	if err != nil {
-		return false
+		// Saved before the value was checked: refresh once a day.
+		return now.After(sub.LastFetchedAt.Add(24 * time.Hour))
 	}
-	return value == exact
-}
-
-// CheckNow triggers an immediate refresh check
-func (s *FilterRefreshScheduler) CheckNow() {
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("[Scheduler] Panic in immediate filter refresh: %v", r)
-			}
-		}()
-		s.checkAndRefresh()
-	}()
-}
-
-// FormatNextRefresh returns a human-readable next refresh time for a subscription
-func FormatNextRefresh(sub model.FilterSubscription, now time.Time) string {
-	switch sub.RefreshType {
-	case "interval":
-		if sub.LastFetchedAt == nil {
-			return "pending"
-		}
-		duration, err := time.ParseDuration(sub.RefreshValue)
-		if err != nil {
-			return "unknown"
-		}
-		next := sub.LastFetchedAt.Add(duration)
-		if now.After(next) {
-			return "due"
-		}
-		return fmt.Sprintf("in %s", next.Sub(now).Truncate(time.Minute))
-	case "daily":
-		return fmt.Sprintf("daily at %s", sub.RefreshValue)
-	case "cron":
-		return fmt.Sprintf("cron: %s", sub.RefreshValue)
-	default:
-		return "unknown"
-	}
+	next := sched.Next(sub.LastFetchedAt.In(now.Location()))
+	return !next.IsZero() && !now.Before(next)
 }

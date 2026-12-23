@@ -10,6 +10,13 @@ import (
 	"strings"
 )
 
+// OwnFilterSubscription is the part of the subscribed lists that applies to one
+// host, for a host some of the enabled subscriptions exclude.
+type OwnFilterSubscription struct {
+	IPs        []string // addresses and CIDR ranges
+	UserAgents []string // patterns, as in the shared map
+}
+
 // filterSubIPGeoContent is the static shared geo block defining $filter_sub_ip.
 // ONE radix tree shared by every proxy host (value 2 = IP/CIDR listed by an
 // enabled filter subscription). The per-host geo blocks used to re-include the

@@ -362,18 +362,23 @@ func (r *FilterSubscriptionRepository) GetTotalEntryCount(ctx context.Context) (
 	return count, err
 }
 
-// GetEntriesForHost returns entries from enabled subscriptions where the host is NOT excluded
-func (r *FilterSubscriptionRepository) GetEntriesForHost(ctx context.Context, hostID string, filterType string) ([]model.FilterSubscriptionEntry, error) {
+// GetEntriesForHost returns the values of the given type that apply to a host:
+// those of every enabled subscription that does not exclude it, without the
+// entries the operator took out.
+func (r *FilterSubscriptionRepository) GetEntriesForHost(ctx context.Context, hostID string, filterType string) ([]string, error) {
 	query := `
-		SELECT e.id, e.subscription_id, e.value, COALESCE(e.reason, '') as reason, e.created_at
+		SELECT DISTINCT e.value
 		FROM filter_subscription_entries e
 		INNER JOIN filter_subscriptions s ON e.subscription_id = s.id
+		LEFT JOIN filter_subscription_entry_exclusions ex
+			ON e.subscription_id = ex.subscription_id AND e.value = ex.value
 		LEFT JOIN filter_subscription_host_exclusions x
 			ON s.id = x.subscription_id AND x.proxy_host_id = $1
 		WHERE s.enabled = true
 		  AND s.type = $2
+		  AND ex.id IS NULL
 		  AND x.id IS NULL
-		ORDER BY e.created_at`
+		ORDER BY e.value`
 
 	rows, err := r.db.QueryContext(ctx, query, hostID, filterType)
 	if err != nil {
@@ -381,15 +386,15 @@ func (r *FilterSubscriptionRepository) GetEntriesForHost(ctx context.Context, ho
 	}
 	defer rows.Close()
 
-	entries := []model.FilterSubscriptionEntry{}
+	values := []string{}
 	for rows.Next() {
-		var e model.FilterSubscriptionEntry
-		if err := rows.Scan(&e.ID, &e.SubscriptionID, &e.Value, &e.Reason, &e.CreatedAt); err != nil {
+		var v string
+		if err := rows.Scan(&v); err != nil {
 			return nil, fmt.Errorf("failed to scan entry: %w", err)
 		}
-		entries = append(entries, e)
+		values = append(values, v)
 	}
-	return entries, rows.Err()
+	return values, rows.Err()
 }
 
 // ListExclusions returns all host exclusions for a subscription
@@ -545,14 +550,29 @@ func (r *FilterSubscriptionRepository) GetAllEnabledEntriesByType(ctx context.Co
 	return values, nil
 }
 
-// CountExclusionsForHost returns the number of subscriptions that exclude a given host
+// CountExclusionsForHost returns how many of the enabled subscriptions exclude a given host
 func (r *FilterSubscriptionRepository) CountExclusionsForHost(ctx context.Context, hostID string) (int, error) {
 	var count int
 	err := r.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM filter_subscription_host_exclusions WHERE proxy_host_id = $1`,
+		`SELECT COUNT(*)
+		 FROM filter_subscription_host_exclusions x
+		 JOIN filter_subscriptions s ON s.id = x.subscription_id
+		 WHERE x.proxy_host_id = $1 AND s.enabled = true`,
 		hostID,
 	).Scan(&count)
 	return count, err
+}
+
+// HasHostExclusions reports whether an enabled subscription excludes any host.
+func (r *FilterSubscriptionRepository) HasHostExclusions(ctx context.Context) (bool, error) {
+	var exists bool
+	err := r.db.QueryRowContext(ctx,
+		`SELECT EXISTS (
+			SELECT 1 FROM filter_subscription_host_exclusions x
+			JOIN filter_subscriptions s ON s.id = x.subscription_id
+			WHERE s.enabled = true)`,
+	).Scan(&exists)
+	return exists, err
 }
 
 // CountEnabledSubscriptions returns the count of enabled subscriptions

@@ -12,6 +12,9 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
+
+	"github.com/robfig/cron/v3"
 
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
@@ -208,24 +211,8 @@ func (s *FilterSubscriptionService) Create(ctx context.Context, req *model.Creat
 		refreshValue = "24h"
 	}
 
-	// Validate refresh_type
-	validRefreshTypes := map[string]bool{"interval": true, "daily": true, "cron": true}
-	if !validRefreshTypes[refreshType] {
-		return nil, fmt.Errorf("invalid refresh_type: must be interval, daily, or cron")
-	}
-
-	// Validate refresh_value based on type
-	switch refreshType {
-	case "interval":
-		validIntervals := map[string]bool{"6h": true, "12h": true, "24h": true, "48h": true}
-		if !validIntervals[refreshValue] {
-			return nil, fmt.Errorf("invalid interval: must be 6h, 12h, 24h, or 48h")
-		}
-	case "daily":
-		parts := strings.Split(refreshValue, ":")
-		if len(parts) != 2 {
-			return nil, fmt.Errorf("invalid daily value: must be HH:MM format")
-		}
+	if err := validateRefreshSchedule(refreshType, refreshValue); err != nil {
+		return nil, err
 	}
 
 	sub := &model.FilterSubscription{
@@ -267,8 +254,48 @@ func (s *FilterSubscriptionService) Create(ctx context.Context, req *model.Creat
 	return created, nil
 }
 
+func validateRefreshSchedule(refreshType, refreshValue string) error {
+	switch refreshType {
+	case "interval":
+		validIntervals := map[string]bool{"6h": true, "12h": true, "24h": true, "48h": true}
+		if !validIntervals[refreshValue] {
+			return fmt.Errorf("invalid interval: must be 6h, 12h, 24h, or 48h")
+		}
+	case "daily":
+		if _, err := time.Parse("15:04", refreshValue); err != nil {
+			return fmt.Errorf("invalid daily value: must be HH:MM format")
+		}
+	case "cron":
+		if _, err := cron.ParseStandard(refreshValue); err != nil {
+			return fmt.Errorf("invalid cron value: five fields are required (minute hour day month weekday), e.g. 0 4 * * *")
+		}
+	default:
+		return fmt.Errorf("invalid refresh_type: must be interval, daily, or cron")
+	}
+	return nil
+}
+
 // Update updates a filter subscription
 func (s *FilterSubscriptionService) Update(ctx context.Context, id string, req *model.UpdateFilterSubscriptionRequest) (*model.FilterSubscription, error) {
+	if req.RefreshType != nil || req.RefreshValue != nil {
+		current, err := s.repo.GetByID(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if current != nil {
+			refreshType, refreshValue := current.RefreshType, current.RefreshValue
+			if req.RefreshType != nil {
+				refreshType = *req.RefreshType
+			}
+			if req.RefreshValue != nil {
+				refreshValue = *req.RefreshValue
+			}
+			if err := validateRefreshSchedule(refreshType, refreshValue); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	updated, err := s.repo.Update(ctx, id, req)
 	if err != nil {
 		return nil, err
@@ -360,11 +387,6 @@ func (s *FilterSubscriptionService) Refresh(ctx context.Context, id string) (*mo
 // GetEntries returns entries for a subscription
 func (s *FilterSubscriptionService) GetEntries(ctx context.Context, subscriptionID string) ([]model.FilterSubscriptionEntry, error) {
 	return s.repo.GetEntries(ctx, subscriptionID)
-}
-
-// GetEntriesForHost returns entries applicable to a specific host
-func (s *FilterSubscriptionService) GetEntriesForHost(ctx context.Context, hostID, filterType string) ([]model.FilterSubscriptionEntry, error) {
-	return s.repo.GetEntriesForHost(ctx, hostID, filterType)
 }
 
 // ListExclusions returns host exclusions for a subscription
@@ -808,6 +830,15 @@ func (s *FilterSubscriptionService) triggerNginxReload(hostsChanged bool) {
 			return
 		}
 
+		// A host that leaves out a subscription carries its own copy of the rest.
+		if !hostsChanged {
+			own, err := s.repo.HasHostExclusions(ctx)
+			if err != nil {
+				log.Printf("[FilterSubscription] Failed to check host exclusions, rendering all hosts: %v", err)
+			}
+			hostsChanged = own || err != nil
+		}
+
 		if hostsChanged && s.proxyHostService != nil {
 			s.proxyHostService.RequestHostRefresh("") // reloads nginx too
 			return
@@ -854,14 +885,7 @@ func (s *FilterSubscriptionService) regenerateSharedConfigs(ctx context.Context)
 		log.Printf("[FilterSubscription] Warning: failed to check exclude_private_ips: %v", err)
 	}
 	if hasExcludePrivate {
-		filteredIPs := make([]string, 0, len(allIPs))
-		for _, ipStr := range allIPs {
-			if isPrivateIPOrCIDR(ipStr) {
-				continue
-			}
-			filteredIPs = append(filteredIPs, ipStr)
-		}
-		allIPs = filteredIPs
+		allIPs = withoutPrivateIPs(allIPs)
 	}
 
 	// Fetch all UA entries
@@ -877,6 +901,16 @@ func (s *FilterSubscriptionService) regenerateSharedConfigs(ctx context.Context)
 
 	log.Printf("[FilterSubscription] Shared configs regenerated: %d IPs/CIDRs, %d UAs", len(allIPs), len(uas))
 	return nil
+}
+
+func withoutPrivateIPs(ips []string) []string {
+	public := make([]string, 0, len(ips))
+	for _, ip := range ips {
+		if !isPrivateIPOrCIDR(ip) {
+			public = append(public, ip)
+		}
+	}
+	return public
 }
 
 // RegenerateSharedConfigs is a public method for regenerating shared config files.

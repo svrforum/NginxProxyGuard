@@ -408,6 +408,7 @@ func (c *LogCollector) refreshDomainCache(ctx context.Context) {
 	var newWildcards []wildcardHost
 	for _, host := range hosts {
 		for _, d := range host.DomainNames {
+			d = strings.ToLower(d) // as nginx logs $host
 			if strings.HasPrefix(d, "*.") {
 				newWildcards = append(newWildcards, wildcardHost{suffix: d[1:], hostID: host.ID})
 				continue
@@ -449,6 +450,7 @@ func (c *LogCollector) loadRedirectDomains(ctx context.Context) (map[string]stru
 	var wildcards []wildcardHost
 	for _, h := range hosts {
 		for _, d := range h.DomainNames {
+			d = strings.ToLower(d)
 			if strings.HasPrefix(d, "*.") {
 				wildcards = append(wildcards, wildcardHost{suffix: d[1:], hostID: h.ID})
 				continue

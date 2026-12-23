@@ -102,6 +102,9 @@ func (h *FilterSubscriptionHandler) Update(c echo.Context) error {
 
 	sub, err := h.service.Update(c.Request().Context(), id, &req)
 	if err != nil {
+		if isValidationError(err) {
+			return badRequestError(c, err.Error())
+		}
 		return databaseError(c, "update filter subscription", err)
 	}
 

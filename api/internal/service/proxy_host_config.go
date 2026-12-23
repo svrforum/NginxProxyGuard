@@ -424,6 +424,21 @@ func (s *ProxyHostService) getHostConfigData(ctx context.Context, host *model.Pr
 				data.UseFilterSubscription = true
 				mu.Unlock()
 
+				// Some, but not all, are left out for this host: the shared
+				// lists do not tell the subscriptions apart, so it gets its own.
+				if exclCount > 0 {
+					own, err := s.ownFilterSubscription(ctx, host.ID)
+					if err != nil {
+						fail("filter subscription entries of the host", err)
+						return
+					}
+					mu.Lock()
+					data.OwnFilterSubscription = own
+					filterSubIPs = own.IPs
+					mu.Unlock()
+					return
+				}
+
 				// Fetch filter subscription IPs for deduplication with manual banned IPs
 				ips, err := s.filterSubscriptionRepo.GetAllEnabledEntriesByType(ctx, "ip")
 				if err != nil {

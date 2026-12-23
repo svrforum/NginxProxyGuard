@@ -83,6 +83,7 @@ type ProxyHostConfigData struct {
 	GlobalBlockExploitsExceptions string                // Global newline-separated list of exploit exceptions from system settings
 	ExploitBlockRules             []model.ExploitBlockRuleForRender // Dynamic exploit blocking rules + URI exclusions (service layer populates)
 	UseFilterSubscription         bool                    // If true, include shared filter subscription configs (IPs + UAs)
+	OwnFilterSubscription         *OwnFilterSubscription // The host's own lists when it leaves out some subscriptions; nil = the shared ones
 	HasCustomLocationRoot         bool                  // True if AdvancedConfig contains a location / block
 	// Written, if set, is called once the config file has been written.
 	Written func()
