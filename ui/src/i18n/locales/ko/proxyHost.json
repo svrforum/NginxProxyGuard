@@ -912,21 +912,13 @@
     "weight": "가중치",
     "backupServer": "백업 서버",
     "backup": "백업",
-    "enableHealthCheck": "헬스체크 활성화",
-    "healthCheckNote": "설정 저장만 가능, 자동 체크 미구현",
-    "checkInterval": "체크 간격 (초)",
-    "checkTimeout": "타임아웃 (초)",
-    "checkPath": "체크 경로",
-    "expectedStatus": "예상 상태코드",
-    "healthy": "정상",
-    "unhealthy": "비정상",
-    "serversUp": "서버 가동 중",
     "saveUpstream": "저장",
     "saving": "저장 중...",
     "deleteUpstream": "업스트림 삭제",
     "deleteConfirm": "업스트림 설정을 삭제하시겠습니까? 단일 서버 모드로 전환됩니다.",
     "saveError": "저장 실패",
-    "saveSuccess": "업스트림 설정이 저장되었습니다."
+    "saveSuccess": "업스트림 설정이 저장되었습니다.",
+    "failover": "연결에 계속 실패하는 서버는 nginx가 잠시 건너뛰고 다른 서버로 보냅니다."
   },
   "ddnsRemoval": {
     "removeProvider": "DNS 공급자(Cloudflare)에서도 레코드 제거",

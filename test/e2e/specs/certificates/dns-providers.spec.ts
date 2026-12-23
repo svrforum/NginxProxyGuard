@@ -51,14 +51,18 @@ test.describe('DNS Provider Management', () => {
       await expect(dnsProviderPage.typeSelect).toBeVisible();
     });
 
-    test('should create manual DNS provider via UI', async ({ request }) => {
-      const providerName = `manual-ui-${Date.now()}`;
+    test('should create a DNS provider via UI', async ({ request }) => {
+      const providerName = `dynu-ui-${Date.now()}`;
 
       try {
         await dnsProviderPage.goto();
         await dnsProviderPage.clickAddProvider();
         await dnsProviderPage.fillName(providerName);
-        await dnsProviderPage.selectType('manual');
+        // "manual" cannot issue anything, so it is not offered for a new provider.
+        await expect(dnsProviderPage.typeSelect.locator('option[value="manual"]')).toHaveCount(0);
+        // Dynu's key is checked for its format only; nothing is sent to Dynu.
+        await dnsProviderPage.selectType('dynu');
+        await dnsProviderPage.dynuPasswordInput.fill('0123456789abcdef0123456789abcdef');
         await dnsProviderPage.save();
 
         // Verify provider exists after form closes

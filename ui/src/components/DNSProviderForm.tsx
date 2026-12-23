@@ -226,7 +226,8 @@ export default function DNSProviderForm({ provider, onClose, onSuccess }: DNSPro
                 <option value="infomaniak">Infomaniak (DynDNS)</option>
                 <option value="ionos">IONOS</option>
                 <option value="ovh">OVHcloud</option>
-                <option value="manual">{t('dnsProviders.types.manual')}</option>
+                {/* Issues nothing; only a provider saved as this type still shows it. */}
+                {providerType === 'manual' && <option value="manual">{t('dnsProviders.types.manual')}</option>}
               </Select>
             </Field>
           </Section>

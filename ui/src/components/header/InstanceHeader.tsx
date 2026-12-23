@@ -1,8 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getInstanceInfo } from '../../api/instance';
+import { checkUpdate } from '../../api/settings';
 import { usePermissions } from '../../hooks/usePermissions';
 import { isPathOffered, navLabelKey } from '../../navigation';
 
@@ -52,6 +53,30 @@ export function InstanceNameBadge({ fallback = null }: { fallback?: ReactNode })
   );
 }
 
+/**
+ * A newer release, next to the version it replaces. The settings card holds
+ * the release notes and the command, and shares this query; the server asks
+ * GitHub at most once an hour.
+ */
+function NewVersionLink() {
+  const { t } = useTranslation('navigation');
+  const { can } = usePermissions();
+  const { data } = useQuery({
+    queryKey: ['updateCheck'],
+    queryFn: () => checkUpdate(),
+    enabled: can('settings:read'),
+    staleTime: 60 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  if (!data?.update_available || data.check_failed) return null;
+  return (
+    <Link to="/settings/global" data-testid="new-version" className="basis-full font-semibold text-accent hover:underline">
+      {t('header.newVersion', { version: data.latest_version })}
+    </Link>
+  );
+}
+
 /** NPG's version, and nginx's next to it when the API could read it. */
 export function HeaderVersion({ version }: { version?: string }) {
   const nginxVersion = useInstanceInfo().data?.nginx_version;
@@ -59,6 +84,7 @@ export function HeaderVersion({ version }: { version?: string }) {
     <p className="flex min-w-0 flex-wrap gap-x-2 text-micro leading-[1.4] font-normal text-fg-subtle tabular-nums">
       <span>v{version || '...'}</span>
       {nginxVersion && <span data-testid="nginx-version">nginx {nginxVersion}</span>}
+      <NewVersionLink />
     </p>
   );
 }

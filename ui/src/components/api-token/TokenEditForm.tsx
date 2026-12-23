@@ -85,15 +85,6 @@ export function TokenEditForm({
             placeholder={t('apiTokens.form.allowedIpsPlaceholder')}
           />
         </Field>
-        <Field label={t('apiTokens.form.rateLimit')}>
-          <Input
-            type="number"
-            value={editData.rate_limit ?? ''}
-            onChange={(e) => setEditData((prev) => ({ ...prev, rate_limit: e.target.value }))}
-            placeholder="1000"
-            min="0"
-          />
-        </Field>
       </div>
 
       {error && (

@@ -71,7 +71,7 @@ export function TokenCreateForm({
           onToggle={handlePermissionToggle}
         />
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label={t('apiTokens.form.allowedIps')} hint={t('apiTokens.form.commaSeparated')}>
             <Input
               type="text"
@@ -79,14 +79,6 @@ export function TokenCreateForm({
               onChange={(e) => setFormData((prev) => ({ ...prev, allowed_ips: e.target.value }))}
               className="font-mono"
               placeholder={t('apiTokens.form.allowedIpsPlaceholder')}
-            />
-          </Field>
-          <Field label={t('apiTokens.form.rateLimit')}>
-            <Input
-              type="number"
-              value={formData.rate_limit}
-              onChange={(e) => setFormData((prev) => ({ ...prev, rate_limit: e.target.value }))}
-              min="0"
             />
           </Field>
           <Field label={t('apiTokens.form.expiresIn')}>

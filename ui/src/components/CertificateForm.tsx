@@ -11,6 +11,7 @@ import { useDiscardGuard } from '../hooks/useDiscardGuard'
 import { KeyTypeSelect } from './certificate/KeyTypeSelect'
 import { PemFields, type PemValues } from './certificate/PemFields'
 import { Button, Checkbox, Field, ModalBody, ModalFooter, ModalHeader, Notice, RadioCard, Section, Select, Textarea } from './ui'
+import { canIssueCertificate } from '../utils/dnsProviders'
 
 interface CertificateFormProps {
   onClose: () => void
@@ -58,7 +59,7 @@ export default function CertificateForm({ onClose, onSuccess }: CertificateFormP
 
   const { data: dnsProviders } = useQuery({
     queryKey: ['dns-providers', 'acme'],
-    queryFn: async () => (await listAllDNSProviders()).filter((p) => p.provider_type !== 'infomaniak'),
+    queryFn: async () => (await listAllDNSProviders()).filter(canIssueCertificate),
     enabled: provider === 'letsencrypt' && challengeType === 'dns',
   })
 

@@ -396,6 +396,7 @@ export function useProxyHostSubmit({
       data.cache_enabled = false
       data.block_exploits = false
       data.waf_enabled = false
+      data.waf_use_global = false
       data.access_list_id = undefined
       data.auth_provider_id = undefined
       data.auth_bypass_paths = []

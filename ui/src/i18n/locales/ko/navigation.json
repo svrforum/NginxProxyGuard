@@ -25,7 +25,8 @@
     "notifications": "알림",
     "noNotifications": "새 알림이 없습니다",
     "lightMode": "라이트 모드로 전환",
-    "darkMode": "다크 모드로 전환"
+    "darkMode": "다크 모드로 전환",
+    "newVersion": "새 버전 v{{version}} 나옴"
   },
   "account": {
     "myAccount": "내 계정",

@@ -295,8 +295,8 @@
           "description": "Always allow search engine crawlers like Google, Bing, Yahoo, Baidu. Essential for SEO."
         },
         "challengeSuspicious": {
-          "label": "Challenge Suspicious Requests",
-          "description": "Show JavaScript challenge for suspicious requests or missing User-Agent."
+          "label": "Suspicious clients",
+          "description": "Hosts with \"block suspicious clients\" on in the bot filter block the User-Agents in this list."
         }
       },
       "customAgents": {
@@ -903,7 +903,7 @@
       },
       "resolver": {
         "label": "DNS Resolver",
-        "description": "DNS server for resolving domain names. e.g., 8.8.8.8 8.8.4.4 valid=300s"
+        "description": "DNS servers in the global nginx configuration, e.g. 8.8.8.8 8.8.4.4 valid=300s. Proxy hosts do not use it: they take the DNS_RESOLVER environment variable of the API container (127.0.0.53 8.8.8.8 by default)."
       },
       "error_log_level": {
         "label": "Error Log Level",
@@ -1114,7 +1114,6 @@
       "allowedIpsPlaceholder": "192.0.2.10, 192.0.2.0/24",
       "allowedIpsHelp": "Comma separated, leave empty to allow all IPs",
       "commaSeparated": "Comma separated",
-      "rateLimit": "Rate Limit (req/hour)",
       "expiresIn": "Expires In"
     },
     "expiration": {
@@ -1468,7 +1467,7 @@
       "badBots": "Blocks known bad bots like scrapers and spammers.",
       "aiBots": "Blocks AI data scrapers like GPTBot and ClaudeBot.",
       "searchEngines": "Always allow search engine crawlers (Google, Bing) to protect SEO.",
-      "suspicious": "Challenges suspicious clients (curl, python-requests) with a JavaScript challenge."
+      "suspicious": "User-Agents of clients that are not browsers, such as curl and python-requests. Legitimate automation can be blocked too."
     },
     "botfilter": {
       "defaults": "These settings apply as defaults for NEW Proxy Hosts only. Existing hosts are unaffected.",
@@ -1476,7 +1475,7 @@
       "badBots": "Blocks known bad bots like scrapers and spammers.",
       "aiBots": "Blocks AI data scrapers like GPTBot and ClaudeBot.",
       "searchEngines": "Always allow search engine crawlers (Google, Bing) to protect SEO.",
-      "suspicious": "Challenges suspicious clients (curl, python-requests) with a JavaScript challenge."
+      "suspicious": "User-Agents of clients that are not browsers, such as curl and python-requests. Legitimate automation can be blocked too."
     },
     "waf": {
       "autoBan": "Automatically bans IPs that generate frequent WAF alerts (e.g., SQL Injection) within a short time.",

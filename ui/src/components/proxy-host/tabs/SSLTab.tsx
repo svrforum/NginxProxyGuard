@@ -22,6 +22,7 @@ import {
   Switch,
 } from '../../ui'
 import { OptionCheckbox } from '../OptionCheckbox'
+import { canIssueCertificate } from '../../../utils/dnsProviders'
 
 interface DNSProvider {
   id: string
@@ -207,7 +208,7 @@ export function SSLTabContent({
                 {newCertData.provider === 'letsencrypt' && (
                   <>
                     {/* DNS Provider */}
-                    {dnsProviders.some((p) => p.provider_type !== 'infomaniak') && (
+                    {dnsProviders.some(canIssueCertificate) && (
                       <Field
                         label={`${t('form.ssl.dnsProvider')} (${t('form.ssl.dnsChallenge')})`}
                         hint={t('form.ssl.dnsProviderHint')}
@@ -222,7 +223,7 @@ export function SSLTabContent({
                           }
                         >
                           <option value="">{t('form.ssl.httpChallenge')}</option>
-                          {dnsProviders.filter((p) => p.provider_type !== 'infomaniak').map((p) => (
+                          {dnsProviders.filter(canIssueCertificate).map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.name} ({p.provider_type})
                             </option>

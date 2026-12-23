@@ -71,8 +71,8 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
   const { bans, known: bansKnown, checked: bansChecked } = useActiveBans(log.client_ip);
   const [showRelatedLogs, setShowRelatedLogs] = useState(false);
   const [disableReason, setDisableReason] = useState('');
-  // Scope of a per-host rule exclusion (#231). Defaults to host so the
-  // existing behaviour is what an operator gets without touching it.
+  // Scope of a per-host rule exclusion (#231). The form opens on the path of
+  // this request: the whole host is the widest choice, so it is a choice.
   const [ruleScope, setRuleScope] = useState<'host' | 'uri' | 'param'>('host');
   const [scopeValue, setScopeValue] = useState('');
   // Rules picked from the event's full contributing list (#306).
@@ -431,6 +431,9 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
                     title={noPermission}
                     onClick={() => {
                       setRuleResult(null);
+                      const path = log.request_uri?.split('?')[0] ?? '/';
+                      setRuleScope(path === '/' ? 'host' : 'uri');
+                      setScopeValue(path === '/' ? '' : path);
                       setShowDisableForm(true);
                     }}
                   >

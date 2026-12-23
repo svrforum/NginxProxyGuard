@@ -21,6 +21,7 @@ import {
   SegmentedControl,
   Select,
 } from '../ui'
+import { canIssueCertificate } from '../../utils/dnsProviders'
 
 interface CloneModalProps {
   host: ProxyHost
@@ -343,7 +344,7 @@ export function CloneModal({
                       <Select value={cloneDnsProviderId} onChange={(e) => setCloneDnsProviderId(e.target.value)}>
                         <option value="">{t('actions.cloneCertHttpChallenge')}</option>
                         {dnsProvidersData?.data
-                          ?.filter((p) => p.provider_type !== 'infomaniak')
+                          ?.filter(canIssueCertificate)
                           .map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.name} ({p.provider_type})

@@ -66,7 +66,8 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
     waf_mode: 'blocking',
     waf_paranoia_level: 1,
     waf_anomaly_threshold: 5,
-    waf_use_global: false,
+    // A new host follows the global default, like the other protections.
+    waf_use_global: true,
     advanced_config: '',
     ddns_enabled: false,
     ddns_provider_id: undefined,

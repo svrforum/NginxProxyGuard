@@ -295,8 +295,8 @@
           "description": "Google, Bing, Yahoo, Baidu 등 검색 엔진 크롤러는 항상 허용합니다. SEO에 필수입니다."
         },
         "challengeSuspicious": {
-          "label": "의심스러운 요청 챌린지",
-          "description": "User-Agent가 없거나 의심스러운 요청에 JavaScript 챌린지를 표시합니다."
+          "label": "의심스러운 클라이언트",
+          "description": "봇 필터에서 \"의심스러운 클라이언트 차단\"을 켠 호스트가 이 목록의 User-Agent를 차단합니다."
         }
       },
       "customAgents": {
@@ -903,7 +903,7 @@
       },
       "resolver": {
         "label": "DNS 리졸버",
-        "description": "도메인 이름을 해석할 DNS 서버입니다. 예: 8.8.8.8 8.8.4.4 valid=300s"
+        "description": "nginx 전역 설정의 DNS 서버입니다. 예: 8.8.8.8 8.8.4.4 valid=300s. 프록시 호스트는 이 값 대신 API 컨테이너의 DNS_RESOLVER 환경 변수를 씁니다(기본값 127.0.0.53 8.8.8.8)."
       },
       "error_log_level": {
         "label": "에러 로그 레벨",
@@ -1114,7 +1114,6 @@
       "allowedIpsPlaceholder": "192.0.2.10, 192.0.2.0/24",
       "allowedIpsHelp": "쉼표로 구분, 비워두면 모든 IP 허용",
       "commaSeparated": "쉼표로 구분",
-      "rateLimit": "요청 제한 (시간당)",
       "expiresIn": "만료 기간"
     },
     "expiration": {
@@ -1468,7 +1467,7 @@
       "badBots": "스팸, 크롤러 등 악성 봇의 접근을 차단합니다.",
       "aiBots": "GPT, Claude 등 AI 데이터 수집 봇을 차단합니다.",
       "searchEngines": "Google, Bing 등 검색 엔진의 접근은 항상 허용하여 SEO에 불이익이 없도록 합니다.",
-      "suspicious": "의심스러운 클라이언트(curl, python-requests 등)에 대해 JS 챌린지를 수행합니다."
+      "suspicious": "curl, python-requests처럼 브라우저가 아닌 클라이언트의 User-Agent 목록입니다. 정상적인 자동화 도구도 막힐 수 있습니다."
     },
     "botfilter": {
       "defaults": "여기서 설정한 값은 '새로 생성되는' 프록시 호스트의 기본값이 됩니다. 기존 호스트에는 영향을 주지 않습니다.",
@@ -1476,7 +1475,7 @@
       "badBots": "스팸, 크롤러 등 악성 봇의 접근을 차단합니다.",
       "aiBots": "GPT, Claude 등 AI 데이터 수집 봇을 차단합니다.",
       "searchEngines": "Google, Bing 등 검색 엔진의 접근은 항상 허용하여 SEO에 불이익이 없도록 합니다.",
-      "suspicious": "의심스러운 클라이언트(curl, python-requests 등)에 대해 JS 챌린지를 수행합니다."
+      "suspicious": "curl, python-requests처럼 브라우저가 아닌 클라이언트의 User-Agent 목록입니다. 정상적인 자동화 도구도 막힐 수 있습니다."
     },
     "waf": {
       "autoBan": "단시간 내에 과도한 WAF 경고(SQL 인젝션 시도 등)를 유발하는 IP를 자동으로 차단합니다.",

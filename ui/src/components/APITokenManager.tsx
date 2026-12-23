@@ -128,9 +128,6 @@ export default function APITokenManager() {
     if (formData.allowed_ips.trim()) {
       req.allowed_ips = formData.allowed_ips.split(',').map((ip) => ip.trim());
     }
-    if (formData.rate_limit) {
-      req.rate_limit = parseInt(formData.rate_limit, 10);
-    }
     if (formData.expires_in && formData.expires_in !== 'never') {
       req.expires_in = formData.expires_in;
     }
@@ -144,7 +141,6 @@ export default function APITokenManager() {
       name: token.name,
       permissions: token.permissions,
       allowed_ips: token.allowed_ips?.join(', ') ?? '',
-      rate_limit: token.rate_limit?.toString() ?? '',
     });
     setEditSelectedGroup(null);
   };
@@ -166,9 +162,6 @@ export default function APITokenManager() {
       updateData.allowed_ips = trimmed
         ? trimmed.split(',').map((ip) => ip.trim()).filter(ip => ip)
         : [];
-    }
-    if (editData.rate_limit) {
-      updateData.rate_limit = parseInt(editData.rate_limit, 10);
     }
     updateMutation.mutate({ id, data: updateData });
   };
