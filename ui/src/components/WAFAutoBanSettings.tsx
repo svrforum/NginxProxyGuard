@@ -22,6 +22,7 @@ import { BAN_DURATIONS, CUSTOM_DURATION, isCustomDuration } from './banned-ip/ba
 import { SaveBar } from './global-defaults/SaveBar';
 import { useSaveFeedback } from './global-defaults/useSaveFeedback';
 import { ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Spinner, Switch, Textarea, cx } from './ui';
+import { withEdit } from '../utils/withEdit';
 
 export default function WAFAutoBanSettings() {
   // The duration labels live in the waf namespace beside the ban list they
@@ -63,7 +64,7 @@ export default function WAFAutoBanSettings() {
   });
 
   const handleChange = (key: keyof UpdateSystemSettingsRequest, value: string | number | boolean | object) => {
-    setEditedSettings((prev) => ({ ...prev, [key]: value }));
+    setEditedSettings((prev) => withEdit(prev, settings, key, value));
     clear();
   };
 

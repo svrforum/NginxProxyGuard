@@ -35,6 +35,7 @@ import {
 } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
 import { UnsavedGuard } from './shell/UnsavedGuard';
+import { withEdit } from '../utils/withEdit';
 
 const HISTORY_PER_PAGE = 10;
 
@@ -115,7 +116,7 @@ export default function GeoIPSettings() {
   });
 
   const handleChange = (key: keyof UpdateSystemSettingsRequest, value: string | number | boolean | object) => {
-    setEditedSettings((prev) => ({ ...prev, [key]: value }));
+    setEditedSettings((prev) => withEdit(prev, settings, key, value));
   };
 
   const handleSave = () => {

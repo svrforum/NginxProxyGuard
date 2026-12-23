@@ -64,7 +64,9 @@ export default function SystemLogSettings() {
     excludePatternsText !== null
       ? { ...editedLogConfig, exclude_patterns: splitPatterns(excludePatternsText) }
       : editedLogConfig;
-  const isModified = Object.keys(pendingEdits).length > 0;
+  const isModified = (Object.keys(pendingEdits) as (keyof SystemLogConfig)[]).some(
+    (key) => JSON.stringify(pendingEdits[key]) !== JSON.stringify(systemLogConfig?.[key]),
+  );
 
   const handleSave = () => {
     if (isModified && systemLogConfig) {

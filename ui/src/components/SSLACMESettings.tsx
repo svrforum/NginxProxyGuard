@@ -11,6 +11,10 @@ import { HelpTip } from './common/HelpTip';
 import { usePermissions } from '../hooks/usePermissions';
 import { Button, ErrorBanner, Field, IconAlert, IconCheck, Input, Notice, PageHeader, Section, Skeleton, Switch, cx } from './ui';
 import { UnsavedGuard } from './shell/UnsavedGuard';
+import { withEdit } from '../utils/withEdit';
+
+/** What the scheduler makes of a stored value: 7 to 60 days, 30 when there is none. */
+const renewDays = (days: number | undefined) => (days && days >= 1 ? Math.min(Math.max(days, 7), 60) : 30);
 
 /** An on/off setting: label and description on the left, the switch on the right. */
 function ToggleRow({
@@ -77,7 +81,7 @@ export default function SSLACMESettings() {
   });
 
   const handleChange = (key: keyof UpdateSystemSettingsRequest, value: string | number | boolean | object) => {
-    setEditedSettings((prev) => ({ ...prev, [key]: value }));
+    setEditedSettings((prev) => withEdit(prev, settings, key, value));
   };
 
   const handleSave = () => {
@@ -222,8 +226,9 @@ export default function SSLACMESettings() {
                   type="number"
                   min="7"
                   max="60"
-                  value={getValue('acme_renew_days_before') ?? 30}
+                  value={editedSettings.acme_renew_days_before ?? renewDays(settings?.acme_renew_days_before)}
                   onChange={(e) => handleChange('acme_renew_days_before', parseInt(e.target.value))}
+                  onBlur={(e) => handleChange('acme_renew_days_before', renewDays(parseInt(e.target.value)))}
                   disabled={!canWrite}
                   className="text-end tabular-nums"
                 />

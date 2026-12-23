@@ -10,6 +10,7 @@ import { useActionResult } from './settings/useActionResult';
 import { Button, Card, ErrorBanner, Field, Input, Notice, PageHeader, Section, Skeleton } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
 import { UnsavedGuard } from './shell/UnsavedGuard';
+import { withEdit } from '../utils/withEdit';
 
 // Access, WAF and error logs are one table, pruned by access_log_retention_days
 // alone; waf_/error_log_retention_days are stored but nothing deletes by them,
@@ -123,7 +124,7 @@ export default function MaintenanceSettings() {
   });
 
   const handleChange = (key: keyof UpdateSystemSettingsRequest, value: string | number | boolean | object) => {
-    setEditedSettings((prev) => ({ ...prev, [key]: value }));
+    setEditedSettings((prev) => withEdit(prev, settings, key, value));
   };
 
   const handleSave = () => {

@@ -109,9 +109,17 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
       })),
       load_balance: loadBalance,
       keepalive,
+      // Not offered here, and a field left out would be reset.
+      ...(upstream && {
+        health_check_enabled: upstream.health_check_enabled,
+        health_check_interval: upstream.health_check_interval,
+        health_check_timeout: upstream.health_check_timeout,
+        health_check_path: upstream.health_check_path,
+        health_check_expected_status: upstream.health_check_expected_status,
+      }),
     }
     saveMutation.mutate(data)
-  }, [scheme, servers, loadBalance, keepalive, saveMutation])
+  }, [scheme, servers, loadBalance, keepalive, upstream, saveMutation])
 
   const addServer = useCallback(() => {
     setServers((prev) => [...prev, { address: '', port: 80, weight: 1, is_backup: false }])

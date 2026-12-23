@@ -13,6 +13,7 @@ import { usePageVisibility } from '../hooks/usePageVisibility';
 import { Button, Checkbox, ErrorBanner, Field, Input, Notice, PageHeader, Section, Select, Skeleton, StatCard, Textarea } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
 import { UnsavedGuard } from './shell/UnsavedGuard';
+import { withEdit } from '../utils/withEdit';
 
 /** A label with its help tip, for a Field. */
 function Label({ text, help }: { text: string; help: string }) {
@@ -60,7 +61,7 @@ export default function ChallengeSettings() {
   });
 
   const handleChange = <K extends keyof ChallengeConfigRequest>(key: K, value: ChallengeConfigRequest[K]) => {
-    setEditedConfig((prev) => ({ ...prev, [key]: value }));
+    setEditedConfig((prev) => withEdit(prev, config, key, value));
   };
 
   const handleSave = () => {

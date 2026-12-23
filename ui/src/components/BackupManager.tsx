@@ -25,6 +25,7 @@ import { useActionResult } from './settings/useActionResult';
 import { ApiError } from '../api/client';
 import { Button, ErrorBanner, IconPlus, PageHeader, Pagination, useConfirm } from './ui';
 import { UnsavedGuard } from './shell/UnsavedGuard';
+import { withEdit } from '../utils/withEdit';
 
 const PER_PAGE = 50;
 
@@ -110,7 +111,7 @@ export default function BackupManager() {
 
   const handleSettingsChange = (key: keyof UpdateSystemSettingsRequest, value: string | number | boolean | object) => {
     if (key === 'auto_backup_schedule') setScheduleError(null);
-    setEditedSettings((prev) => ({ ...prev, [key]: value }));
+    setEditedSettings((prev) => withEdit(prev, systemSettings, key, value));
   };
 
   const handleSettingsSave = () => {

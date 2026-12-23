@@ -38,6 +38,7 @@ import {
   useConfirm,
 } from './ui';
 import { UnsavedGuard } from './shell/UnsavedGuard';
+import { withEdit } from '../utils/withEdit';
 
 export default function GlobalSettings() {
   const { t } = useTranslation(['settings', 'navigation', 'common']);
@@ -114,7 +115,7 @@ export default function GlobalSettings() {
   };
 
   const handleChange = (key: keyof GlobalSettingsType, value: string | number | boolean) => {
-    setEditedSettings((prev) => ({ ...prev, [key]: value }));
+    setEditedSettings((prev) => withEdit(prev, settings, key, value));
   };
 
   const handleSave = () => {

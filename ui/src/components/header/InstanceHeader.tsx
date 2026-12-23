@@ -60,11 +60,12 @@ export function InstanceNameBadge({ fallback = null }: { fallback?: ReactNode })
  */
 function NewVersionLink() {
   const { t } = useTranslation('navigation');
-  const { can } = usePermissions();
+  const { can, isLoading } = usePermissions();
   const { data } = useQuery({
     queryKey: ['updateCheck'],
     queryFn: () => checkUpdate(),
-    enabled: can('settings:read'),
+    // can() says yes until the role is known.
+    enabled: !isLoading && can('settings:read'),
     staleTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: false,
