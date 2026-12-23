@@ -42,7 +42,7 @@ type NginxManager interface {
 	// expected-filename set reflects hosts created during the sync (TOCTOU).
 	RemoveOrphanedHostConfigs(ctx context.Context, fetchEnabled func(context.Context) ([]model.ProxyHost, error)) []string
 	// Filter subscription shared config generation
-	GenerateFilterSubscriptionConfigs(ctx context.Context, ips []string, uas []string) error
+	GenerateFilterSubscriptionConfigs(ctx context.Context, ips []string, uas []string, sets []nginx.FilterSubscriptionSet) error
 }
 
 // CertificateCreator is an interface for creating certificates (used to avoid circular dependency)

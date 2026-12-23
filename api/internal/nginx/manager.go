@@ -661,6 +661,11 @@ func (m *Manager) GenerateConfigFull(ctx context.Context, data ProxyHostConfigDa
 		if err := m.ensureFilterSubIPGeo(); err != nil {
 			return fmt.Errorf("failed to ensure filter subscription IP geo config: %w", err)
 		}
+		if data.FilterSubscriptionSet != "" {
+			if err := m.ensureFilterSubSet(data.FilterSubscriptionSet); err != nil {
+				return fmt.Errorf("failed to ensure filter subscription set: %w", err)
+			}
+		}
 	}
 	// So must the file of each domain entry the access list block includes
 	// (#320); one the DNS entry service has not written yet is created empty.

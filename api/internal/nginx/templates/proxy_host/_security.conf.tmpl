@@ -448,7 +448,7 @@
 
 {{if .UseFilterSubscription}}
     # Filter Subscription IP Blocking (shared geo block, one radix tree for all hosts)
-    set $filter_ip_check $filter_sub_ip{{if .OwnFilterSubscription}}_{{sanitizeID .Host.ID}}{{end}};
+    set $filter_ip_check $filter_sub_ip{{with .FilterSubscriptionSet}}_{{.}}{{end}};
 {{- if $.GlobalTrustedIPs}}
     # Global trusted IPs bypass filter subscription IP blocking
     if ($trusted_ip_{{sanitizeID $.Host.ID}} = 1) {
@@ -606,9 +606,9 @@
 {{if .UseFilterSubscription}}
     # Filter Subscription User-Agent Blocking (shared map block)
 {{if and .BotFilter .BotFilter.Enabled}}
-    set $filter_ua_check "${priority_allow}${filter_sub_ua_blocked{{if .OwnFilterSubscription}}_{{sanitizeID .Host.ID}}{{end}}}";
+    set $filter_ua_check "${priority_allow}${filter_sub_ua_blocked{{with .FilterSubscriptionSet}}_{{.}}{{end}}}";
 {{else}}
-    set $filter_ua_check "${skip_security_for_acme}${filter_sub_ua_blocked{{if .OwnFilterSubscription}}_{{sanitizeID .Host.ID}}{{end}}}";
+    set $filter_ua_check "${skip_security_for_acme}${filter_sub_ua_blocked{{with .FilterSubscriptionSet}}_{{.}}{{end}}}";
 {{end}}
     if ($filter_ua_check = "01") {
         set $block_reason_var "filter_subscription";

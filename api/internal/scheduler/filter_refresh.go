@@ -2,13 +2,10 @@ package scheduler
 
 import (
 	"context"
+	"fmt"
 	"log"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
-
-	"github.com/robfig/cron/v3"
 
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
@@ -123,8 +120,17 @@ func (s *FilterRefreshScheduler) checkAndRefresh() {
 	}
 }
 
+// retryFailedAfter is how long a list that could not be fetched is left alone.
+const retryFailedAfter = time.Hour
+
 // isRefreshDue checks if a subscription needs to be refreshed
 func (s *FilterRefreshScheduler) isRefreshDue(sub model.FilterSubscription, now time.Time) bool {
+	// A failed fetch counts as the last one. Try again soon rather than at the
+	// next time of the schedule, which can be a month away.
+	if sub.LastError != nil && *sub.LastError != "" && sub.LastFetchedAt != nil &&
+		now.After(sub.LastFetchedAt.Add(retryFailedAfter)) {
+		return true
+	}
 	switch sub.RefreshType {
 	case "interval":
 		return s.isIntervalDue(sub, now)
@@ -152,56 +158,32 @@ func (s *FilterRefreshScheduler) isIntervalDue(sub model.FilterSubscription, now
 	return now.After(sub.LastFetchedAt.Add(duration))
 }
 
-// isDailyDue checks if daily refresh (HH:MM format) is due
+// isDailyDue checks a refresh at a time of day (HH:MM).
 func (s *FilterRefreshScheduler) isDailyDue(sub model.FilterSubscription, now time.Time) bool {
-	parts := strings.Split(sub.RefreshValue, ":")
-	if len(parts) != 2 {
+	at, err := time.Parse("15:04", sub.RefreshValue)
+	if err != nil {
 		return false
 	}
-
-	hour, err := strconv.Atoi(parts[0])
-	if err != nil || hour < 0 || hour > 23 {
-		return false
-	}
-
-	minute, err := strconv.Atoi(parts[1])
-	if err != nil || minute < 0 || minute > 59 {
-		return false
-	}
-
-	// Target time for today
-	target := time.Date(now.Year(), now.Month(), now.Day(), hour, minute, 0, 0, now.Location())
-
-	// Check if target time has passed today
-	if now.Before(target) {
-		return false
-	}
-
-	// Check if already fetched today after the target time
-	if sub.LastFetchedAt != nil {
-		lastFetch := *sub.LastFetchedAt
-		if lastFetch.Year() == now.Year() && lastFetch.Month() == now.Month() && lastFetch.Day() == now.Day() {
-			if !lastFetch.Before(target) {
-				return false
-			}
-		}
-	}
-
-	return true
+	return scheduleDue(fmt.Sprintf("%d %d * * *", at.Minute(), at.Hour()), sub.LastFetchedAt, now)
 }
 
-// isCronDue reports whether a time of the schedule has passed since the last
-// fetch. The check runs every few minutes, so waiting for the exact minute of
-// the schedule would miss most of them.
+// isCronDue checks a refresh on a cron schedule.
 func (s *FilterRefreshScheduler) isCronDue(sub model.FilterSubscription, now time.Time) bool {
-	if sub.LastFetchedAt == nil {
+	return scheduleDue(sub.RefreshValue, sub.LastFetchedAt, now)
+}
+
+// scheduleDue reports whether a time of the schedule has passed since the last
+// fetch. The check runs every few minutes, so waiting for the exact minute of
+// the schedule, or for the check to land after it on the same day, would miss
+// some of them.
+func scheduleDue(spec string, last *time.Time, now time.Time) bool {
+	if last == nil {
 		return true
 	}
-	sched, err := cron.ParseStandard(sub.RefreshValue)
+	sched, err := model.ParseBackupSchedule(spec)
 	if err != nil {
 		// Saved before the value was checked: refresh once a day.
-		return now.After(sub.LastFetchedAt.Add(24 * time.Hour))
+		return now.After(last.Add(24 * time.Hour))
 	}
-	next := sched.Next(sub.LastFetchedAt.In(now.Location()))
-	return !next.IsZero() && !now.Before(next)
+	return !now.Before(sched.Next(last.In(now.Location())))
 }

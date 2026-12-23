@@ -36,3 +36,26 @@ func TestCronRefreshDue(t *testing.T) {
 		}
 	}
 }
+
+func TestDailyRefreshAndRetry(t *testing.T) {
+	at := func(day, hour, minute int) *time.Time {
+		v := time.Date(2026, 12, day, hour, minute, 0, 0, time.Local)
+		return &v
+	}
+	failed := "timeout"
+	for _, tc := range []struct {
+		name  string
+		sub   model.FilterSubscription
+		now   *time.Time
+		isDue bool
+	}{
+		{"late time, checked after midnight", model.FilterSubscription{RefreshType: "daily", RefreshValue: "23:55", LastFetchedAt: at(21, 0, 4)}, at(22, 0, 4), true},
+		{"already fetched today", model.FilterSubscription{RefreshType: "daily", RefreshValue: "04:00", LastFetchedAt: at(22, 4, 5)}, at(22, 9, 0), false},
+		{"monthly, last fetch failed", model.FilterSubscription{RefreshType: "cron", RefreshValue: "0 4 1 * *", LastFetchedAt: at(22, 4, 5), LastError: &failed}, at(22, 5, 15), true},
+		{"failed a moment ago", model.FilterSubscription{RefreshType: "cron", RefreshValue: "0 4 1 * *", LastFetchedAt: at(22, 4, 5), LastError: &failed}, at(22, 4, 15), false},
+	} {
+		if got := (&FilterRefreshScheduler{}).isRefreshDue(tc.sub, *tc.now); got != tc.isDue {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.isDue)
+		}
+	}
+}

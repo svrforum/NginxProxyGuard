@@ -14,17 +14,7 @@ geo $banned_ip_{{sanitizeID .Host.ID}} {
 }
 {{end}}
 
-{{with .OwnFilterSubscription}}
-# Filter subscription entries for this host, which leaves out some subscriptions
-geo $filter_sub_ip_{{sanitizeID $.Host.ID}} {
-    default 0;
-{{range .IPs}}    {{.}} 2;
-{{end}}}
-map $http_user_agent $filter_sub_ua_blocked_{{sanitizeID $.Host.ID}} {
-    default 0;
-{{range .UserAgents}}    "~*{{.}}" 1;
-{{end}}}
-{{end}}{{if or .GlobalTrustedIPs .RateLimitEnabled}}
+{{if or .GlobalTrustedIPs .RateLimitEnabled}}
 # Global trusted IPs geo mapping (filter subscription IP bypass)
 {{- if .RateLimitEnabled}}. Written
 # for a host with rate limiting even with no trusted IPs: Advanced Config may

@@ -1,10 +1,8 @@
 package service
 
 import (
-	"context"
 	"net"
 	"regexp"
-	"slices"
 	"strings"
 
 	"nginx-proxy-guard/internal/model"
@@ -122,30 +120,6 @@ func mergeURIBlocks(global *model.GlobalURIBlock, host *model.URIBlock) *model.U
 	result.ExceptionDNS = unionDNSRefs(hostDNS, globalDNS)
 
 	return result
-}
-
-// ownFilterSubscription collects the entries for a host that some, but not all,
-// of the enabled subscriptions exclude.
-func (s *ProxyHostService) ownFilterSubscription(ctx context.Context, hostID string) (*nginx.OwnFilterSubscription, error) {
-	own := &nginx.OwnFilterSubscription{}
-	for _, t := range []string{"ip", "cidr"} {
-		values, err := s.filterSubscriptionRepo.GetEntriesForHost(ctx, hostID, t)
-		if err != nil {
-			return nil, err
-		}
-		own.IPs = append(own.IPs, values...)
-	}
-	excludePrivate, err := s.filterSubscriptionRepo.HasExcludePrivateIPsEnabled(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if excludePrivate {
-		own.IPs = withoutPrivateIPs(own.IPs)
-	}
-	slices.Sort(own.IPs)
-	own.IPs = slices.Compact(own.IPs)
-	own.UserAgents, err = s.filterSubscriptionRepo.GetEntriesForHost(ctx, hostID, "user_agent")
-	return own, err
 }
 
 // filterBannedByFilterSubscription removes banned IPs that already exist in filter subscription entries.

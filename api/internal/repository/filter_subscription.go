@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lib/pq"
+
 	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/pkg/cache"
 )
@@ -362,27 +364,25 @@ func (r *FilterSubscriptionRepository) GetTotalEntryCount(ctx context.Context) (
 	return count, err
 }
 
-// GetEntriesForHost returns the values of the given type that apply to a host:
-// those of every enabled subscription that does not exclude it, without the
-// entries the operator took out.
-func (r *FilterSubscriptionRepository) GetEntriesForHost(ctx context.Context, hostID string, filterType string) ([]string, error) {
+// GetEntriesWithout returns the values of the given type from the enabled
+// subscriptions other than the excluded ones, without the entries the operator
+// took out.
+func (r *FilterSubscriptionRepository) GetEntriesWithout(ctx context.Context, excluded []string, filterType string) ([]string, error) {
 	query := `
 		SELECT DISTINCT e.value
 		FROM filter_subscription_entries e
 		INNER JOIN filter_subscriptions s ON e.subscription_id = s.id
 		LEFT JOIN filter_subscription_entry_exclusions ex
 			ON e.subscription_id = ex.subscription_id AND e.value = ex.value
-		LEFT JOIN filter_subscription_host_exclusions x
-			ON s.id = x.subscription_id AND x.proxy_host_id = $1
 		WHERE s.enabled = true
-		  AND s.type = $2
+		  AND s.type = $1
+		  AND s.id <> ALL($2::uuid[])
 		  AND ex.id IS NULL
-		  AND x.id IS NULL
 		ORDER BY e.value`
 
-	rows, err := r.db.QueryContext(ctx, query, hostID, filterType)
+	rows, err := r.db.QueryContext(ctx, query, filterType, pq.Array(excluded))
 	if err != nil {
-		return nil, fmt.Errorf("failed to get entries for host: %w", err)
+		return nil, fmt.Errorf("failed to get entries without excluded subscriptions: %w", err)
 	}
 	defer rows.Close()
 
@@ -550,29 +550,42 @@ func (r *FilterSubscriptionRepository) GetAllEnabledEntriesByType(ctx context.Co
 	return values, nil
 }
 
-// CountExclusionsForHost returns how many of the enabled subscriptions exclude a given host
-func (r *FilterSubscriptionRepository) CountExclusionsForHost(ctx context.Context, hostID string) (int, error) {
-	var count int
+// ExcludedSubscriptionIDs returns the enabled subscriptions that exclude a host, in a fixed order.
+func (r *FilterSubscriptionRepository) ExcludedSubscriptionIDs(ctx context.Context, hostID string) ([]string, error) {
+	var ids pq.StringArray
 	err := r.db.QueryRowContext(ctx,
-		`SELECT COUNT(*)
+		`SELECT COALESCE(array_agg(s.id::text ORDER BY s.id), '{}')
 		 FROM filter_subscription_host_exclusions x
 		 JOIN filter_subscriptions s ON s.id = x.subscription_id
 		 WHERE x.proxy_host_id = $1 AND s.enabled = true`,
 		hostID,
-	).Scan(&count)
-	return count, err
+	).Scan(&ids)
+	return ids, err
 }
 
-// HasHostExclusions reports whether an enabled subscription excludes any host.
-func (r *FilterSubscriptionRepository) HasHostExclusions(ctx context.Context) (bool, error) {
-	var exists bool
-	err := r.db.QueryRowContext(ctx,
-		`SELECT EXISTS (
-			SELECT 1 FROM filter_subscription_host_exclusions x
-			JOIN filter_subscriptions s ON s.id = x.subscription_id
-			WHERE s.enabled = true)`,
-	).Scan(&exists)
-	return exists, err
+// ListExclusionSets returns the distinct sets of enabled subscriptions that
+// hosts are excluded from, each in the order ExcludedSubscriptionIDs uses.
+func (r *FilterSubscriptionRepository) ListExclusionSets(ctx context.Context) ([][]string, error) {
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT DISTINCT array_agg(s.id::text ORDER BY s.id)
+		 FROM filter_subscription_host_exclusions x
+		 JOIN filter_subscriptions s ON s.id = x.subscription_id
+		 WHERE s.enabled = true
+		 GROUP BY x.proxy_host_id`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list exclusion sets: %w", err)
+	}
+	defer rows.Close()
+
+	sets := [][]string{}
+	for rows.Next() {
+		var ids pq.StringArray
+		if err := rows.Scan(&ids); err != nil {
+			return nil, fmt.Errorf("failed to scan exclusion set: %w", err)
+		}
+		sets = append(sets, ids)
+	}
+	return sets, rows.Err()
 }
 
 // CountEnabledSubscriptions returns the count of enabled subscriptions

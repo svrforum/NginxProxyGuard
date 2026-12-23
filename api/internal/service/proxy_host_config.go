@@ -414,27 +414,22 @@ func (s *ProxyHostService) getHostConfigData(ctx context.Context, host *model.Pr
 				return
 			}
 			// Check if host is excluded from ALL subscriptions
-			exclCount, err := s.filterSubscriptionRepo.CountExclusionsForHost(ctx, host.ID)
+			excluded, err := s.filterSubscriptionRepo.ExcludedSubscriptionIDs(ctx, host.ID)
 			if err != nil {
 				fail("filter subscription exclusions", err)
 				return
 			}
-			if exclCount < enabledCount {
+			if len(excluded) < enabledCount {
 				mu.Lock()
 				data.UseFilterSubscription = true
 				mu.Unlock()
 
-				// Some, but not all, are left out for this host: the shared
-				// lists do not tell the subscriptions apart, so it gets its own.
-				if exclCount > 0 {
-					own, err := s.ownFilterSubscription(ctx, host.ID)
-					if err != nil {
-						fail("filter subscription entries of the host", err)
-						return
-					}
+				// Some, but not all, are left out for this host: it reads the
+				// lists without them. The bans stay as they are; they are matched
+				// apart from the lists.
+				if len(excluded) > 0 {
 					mu.Lock()
-					data.OwnFilterSubscription = own
-					filterSubIPs = own.IPs
+					data.FilterSubscriptionSet = filterSetKey(excluded)
 					mu.Unlock()
 					return
 				}
