@@ -350,21 +350,15 @@ func (s *ProxyHostService) SyncAllConfigsWithDetails(ctx context.Context) (*Sync
 			result.Hosts = append(result.Hosts, hostResult)
 			continue
 		}
-		if err := s.nginx.GenerateConfigFull(ctx, configData); err != nil {
-			hostResult.Success = false
-			hostResult.Error = fmt.Sprintf("failed to generate config: %v", err)
-			result.FailedCount++
-			result.Hosts = append(result.Hosts, hostResult)
-			continue
-		}
-
 		// Generate the per-host modsec WAF config based on the RESOLVED host
 		// (configData.Host), not the stored `host`. A host that inherits an enabled
 		// global WAF default (#198) has host.WAFEnabled=false but resolves to
-		// WAFEnabled=true; GenerateConfigFull already emitted its
+		// WAFEnabled=true; GenerateConfigFull emits its
 		// modsecurity_rules_file reference from the resolved host, so the modsec
 		// file must be written here too or `nginx -t` fails on the missing file
-		// (#202).
+		// (#202). It is written first: another change tests the files at the
+		// same time, and a config that names a file which is not there yet
+		// would take this host out of service.
 		if configData.Host.WAFEnabled && !configData.Host.IsStream() {
 			mergedExclusions, err := s.getMergedWAFExclusions(ctx, host.ID)
 			if err != nil {
@@ -382,6 +376,14 @@ func (s *ProxyHostService) SyncAllConfigsWithDetails(ctx context.Context) (*Sync
 				result.Hosts = append(result.Hosts, hostResult)
 				continue
 			}
+		}
+
+		if err := s.nginx.GenerateConfigFull(ctx, configData); err != nil {
+			hostResult.Success = false
+			hostResult.Error = fmt.Sprintf("failed to generate config: %v", err)
+			result.FailedCount++
+			result.Hosts = append(result.Hosts, hostResult)
+			continue
 		}
 
 		result.SuccessCount++
