@@ -104,14 +104,14 @@ export function RulesTab({
                 const on = block.enabled && block.host_enabled;
                 const rulesBadge = (
                   <Badge>
-                    {block.rules.filter((r) => r.enabled).length} {t('uriBlock.rulesCount')}
+                    {t('uriBlock.pathCount', { count: block.rules.filter((r) => r.enabled).length })}
                   </Badge>
                 );
                 const settingBadges = (
                   <>
                     {block.exception_ips.length > 0 && (
                       <Badge>
-                        {block.exception_ips.length} {t('uriBlock.exceptions')}
+                        {t('uriBlock.exceptionCount', { count: block.exception_ips.length })}
                       </Badge>
                     )}
                     {block.allow_private_ips && <Badge>{t('uriBlock.privateAllowed')}</Badge>}
@@ -145,7 +145,7 @@ export function RulesTab({
                       </div>
                       {block.domain_names.length > 1 && (
                         <div className="text-caption text-fg-subtle">
-                          +{block.domain_names.length - 1} {t('uriBlock.moreHosts')}
+                          {t('uriBlock.moreDomains', { count: block.domain_names.length - 1 })}
                         </div>
                       )}
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 @2xl:hidden">

@@ -5,7 +5,7 @@ import { DnsHostnamesField, type DnsListDomains } from '../../../common/dns/DnsH
 import { IgnoredEntries } from '../../../common/dns/IgnoredEntries'
 import { domainLikeEntries, ignoredStillIn, withName, withoutLine } from '../../../common/dns/dnsListField'
 import { allowedIPLines, isIPOrCIDR, splitAllowedIPs } from './priorityAllowEntries'
-import { Badge, IconInfo, Textarea } from '../../../ui'
+import { IconInfo, Textarea } from '../../../ui'
 
 /** The priority allow domains of the screen that saves them (#320). */
 export interface PriorityAllowDomains extends DnsListDomains {
@@ -52,12 +52,9 @@ export function PriorityAllowIPs({
   return (
     <>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="flex flex-wrap items-center gap-2 text-caption text-fg-subtle">
-          <Badge>{t('form.security.priorityAllowIPs.overrideTag')}</Badge>
-          <span className="inline-flex items-center">
-            {t('form.security.priorityAllowIPs.description')}
-            <HelpTip contentKey="help.security.priorityAllowIPs" />
-          </span>
+        <p className="text-caption text-fg-subtle">
+          {t('form.security.priorityAllowIPs.description')}
+          <HelpTip contentKey="help.security.priorityAllowIPs" />
         </p>
         <Textarea
           value={allowedIPsInput}

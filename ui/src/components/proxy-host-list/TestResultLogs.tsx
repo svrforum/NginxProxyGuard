@@ -89,7 +89,7 @@ export function HeadersTab({ result }: { result: ProxyHostTestResult }) {
       title={t('test.headers.response')}
       action={
         <Badge className="tabular-nums">
-          {entries.length} {t('test.headers.count')}
+          {t('test.headers.total', { count: entries.length })}
         </Badge>
       }
     >

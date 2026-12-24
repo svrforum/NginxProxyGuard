@@ -199,6 +199,9 @@ func (h *SecurityHandler) UpsertUpstream(c echo.Context) error {
 	}
 
 	upstream, err := h.securityService.UpsertUpstream(c.Request().Context(), proxyHostID, &req)
+	if upstream != nil && err != nil { // stored, not applied
+		return internalError(c, "apply the backends", err)
+	}
 	if err != nil {
 		if errors.Is(err, model.ErrUpstreamNameTaken) {
 			return conflictError(c, err.Error())

@@ -297,7 +297,7 @@ export function SecurityTabContent({
             <option value="">{t('form.security.noAccessList')}</option>
             {availableAccessLists.map((list) => (
               <option key={list.id} value={list.id}>
-                {list.name} ({list.satisfy_any ? 'Any condition' : 'All conditions'})
+                {list.name} ({t(list.satisfy_any ? 'form.security.matchAny' : 'form.security.matchAll')})
               </option>
             ))}
           </Select>

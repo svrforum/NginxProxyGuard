@@ -20,17 +20,10 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
   const { t } = useTranslation('proxyHost')
   const fid = useId()
 
-  const paranoiaLabels: Record<number, string> = {
-    1: t('form.waf.paranoiaLabels.standard'),
-    2: t('form.waf.paranoiaLabels.medium'),
-    3: t('form.waf.paranoiaLabels.high'),
-    4: t('form.waf.paranoiaLabels.max'),
-  }
-
   return (
     <div className="flex flex-col gap-4">
-      {/* Memory Recommendation Warning */}
-      <Notice tone="warning">
+      {/* What the check costs */}
+      <Notice tone="info">
         <p className="font-semibold">{t('form.waf.memoryWarningTitle')}</p>
         <p className="mt-0.5 text-caption">{t('form.waf.memoryWarningDescription')}</p>
       </Notice>
@@ -71,14 +64,7 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
           aria-describedby={`${fid}-paranoia-hint`}
           value={String(values.waf_paranoia_level)}
           onChange={(level) => onChange({ waf_paranoia_level: Number(level) })}
-          options={[1, 2, 3, 4].map((level) => ({
-            value: String(level),
-            label: (
-              <>
-                <span className="font-bold">PL{level}</span> {paranoiaLabels[level]}
-              </>
-            ),
-          }))}
+          options={[1, 2, 3, 4].map((level) => ({ value: String(level), label: String(level) }))}
         />
         <p id={`${fid}-paranoia-hint`} className="text-caption text-fg-subtle">{t('form.waf.paranoiaHint')}</p>
       </div>

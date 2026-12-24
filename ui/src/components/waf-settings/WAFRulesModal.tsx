@@ -180,7 +180,7 @@ export function WAFRulesModal({
   };
 
   const isPending = disableMutation.isPending || enableMutation.isPending;
-  const hostName = host.proxy_host_name || t('policyManager.unnamedHost');
+  const hostName = (host.proxy_host_name !== 'Unnamed Host' && host.proxy_host_name) || t('policyManager.unnamedHost');
 
   return (
     <>

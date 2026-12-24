@@ -70,7 +70,7 @@ export function HTTPTab({ result, host }: { result: ProxyHostTestResult; host: P
       <Section title={t('test.http.protocolInfo')}>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <KeyValue label={t('test.http.detectedProtocol')} help={t('test.help.protocol')}>
-            {http?.protocol || 'Unknown'}
+            {http?.protocol || t('common:status.unknown')}
           </KeyValue>
           <KeyValue label={t('test.responseTime')} help={t('test.help.responseTime')}>
             {result.response_time_ms}ms
@@ -155,7 +155,7 @@ function VersionRow({
 function StatusBadge({ enabled, configured }: { enabled?: boolean; configured?: boolean }) {
   const { t } = useTranslation('proxyHost');
   if (enabled) {
-    return <Badge tone="success">{t('status.active')}</Badge>;
+    return <Badge tone="success">{t('common:status.on')}</Badge>;
   }
   if (configured && !enabled) {
     return <Badge tone="warning">{t('test.notDetected')}</Badge>;

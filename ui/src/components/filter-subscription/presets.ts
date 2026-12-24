@@ -42,16 +42,3 @@ export const PRESET_LISTS = [
     site: 'https://rules.emergingthreats.net/',
   },
 ] as const;
-
-export function getRelativeTime(dateStr: string): string {
-  const now = Date.now();
-  const then = new Date(dateStr).getTime();
-  const diffMs = now - then;
-  const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return '< 1m';
-  if (diffMin < 60) return `${diffMin}m`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h`;
-  const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}d`;
-}

@@ -3,24 +3,12 @@ import type { TFunction } from 'i18next'
 import type { BannedIP } from '../../api/banned-ips'
 import { Badge, Button, Checkbox, DataTable, Skeleton, cx } from '../ui'
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
+import { relativeTime } from '../../utils/relativeTime'
 
 type TFn = TFunction<'waf'>
 
 /** Columns shown only on a wide card; a narrow one lists their values under the address. */
 const WIDE = 'hidden @4xl:table-cell'
-
-/** "3시간 전" for a past time. */
-function formatRelativeTime(dateStr: string, t: TFn): string {
-  const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000)
-  const diffMin = Math.floor(diffSec / 60)
-  const diffHour = Math.floor(diffMin / 60)
-  const diffDay = Math.floor(diffHour / 24)
-
-  if (diffSec < 60) return t('bannedIp.time.justNow')
-  if (diffMin < 60) return t('bannedIp.time.minutesAgo', { count: diffMin })
-  if (diffHour < 24) return t('bannedIp.time.hoursAgo', { count: diffHour })
-  return t('bannedIp.time.daysAgo', { count: diffDay })
-}
 
 /** "2시간 남음", or null once the ban has run out (the API drops those anyway). */
 function timeRemaining(expiresAt: string | undefined, t: TFn): string | null {
@@ -120,7 +108,7 @@ export function BanTable({
           )
           const typeBadge = <Badge>{ban.is_auto_banned ? t('bannedIp.type.auto') : t('bannedIp.type.manual')}</Badge>
           const bannedAt = (
-            <span title={formatDateTime(ban.banned_at, DATE_TIME, i18n.language)}>{formatRelativeTime(ban.banned_at, t)}</span>
+            <span title={formatDateTime(ban.banned_at, DATE_TIME, i18n.language)}>{relativeTime(ban.banned_at, t)}</span>
           )
           const expiry = ban.is_permanent ? (
             <Badge tone="danger">{t('bannedIp.status.permanent')}</Badge>

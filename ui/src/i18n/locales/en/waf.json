@@ -221,7 +221,9 @@
       "system": "System",
       "topBanned": "Frequently Banned IPs",
       "times": "times",
-      "viewActivity": "View this IP's activity"
+      "viewActivity": "View this IP's activity",
+      "count_one": "{{count}} time",
+      "count_other": "{{count}} times"
     },
     "bulk": {
       "selected": "{{count}} selected",
@@ -359,7 +361,57 @@
       "detection": "(Detection)",
       "noWaf": "(No WAF)"
     },
-    "unreachable": "The test did not reach the site"
+    "unreachable": "The test did not reach the site",
+    "attacks": {
+      "sql_injection": {
+        "kind": "SQL injection",
+        "name": "A condition that is always true (OR)"
+      },
+      "sql_injection_union": {
+        "kind": "SQL injection",
+        "name": "Reading another table (UNION)"
+      },
+      "xss_script": {
+        "kind": "XSS",
+        "name": "A script tag"
+      },
+      "xss_event": {
+        "kind": "XSS",
+        "name": "A script in the error handler of an image"
+      },
+      "path_traversal": {
+        "kind": "Path traversal",
+        "name": "Opening a system file in a parent folder"
+      },
+      "path_traversal_encoded": {
+        "kind": "Path traversal",
+        "name": "An encoded path to a parent folder"
+      },
+      "command_injection": {
+        "kind": "Command injection",
+        "name": "An added shell command"
+      },
+      "command_injection_pipe": {
+        "kind": "Command injection",
+        "name": "A command through a pipe"
+      },
+      "scanner_sqlmap": {
+        "kind": "Scanner",
+        "name": "sqlmap"
+      },
+      "scanner_nikto": {
+        "kind": "Scanner",
+        "name": "Nikto"
+      },
+      "rce_php": {
+        "kind": "Remote code",
+        "name": "Reading PHP source"
+      },
+      "protocol_attack": {
+        "kind": "Protocol attack",
+        "name": "An injected response header"
+      }
+    }
   },
   "uriBlock": {
     "discardConfirm": "Discard your unsaved changes and close?",
@@ -486,7 +538,13 @@
       "title": "Addresses that only this rule lets through",
       "label": "Allowed IPs for this rule",
       "help": "One IP address or CIDR range per line. Only this rule lets them through; the exception IPs below apply to every rule."
-    }
+    },
+    "pathCount_one": "{{count}} path",
+    "pathCount_other": "{{count}} paths",
+    "exceptionCount_one": "{{count}} exception",
+    "exceptionCount_other": "{{count}} exceptions",
+    "moreDomains_one": "{{count}} more domain",
+    "moreDomains_other": "{{count}} more domains"
   },
   "global": {
     "title": "Global WAF Rule Management",

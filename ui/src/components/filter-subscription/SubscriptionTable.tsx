@@ -4,7 +4,7 @@ import { Badge, Button, DataTable } from '../ui';
 
 /** What a list holds (IP, CIDR, user agent): a label, so it stays neutral. */
 export function TypeBadge({ type }: { type: string }) {
-  return <Badge className="font-mono">{type.toUpperCase()}</Badge>;
+  return <Badge>{type === 'user_agent' ? 'User-Agent' : type.toUpperCase()}</Badge>;
 }
 
 /** The last fetch: ok, failed, or never run. Only this gets a tone. */
@@ -39,7 +39,7 @@ export function EntriesPanel({
     <div className="flex flex-col gap-1.5">
       {searchQuery && (
         <p role="status" className="text-caption text-fg-subtle tabular-nums">
-          {filtered.length} / {entries.length} {t('list.searchResults')}
+          {t('list.found', { count: filtered.length, total: entries.length })}
         </p>
       )}
       <div className="max-h-72 overflow-y-auto rounded-control bg-well px-1">

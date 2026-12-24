@@ -205,7 +205,6 @@ function features(host: ProxyHost, t: TFunction<'proxyHost'>, accessListName?: s
   const hint = t('list.editFeatureHint');
   if (isStreamHost(host)) {
     const list: Feature[] = [
-      { label: 'STREAM', tab: 'basic', title: t('list.editStreamSettings') },
       { label: (host.stream_protocol || 'tcp').toUpperCase(), tab: 'basic', title: t('list.editStreamProtocol') },
     ];
     if (host.stream_ssl_preread) list.push({ label: 'SNI', tab: 'basic', title: hint });
@@ -219,13 +218,12 @@ function features(host: ProxyHost, t: TFunction<'proxyHost'>, accessListName?: s
   const wafMode = waf.mode === 'blocking' ? t('form.waf.modeBlocking') : t('form.waf.modeDetection');
   const list: Feature[] = [];
   if (hasHTTPS(host)) {
-    list.push({ label: `SSL${host.ssl_http2 ? '+H2' : ''}${host.ssl_http3 ? '+H3' : ''}`, tab: 'ssl', title: hint });
-    if (host.ssl_http3) list.push({ label: 'QUIC', tab: 'ssl', title: hint });
+    list.push({ label: `HTTPS${host.ssl_http2 ? '+H2' : ''}${host.ssl_http3 ? '+H3' : ''}`, tab: 'ssl', title: hint });
   }
   if (waf.enabled) list.push({ label: `WAF · ${wafMode}`, tab: 'security', title: t('list.editWaf', { mode: wafMode }) });
-  if (host.allow_websocket_upgrade) list.push({ label: 'WS', tab: 'performance', title: hint });
-  if (host.cache_enabled) list.push({ label: 'Cache', tab: 'performance', title: hint });
-  if (host.block_exploits) list.push({ label: 'Exploits', tab: 'security', title: hint });
+  if (host.allow_websocket_upgrade) list.push({ label: 'WebSocket', tab: 'performance', title: hint });
+  if (host.cache_enabled) list.push({ label: t('form.performance.cache.enabled'), tab: 'performance', title: hint });
+  if (host.block_exploits) list.push({ label: t('form.security.blockExploits'), tab: 'security', title: hint });
   if (host.access_list_id) {
     list.push({
       label: t('form.security.accessList'),

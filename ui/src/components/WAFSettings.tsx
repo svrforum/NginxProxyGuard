@@ -110,7 +110,7 @@ export function WAFSettings() {
 
 function WAFHostRow({ host, onManage }: { host: WAFHostConfig; onManage: () => void }) {
   const { t } = useTranslation('waf');
-  const name = host.proxy_host_name || t('policyManager.unnamedHost');
+  const name = (host.proxy_host_name !== 'Unnamed Host' && host.proxy_host_name) || t('policyManager.unnamedHost');
   const disabledReason = t('hostList.inactiveHint');
 
   const status = !host.waf_enabled ? (

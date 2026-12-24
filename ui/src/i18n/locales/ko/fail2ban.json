@@ -9,7 +9,8 @@
   "hostList": {
     "title": "호스트 목록",
     "empty": "구성된 호스트가 없습니다",
-    "followsGlobal": "전역"
+    "followsGlobal": "전역",
+    "state": "상태"
   },
   "status": {
     "enabled": "활성화",
@@ -34,7 +35,8 @@
       "block": "IP 차단",
       "log": "로그만 기록",
       "notify": "알림만"
-    }
+    },
+    "seconds_other": "{{count}}초"
   },
   "actions": {
     "configure": "설정",

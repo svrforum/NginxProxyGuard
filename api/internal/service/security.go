@@ -97,7 +97,7 @@ func (s *SecurityService) UpdateGlobalFail2ban(ctx context.Context, req *model.U
 			return nil, err
 		}
 		if !current.Enabled {
-			return nil, fmt.Errorf("%w: configure Settings → Trusted Proxies first, or confirm that no CDN or reverse proxy sits in front of NPG (confirm_no_proxy). Behind a proxy with no trusted proxy set, every request appears to come from it, and one global ban would block every visitor behind it on every host", model.ErrInvalidInput)
+			return nil, fmt.Errorf("%w: set Settings › Proxies in front first (trusted proxies), or confirm that no CDN or reverse proxy sits in front of NPG (confirm_no_proxy). Otherwise every request appears to come from that proxy, and one ban would keep every visitor behind it out of every host", model.ErrInvalidInput)
 		}
 	}
 
@@ -343,6 +343,26 @@ func (s *SecurityService) GetUpstream(ctx context.Context, proxyHostID string) (
 	return upstream, nil
 }
 
+// checkStandbyServers refuses what nginx refuses: a standby server next to a
+// method that picks by address or at random, and a group of standby servers only.
+func checkStandbyServers(req *model.CreateUpstreamRequest) error {
+	standby := 0
+	for _, srv := range req.Servers {
+		if srv.IsBackup {
+			standby++
+		}
+	}
+	if standby > 0 && (req.LoadBalance == "ip_hash" || req.LoadBalance == "random") {
+		return fmt.Errorf("invalid servers: load_balance %s takes no standby server (is_backup)", req.LoadBalance)
+	}
+	if standby > 0 && standby == len(req.Servers) {
+		return fmt.Errorf("invalid servers: at least one server must not be a standby (is_backup)")
+	}
+	return nil
+}
+
+// UpsertUpstream stores a host's backends and applies them. It returns them
+// together with the error when they are stored and nginx did not take them.
 func (s *SecurityService) UpsertUpstream(ctx context.Context, proxyHostID string, req *model.CreateUpstreamRequest) (*model.Upstream, error) {
 	// Validate load balance method
 	if req.LoadBalance != "" {
@@ -372,6 +392,9 @@ func (s *SecurityService) UpsertUpstream(ctx context.Context, proxyHostID string
 			return nil, fmt.Errorf("server %d: invalid port %d", i+1, srv.Port)
 		}
 	}
+	if err := checkStandbyServers(req); err != nil {
+		return nil, err
+	}
 
 	upstream, err := s.upstreamRepo.Upsert(ctx, proxyHostID, req)
 	if err != nil {
@@ -381,7 +404,7 @@ func (s *SecurityService) UpsertUpstream(ctx context.Context, proxyHostID string
 	// Regenerate nginx config to apply upstream changes
 	if s.proxyHostService != nil {
 		if regenErr := s.proxyHostService.RegenerateConfigForHost(ctx, proxyHostID); regenErr != nil {
-			log.Printf("[Upstream] Warning: failed to regenerate config for host %s: %v", proxyHostID, regenErr)
+			return upstream, regenErr
 		}
 	}
 

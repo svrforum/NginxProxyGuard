@@ -128,7 +128,7 @@ export function useProxyHostSubmit({
       } catch (err) {
         setSaveProgress((prev) => ({
           ...prev,
-          ...errorToProgress(err, 'Failed to apply nginx config'),
+          ...errorToProgress(err, t('saveProgress.applyFailed')),
         }))
         return
       }
@@ -167,7 +167,7 @@ export function useProxyHostSubmit({
     onError: (error) => {
       setSaveProgress((prev) => ({
         ...prev,
-        ...errorToProgress(error, 'Failed to update proxy host'),
+        ...errorToProgress(error, t('messages.updateFailed')),
       }))
     },
   })

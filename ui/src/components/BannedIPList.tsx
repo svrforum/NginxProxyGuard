@@ -438,7 +438,6 @@ export function BannedIPList() {
                         <option value="manual">{t('bannedIp.filter.manualOnly')}</option>
                         <option value="waf">{t('bannedIp.filter.waf')}</option>
                         <option value="fail2ban">{t('bannedIp.filter.fail2ban')}</option>
-                        <option value="rate_limit">{t('bannedIp.filter.rateLimit')}</option>
                       </Select>
                     </span>
                   </div>

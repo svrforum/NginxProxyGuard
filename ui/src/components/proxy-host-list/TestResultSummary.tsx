@@ -53,9 +53,9 @@ export function SummaryTab({ result, host }: { result: ProxyHostTestResult; host
 
         <Section title={t('test.featureVerification')}>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <FeatureCheck label="SSL preread" configured={!!host.stream_ssl_preread} detected={!!stream?.ssl_preread} />
-            <FeatureCheck label="PROXY protocol in" configured={!!host.stream_accept_proxy_protocol} detected={!!stream?.proxy_protocol_in} />
-            <FeatureCheck label="PROXY protocol out" configured={!!host.stream_send_proxy_protocol} detected={!!stream?.proxy_protocol_out} />
+            <FeatureCheck label={t('form.stream.tlsMode.passthrough')} configured={!!host.stream_ssl_preread} detected={!!stream?.ssl_preread} />
+            <FeatureCheck label={t('form.basic.streamAcceptProxyProtocol')} configured={!!host.stream_accept_proxy_protocol} detected={!!stream?.proxy_protocol_in} />
+            <FeatureCheck label={t('form.basic.streamSendProxyProtocol')} configured={!!host.stream_send_proxy_protocol} detected={!!stream?.proxy_protocol_out} />
             <FeatureCheck label={(host.stream_protocol || 'tcp').toUpperCase()} configured detected={!!stream?.protocol} />
           </div>
         </Section>

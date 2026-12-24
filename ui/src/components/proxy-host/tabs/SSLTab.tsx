@@ -188,7 +188,7 @@ export function SSLTabContent({
                       }))
                     }
                   >
-                    <option value="">{t('form.ssl.selectCertificate')}...</option>
+                    <option value="">{t('form.ssl.selectCertificate')}</option>
                     {availableCerts.map((cert) => (
                       <option key={cert.id} value={cert.id}>
                         {cert.domain_names.join(', ')} ({cert.provider})
@@ -391,19 +391,9 @@ export function SSLTabContent({
               checked={formData.ssl_http3 ?? false}
               onChange={(checked) => setFormData((prev) => ({ ...prev, ssl_http3: checked }))}
               title={t('form.ssl.http3')}
-              titleExtra={
-                <>
-                  <HelpTip contentKey="help.ssl.http3" />
-                  <Badge>Fast</Badge>
-                </>
-              }
+              titleExtra={<HelpTip contentKey="help.ssl.http3" />}
               description={t('form.ssl.http3Description')}
             />
-            {formData.ssl_http3 && (
-              <p className="rounded-control bg-well px-3.5 py-2.5 text-caption text-fg-muted">
-                HTTP/3 uses QUIC protocol over UDP port 443. The Alt-Svc header will be sent to advertise HTTP/3 support to browsers.
-              </p>
-            )}
           </Section>
         </>
       )}

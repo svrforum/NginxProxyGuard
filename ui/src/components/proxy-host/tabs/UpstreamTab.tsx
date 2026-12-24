@@ -98,6 +98,9 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
     },
   })
 
+  // nginx has no standby server for a method that picks by address or at random.
+  const noStandby = loadBalance === 'ip_hash' || loadBalance === 'random'
+
   const handleSave = useCallback(() => {
     const data: CreateUpstreamRequest = {
       scheme,
@@ -105,7 +108,7 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
         address: s.address,
         port: s.port,
         weight: s.weight,
-        is_backup: s.is_backup,
+        is_backup: s.is_backup && !noStandby,
       })),
       load_balance: loadBalance,
       keepalive,
@@ -119,7 +122,7 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
       }),
     }
     saveMutation.mutate(data)
-  }, [scheme, servers, loadBalance, keepalive, upstream, saveMutation])
+  }, [scheme, servers, loadBalance, noStandby, keepalive, upstream, saveMutation])
 
   const addServer = useCallback(() => {
     setServers((prev) => [...prev, { address: '', port: 80, weight: 1, is_backup: false }])
@@ -165,7 +168,7 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
         </Field>
 
         {/* Load Balance Method */}
-        <Field label={t('upstream.loadBalance')}>
+        <Field label={t('upstream.loadBalance')} hint={noStandby ? t('upstream.noStandby') : undefined}>
           <Select value={loadBalance} onChange={(e) => setLoadBalance(e.target.value)}>
             <option value="round_robin">{t('upstream.methods.roundRobin')}</option>
             <option value="least_conn">{t('upstream.methods.leastConn')}</option>
@@ -236,7 +239,8 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
                 {/* Backup toggle */}
                 <Checkbox
                   label={<span className="text-caption text-fg-muted">{t('upstream.backup')}</span>}
-                  checked={server.is_backup}
+                  checked={server.is_backup && !noStandby}
+                  disabled={noStandby}
                   onChange={(e) => updateServer(index, 'is_backup', e.target.checked)}
                 />
                 {/* Remove */}

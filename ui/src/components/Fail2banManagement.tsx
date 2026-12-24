@@ -105,7 +105,7 @@ export function Fail2banManagement() {
         <thead>
           <tr className="whitespace-nowrap">
             <th>
-              <span className="sr-only">{t('status.enabled')}</span>
+              <span className="sr-only">{t('hostList.state')}</span>
             </th>
             <th className="w-full">{t('hostList.title')}</th>
             <th className="hidden @xl:table-cell">{t('settings.maxRetries')}</th>
@@ -243,7 +243,7 @@ function HostFail2banRow({
   const banLabel = (seconds: number | undefined) => {
     if (seconds === undefined) return '-';
     const known = BAN_DURATIONS.find((d) => d.seconds === seconds);
-    return known ? t(`bannedIp.durations.${known.key}`, { ns: 'waf' }) : `${seconds}s`;
+    return known ? t(`bannedIp.durations.${known.key}`, { ns: 'waf' }) : t('settings.seconds', { count: seconds });
   };
 
   const handleEdit = () => {

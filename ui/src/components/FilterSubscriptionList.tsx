@@ -16,10 +16,11 @@ import type {
   CreateFilterSubscriptionRequest,
 } from '../types/filter-subscription';
 import { TypeBadge, StatusBadge, EntriesPanel } from './filter-subscription/SubscriptionTable';
-import { PRESET_LISTS, getRelativeTime } from './filter-subscription/presets';
+import { PRESET_LISTS } from './filter-subscription/presets';
 import { AddSubscriptionModal, SettingsModal } from './filter-subscription/SubscriptionForm';
 import { HowItWorks, PresetList } from './filter-subscription/SubscriptionActions';
 import { DATE_TIME, formatDateTime } from '../utils/dateTime';
+import { relativeTime } from '../utils/relativeTime';
 import {
   Button,
   Card,
@@ -45,7 +46,7 @@ import { usePermissions } from '../hooks/usePermissions';
 const PER_PAGE = 50;
 
 export default function FilterSubscriptionList() {
-  const { t, i18n } = useTranslation(['filterSubscription', 'proxyHost', 'common']);
+  const { t, i18n } = useTranslation(['filterSubscription', 'proxyHost', 'common', 'waf']);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   // A role without waf:write reads the subscriptions and their entries; every
@@ -253,7 +254,7 @@ export default function FilterSubscriptionList() {
                       <span>{refreshLabel(sub)}</span>
                       {sub.last_fetched_at && (
                         <span title={formatDateTime(sub.last_fetched_at, DATE_TIME, i18n.language)}>
-                          {t('list.lastFetch')}: {getRelativeTime(sub.last_fetched_at)}
+                          {t('list.lastFetch')}: {relativeTime(sub.last_fetched_at, t)}
                         </span>
                       )}
                     </div>

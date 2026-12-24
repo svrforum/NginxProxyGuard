@@ -17,7 +17,8 @@
     },
     "botFilterNotSaved": "Everything else was saved, but not the bot settings: {{detail}}",
     "cloudNotSaved": "Everything else was saved, but not the cloud blocking: {{detail}}",
-    "httpsNotSaved": "Everything else was saved, but HTTPS could not be turned on: {{detail}}"
+    "httpsNotSaved": "Everything else was saved, but HTTPS could not be turned on: {{detail}}",
+    "applyFailed": "Saved, but not applied."
   },
   "list": {
     "title": "Proxy Hosts",
@@ -168,7 +169,8 @@
       "ddnsProxiedHint": "Default for managed DDNS records created for this host. Per-record overrides on the DDNS page are preserved.",
       "ddnsNoProviders": "No Cloudflare/DuckDNS/Dynu/Infomaniak providers available. Add one under Certificates > DNS Providers first.",
       "ddnsDisableTitle": "Turn DDNS off",
-      "ddnsDisableMessage": "Saving removes the DDNS records this host managed from NPG."
+      "ddnsDisableMessage": "Saving removes the DDNS records this host managed from NPG.",
+      "defaultValue": "Default"
     },
     "stream": {
       "tlsMode": {
@@ -342,11 +344,15 @@
           "kr": "South Korea"
         },
         "inheritHint": "This host uses the global cloud blocking default.",
-        "disableHint": "This host gets no cloud blocking (the global default is ignored too)."
+        "disableHint": "This host gets no cloud blocking (the global default is ignored too).",
+        "selected_one": "{{count}} selected",
+        "selected_other": "{{count}} selected"
       },
       "uriBlock": {
         "title": "URI Path Blocking"
-      }
+      },
+      "matchAny": "one match is enough",
+      "matchAll": "all must match"
     },
     "protection": {
       "title": "Protection Settings",
@@ -699,7 +705,9 @@
     "headers": {
       "response": "Response Headers",
       "count": "headers",
-      "none": "No headers captured"
+      "none": "No headers captured",
+      "total_one": "{{count}} header",
+      "total_other": "{{count}} headers"
     },
     "ddns": {
       "title": "DDNS",
@@ -775,7 +783,8 @@
     "deleteConfirm": "Delete upstream configuration? This will switch back to single server mode.",
     "saveError": "Save failed",
     "saveSuccess": "Upstream configuration saved.",
-    "failover": "nginx skips a server that keeps failing for a while and uses the others."
+    "failover": "nginx skips a server that keeps failing for a while and uses the others.",
+    "noStandby": "This method cannot use a standby server."
   },
   "ddnsRemoval": {
     "removeProvider": "Also remove the records from the DNS provider (Cloudflare)",

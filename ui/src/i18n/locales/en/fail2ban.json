@@ -9,7 +9,8 @@
   "hostList": {
     "title": "Hosts",
     "empty": "No hosts configured",
-    "followsGlobal": "Global"
+    "followsGlobal": "Global",
+    "state": "Status"
   },
   "status": {
     "enabled": "Enabled",
@@ -34,7 +35,9 @@
       "block": "Block IP",
       "log": "Log Only",
       "notify": "Notify Only"
-    }
+    },
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds"
   },
   "actions": {
     "configure": "Configure",

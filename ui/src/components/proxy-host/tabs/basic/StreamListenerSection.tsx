@@ -147,7 +147,7 @@ export function StreamListenerSection({
               }))
             }
           >
-            <option value="">{t('form.ssl.selectCertificate')}...</option>
+            <option value="">{t('form.ssl.selectCertificate')}</option>
             {availableCerts.map((cert) => (
               <option key={cert.id} value={cert.id}>
                 {cert.domain_names.join(', ')} ({cert.provider})
@@ -186,7 +186,7 @@ export function StreamListenerSection({
             inputMode="numeric"
             value={formData.stream_proxy_connect_timeout || ''}
             onChange={(e) => updateNumberField('stream_proxy_connect_timeout', e.target.value)}
-            placeholder="default"
+            placeholder={t('form.basic.defaultValue')}
           />
         </Field>
         <Field label={t('form.basic.streamProxyTimeout')}>
@@ -195,7 +195,7 @@ export function StreamListenerSection({
             inputMode="numeric"
             value={formData.stream_proxy_timeout || ''}
             onChange={(e) => updateNumberField('stream_proxy_timeout', e.target.value)}
-            placeholder="default"
+            placeholder={t('form.basic.defaultValue')}
           />
         </Field>
       </div>

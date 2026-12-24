@@ -17,7 +17,8 @@
     },
     "botFilterNotSaved": "나머지는 저장했지만 봇 차단 설정은 저장하지 못했습니다: {{detail}}",
     "cloudNotSaved": "나머지는 저장했지만 클라우드 차단 설정은 저장하지 못했습니다: {{detail}}",
-    "httpsNotSaved": "나머지는 저장했지만 HTTPS를 켜지 못했습니다: {{detail}}"
+    "httpsNotSaved": "나머지는 저장했지만 HTTPS를 켜지 못했습니다: {{detail}}",
+    "applyFailed": "저장했지만 적용하지 못했습니다."
   },
   "list": {
     "title": "프록시 호스트",
@@ -168,7 +169,8 @@
       "ddnsProxiedHint": "이 호스트에서 생성되는 관리형 DDNS 레코드의 기본값입니다. DDNS 페이지에서 레코드별로 변경한 값은 그대로 유지됩니다.",
       "ddnsNoProviders": "사용 가능한 Cloudflare/DuckDNS/Dynu/Infomaniak 프로바이더가 없습니다. 인증서 > DNS 프로바이더에서 먼저 추가하세요.",
       "ddnsDisableTitle": "DDNS 해제",
-      "ddnsDisableMessage": "저장하면 이 호스트가 관리하던 DDNS 레코드가 NPG에서 제거됩니다."
+      "ddnsDisableMessage": "저장하면 이 호스트가 관리하던 DDNS 레코드가 NPG에서 제거됩니다.",
+      "defaultValue": "기본값"
     },
     "stream": {
       "tlsMode": {
@@ -342,11 +344,14 @@
           "kr": "한국"
         },
         "inheritHint": "이 호스트는 전역 클라우드 차단 기본값을 사용합니다.",
-        "disableHint": "이 호스트에는 클라우드 차단이 적용되지 않습니다(전역 기본값도 무시)."
+        "disableHint": "이 호스트에는 클라우드 차단이 적용되지 않습니다(전역 기본값도 무시).",
+        "selected_other": "{{count}}곳 선택"
       },
       "uriBlock": {
         "title": "URI 경로 차단"
-      }
+      },
+      "matchAny": "하나만 맞으면 허용",
+      "matchAll": "모두 맞아야 허용"
     },
     "protection": {
       "title": "보호 설정",
@@ -696,7 +701,8 @@
     "headers": {
       "response": "응답 헤더",
       "count": "개 헤더",
-      "none": "캡처된 헤더 없음"
+      "none": "캡처된 헤더 없음",
+      "total_other": "{{count}}개"
     },
     "ddns": {
       "title": "DDNS",
@@ -772,7 +778,8 @@
     "deleteConfirm": "업스트림 설정을 삭제하시겠습니까? 단일 서버 모드로 전환됩니다.",
     "saveError": "저장 실패",
     "saveSuccess": "업스트림 설정이 저장되었습니다.",
-    "failover": "연결에 계속 실패하는 서버는 nginx가 잠시 건너뛰고 다른 서버로 보냅니다."
+    "failover": "연결에 계속 실패하는 서버는 nginx가 잠시 건너뛰고 다른 서버로 보냅니다.",
+    "noStandby": "이 방식에서는 예비 서버를 쓸 수 없습니다."
   },
   "ddnsRemoval": {
     "removeProvider": "DNS 공급자(Cloudflare)에서도 레코드 제거",

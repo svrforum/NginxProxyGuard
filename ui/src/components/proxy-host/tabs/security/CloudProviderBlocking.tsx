@@ -85,7 +85,7 @@ export function CloudProviderBlocking({
         <>
           {blockedProviders.length > 0 && (
             <p>
-              <Badge>{blockedProviders.length} selected</Badge>
+              <Badge>{t('form.security.cloudProvider.selected', { count: blockedProviders.length })}</Badge>
             </p>
           )}
           <CloudProviderFields

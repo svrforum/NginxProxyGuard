@@ -451,7 +451,7 @@ func (s *Fail2banService) RecordUnattributedFailure(ctx context.Context, clientI
 		return
 	}
 
-	reason := fmt.Sprintf("Global fail2ban: %d failed requests (%d status) in %d seconds with no matching host",
+	reason := fmt.Sprintf("Fail2ban (unknown domains): %d failed requests (%d status) in %d seconds",
 		eventCount, statusCode, config.FindTime)
 
 	if why := s.unbannable(clientIP); why != "" {
@@ -511,7 +511,7 @@ func (s *Fail2banService) warnGlobalJailInert() {
 		return
 	}
 	s.lastInertWarning = time.Now()
-	log.Printf("[Fail2ban/global] enabled but INERT: Settings → Trusted Proxies is empty, so the client address cannot be trusted. Configure it, confirm on the global Fail2ban screen that no CDN or reverse proxy sits in front of NPG, or disable the global jail.")
+	log.Printf("[Fail2ban/global] on, but counting nothing: Settings › Proxies in front is empty, so the address of a visitor cannot be relied on. Set it, or confirm on the page Fail2ban (unknown domains) that no CDN or reverse proxy sits in front of NPG, or turn it off.")
 }
 
 // banGlobally writes a ban with proxy_host_id NULL, which renders into every
@@ -523,7 +523,7 @@ func (s *Fail2banService) warnGlobalJailInert() {
 // read a 60s-stale list and render without it.
 func (s *Fail2banService) banGlobally(ctx context.Context, ip, reason string, failCount, banTime int) error {
 	// proxyHostID nil is what makes the ban global.
-	banned, err := s.rateLimitRepo.BanIP(ctx, nil, ip, reason, banTime)
+	banned, err := s.rateLimitRepo.BanAutoIP(ctx, nil, ip, reason, banTime, failCount)
 	if err != nil {
 		return err
 	}

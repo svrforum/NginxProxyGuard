@@ -49,14 +49,15 @@ interface PatternRowProps {
 
 function PatternRow({ pattern, onTest, testing, disabled, disabledReason, result }: PatternRowProps) {
   const { t } = useTranslation('waf');
+  const name = t(`tester.attacks.${pattern.id}.name`, { defaultValue: pattern.description });
   return (
     <ListRow as="li" interactive={false} className="flex-wrap gap-x-4 gap-y-2">
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge>{pattern.category}</Badge>
+          <Badge>{t(`tester.attacks.${pattern.id}.kind`, { defaultValue: pattern.category })}</Badge>
           <span className="font-mono text-caption text-fg-subtle">{pattern.id}</span>
         </div>
-        <p className="mt-1 font-medium text-fg">{pattern.description}</p>
+        <p className="mt-1 font-medium text-fg">{name}</p>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {result && (
@@ -65,7 +66,7 @@ function PatternRow({ pattern, onTest, testing, disabled, disabledReason, result
             <span className="text-caption text-fg-subtle tabular-nums">{result.response_time_ms}ms</span>
           </>
         )}
-        <Button size="sm" onClick={onTest} loading={testing} disabled={disabled} title={disabledReason} aria-label={`${t('tester.patterns.test')}: ${pattern.description}`}>
+        <Button size="sm" onClick={onTest} loading={testing} disabled={disabled} title={disabledReason} aria-label={`${t('tester.patterns.test')}: ${name}`}>
           {testing ? t('tester.patterns.testing') : t('tester.patterns.test')}
         </Button>
       </div>

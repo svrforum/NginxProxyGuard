@@ -229,7 +229,7 @@ export function BanHistoryTab({ hostMap }: { hostMap: Record<string, string> }) 
                   {item.ip_address}
                 </button>
                 <span className="ms-auto shrink-0 text-sm text-fg-muted tabular-nums">
-                  {item.ban_count} {t('bannedIp.history.times')}
+                  {t('bannedIp.history.count', { count: item.ban_count })}
                 </span>
               </li>
             ))}
