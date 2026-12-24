@@ -18037,9 +18037,17 @@ components:
                 description: waf, unrecorded (a 403 without a recorded reason) or a block_reason of the logs
               rule_id: { type: integer }
               rule_message: { type: string }
+              target:
+                type: string
+                description: Where the WAF rule found it, such as ARGS:content
+              excepted:
+                type: boolean
+                description: The rule has since been switched off for such a request
               count: { type: integer }
               last_seen: { type: string, format: date-time }
               last_uri: { type: string }
+              log_id: { type: string }
+              log_created_at: { type: string, format: date-time }
         clients:
           type: array
           items:

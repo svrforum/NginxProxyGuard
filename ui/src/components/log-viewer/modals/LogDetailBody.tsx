@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ContributingRules } from './ContributingRules';
@@ -7,6 +7,8 @@ import type { Log } from '../../../types/log';
 import type { URIMatchType } from '../../../types/security';
 import { formatBytes, isUnrecordedBlock } from '../utils';
 import { fetchExploitRules } from '../../../api/exploit-rules';
+import { fetchWAFEventRules } from '../../../api/waf';
+import { matchedArgument } from './matchedArgument';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { StatusCodeBadge, MethodBadge, BlockReasonBadge } from '../badges';
 import { Badge, Button, Field, IconInfo, Input, Notice, Section, SegmentedControl, Select } from '../../ui';
@@ -148,6 +150,24 @@ export function DisableRuleForm({
 }: DisableRuleFormProps) {
   const { t } = useTranslation('logs');
   const scopeValueId = useId();
+  // Shares ContributingRules' query. An event all of whose rules matched in
+  // one argument opens on that argument: narrower than the path, which for a
+  // form is often the whole site (/index.php).
+  const { data: event } = useQuery({
+    queryKey: ['waf-event-rules', log.id],
+    queryFn: () => fetchWAFEventRules(log.id, log.created_at),
+    enabled: !!log.id && !!log.created_at,
+    staleTime: 10_000,
+  });
+  const argument = event ? matchedArgument(event.rules) : '';
+  const [suggested, setSuggested] = useState(false);
+  if (event && !suggested) {
+    setSuggested(true);
+    if (argument && !isGlobalDisable) {
+      setRuleScope('param');
+      setScopeValue(argument);
+    }
+  }
   return (
     <ActionWell title={t('disableRule.title', { ruleId: log.rule_id })}>
       <Field
@@ -182,7 +202,7 @@ export function DisableRuleForm({
             value={ruleScope}
             onChange={(mode) => {
               setRuleScope(mode);
-              setScopeValue(mode === 'uri' ? (log.request_uri?.split('?')[0] ?? '/') : '');
+              setScopeValue(mode === 'uri' ? (log.request_uri?.split('?')[0] ?? '/') : mode === 'param' ? argument : '');
             }}
             options={(['host', 'uri', 'param'] as const).map((mode) => ({
               value: mode,
@@ -359,6 +379,19 @@ function UnrecordedBlockLine({ log, onLeave }: { log: Log; onLeave: (to: string)
   );
 }
 
+// The lookup says whether the address is still blocked and what else stops it.
+function WhyBlockedLink({ log, onLeave }: { log: Log; onLeave: (to: string) => void }) {
+  const { t } = useTranslation('logs');
+  const blocked = (log.block_reason && log.block_reason !== 'none') || isUnrecordedBlock(log);
+  if (!blocked || !log.host || !log.client_ip) return null;
+  const to = `/waf/block-check?${new URLSearchParams({ host: log.host, ip: log.client_ip })}`;
+  return (
+    <p className="text-sm text-fg-muted">
+      <Trans t={t} i18nKey="detail.whyBlocked" components={{ check: <OfferedLink to={to} onNavigate={() => onLeave(to)} /> }} />
+    </p>
+  );
+}
+
 const BACKEND_ERRORS = [502, 503, 504];
 
 // What a gateway error means and what to check first.
@@ -381,6 +414,7 @@ export function AccessLogBody({ log, onLeave }: { log: Log; onLeave: (to: string
     <>
       <BlockReasonSummary log={log} />
       <UnrecordedBlockLine log={log} onLeave={onLeave} />
+      <WhyBlockedLink log={log} onLeave={onLeave} />
       <BackendErrorLine log={log} />
       <Section>
         <DetailGrid>

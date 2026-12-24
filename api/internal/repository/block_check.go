@@ -41,15 +41,17 @@ func blockWindow(hours int) string {
 func (r *BlockCheckRepository) Recent(ctx context.Context, host, ip string, hours int) ([]model.BlockRecord, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		WITH scoped AS MATERIALIZED (
-			SELECT `+blockKind+` AS kind, rule_id, rule_message, timestamp, request_uri
+			SELECT `+blockKind+` AS kind, rule_id, rule_message, timestamp, request_uri, id, created_at,
+			       CASE WHEN log_type = 'modsec' THEN substring(rule_data from 'within ([A-Z_]+(:[][A-Za-z0-9_.-]+)?)') END AS target
 			FROM logs_partitioned
 			WHERE client_ip = $2::inet AND host = $1 AND `+blockWindow(hours)+`
 		)
-		SELECT kind, COALESCE(rule_id, 0), COALESCE(max(rule_message), ''), count(*), max(timestamp),
-		       COALESCE(split_part((array_agg(request_uri ORDER BY timestamp DESC))[1], '?', 1), '')
+		SELECT kind, COALESCE(rule_id, 0), COALESCE(max(rule_message), ''), COALESCE(target, ''), count(*), max(timestamp),
+		       COALESCE(split_part((array_agg(request_uri ORDER BY timestamp DESC))[1], '?', 1), ''),
+		       (array_agg(id::text ORDER BY timestamp DESC))[1], (array_agg(created_at ORDER BY timestamp DESC))[1]
 		FROM scoped
 		WHERE kind IS NOT NULL
-		GROUP BY kind, rule_id
+		GROUP BY kind, rule_id, target
 		ORDER BY count(*) DESC, max(timestamp) DESC
 		LIMIT 20`, host, ip)
 	if err != nil {
@@ -60,7 +62,7 @@ func (r *BlockCheckRepository) Recent(ctx context.Context, host, ip string, hour
 	records := []model.BlockRecord{}
 	for rows.Next() {
 		var b model.BlockRecord
-		if err := rows.Scan(&b.Kind, &b.RuleID, &b.RuleMessage, &b.Count, &b.LastSeen, &b.LastURI); err != nil {
+		if err := rows.Scan(&b.Kind, &b.RuleID, &b.RuleMessage, &b.Target, &b.Count, &b.LastSeen, &b.LastURI, &b.LogID, &b.LogCreatedAt); err != nil {
 			return nil, fmt.Errorf("failed to scan recent block: %w", err)
 		}
 		records = append(records, b)

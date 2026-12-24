@@ -105,6 +105,11 @@
         }
         .info-title { margin: 0 0 4px; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text-fg); }
         .info-text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-fg-muted); text-wrap: pretty; }
+        .support { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--bg-page); }
+        .support-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 4px; }
+        .support code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-fg); overflow-wrap: anywhere; }
+        .copy { min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--bg-surface); color: var(--text-fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .copy:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
         .btn {
             display: flex;
             align-items: center;
@@ -166,6 +171,15 @@
             <h2 class="info-title"><span data-lang="ko">왜 차단되었나요?</span><span data-lang="en">Why was I blocked?</span></h2>
             <p class="info-text" data-lang="ko">요청에 알려진 공격 패턴(SQL 인젝션, XSS, 경로 탐색 <span class="nowrap">등)과</span> 일치하는 내용이 포함되어 있습니다. 오류라고 생각되시면 관리자에게 문의해 주세요.</p>
             <p class="info-text" data-lang="en">The request contained patterns that match known attack signatures (SQL injection, XSS, path traversal, etc.). Contact the administrator if you believe this is a mistake.</p>
+            <!-- nginx fills in the visitor's address (ssi, @blocked); the script shows it as a code. Without either, this stays hidden. -->
+            <div class="support" id="support" data-ip='<!--# echo var="remote_addr" -->' hidden>
+                <p class="info-title"><span data-lang="ko">문의 코드</span><span data-lang="en">Support code</span></p>
+                <p class="info-text"><span data-lang="ko">관리자에게 이 코드를 알려 주시면 원인을 빨리 찾을 수 있습니다.</span><span data-lang="en">Give this code to the administrator to find the cause faster.</span></p>
+                <div class="support-row">
+                    <code id="support-code"></code>
+                    <button type="button" class="copy" id="support-copy"><span data-lang="ko">복사</span><span data-lang="en">Copy</span></button>
+                </div>
+            </div>
         </div>
 
         <button type="button" class="btn back-btn" onclick="history.back()">
@@ -206,6 +220,43 @@
         var savedLang = localStorage.getItem('npg_language') || localStorage.getItem('npg_lang');
         var initialLang = (savedLang === 'ko' || savedLang === 'en') ? savedLang : detectBrowserLang();
         applyLang(initialLang);
+
+        // The visitor's address as a short code, so that a screenshot does not
+        // show it. "Why Blocked?" in the admin UI reads it back
+        // (ui/src/utils/supportCode.ts): keep the two in step.
+        function supportCode(ip) {
+            var bytes = [], i, v4 = /^(?:.*:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip);
+            if (v4) {
+                for (i = 1; i <= 4; i++) bytes.push(+v4[i]);
+            } else if (/^[0-9a-f:]+$/i.test(ip) && ip.indexOf(':') >= 0) {
+                var half = ip.split('::'), head = half[0] ? half[0].split(':') : [], tail = half[1] ? half[1].split(':') : [];
+                while (head.length + tail.length < 8) head.push('0');
+                head = head.concat(tail);
+                for (i = 0; i < 8; i++) { var n = parseInt(head[i], 16); bytes.push(n >> 8, n & 255); }
+            } else {
+                return '';
+            }
+            var check = 0, bits = '', code = '';
+            for (i = 0; i < bytes.length; i++) check = (check * 31 + bytes[i] + 7) & 255;
+            bytes.push(check);
+            for (i = 0; i < bytes.length; i++) bits += ('0000000' + bytes[i].toString(2)).slice(-8);
+            while (bits.length % 5) bits += '0';
+            for (i = 0; i < bits.length; i += 5) code += '0123456789ABCDEFGHJKMNPQRSTVWXYZ'.charAt(parseInt(bits.substr(i, 5), 2));
+            return code.replace(/(.{4})(?=.)/g, '$1-');
+        }
+        (function () {
+            var box = document.getElementById('support'), code = supportCode(box.getAttribute('data-ip') || '');
+            if (!code) return;
+            document.getElementById('support-code').textContent = code;
+            box.hidden = false;
+            var copy = document.getElementById('support-copy');
+            if (!navigator.clipboard) { copy.hidden = true; return; }
+            copy.onclick = function () {
+                navigator.clipboard.writeText(code).then(function () {
+                    copy.textContent = document.body.className === 'en' ? 'Copied' : '복사됨';
+                });
+            };
+        })();
 
         // Load admin-configured default error page language. Only applies when
         // the visitor has no saved preference; 'auto' (or missing) keeps the

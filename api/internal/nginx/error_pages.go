@@ -57,7 +57,10 @@ func (s customErrorPageSet) serverErrorLocation(code int) string {
 // the page is custom.
 func (s customErrorPageSet) blockedRoot() string {
 	if !s[403] {
-		return "    root /etc/nginx/html;\n"
+		// The built-in page shows the visitor a support code made from the
+		// address nginx puts into it, so no cache in between may keep it. An
+		// operator's own page is sent as it is.
+		return "    root /etc/nginx/html;\n    ssi on;\n    more_set_headers \"Cache-Control: no-store\";\n"
 	}
 	return fmt.Sprintf("    root %s;\n    add_header Content-Security-Policy \"%s\" always;\n", CustomErrorPageRenderDir, customErrorPageCSP)
 }

@@ -31,9 +31,16 @@ type BlockRecord struct {
 	Kind        string    `json:"kind"` // waf, unrecorded, or a block_reason
 	RuleID      int64     `json:"rule_id,omitempty"`
 	RuleMessage string    `json:"rule_message,omitempty"`
+	// Target is where the WAF rule found it, such as ARGS:content.
+	Target string `json:"target,omitempty"`
+	// Excepted: the rule has since been switched off for such a request.
+	Excepted bool `json:"excepted,omitempty"`
 	Count       int       `json:"count"`
 	LastSeen    time.Time `json:"last_seen"`
 	LastURI     string    `json:"last_uri"` // without the query string
+	// The latest log row, to open its detail.
+	LogID        string    `json:"log_id"`
+	LogCreatedAt time.Time `json:"log_created_at"`
 }
 
 // BlockedClient is an address blocked at a host lately.

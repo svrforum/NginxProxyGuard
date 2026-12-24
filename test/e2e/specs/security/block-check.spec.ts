@@ -50,3 +50,49 @@ test('a banned visitor is explained and let in from the same page', async ({ pag
     await api.deleteProxyHost(host.id!);
   }
 });
+
+test('the support code of the block page leads to the WAF rule, which is excepted in place', async ({ page, browser, request }) => {
+  const api = new APIHelper(request);
+  await api.login();
+  const host = await api.createProxyHost({ ...TestDataFactory.createProxyHost(), waf_enabled: true, waf_mode: 'blocking' } as never);
+  const domain = host.domain_names[0];
+  const client = '203.0.113.94';
+  const attack = `/board?content=${encodeURIComponent('<p><img src="/a.jpg"></p>')}`;
+  const visitor = await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-For': client }, storageState: { cookies: [], origins: [] }, locale: 'en-US' });
+  try {
+    // The visitor's side: Chromium will not send another Host header, so nginx's page is shown to it as nginx sent it.
+    const send = () => request.get(`http://127.0.0.1:${NGINX_HTTP_PORT}${attack}`, { headers: { Host: domain, 'X-Forwarded-For': client, 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' } });
+    // 0: the connection was cut by the reload that brings the host in.
+    const status = () => send().then((r) => r.status(), () => 0);
+    await expect.poll(status, { timeout: 30000 }).toBe(403);
+    const blocked = await send();
+    expect(blocked.headers()['cache-control']).toBe('no-store');
+    const visitorPage = await visitor.newPage();
+    await visitorPage.route('http://blocked.example.com/', async (r) => r.fulfill({ status: 403, contentType: 'text/html', body: await blocked.text() }));
+    await visitorPage.goto('http://blocked.example.com/');
+    const code = await visitorPage.locator('#support-code').innerText();
+    expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+
+    await page.goto('/waf/block-check');
+    await page.locator('input[name="host"]').fill(domain);
+    await page.locator('input[name="ip"]').fill(code.toLowerCase().replace('-', ' '));
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Check', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Allow it' }).first()).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 40000 });
+    await expect(page).toHaveURL(new RegExp(`ip=${client}`));
+    await expect(page.getByText('argument content').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Allow it' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByTestId('disable-scope-value')).toHaveValue('content');
+    await dialog.getByRole('button', { name: /^Disable/ }).last().click();
+    await expect(dialog.getByText(/is now skipped for content/)).toBeVisible();
+    await dialog.getByRole('button', { name: /close/i }).first().click();
+    await expect(page.getByText('Exception added').first()).toBeVisible();
+    await expect.poll(status, { timeout: 30000 }).toBeGreaterThan(403);
+  } finally {
+    await visitor.close();
+    await api.deleteProxyHost(host.id!);
+  }
+});

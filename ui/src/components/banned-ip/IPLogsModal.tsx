@@ -7,6 +7,7 @@ import { IPStatsBand } from './IPStatsBand'
 import { BanDurationEditor } from './BanDurationEditor'
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime'
 import { Badge, Button, ErrorBanner, ModalBody, ModalFooter, ModalHeader, ModalShell, Section, Skeleton, type BadgeTone } from '../ui'
+import { OfferedLink } from '../common/OfferedLink'
 
 /** Status code keeps a tone because it is state: 2xx success, 3xx neutral, 4xx warning, 5xx danger. */
 function statusTone(statusCode: number): BadgeTone {
@@ -96,6 +97,9 @@ export function IPLogsModal({ ipAddress, ban, hostName, onClose }: { ipAddress: 
                 <BanDurationEditor banId={ban.id} isPermanent={ban.is_permanent} />
               </Fact>
             </dl>
+            <OfferedLink to={`/waf/block-check?${new URLSearchParams({ ...(hostName ? { host: hostName } : {}), ip: ipAddress })}`} className="self-start text-sm">
+              {t('bannedIp.logs.checkBlocks')}
+            </OfferedLink>
           </Section>
         )}
 

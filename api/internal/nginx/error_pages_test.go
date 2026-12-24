@@ -18,7 +18,7 @@ func TestCustomErrorPagesRender(t *testing.T) {
 	before := string(m.hostCommonIncludeContent())
 	for _, want := range []string{
 		"location = /error_502.html { internal; auth_request off; root /etc/nginx/html; try_files /502.html =502; }",
-		"    root /etc/nginx/html;\n    default_type text/html;",
+		"    root /etc/nginx/html;\n    ssi on;\n", // the support code
 	} {
 		if !strings.Contains(before, want) {
 			t.Fatalf("built-in host_common lacks %q", want)
@@ -31,6 +31,9 @@ func TestCustomErrorPagesRender(t *testing.T) {
 	pages := []model.CustomErrorPage{{StatusCode: 403, HTML: "<h1>No</h1>"}, {StatusCode: 503, HTML: "<h1>Later</h1>"}}
 	if err := m.ApplyCustomErrorPages(context.Background(), pages, "allow"); err != nil {
 		t.Fatalf("ApplyCustomErrorPages: %v", err)
+	}
+	if strings.Contains(string(m.hostCommonIncludeContent()), "ssi on;") {
+		t.Fatal("an operator's own 403 page is run through ssi")
 	}
 	common, _ := os.ReadFile(filepath.Join(m.configPath, "includes", "host_common.conf"))
 	csp := `add_header Content-Security-Policy "` + customErrorPageCSP + `" always;`

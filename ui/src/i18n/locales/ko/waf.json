@@ -279,7 +279,8 @@
       "noLogs": "이 IP의 기록된 로그가 없습니다.",
       "fetchError": "로그를 불러오는데 실패했습니다.",
       "close": "닫기",
-      "host": "호스트:"
+      "host": "호스트:",
+      "checkBlocks": "이 IP를 막는 설정 모두 보기"
     },
     "history": {
       "stats": {
@@ -725,8 +726,8 @@
     "title": "차단 원인 찾기",
     "description": "방문자가 접속하지 못할 때 도메인과 IP로 원인을 찾고 바로 풀 수 있습니다.",
     "host": "도메인",
-    "ip": "방문자 IP",
-    "ipHint": "모르면 비워 두세요. 최근에 막힌 IP를 보여 줍니다.",
+    "ip": "방문자 IP 또는 문의 코드",
+    "ipHint": "문의 코드는 방문자가 본 차단 페이지에 있습니다. 모르면 비워 두세요. 최근에 막힌 IP를 보여 줍니다.",
     "submit": "확인",
     "failed": "원인을 확인하지 못했습니다",
     "hostUnknown": "{{host}} 도메인을 쓰는 프록시 호스트가 없습니다. 주소가 맞는지 확인하세요.",
@@ -759,7 +760,6 @@
     "pick": "원인 보기",
     "times": "{{count}}회",
     "last": "마지막 {{time}}",
-    "openWaf": "WAF 이벤트 보기",
     "openLog": "로그 보기",
     "openSetting": "설정 열기",
     "effect": {
@@ -788,6 +788,9 @@
       "loginHidden": "호스트의 접근 목록이 계정을 요구합니다."
     },
     "logsHidden": "로그 권한이 없어 막힌 기록은 볼 수 없습니다. 요청 내용 때문에 막혔을 수도 있습니다.",
-    "logsHiddenClients": "로그 권한이 없어 최근에 막힌 IP를 볼 수 없습니다. 방문자 IP를 입력하세요."
+    "logsHiddenClients": "로그 권한이 없어 최근에 막힌 IP를 볼 수 없습니다. 방문자 IP를 입력하세요.",
+    "except": "여기서 풀기",
+    "excepted": "예외 적용됨",
+    "argument": "인자 {{name}}"
   }
 }

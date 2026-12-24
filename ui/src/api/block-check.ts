@@ -20,9 +20,15 @@ export interface BlockRecord {
   kind: string;
   rule_id?: number;
   rule_message?: string;
+  /** Where the WAF rule found it: ARGS:content, REQUEST_URI_RAW, ... */
+  target?: string;
+  /** The rule has since been switched off for such a request. */
+  excepted?: boolean;
   count: number;
   last_seen: string;
   last_uri: string;
+  log_id: string;
+  log_created_at: string;
 }
 
 export interface BlockCheckResult {

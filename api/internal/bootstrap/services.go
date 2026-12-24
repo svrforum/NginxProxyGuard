@@ -157,7 +157,7 @@ func InitServices(
 	)
 
 	svcs.GeoIP = service.NewGeoIPServiceWithCache(redisCache)
-	svcs.BlockCheck = service.NewBlockCheckService(repos.BlockCheck, repos.ProxyHost, repos.FilterSubscription, svcs.ProxyHost, svcs.GeoIP)
+	svcs.BlockCheck = service.NewBlockCheckService(repos.BlockCheck, repos.ProxyHost, repos.FilterSubscription, repos.WAF, svcs.ProxyHost, svcs.GeoIP)
 
 	svcs.CloudProvider = service.NewCloudProviderService(repos.CloudProvider)
 

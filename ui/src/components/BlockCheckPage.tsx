@@ -5,9 +5,12 @@ import { useSearchParams } from 'react-router-dom';
 import { unbanIP } from '../api/banned-ips';
 import { fetchBlockCheck, type BlockCheck, type BlockCheckResult, type BlockRecord } from '../api/block-check';
 import { usePermissions } from '../hooks/usePermissions';
+import type { Log } from '../types/log';
 import { useCountryName } from '../utils/countryName';
 import { DATE, HOUR_MINUTE, formatDateTime } from '../utils/dateTime';
+import { addressFromSupportCode } from '../utils/supportCode';
 import { OfferedLink } from './common/OfferedLink';
+import { LogDetailModal } from './log-viewer';
 import { ALL_PROXY_HOSTS_KEY, fetchAllProxyHosts } from './waf-settings/allProxyHosts';
 import {
   Badge,
@@ -105,6 +108,8 @@ export function BlockCheckPage() {
     // A pasted address of a page is as good as its domain.
     const domain = nextHost.trim().replace(/^[a-z]+:\/\//i, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').toLowerCase();
     if (!domain) return;
+    // The code of the block page stands for the visitor's address.
+    nextIp = addressFromSupportCode(nextIp) ?? nextIp;
     if (domain === host && nextIp.trim() === ip) void refetch();
     else setParams({ host: domain, ...(nextIp.trim() ? { ip: nextIp.trim() } : {}) });
   };
@@ -193,8 +198,21 @@ function Clients({ data, onPick }: { data: BlockCheckResult; onPick: (ip: string
   );
 }
 
+/** The WAF event of a record as the log detail takes it; the detail loads the rest. */
+const eventRow = (r: BlockRecord, host: string, ip: string): Log => ({
+  id: r.log_id,
+  created_at: r.log_created_at,
+  timestamp: r.last_seen,
+  log_type: 'modsec',
+  host,
+  client_ip: ip,
+  request_uri: r.last_uri,
+  rule_id: r.rule_id,
+  rule_message: r.rule_message,
+});
+
 function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
-  const { t, i18n } = useTranslation(['waf', 'logs']);
+  const { t, i18n } = useTranslation(['waf', 'logs', 'common']);
   const countryName = useCountryName();
   const country = data.country_code ? countryName(data.country_code, data.country ?? data.country_code) : '';
   const verdict = data.checks.some((c) => c.verdict === 'blocks')
@@ -205,10 +223,13 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
         ? 'login'
         : 'passes';
   // The WAF's own events say more than the bare 403 lines of the same requests.
+  const { can } = usePermissions();
+  const queryClient = useQueryClient();
+  const [excepting, setExcepting] = useState<BlockRecord | null>(null);
   const hasWAF = data.recent.some((r) => r.kind === 'waf');
   const recent = data.recent.filter((r) => !(hasWAF && r.kind === 'unrecorded'));
   // No setting stops the address, but what it asked for was blocked, or a block was undone since.
-  const outcome = verdict !== 'passes' || data.trusted || recent.length === 0 ? verdict : recent.some((r) => BY_REQUEST.has(r.kind)) ? 'request' : 'undone';
+  const outcome = verdict !== 'passes' || data.trusted || recent.length === 0 ? verdict : recent.some((r) => BY_REQUEST.has(r.kind) && !r.excepted) ? 'request' : 'undone';
   const reason = (kind: string) => (REASON_KEYS[kind] ? t(`logs:reasons.${REASON_KEYS[kind]}`) : t(`blockCheck.kinds.${kind}`, { defaultValue: kind }));
 
   return (
@@ -241,27 +262,47 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
         ) : (
           <ul className="flex flex-col divide-y divide-subtle">
             {recent.map((r) => (
-              <li key={`${r.kind}-${r.rule_id ?? 0}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+              <li key={`${r.kind}-${r.rule_id ?? 0}-${r.target ?? ''}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1 basis-64">
                   <p className="flex flex-wrap items-center gap-2 font-medium text-fg">
                     <Badge tone="danger">{reason(r.kind)}</Badge>
                     {r.rule_id ? <span className="font-mono text-caption text-fg-muted">{r.rule_id}</span> : null}
                     <span className="tabular-nums">{t('blockCheck.times', { count: r.count })}</span>
+                    {r.excepted && <Badge tone="success">{t('blockCheck.excepted')}</Badge>}
                   </p>
                   {r.rule_message && <p className="mt-1 text-sm text-fg-muted">{r.rule_message}</p>}
                   <p className="mt-1 text-caption text-fg-subtle">
                     {t('blockCheck.last', { time: formatDateTime(r.last_seen, { ...DATE, ...HOUR_MINUTE }, i18n.language) })}
-                    {r.last_uri && <span className="font-mono break-all"> · {r.last_uri.split('?')[0]}</span>}
+                    {r.last_uri && <span className="font-mono break-all"> · {r.last_uri}</span>}
+                    {r.target?.startsWith('ARGS:') && ` · ${t('blockCheck.argument', { name: r.target.slice(5) })}`}
                   </p>
                 </div>
-                <OfferedLink to={logPath(r, data.host, ip)} className="text-sm">
-                  {r.kind === 'waf' ? t('blockCheck.openWaf') : t('blockCheck.openLog')}
-                </OfferedLink>
+                <span className="flex items-center gap-3">
+                  <OfferedLink to={logPath(r, data.host, ip)} className="text-sm">
+                    {t('blockCheck.openLog')}
+                  </OfferedLink>
+                  {r.kind === 'waf' && !r.excepted && (
+                    <Button size="sm" onClick={() => setExcepting(r)} disabled={!can('waf:write')} title={can('waf:write') ? undefined : t('common:noPermission')}>
+                      {t('blockCheck.except')}
+                    </Button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </Section>}
+
+      {excepting && (
+        <LogDetailModal
+          log={eventRow(excepting, data.host, ip)}
+          startWithException
+          onClose={() => {
+            setExcepting(null);
+            void queryClient.invalidateQueries({ queryKey: ['block-check'] });
+          }}
+        />
+      )}
     </>
   );
 }

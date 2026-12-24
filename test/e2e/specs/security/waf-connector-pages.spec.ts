@@ -15,7 +15,7 @@ const SQLI = '/?q=1%27%20UNION%20SELECT%20user,password%20FROM%20users--%20-';
 const FILE = Buffer.alloc(100_000, 'npg');
 
 function get(host: string, path: string, headers: Record<string, string> = {}) {
-  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>((resolve, reject) => {
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>((resolve) => {
     const req = http.request(
       {
         host: '127.0.0.1', port: NGINX_HTTP_PORT, path, timeout: 8000,
@@ -28,7 +28,8 @@ function get(host: string, path: string, headers: Record<string, string> = {}) {
         res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }));
       },
     );
-    req.on('error', reject);
+    // With "close unknown hosts" set, a host nginx has not loaded yet has its connection cut: poll on.
+    req.on('error', () => resolve({ status: 0, headers: {}, body: '' }));
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.end();
   });

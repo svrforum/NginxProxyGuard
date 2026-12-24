@@ -279,7 +279,8 @@
       "noLogs": "No logs recorded for this IP.",
       "fetchError": "Failed to fetch logs.",
       "close": "Close",
-      "host": "Host:"
+      "host": "Host:",
+      "checkBlocks": "See everything that blocks this IP"
     },
     "history": {
       "stats": {
@@ -727,8 +728,8 @@
     "title": "Why Blocked?",
     "description": "When a visitor cannot get in, find the cause by domain and address and undo it here.",
     "host": "Domain",
-    "ip": "Visitor's IP",
-    "ipHint": "Leave it empty to see the addresses blocked lately.",
+    "ip": "Visitor's IP or support code",
+    "ipHint": "The code is on the block page the visitor saw. Leave this empty to see the addresses blocked lately.",
     "submit": "Check",
     "failed": "Could not check",
     "hostUnknown": "No proxy host uses the domain {{host}}. Check the address.",
@@ -762,7 +763,6 @@
     "times_one": "{{count}} time",
     "times_other": "{{count}} times",
     "last": "last {{time}}",
-    "openWaf": "Open WAF events",
     "openLog": "Open logs",
     "openSetting": "Open setting",
     "effect": {
@@ -791,6 +791,9 @@
       "loginHidden": "The host's access list asks for an account."
     },
     "logsHidden": "Your role may not read logs, so blocked requests are not shown. It may have been blocked for what it asked for.",
-    "logsHiddenClients": "Your role may not read logs, so the addresses blocked lately are not shown. Enter the visitor's IP."
+    "logsHiddenClients": "Your role may not read logs, so the addresses blocked lately are not shown. Enter the visitor's IP.",
+    "except": "Allow it",
+    "excepted": "Exception added",
+    "argument": "argument {{name}}"
   }
 }

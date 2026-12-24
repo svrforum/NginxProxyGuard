@@ -42,13 +42,24 @@ function ResultNotice({ result }: { result: Result }) {
 
 const noop = () => {};
 
+/** Asked for the form, so it opens on it and not on the top of the event. */
+const showForm = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
+
+/** The path of the request: the whole host is the widest choice, so it is left to the operator. */
+function requestScope(log: Log): { scope: 'host' | 'uri'; value: string } {
+  const path = log.request_uri?.split('?')[0] ?? '/';
+  return path === '/' ? { scope: 'host', value: '' } : { scope: 'uri', value: path };
+}
+
 interface LogDetailModalProps {
   log: Log;
   onClose: () => void;
   onRuleDisabled?: () => void;
+  /** Opens on the form that excepts the WAF rule. */
+  startWithException?: boolean;
 }
 
-export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailModalProps) {
+export function LogDetailModal({ log: row, onClose, onRuleDisabled, startWithException = false }: LogDetailModalProps) {
   const { t } = useTranslation('logs');
   const queryClient = useQueryClient();
   const titleId = useId();
@@ -71,13 +82,12 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
   const { bans, known: bansKnown, checked: bansChecked } = useActiveBans(log.client_ip);
   const [showRelatedLogs, setShowRelatedLogs] = useState(false);
   const [disableReason, setDisableReason] = useState('');
-  // Scope of a per-host rule exclusion (#231). The form opens on the path of
-  // this request: the whole host is the widest choice, so it is a choice.
-  const [ruleScope, setRuleScope] = useState<'host' | 'uri' | 'param'>('host');
-  const [scopeValue, setScopeValue] = useState('');
+  // Scope of a per-host rule exclusion (#231).
+  const [ruleScope, setRuleScope] = useState<'host' | 'uri' | 'param'>(requestScope(row).scope);
+  const [scopeValue, setScopeValue] = useState(requestScope(row).value);
   // Rules picked from the event's full contributing list (#306).
   const [selectedRules, setSelectedRules] = useState<number[]>([]);
-  const [showDisableForm, setShowDisableForm] = useState(false);
+  const [showDisableForm, setShowDisableForm] = useState(startWithException && !!row.rule_id && canWaf);
   const [isGlobalDisable, setIsGlobalDisable] = useState(!log.host);
   const [showBanForm, setShowBanForm] = useState(false);
   const [banReason, setBanReason] = useState('');
@@ -431,9 +441,8 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
                     title={noPermission}
                     onClick={() => {
                       setRuleResult(null);
-                      const path = log.request_uri?.split('?')[0] ?? '/';
-                      setRuleScope(path === '/' ? 'host' : 'uri');
-                      setScopeValue(path === '/' ? '' : path);
+                      setRuleScope(requestScope(log).scope);
+                      setScopeValue(requestScope(log).value);
                       setShowDisableForm(true);
                     }}
                   >
@@ -442,22 +451,24 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled }: LogDetailM
                 </div>
               )}
               {log.rule_id && showDisableForm && (
-                <DisableRuleForm
-                  log={log}
-                  disableReason={disableReason}
-                  setDisableReason={setDisableReason}
-                  isGlobalDisable={isGlobalDisable}
-                  setIsGlobalDisable={setIsGlobalDisable}
-                  ruleScope={ruleScope}
-                  setRuleScope={setRuleScope}
-                  scopeValue={scopeValue}
-                  setScopeValue={setScopeValue}
-                  selectedRules={selectedRules}
-                  setSelectedRules={setSelectedRules}
-                  onSubmit={handleDisableRule}
-                  onCancel={() => setShowDisableForm(false)}
-                  isPending={disableMutation.isPending}
-                />
+                <div ref={startWithException ? showForm : undefined} className="scroll-mt-4">
+                  <DisableRuleForm
+                    log={log}
+                    disableReason={disableReason}
+                    setDisableReason={setDisableReason}
+                    isGlobalDisable={isGlobalDisable}
+                    setIsGlobalDisable={setIsGlobalDisable}
+                    ruleScope={ruleScope}
+                    setRuleScope={setRuleScope}
+                    scopeValue={scopeValue}
+                    setScopeValue={setScopeValue}
+                    selectedRules={selectedRules}
+                    setSelectedRules={setSelectedRules}
+                    onSubmit={handleDisableRule}
+                    onCancel={() => setShowDisableForm(false)}
+                    isPending={disableMutation.isPending}
+                  />
+                </div>
               )}
               <ResultNotice result={ruleResult} />
             </ModsecLogBody>

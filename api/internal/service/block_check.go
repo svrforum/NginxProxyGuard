@@ -22,12 +22,13 @@ type BlockCheckService struct {
 	repo       *repository.BlockCheckRepository
 	hosts      *repository.ProxyHostRepository
 	subs       *repository.FilterSubscriptionRepository
+	waf        *repository.WAFRepository
 	proxyHosts *ProxyHostService
 	geoIP      *GeoIPService
 }
 
-func NewBlockCheckService(repo *repository.BlockCheckRepository, hosts *repository.ProxyHostRepository, subs *repository.FilterSubscriptionRepository, proxyHosts *ProxyHostService, geoIP *GeoIPService) *BlockCheckService {
-	return &BlockCheckService{repo: repo, hosts: hosts, subs: subs, proxyHosts: proxyHosts, geoIP: geoIP}
+func NewBlockCheckService(repo *repository.BlockCheckRepository, hosts *repository.ProxyHostRepository, subs *repository.FilterSubscriptionRepository, waf *repository.WAFRepository, proxyHosts *ProxyHostService, geoIP *GeoIPService) *BlockCheckService {
+	return &BlockCheckService{repo: repo, hosts: hosts, subs: subs, waf: waf, proxyHosts: proxyHosts, geoIP: geoIP}
 }
 
 // BlockCheckAccess is what the caller may read besides the blocking settings.
@@ -81,6 +82,10 @@ func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may Bl
 		return result, nil
 	}
 
+	if err := s.markExcepted(ctx, host.ID, result.Recent); err != nil {
+		return nil, err
+	}
+
 	data, err := s.proxyHosts.BuildConfigData(ctx, host)
 	if err != nil {
 		return nil, err
@@ -105,6 +110,44 @@ func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may Bl
 		}
 	}
 	return result, nil
+}
+
+// markExcepted notes the WAF rules that have been switched off for such a
+// request since: for the host or everywhere, for its path or its argument.
+func (s *BlockCheckService) markExcepted(ctx context.Context, hostID string, records []model.BlockRecord) error {
+	if !slices.ContainsFunc(records, func(r model.BlockRecord) bool { return r.RuleID != 0 }) {
+		return nil
+	}
+	global, err := s.waf.GetGlobalExclusions(ctx)
+	if err != nil {
+		return err
+	}
+	own, err := s.waf.GetExclusionsByProxyHost(ctx, hostID)
+	if err != nil {
+		return err
+	}
+	for i := range records {
+		r := &records[i]
+		r.Excepted = r.RuleID != 0 &&
+			(slices.ContainsFunc(global, func(e model.GlobalWAFRuleExclusion) bool { return int64(e.RuleID) == r.RuleID }) ||
+				slices.ContainsFunc(own, func(e model.WAFRuleExclusion) bool { return exceptionCovers(e, *r) }))
+	}
+	return nil
+}
+
+func exceptionCovers(e model.WAFRuleExclusion, r model.BlockRecord) bool {
+	if int64(e.RuleID) != r.RuleID {
+		return false
+	}
+	switch e.ScopeType {
+	case model.WAFScopeURI:
+		path := strings.TrimRight(e.ScopeValue, "/")
+		return r.LastURI == path || strings.HasPrefix(r.LastURI, path+"/")
+	case model.WAFScopeParam:
+		return r.Target == "ARGS:"+e.ScopeValue
+	default: // the whole host
+		return true
+	}
 }
 
 // findHost returns the host that serves the domain, by name or by wildcard.
