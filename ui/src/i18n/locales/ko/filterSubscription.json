@@ -1,32 +1,31 @@
 {
-  "title": "필터 구독",
-  "subtitle": "외부 블랙리스트를 구독하여 악성 IP/CIDR/User-Agent를 자동으로 차단합니다.",
+  "title": "차단 목록 구독",
+  "subtitle": "인터넷에 공개된 차단 목록을 받아 알려진 악성 IP와 봇을 자동으로 차단합니다.",
   "howItWorks": {
-    "title": "동작 방식",
-    "step1": "1. 추천 블랙리스트를 추가하거나 외부 URL을 직접 입력하여 구독합니다.",
-    "step2": "2. 구독하면 해당 리스트의 IP/CIDR 목록을 가져와 DB에 저장합니다. 추가 시 비활성화 상태이므로 바로 차단되지 않습니다.",
-    "step3": "3. 토글을 켜면 nginx 설정이 자동 재생성되고 reload되어 즉시 차단이 적용됩니다. 끄면 차단이 해제됩니다.",
-    "step4": "4. 설정한 갱신 주기에 따라 리스트를 자동으로 다시 가져와 최신 상태를 유지합니다. 갱신 실패 시 기존 데이터가 유지됩니다."
+    "title": "작동 방식",
+    "step1": "1. 아래 추천 목록을 추가하거나 목록의 URL을 직접 넣습니다.",
+    "step2": "2. 새 목록은 꺼진 채로 추가되어 아직 아무것도 막지 않습니다.",
+    "step3": "3. 스위치를 켜면 목록에 있는 IP를 바로 막습니다. 끄면 더 막지 않습니다.",
+    "step4": "4. 켜진 목록은 정한 주기마다 새로 받습니다. 받지 못하면 전에 받은 목록을 계속 씁니다."
   },
   "catalog": {
-    "title": "NPG 필터 카탈로그",
-    "empty": "카탈로그를 불러올 수 없습니다.",
-    "entries": "{{count}}개 항목"
+    "title": "NPG 차단 목록",
+    "empty": "목록을 불러오지 못했습니다.",
+    "entries": "항목 {{count}}개"
   },
   "list": {
-    "empty": "구독 중인 필터가 없습니다.",
+    "empty": "구독한 차단 목록이 없습니다",
     "addUrl": "URL로 추가",
-    "lastFetch": "마지막 갱신",
+    "lastFetch": "마지막으로 받음",
     "showEntries": "항목 보기",
     "hideEntries": "항목 접기",
     "noEntries": "항목이 없습니다.",
-    "searchPlaceholder": "IP 또는 패턴 검색...",
-    "searchResults": "건 검색됨",
-    "moreEntries": "그 밖에 {{count}}개 — 검색으로 좁혀 보세요",
+    "searchPlaceholder": "IP나 패턴 검색…",
+    "moreEntries": "{{count}}개가 더 있습니다. 검색으로 찾으세요.",
     "status": {
       "ok": "정상",
       "error": "오류",
-      "never": "미갱신"
+      "never": "아직 안 받음"
     },
     "limited": "{{listed}}개 중 {{applied}}개 적용(상한)",
     "limitedHint": "모든 구독을 합쳐 100,000개까지만 적용되어, 이 목록의 나머지는 빠졌습니다.",
@@ -35,71 +34,71 @@
   "form": {
     "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
     "discard": "버리기",
-    "url": "필터 리스트 URL",
+    "url": "차단 목록 URL",
     "urlPlaceholder": "https://example.com/blocklist.json",
     "name": "이름",
-    "namePlaceholder": "자동 감지 또는 직접 입력",
-    "type": "타입",
-    "refreshType": "갱신 방식",
-    "refreshValue": "갱신 값",
+    "namePlaceholder": "비워 두면 목록 이름이나 URL을 씁니다.",
+    "type": "종류",
+    "refreshType": "새로 받는 방식",
+    "refreshValue": "받는 시간",
     "refreshTypes": {
-      "interval": "주기별",
+      "interval": "일정 시간마다",
       "daily": "매일",
       "cron": "고급 (Cron)"
     },
     "intervals": {
-      "6h": "6시간",
-      "12h": "12시간",
-      "24h": "24시간",
-      "48h": "48시간"
+      "6h": "6시간마다",
+      "12h": "12시간마다",
+      "24h": "24시간마다",
+      "48h": "48시간마다"
     }
   },
   "settings": {
     "title": "구독 설정",
-    "exclusions": "호스트 제외 설정",
-    "exclusionDescription": "선택한 호스트에는 이 필터가 적용되지 않습니다.",
-    "excluded": "제외됨",
-    "excludePrivateIPs": "사설 IP 대역 제외",
-    "excludePrivateIPsDescription": "활성화 시 모든 구독의 차단 목록에서 RFC 1918 사설 IP 대역(10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)을 제외합니다."
+    "exclusions": "예외 호스트",
+    "exclusionDescription": "고른 호스트에서는 이 목록으로 막지 않습니다.",
+    "excluded": "예외",
+    "excludePrivateIPs": "내부 네트워크 (사설 IP)는 막지 않기",
+    "excludePrivateIPsDescription": "10.x, 172.16–31.x, 192.168.x 같은 사설 IP는 목록에 있어도 막지 않습니다. 구독 하나에서 켜면 모든 구독에 적용됩니다."
   },
   "entryExclusions": {
-    "exclude": "제외",
-    "include": "포함"
+    "exclude": "막지 않기",
+    "include": "다시 막기"
   },
   "actions": {
-    "refresh": "지금 갱신",
-    "refreshing": "갱신 중...",
-    "enable": "활성화",
-    "disable": "비활성화",
+    "refresh": "새로 받기",
+    "refreshing": "받는 중…",
+    "enable": "켜기",
+    "disable": "끄기",
     "delete": "구독 삭제",
-    "deleteConfirm": "이 필터 구독을 삭제하시겠습니까? 모든 항목이 제거됩니다.",
+    "deleteConfirm": "이 구독을 삭제할까요? 받은 항목도 모두 삭제됩니다.",
     "deleteConfirmTitle": "'{{name}}' 구독을 삭제할까요?",
-    "deleteConfirmDescription": "가져온 항목이 모두 제거됩니다.",
+    "deleteConfirmDescription": "이 목록으로는 더 막지 않습니다.",
     "settings": "설정"
   },
   "presets": {
-    "title": "추천 블랙리스트",
+    "title": "추천 차단 목록",
     "add": "추가",
     "visitSite": "공식 사이트",
     "spamhaus": {
-      "description": "Spamhaus DROP(Don't Route Or Peer) — 하이재킹되거나 스팸에 사용되는 IP 대역",
-      "detail": "Spamhaus Project에서 운영. 전 세계 ISP와 기업에서 사용하는 가장 신뢰도 높은 블랙리스트 중 하나. CIDR 대역 단위로 제공."
+      "description": "탈취되었거나 스팸 조직이 쓰는 IP 대역입니다.",
+      "detail": "Spamhaus Project가 운영합니다. 전 세계 통신사와 기업이 쓰는, 가장 믿을 만한 목록 중 하나입니다."
     },
     "firehol": {
-      "description": "FireHOL Level 1 — 여러 위협 인텔리전스 소스를 통합한 블랙리스트",
-      "detail": "FireHOL 프로젝트에서 운영. Spamhaus, DShield, Abuse.ch 등 다수의 소스를 집계한 Level 1(가장 안전) 리스트. 오탐률이 매우 낮음."
+      "description": "여러 위협 목록을 하나로 모은 목록입니다.",
+      "detail": "FireHOL 프로젝트가 운영합니다. Spamhaus, DShield, Abuse.ch 등을 모았고, 정상 IP가 잘못 들어간 경우가 매우 드뭅니다. 사설 IP도 들어 있으니, 켜기 전에 목록 설정에서 \"내부 네트워크 (사설 IP)는 막지 않기\"를 켜세요."
     },
     "blocklistde": {
-      "description": "Blocklist.de — 실제 공격이 신고된 IP 주소 목록",
-      "detail": "독일 기반 커뮤니티 프로젝트. Fail2ban 등으로 탐지된 brute-force, 봇, 스팸 공격 IP를 수집. 실시간 업데이트."
+      "description": "실제로 공격했다고 신고된 IP입니다.",
+      "detail": "독일의 커뮤니티 프로젝트입니다. Fail2ban 등이 잡아낸 비밀번호 대입, 봇, 스팸 공격 IP를 실시간으로 모읍니다."
     },
     "ipsum": {
-      "description": "IPsum Level 3 — 3개 이상의 블랙리스트에 등재된 IP",
-      "detail": "stamparm(sqlmap 개발자)이 운영. 매일 30개 이상의 블랙리스트를 크로스체크하여 다수에 등재된 IP만 추출. Level 3 = 3개 이상 소스에서 확인된 IP."
+      "description": "3개 이상의 차단 목록에 오른 IP입니다.",
+      "detail": "sqlmap 개발자가 운영합니다. 매일 30개가 넘는 목록을 비교해 3개 이상에 오른 IP만 남깁니다."
     },
     "emergingthreats": {
-      "description": "Emerging Threats — 종합 위협 차단 리스트",
-      "detail": "Proofpoint(구 Emerging Threats)에서 운영. Spamhaus, DShield, Abuse.ch 등의 데이터를 종합. 방화벽 차단 규칙용으로 설계됨."
+      "description": "여러 위협 정보를 모은 차단 목록입니다.",
+      "detail": "Proofpoint(옛 Emerging Threats)가 운영합니다. Spamhaus, DShield, Abuse.ch 등의 자료를 모아 방화벽용으로 만든 목록입니다."
     }
   }
 }

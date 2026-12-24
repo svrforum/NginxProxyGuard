@@ -1,32 +1,31 @@
 {
-  "title": "Filter Subscriptions",
-  "subtitle": "Subscribe to external blocklists to automatically block malicious IPs, CIDRs, and User-Agents.",
+  "title": "Blocklist subscriptions",
+  "subtitle": "Downloads public blocklists and blocks the known bad IPs and bots on them.",
   "howItWorks": {
-    "title": "How It Works",
-    "step1": "1. Add a recommended blocklist or enter an external URL to subscribe.",
-    "step2": "2. The list's IP/CIDR entries are fetched and stored in the database. New subscriptions are disabled by default.",
-    "step3": "3. Toggle ON to regenerate nginx config and reload — blocking takes effect immediately. Toggle OFF to remove blocking.",
-    "step4": "4. Lists are automatically refreshed at your configured interval to stay up-to-date. If refresh fails, existing data is preserved."
+    "title": "How it works",
+    "step1": "1. Add a recommended list below, or enter the URL of a list.",
+    "step2": "2. A new list starts turned off and blocks nothing yet.",
+    "step3": "3. Turn it on to block its entries at once. Turn it off to stop blocking them.",
+    "step4": "4. Lists that are on are downloaded again on schedule. If that fails, the last copy stays in use."
   },
   "catalog": {
-    "title": "NPG Filter Catalog",
-    "empty": "Unable to load catalog.",
+    "title": "NPG blocklists",
+    "empty": "Could not load the lists.",
     "entries": "{{count}} entries"
   },
   "list": {
-    "empty": "No active filter subscriptions.",
+    "empty": "No blocklists yet",
     "addUrl": "Add by URL",
-    "lastFetch": "Last fetched",
-    "showEntries": "Show Entries",
-    "hideEntries": "Hide Entries",
+    "lastFetch": "Last downloaded",
+    "showEntries": "Show entries",
+    "hideEntries": "Hide entries",
     "noEntries": "No entries.",
-    "searchPlaceholder": "Search IP or pattern...",
-    "searchResults": "results",
-    "moreEntries": "{{count}} more — search to narrow it down",
+    "searchPlaceholder": "Search IPs or patterns…",
+    "moreEntries": "{{count}} more. Use the search to find them.",
     "status": {
       "ok": "OK",
       "error": "Error",
-      "never": "Never"
+      "never": "Not downloaded yet"
     },
     "limited": "{{applied}} of {{listed}} entries applied (limit)",
     "limitedHint": "All subscriptions together apply up to 100,000 entries, so the rest of this list is left out.",
@@ -36,71 +35,71 @@
   "form": {
     "discardConfirm": "Discard your unsaved changes and close?",
     "discard": "Discard",
-    "url": "Filter List URL",
+    "url": "Blocklist URL",
     "urlPlaceholder": "https://example.com/blocklist.json",
     "name": "Name",
-    "namePlaceholder": "Auto-detect or enter manually",
+    "namePlaceholder": "Empty: the list's name or URL",
     "type": "Type",
-    "refreshType": "Refresh Method",
-    "refreshValue": "Refresh Value",
+    "refreshType": "Download again",
+    "refreshValue": "When",
     "refreshTypes": {
-      "interval": "Interval",
+      "interval": "At intervals",
       "daily": "Daily",
-      "cron": "Advanced (Cron)"
+      "cron": "Advanced (cron)"
     },
     "intervals": {
-      "6h": "6 hours",
-      "12h": "12 hours",
-      "24h": "24 hours",
-      "48h": "48 hours"
+      "6h": "Every 6 hours",
+      "12h": "Every 12 hours",
+      "24h": "Every 24 hours",
+      "48h": "Every 48 hours"
     }
   },
   "settings": {
-    "title": "Subscription Settings",
-    "exclusions": "Host Exclusions",
-    "exclusionDescription": "This filter will not apply to the selected hosts.",
-    "excluded": "Excluded",
-    "excludePrivateIPs": "Exclude Private IP Ranges",
-    "excludePrivateIPsDescription": "When enabled, excludes RFC 1918 private IP ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) from all subscription blocklists."
+    "title": "Subscription settings",
+    "exclusions": "Hosts this list skips",
+    "exclusionDescription": "This list blocks nothing on the hosts you select.",
+    "excluded": "Skipped",
+    "excludePrivateIPs": "Never block the local network",
+    "excludePrivateIPsDescription": "Private IPs such as 10.x, 172.16–31.x and 192.168.x are not blocked, even when a list has them. Turned on in one subscription, it applies to all of them."
   },
   "entryExclusions": {
-    "exclude": "Exclude",
-    "include": "Include"
+    "exclude": "Do not block",
+    "include": "Block again"
   },
   "actions": {
-    "refresh": "Refresh Now",
-    "refreshing": "Refreshing...",
-    "enable": "Enable",
-    "disable": "Disable",
-    "delete": "Delete Subscription",
-    "deleteConfirm": "Are you sure you want to delete this filter subscription? All entries will be removed.",
+    "refresh": "Download again",
+    "refreshing": "Downloading…",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "delete": "Delete subscription",
+    "deleteConfirm": "Delete this subscription? Its entries are deleted too.",
     "deleteConfirmTitle": "Delete the subscription '{{name}}'?",
-    "deleteConfirmDescription": "All entries it brought in are removed.",
+    "deleteConfirmDescription": "This list no longer blocks anyone.",
     "settings": "Settings"
   },
   "presets": {
-    "title": "Recommended Blocklists",
+    "title": "Recommended blocklists",
     "add": "Add",
-    "visitSite": "Official Site",
+    "visitSite": "Official site",
     "spamhaus": {
-      "description": "Spamhaus DROP (Don't Route Or Peer) — hijacked and spam-controlled IP ranges",
-      "detail": "Operated by the Spamhaus Project. One of the most trusted blocklists used by ISPs and enterprises worldwide. Provides CIDR ranges."
+      "description": "IP ranges that were hijacked or are run by spammers.",
+      "detail": "Run by the Spamhaus Project. One of the most trusted lists, used by internet providers and companies worldwide."
     },
     "firehol": {
-      "description": "FireHOL Level 1 — aggregated threat intelligence from multiple sources",
-      "detail": "Operated by the FireHOL project. Aggregates Spamhaus, DShield, Abuse.ch, and more. Level 1 (safest) list with very low false positive rate."
+      "description": "Several threat lists combined into one.",
+      "detail": "Run by the FireHOL project. Combines Spamhaus, DShield, Abuse.ch and more, and very rarely lists a harmless IP. It also holds the private ranges, so turn on \"Never block the local network\" in the list settings before you turn it on."
     },
     "blocklistde": {
-      "description": "Blocklist.de — IPs reported for actual attacks",
-      "detail": "German community project. Collects brute-force, bot, and spam attack IPs detected by Fail2ban and similar tools. Updated in real-time."
+      "description": "IPs reported for actual attacks.",
+      "detail": "A German community project. Collects, in real time, IPs that Fail2ban and similar tools caught guessing passwords, running bots or sending spam."
     },
     "ipsum": {
-      "description": "IPsum Level 3 — IPs appearing on 3+ blacklists",
-      "detail": "Operated by stamparm (sqlmap developer). Cross-checks 30+ blacklists daily. Level 3 = IPs confirmed by 3+ independent sources."
+      "description": "IPs that are on 3 or more blocklists.",
+      "detail": "Run by the developer of sqlmap. Compares more than 30 lists every day and keeps only IPs found on 3 or more."
     },
     "emergingthreats": {
-      "description": "Emerging Threats — compiled threat block list",
-      "detail": "Operated by Proofpoint (formerly Emerging Threats). Aggregates Spamhaus, DShield, Abuse.ch data. Designed for firewall block rules."
+      "description": "A blocklist compiled from several sources.",
+      "detail": "Run by Proofpoint (formerly Emerging Threats). Combines data from Spamhaus, DShield and Abuse.ch, made for firewalls."
     }
   }
 }

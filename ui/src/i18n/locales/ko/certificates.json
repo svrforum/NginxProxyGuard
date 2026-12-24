@@ -1,6 +1,6 @@
 {
-  "title": "SSL 인증서",
-  "subtitle": "SSL/TLS 인증서 관리",
+  "title": "인증서",
+  "subtitle": "사이트를 HTTPS로 여는 데 쓰는 인증서입니다.",
   "certStatuses": {
     "pending": "발급 대기 중",
     "issued": "발급됨",
@@ -10,42 +10,42 @@
   },
   "certProviders": {
     "letsencrypt": "Let's Encrypt",
-    "selfsigned": "Self-signed",
-    "custom": "사용자 지정"
+    "selfsigned": "자체 서명",
+    "custom": "직접 올림"
   },
   "list": {
     "title": "인증서 목록",
     "actionNew": "새 인증서",
     "status": "상태",
-    "provider": "제공자",
+    "provider": "인증서 제공자",
     "expires": "만료일",
-    "empty": "인증서가 없습니다. 시작하려면 인증서를 생성하세요.",
-    "more": "+{{count}} 더보기",
-    "cloudflareProxied": "Cloudflare 프록시(주황구름) 사용",
+    "empty": "인증서가 없습니다",
+    "more": "외 {{count}}개",
+    "cloudflareProxied": "Cloudflare 프록시 (주황색 구름)",
     "error": "오류",
-    "renewalFailed": "갱신 실패",
-    "dismissError": "해제",
+    "renewalFailed": "갱신하지 못했습니다",
+    "dismissError": "경고 지우기",
     "days": "{{count}}일",
     "view": "보기",
     "renew": "갱신",
     "update": "교체",
     "download": "다운로드",
-    "downloading": "다운로드 중...",
+    "downloading": "다운로드하는 중…",
     "delete": "삭제",
-    "search": "도메인 검색...",
+    "search": "도메인 검색…",
     "showing": "{{total}}개 중 {{from}}-{{to}} 표시",
     "perPage": "{{count}}개씩",
     "collapse": "접기",
-    "noResults": "검색 조건에 맞는 인증서가 없습니다.",
+    "noResults": "조건에 맞는 인증서가 없습니다",
     "searchClear": "검색어 지우기",
     "bulkDeleteErrorsCount_other": "오류 인증서 {{count}}개 삭제",
-    "moreActions": "더보기",
+    "moreActions": "더 보기",
     "sort": {
       "label": "정렬",
       "createdDesc": "최근 생성순",
       "createdAsc": "오래된 순",
       "expiresAsc": "만료 임박순",
-      "expiresDesc": "만료 여유순",
+      "expiresDesc": "만료 늦은 순",
       "domainAsc": "도메인 A-Z",
       "domainDesc": "도메인 Z-A"
     },
@@ -65,89 +65,89 @@
     "title": "새 인증서",
     "provider": "인증서 제공자",
     "providers": {
-      "selfSigned": "Self-signed",
-      "selfSignedDesc": "개발/테스트용",
+      "selfSigned": "자체 서명",
+      "selfSignedDesc": "테스트용",
       "letsEncrypt": "Let's Encrypt",
-      "letsEncryptDesc": "무료 SSL (권장)",
-      "custom": "Custom Upload",
-      "customDesc": "기존 인증서"
+      "letsEncryptDesc": "무료, 자동 갱신 (권장)",
+      "custom": "직접 올리기",
+      "customDesc": "가지고 있는 인증서"
     },
-    "domains": "도메인 이름",
+    "domains": "도메인",
     "domainsPlaceholder": "example.com\n*.example.com",
-    "domainsHint": "한 줄에 하나씩 또는 쉼표로 구분. 와일드카드(*.domain.com)는 Let's Encrypt + DNS 인증 필요.",
+    "domainsHint": "한 줄에 하나씩 넣거나 쉼표로 구분하세요. Let's Encrypt 와일드카드(*.example.com)는 DNS로 도메인을 확인해야 합니다.",
     "letsEncryptSettings": "Let's Encrypt 설정",
-    "verificationMethod": "인증 방법",
+    "verificationMethod": "도메인 확인",
     "methods": {
-      "http": "HTTP-01 (Port 80)",
-      "httpDesc": "80 포트만 열려있으면 OK",
-      "dns": "DNS-01 (API)",
-      "dnsDesc": "와일드카드 인증서 지원"
+      "http": "HTTP",
+      "httpDesc": "80번 포트가 열려 있어야 함",
+      "dns": "DNS",
+      "dnsDesc": "와일드카드(*) 가능, DNS 제공자 필요"
     },
     "dnsProvider": "DNS 제공자",
     "selectDnsProvider": "DNS 제공자 선택",
-    "defaultSuffix": " - 기본값",
-    "noDnsProvider": "DNS Provider가 없습니다. 먼저 DNS Provider를 추가해주세요.",
-    "httpChallengeInfo": "HTTP-01 Challenge: 도메인이 이 서버(80 포트)로 연결되어 있어야 합니다. 와일드카드 인증서는 지원되지 않습니다.",
+    "defaultSuffix": " (기본값)",
+    "noDnsProvider": "DNS 제공자가 없습니다. 인증서 › DNS 제공자에서 먼저 추가하세요.",
+    "httpChallengeInfo": "도메인이 이 서버를 가리키고, 밖에서 80번 포트로 들어올 수 있어야 합니다. 와일드카드(*) 인증서는 받을 수 없습니다.",
     "autoRenew": "만료 전 자동 갱신",
-    "selfSignedSettings": "Self-signed 설정",
+    "selfSignedSettings": "자체 서명 설정",
     "validityPeriod": "유효 기간",
     "daysOption": "{{count}}일",
     "yearOption": "{{count}}년",
     "yearsOption": "{{count}}년",
     "updateTitle": "인증서 교체",
-    "uploadTitle": "인증서 업로드",
+    "uploadTitle": "인증서 올리기",
     "certPem": "인증서 (PEM)",
     "privateKey": "개인 키 (PEM)",
-    "issuerPem": "발급자 인증서 (PEM, 선택사항)",
-    "issuerHint": "체인 인증서가 필요한 경우 중간 인증서를 포함하세요.",
+    "issuerPem": "발급자 인증서 (PEM, 선택)",
+    "issuerHint": "중간 인증서를 따로 받았다면 여기에 넣으세요.",
     "cancel": "취소",
     "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
     "discard": "버리기",
-    "create": "인증서 생성",
+    "create": "인증서 만들기",
     "errors": {
-      "create": "인증서 생성 실패",
-      "upload": "인증서 업로드 실패",
-      "update": "인증서 교체 실패",
-      "domainRequired": "최소 하나의 도메인이 필요합니다",
-      "certKeyRequired": "인증서와 개인 키는 필수입니다"
+      "create": "인증서를 만들지 못했습니다.",
+      "upload": "인증서를 올리지 못했습니다.",
+      "update": "인증서를 교체하지 못했습니다.",
+      "domainRequired": "도메인을 하나 이상 넣으세요.",
+      "certKeyRequired": "인증서와 개인 키를 모두 넣으세요."
     },
     "keyType": "키 종류"
   },
   "detail": {
     "title": "인증서 상세 정보",
-    "errorLoad": "인증서 상세 정보를 불러오는데 실패했습니다",
+    "errorLoad": "인증서를 불러오지 못했습니다.",
     "autoRenew": "자동 갱신",
     "domains": "도메인",
     "issuedAt": "발급일",
     "expiresAt": "만료일",
     "timeUntilExpiry": "만료까지 남은 시간",
-    "needsRenewal": "곧 갱신이 필요합니다",
+    "needsRenewal": "갱신할 때가 되었습니다.",
     "dnsProvider": "DNS 제공자",
     "files": "인증서 파일",
     "id": "ID",
     "created": "생성일",
     "close": "닫기",
     "linkedHosts": "연결된 호스트",
-    "noLinkedHosts": "이 인증서를 사용하는 호스트가 없습니다"
+    "noLinkedHosts": "이 인증서를 쓰는 호스트가 없습니다."
   },
   "messages": {
-    "deleteConfirm": "이 인증서를 삭제하시겠습니까?",
-    "renewConfirm": "이 인증서를 갱신하시겠습니까?",
-    "loadError": "인증서를 불러오는데 실패했습니다",
-    "renewFailed": "인증서 갱신에 실패했습니다",
-    "deleteFailed": "인증서 삭제에 실패했습니다",
-    "downloadError": "인증서 다운로드에 실패했습니다",
-    "updateFailed": "인증서 교체에 실패했습니다",
-    "bulkDeleteConfirmCount_other": "오류 상태인 인증서 {{count}}개를 모두 삭제할까요?",
-    "bulkDeleteSuccess": "{{count}}개의 오류 인증서가 삭제되었습니다.",
-    "bulkDeleteFailed": "오류 인증서 삭제에 실패했습니다",
-    "deleteInUse": "아직 사용 중인 인증서입니다. \"연결된 호스트\"에 표시된 호스트에서 먼저 해제해 주세요 — 리다이렉트 호스트도 포함됩니다.",
+    "deleteConfirm": "이 인증서를 삭제할까요?",
+    "renewConfirm": "이 인증서를 지금 갱신할까요?",
+    "loadError": "인증서를 불러오지 못했습니다",
+    "renewFailed": "인증서를 갱신하지 못했습니다",
+    "deleteFailed": "인증서를 삭제하지 못했습니다",
+    "downloadError": "인증서를 다운로드하지 못했습니다",
+    "updateFailed": "인증서를 교체하지 못했습니다",
+    "bulkDeleteConfirmCount_other": "오류 상태인 인증서 {{count}}개를 삭제할까요? 호스트가 쓰고 있는 인증서는 남깁니다.",
+    "bulkDeleteSuccess": "오류 인증서 {{count}}개를 삭제했습니다.",
+    "bulkDeleteFailed": "오류 인증서를 삭제하지 못했습니다",
+    "deleteInUse": "아직 쓰고 있는 인증서입니다. \"연결된 호스트\"에 보이는 프록시 호스트와 리다이렉트에서 먼저 다른 인증서로 바꾸세요.",
     "deleteConfirmNamed": "'{{name}}' 인증서를 삭제할까요?",
     "deleteWarning": "인증서와 개인 키가 함께 삭제됩니다. 되돌릴 수 없습니다."
   },
   "dnsProviders": {
     "title": "DNS 제공자",
-    "loadError": "DNS 프로바이더를 불러오지 못했습니다",
+    "loadError": "DNS 제공자를 불러오지 못했습니다",
     "types": {
       "cloudflare": "Cloudflare",
       "route53": "AWS Route 53",
@@ -161,17 +161,17 @@
     "default": "기본값",
     "configured": "설정됨",
     "notConfigured": "미설정",
-    "empty": "구성된 DNS 공급자가 없습니다. Let's Encrypt 인증서를 사용하려면 공급자를 추가하세요.",
-    "add": "공급자 추가",
+    "empty": "DNS 제공자가 없습니다. 와일드카드(*) 인증서나 DDNS를 쓰려면 추가하세요.",
+    "add": "DNS 제공자 추가",
     "edit": "수정",
     "delete": "삭제",
-    "deleteConfirmNamed": "'{{name}}' DNS 공급자를 삭제할까요?",
+    "deleteConfirmNamed": "'{{name}}' DNS 제공자를 삭제할까요?",
     "deleteWarning": "저장된 자격 증명도 함께 삭제됩니다. 되돌릴 수 없습니다.",
-    "deleteFailed": "DNS 공급자를 삭제하지 못했습니다",
+    "deleteFailed": "DNS 제공자를 삭제하지 못했습니다",
     "form": {
       "addTitle": "DNS 제공자 추가",
       "editTitle": "DNS 제공자 수정",
-      "providerName": "제공자 이름",
+      "providerName": "이름",
       "providerNamePlaceholder": {
         "cloudflare": "예: 내 Cloudflare 계정",
         "route53": "예: 내 AWS Route 53 계정",
@@ -182,26 +182,26 @@
         "manual": "예: 내 수동 설정",
         "infomaniak": "예: 내 Infomaniak DynDNS"
       },
-      "providerType": "제공자 유형",
+      "providerType": "DNS 제공자 종류",
       "setDefault": "기본값으로 설정",
-      "setDefaultDesc": "새 인증서 생성 시 기본으로 사용됩니다",
+      "setDefaultDesc": "인증서를 새로 받을 때 이 DNS 제공자가 먼저 선택됩니다.",
       "cancel": "취소",
-      "create": "생성",
-      "update": "수정",
+      "create": "추가",
+      "update": "저장",
       "manual": {
-        "title": "수동 DNS 챌린지",
-        "desc": "인증서 발급 시 DNS TXT 레코드를 수동으로 추가해야 합니다. 직접 지원되지 않는 DNS 제공업체에 적합합니다."
+        "title": "수동 설정",
+        "desc": "수동 설정으로는 인증서를 받을 수 없습니다. 다른 DNS 제공자를 추가하거나, 인증서를 만들 때 HTTP로 도메인을 확인하세요."
       },
       "cloudflare": {
         "title": "Cloudflare 자격 증명",
         "apiToken": "API 토큰 (권장)",
         "apiTokenPlaceholder": "Cloudflare API 토큰 입력",
-        "apiTokenHelp": "Zone:DNS:Edit 및 Zone:Read 권한이 있는 API Token을 생성하세요.",
+        "apiTokenHelp": "Zone:DNS:Edit, Zone:Zone:Read 권한이 있는 API 토큰을 만드세요.",
         "zoneId": "Zone ID",
         "zoneIdPlaceholder": "예: 023e105f4ecef8ad9ca31a8372d0c353",
-        "zoneIdHelp": "Cloudflare Zone ID를 직접 지정하여 자동 Zone 탐지를 우회합니다. 2차 도메인 TLD(.ai.kr, .pe.kr, .co.uk 등) 하위 도메인에서 필수입니다. Cloudflare 대시보드 > 도메인 > 개요 (우측 사이드바)에서 확인할 수 있습니다.",
-        "optional": "선택사항",
-        "orGlobalKey": "또는 Global API Key 사용 (구버전)",
+        "zoneIdHelp": "보통은 비워 두세요. .ai.kr, .pe.kr, .co.uk처럼 두 부분으로 끝나는 도메인에는 꼭 넣어야 합니다. Cloudflare 대시보드 › 도메인 › 개요 오른쪽에 있습니다.",
+        "optional": "선택",
+        "orGlobalKey": "또는 Global API Key 사용 (예전 방식)",
         "apiKey": "API Key",
         "email": "이메일"
       },
@@ -209,31 +209,31 @@
         "title": "AWS 자격 증명",
         "accessKeyId": "Access Key ID",
         "secretAccessKey": "Secret Access Key",
-        "useDefaultCredentials": "AWS 기본 자격 증명 사용(액세스 키 없이)",
-        "useDefaultCredentialsHelp": "AWS 기본 자격 증명 체인으로 인증합니다: EC2 인스턴스 역할, ECS 태스크 역할 또는 API 컨테이너의 AWS_* 환경 변수. EC2에서는 인스턴스 메타데이터 홉 제한을 2로 설정해야 합니다.",
+        "useDefaultCredentials": "AWS 기본 자격 증명 사용 (액세스 키 없이)",
+        "useDefaultCredentialsHelp": "EC2 인스턴스 역할, ECS 태스크 역할, API 컨테이너의 AWS_* 환경 변수 중 하나로 인증합니다. EC2에서는 인스턴스 메타데이터 홉 제한을 2로 설정하세요.",
         "region": "리전",
-        "hostedZoneId": "Hosted Zone ID (선택사항)"
+        "hostedZoneId": "Hosted Zone ID (선택)"
       },
       "duckdns": {
         "title": "DuckDNS 자격 증명",
         "token": "API 토큰",
         "tokenPlaceholder": "DuckDNS 토큰 입력",
-        "tokenHelp": "https://www.duckdns.org 에서 토큰을 확인하세요"
+        "tokenHelp": "https://www.duckdns.org 에서 토큰을 확인하세요."
       },
       "dynu": {
         "title": "Dynu 자격 증명",
         "apiKey": "API 키",
         "apiKeyPlaceholder": "Dynu API 키 입력",
-        "apiKeyHelp": "Dynu 제어판 > API Credentials에서 API 키를 확인하세요"
+        "apiKeyHelp": "Dynu 제어판 › API Credentials에서 API 키를 확인하세요."
       },
       "ionos": {
         "title": "IONOS 자격 증명",
         "apiKeyPrefix": "API 키 접두사",
         "apiKeyPrefixPlaceholder": "IONOS API 키 접두사 입력",
-        "apiKeyPrefixHelp": "IONOS 개발자 포털(developer.hosting.ionos.com)에서 발급하는 API 키는 공개 접두사와 비밀 키 두 부분으로 되어 있습니다. 여기에는 공개 접두사를 입력하세요. certbot의 dns_ionos_prefix 값과 같습니다. IONOS Cloud DNS는 지원하지 않습니다.",
+        "apiKeyPrefixHelp": "IONOS 개발자 포털(developer.hosting.ionos.com)의 API 키는 공개 접두사와 비밀 키로 되어 있습니다. 여기에는 공개 접두사를 넣으세요(certbot의 dns_ionos_prefix). IONOS Cloud DNS는 지원하지 않습니다.",
         "apiKey": "API 키",
         "apiKeyPlaceholder": "IONOS API 비밀 키 입력",
-        "apiKeyHelp": "공개 접두사와 짝을 이루는 비밀 키입니다. 접두사와 점(.)은 빼고 비밀 키만 입력하세요. certbot의 dns_ionos_secret 값과 같습니다."
+        "apiKeyHelp": "접두사와 점(.)을 빼고 비밀 키만 넣으세요(certbot의 dns_ionos_secret)."
       },
       "ovh": {
         "title": "OVHcloud 자격 증명",
@@ -245,43 +245,43 @@
           "us": "OVHcloud 미국 (ovh-us)"
         },
         "applicationKey": "애플리케이션 키",
-        "applicationKeyPlaceholder": "OVHcloud 애플리케이션 키를 입력하세요",
-        "applicationKeyHelp": "https://eu.api.ovh.com/createToken/ (또는 해당 리전 페이지)에서 /domain/zone/* 에 대한 GET/PUT/POST/DELETE 권한으로 키를 만드세요. certbot의 dns_ovh_application_key 입니다.",
+        "applicationKeyPlaceholder": "OVHcloud 애플리케이션 키 입력",
+        "applicationKeyHelp": "https://eu.api.ovh.com/createToken/ (또는 해당 리전 페이지)에서 만드세요. /domain/zone/* 에 GET, PUT, POST, DELETE 권한이 필요합니다(certbot의 dns_ovh_application_key).",
         "applicationSecret": "애플리케이션 시크릿",
-        "applicationSecretPlaceholder": "OVHcloud 애플리케이션 시크릿을 입력하세요",
-        "applicationSecretHelp": "키를 만들 때 한 번만 표시됩니다. certbot의 dns_ovh_application_secret 입니다.",
+        "applicationSecretPlaceholder": "OVHcloud 애플리케이션 시크릿 입력",
+        "applicationSecretHelp": "키를 만들 때 한 번만 표시됩니다(certbot의 dns_ovh_application_secret).",
         "consumerKey": "컨슈머 키",
-        "consumerKeyPlaceholder": "OVHcloud 컨슈머 키를 입력하세요",
-        "consumerKeyHelp": "/domain/zone/* 권한이 부여된 키입니다. certbot의 dns_ovh_consumer_key 입니다."
+        "consumerKeyPlaceholder": "OVHcloud 컨슈머 키 입력",
+        "consumerKeyHelp": "/domain/zone/* 권한을 받은 키입니다(certbot의 dns_ovh_consumer_key)."
       },
       "test": {
         "button": "연결 테스트",
-        "testing": "테스트 중...",
-        "success": "연결 테스트 성공!",
-        "failed": "연결 테스트 실패. 자격 증명을 확인하세요."
+        "testing": "확인하는 중…",
+        "success": "테스트를 통과했습니다. Cloudflare만 실제로 접속해 보고, 나머지는 형식만 확인합니다.",
+        "failed": "테스트를 통과하지 못했습니다. 자격 증명을 확인하세요."
       },
-      "credentialsConfigured": "자격 증명이 이미 설정되어 있습니다. 변경하려면 새 값을 입력하세요.",
+      "credentialsConfigured": "자격 증명이 저장되어 있습니다. 바꿀 때만 새 값을 입력하세요.",
       "errors": {
-        "nameRequired": "이름은 필수입니다",
-        "createFailed": "DNS 제공자 생성 실패",
-        "updateFailed": "DNS 제공자 수정 실패"
+        "nameRequired": "이름을 입력하세요.",
+        "createFailed": "DNS 제공자를 추가하지 못했습니다.",
+        "updateFailed": "DNS 제공자를 저장하지 못했습니다."
       },
       "infomaniak": {
         "title": "Infomaniak DynDNS",
         "username": "DynDNS 사용자 이름",
         "password": "DynDNS 비밀번호",
-        "help": "DDNS(IPv4) 전용이며 DNS-01 인증서는 지원하지 않습니다. 먼저 Infomaniak Manager에서 동적 DNS 호스트를 만들고 전용 DynDNS 사용자 이름과 비밀번호를 입력하세요. Manager 로그인이나 API 토큰을 사용하지 마세요. 연결 테스트는 자격 증명 형식만 확인합니다. 자격 증명을 수정할 때는 두 필드를 모두 다시 입력하세요."
+        "help": "DDNS(IPv4)에만 쓰이고 인증서는 받을 수 없습니다. Infomaniak Manager에서 동적 DNS 호스트를 먼저 만들고, Manager 로그인이나 API 토큰이 아닌 그 호스트의 DynDNS 사용자 이름과 비밀번호를 넣으세요. 바꿀 때는 둘 다 다시 입력하세요."
       }
     }
   },
   "help": {
-    "provider": "발급받을 인증서의 종류를 선택하세요.",
-    "domains": "인증서를 발급받을 도메인들을 입력하세요.",
-    "verificationMethod": "도메인 소유권 확인 방식을 선택합니다. 와일드카드 도메인은 DNS 방식을 사용해야 합니다.",
-    "dnsProvider": "DNS 챌린지를 수행할 DNS 공급자를 선택합니다.",
+    "provider": "인터넷에 공개하는 사이트라면 Let's Encrypt를 고르세요. 자체 서명 인증서는 브라우저가 경고합니다.",
+    "domains": "이 인증서로 열 도메인을 모두 넣으세요.",
+    "verificationMethod": "인증 기관이 도메인의 주인을 확인하는 방식입니다. 80번 포트를 열 수 없거나 와일드카드(*)가 필요하면 DNS를 고르세요.",
+    "dnsProvider": "도메인의 DNS를 관리하는 곳입니다. NPG가 거기에 확인용 레코드를 만듭니다.",
     "autoRenew": "만료일이 다가오면 자동으로 인증서를 갱신합니다.",
     "validityPeriod": "자체 서명 인증서의 유효 기간을 설정합니다.",
-    "keyType": "인증서를 발급할 키 종류이며, 갱신해도 그대로 유지됩니다. ECDSA는 인증서가 작고 TLS 연결이 빨라지며, 요즘 브라우저와 클라이언트는 모두 지원합니다."
+    "keyType": "ECDSA가 더 작고 빠르며, 요즘 브라우저와 앱은 모두 지원합니다. 갱신해도 종류는 바뀌지 않습니다."
   },
   "status": {
     "pending": "진행 중",
@@ -293,36 +293,36 @@
   "issuance": {
     "title": "인증서 발급",
     "subtitle": "실시간 진행 로그",
-    "waiting": "로그 대기 중...",
-    "processing": "처리 중...",
-    "completed": "인증서 발급이 완료되었습니다",
-    "inProgress": "인증서 발급 진행 중...",
-    "failed": "인증서 발급에 실패했습니다. 원인은 위 로그와 인증서 목록에서 확인하세요.",
+    "waiting": "로그를 기다리는 중…",
+    "processing": "처리하는 중…",
+    "completed": "인증서를 발급했습니다.",
+    "inProgress": "인증서를 발급하는 중…",
+    "failed": "인증서를 발급하지 못했습니다. 원인은 위 로그와 인증서 목록에서 확인하세요.",
     "logsUnavailable": "로그를 불러오지 못했습니다. 결과는 인증서 목록에서 확인하세요.",
-    "pleaseWait": "잠시 기다려 주세요..."
+    "pleaseWait": "기다리는 중…"
   },
   "renewal": {
     "title": "인증서 갱신",
     "subtitle": "실시간 갱신 로그",
-    "completed": "인증서 갱신이 완료되었습니다",
-    "inProgress": "인증서 갱신 진행 중...",
-    "failed": "인증서 갱신에 실패했습니다. 원인은 위 로그와 인증서 목록에서 확인하세요."
+    "completed": "인증서를 갱신했습니다.",
+    "inProgress": "인증서를 갱신하는 중…",
+    "failed": "인증서를 갱신하지 못했습니다. 원인은 위 로그와 인증서 목록에서 확인하세요."
   },
   "history": {
-    "title": "인증서 이력",
+    "title": "발급 기록",
     "domains": "도메인",
     "action": "작업",
-    "provider": "제공자",
+    "provider": "인증서 제공자",
     "date": "날짜",
     "message": "메시지",
     "viewLogs": "로그 보기",
-    "empty": "인증서 이력이 없습니다",
+    "empty": "발급 기록이 없습니다",
     "issued": "발급",
     "renewed": "갱신",
     "expired": "만료",
     "error": "오류",
     "logTitle": "작업 로그",
-    "noLogs": "상세 로그가 없습니다"
+    "noLogs": "자세한 로그가 없습니다."
   },
   "pagination": {
     "next": "다음"

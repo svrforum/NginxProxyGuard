@@ -1,40 +1,40 @@
 {
-  "title": "Fail2ban Management",
-  "subtitle": "Manage automatic IP banning settings for all hosts",
-  "viewBannedIPs": "View Banned IPs",
+  "title": "Fail2ban (per host)",
+  "subtitle": "Automatically bans IPs that keep failing, host by host.",
+  "viewBannedIPs": "View banned IPs",
   "info": {
     "title": "About Fail2ban",
-    "description": "Fail2ban automatically blocks IP addresses that keep getting failure responses (403 by default). Configure settings per host to protect against brute force attacks."
+    "description": "Automatically bans IPs that keep getting failure responses (403 by default). Turn it on or off for each host."
   },
   "hostList": {
-    "title": "Hosts",
-    "empty": "No hosts configured",
-    "followsGlobal": "Global",
+    "title": "Host",
+    "empty": "No hosts yet",
+    "followsGlobal": "Uses default",
     "state": "Status"
   },
   "status": {
-    "enabled": "Enabled",
-    "disabled": "Disabled"
+    "enabled": "On",
+    "disabled": "Off"
   },
   "settings": {
-    "useGlobal": "Follow global settings",
-    "useGlobalHelp": "Takes max retries, find time and ban time from the global Fail2ban settings. Fail codes and action are this host's own.",
-    "maxRetries": "Max Retries",
-    "maxRetriesHelp": "Number of failed attempts before ban",
-    "findTime": "Find Time (sec)",
-    "findTimeHelp": "Time window to count failures",
-    "banTime": "Ban Duration",
-    "banTimeHelp": "How long a banned IP stays banned. Permanent Ban (0 seconds) never expires.",
+    "useGlobal": "Use default",
+    "useGlobalHelp": "Failures, time window and ban duration come from \"Fail2ban (unknown domains)\". Fail codes and action are this host's own.",
+    "maxRetries": "Failures",
+    "maxRetriesHelp": "Bans after this many failures.",
+    "findTime": "Within (seconds)",
+    "findTimeHelp": "Only failures within this time count.",
+    "banTime": "Ban duration",
+    "banTimeHelp": "How long a ban lasts. A permanent ban (0 seconds) never expires.",
     "banTimeCustom": "Custom (seconds)",
     "banTimeSecondsPlaceholder": "seconds, 0 = permanent",
-    "failCodes": "Fail Codes",
-    "failCodesHelp": "HTTP status codes that count as failures. Only responses this host itself answers are counted — 444 from the direct-IP catch-all belongs to no host, so use Global Fail2ban for that traffic.",
+    "failCodes": "Fail codes",
+    "failCodesHelp": "Response codes that count as a failure, for requests to this host only. Requests for unknown domains (444) are counted under \"Fail2ban (unknown domains)\".",
     "failCodes401Warning": "401 is a normal step for git, container registries and logged-out web apps, so real users may get banned.",
     "action": "Action",
     "actionOptions": {
-      "block": "Block IP",
-      "log": "Log Only",
-      "notify": "Notify Only"
+      "block": "Ban the IP",
+      "log": "Log only",
+      "notify": "Notify only"
     },
     "seconds_one": "{{count}} second",
     "seconds_other": "{{count}} seconds"
@@ -47,29 +47,29 @@
   "editModal": {
     "discardConfirm": "Discard your unsaved changes and close?",
     "discard": "Discard",
-    "title": "Fail2ban Settings - {{host}}"
+    "title": "Fail2ban for {{host}}"
   },
   "global": {
-    "title": "Global Fail2ban",
-    "subtitle": "Automatic banning for requests that matched no host",
-    "intro": "Counts requests that arrived by IP address, or with a hostname you have not configured. Those belong to no proxy host, so a per-host jail structurally cannot see them — which is why putting 444 in a host's fail codes never did anything.",
-    "hostsFollow": "Max retries, find time and ban time also apply to hosts set to follow the global settings, even with \"Enable global fail2ban\" off. Fail codes and action are used by this jail only.",
-    "blastRadius": "Bans created here apply to **every host at once**. A false positive affects all your sites, not one. That is why it ships disabled, and why starting with \"Log Only\" — which records without banning — is the safer order. Watch the log for a few days, confirm only the traffic you want is being caught, then switch it on.",
-    "excluded": "Not counted: domains you configured as redirect hosts (those are your hosts, and their visitors are not scanners), requests too malformed for the hostname to be read (the option below counts the binary ones), NPG's own self-checks, and loopback or trusted-proxy addresses.",
-    "enable": "Enable global fail2ban",
-    "enableHelp": "If a CDN or reverse proxy sits in front of NPG, configure Settings → Trusted Proxies first. Without it every request appears to come from that proxy, and banning its address blocks every visitor behind it on every host.",
-    "confirmNoProxy": "Nothing sits in front of NPG: visitors connect to it directly, not through a CDN or reverse proxy",
-    "confirmNoProxyHelp": "Trusted Proxies is empty, which is right for a server visitors reach directly. If a CDN or proxy forwards traffic to NPG, configure Settings → Trusted Proxies instead, or one ban here would block everyone behind it.",
-    "confirmNoProxyRequired": "Confirm that nothing sits in front of NPG, or configure Settings → Trusted Proxies first.",
-    "inert": "Not running: Trusted Proxies is empty, so nothing is counted. If nothing sits in front of NPG, tick the box below and save.",
-    "ignorePrivate": "Never ban local network addresses",
-    "ignorePrivateHelp": "Applies to every fail2ban jail, per-host ones included. Private ranges (10.x, 172.16–31.x, 192.168.x, fc00::/7) and link-local addresses are counted but never banned. Loopback and trusted proxies are never banned either way.",
-    "countBinary": "Count binary requests with no host",
-    "countBinaryHelp": "Also counts requests nginx could not read as HTTP and logged with no host (_), such as a TLS handshake sent to port 80. Scanners send most of these. A connection that is opened and closed with nothing sent (a monitor's TCP check) and a well-formed request that only lacks a Host header are still not counted. It has no effect while \"Strip query string from access log\" is on in Global Settings: nginx then does not log the request line.",
-    "maxRetriesHelp": "Failures before a ban. Because the ban applies everywhere, a more forgiving threshold than your per-host jails is the safer default.",
-    "actionHelp": "Start with \"Log Only\" for a few days, then switch to \"Block IP\". \"Notify Only\" alerts without banning.",
-    "failCodesHelp": "HTTP status codes that count as a failure. Only unmatched-host requests are considered, which is where 444 (direct-IP blocking) actually occurs.",
-    "failCodesNote": "The default 400,444 was chosen by analysing real logs. Adding 403 or 404 catches nothing extra — those come only from hosts you configured.",
+    "title": "Fail2ban (unknown domains)",
+    "subtitle": "Bans IPs that ask for domains you have not added.",
+    "intro": "Counts requests that come in by the server's IP or for a domain you have not added. Most are scanners. The per-host Fail2ban does not count these.",
+    "hostsFollow": "Failures, time window and ban duration are also used by hosts set to \"Use default\", even while this is off. Fail codes and action apply here only.",
+    "blastRadius": "An IP banned here is kept out of **every host**. Start with \"Log only\" for a few days, then switch to \"Ban the IP\".",
+    "excluded": "Requests to redirect hosts, requests without a readable domain and NPG's own checks are not counted. Trusted IPs and proxies in front of NPG are never banned.",
+    "enable": "Turn on Fail2ban",
+    "enableHelp": "If a proxy such as Cloudflare sits in front of NPG, set Settings › Proxies in front first. Otherwise one ban can keep every visitor out.",
+    "confirmNoProxy": "No proxy sits in front of NPG. Visitors connect to it directly.",
+    "confirmNoProxyHelp": "Settings › Proxies in front is empty. That is right for a server visitors reach directly. If they come through a proxy such as Cloudflare, set it there first.",
+    "confirmNoProxyRequired": "Confirm that no proxy sits in front of NPG, or set Settings › Proxies in front first.",
+    "inert": "This is not running: Settings › Proxies in front is empty, so nothing is counted. If no proxy sits in front of NPG, tick the box below and save.",
+    "ignorePrivate": "Never ban the local network (private IPs)",
+    "ignorePrivateHelp": "Applies to the per-host Fail2ban too. Failures from 10.x, 172.16–31.x, 192.168.x, fc00::/7 and link-local addresses are counted, but never lead to a ban. The WAF auto-ban does not follow this.",
+    "countBinary": "Count requests that are not HTTP",
+    "countBinaryHelp": "Also counts requests that are not HTTP at all, such as an encrypted connection to port 80. Most come from scanners; a monitor that only opens a connection is not counted. It does not work while \"Strip query string from access log\" is on in Settings › nginx settings.",
+    "maxRetriesHelp": "Bans after this many failures. The ban covers every host, so allow more than in the per-host settings.",
+    "actionHelp": "\"Log only\" goes to Logs › System log. After a few days, switch to \"Ban the IP\". \"Notify only\" alerts without banning.",
+    "failCodesHelp": "Response codes that count as a failure. 444 means the connection was closed without an answer.",
+    "failCodesNote": "The default is 400,444. Add 403 if Settings › nginx settings answers direct IP access with 403, or 404 if it shows the welcome page.",
     "saved": "Saved."
   }
 }

@@ -1,19 +1,19 @@
 {
   "title": "대시보드",
   "errors": {
-    "loadFailed": "대시보드를 불러오지 못했습니다"
+    "loadFailed": "대시보드를 불러오지 못했습니다."
   },
   "actions": {
-    "selfCheck": "셀프 체크",
+    "selfCheck": "자가 점검",
     "refresh": "새로고침"
   },
   "status": {
-    "systemStatus": "시스템 상태: {{status}}",
+    "systemStatus": "자가 점검 결과: {{status}}",
     "healthy": "정상",
     "unhealthy": "비정상"
   },
   "hostResources": {
-    "title": "호스트 시스템 자원",
+    "title": "서버 자원",
     "memory": "메모리",
     "disk": "디스크",
     "uptime": "가동 시간",
@@ -26,12 +26,12 @@
     "timeRange": "시간 범위"
   },
   "containers": {
-    "title": "도커 컨테이너",
+    "title": "Docker 컨테이너",
     "running": "{{healthy}} / {{total}} 실행 중",
     "cpu": "CPU",
     "memory": "메모리",
     "networkIo": "네트워크 I/O",
-    "blockIo": "블록 I/O",
+    "blockIo": "디스크 I/O",
     "totalCpu": "전체 CPU",
     "totalMemory": "전체 메모리",
     "cloudflareTunnel": "Cloudflare Tunnel",
@@ -39,10 +39,10 @@
   },
   "stats": {
     "blockedRequests": "차단된 요청",
-    "blockedIps": "차단된 고유 IP",
+    "blockedIps": "요청이 차단된 IP",
     "last24h": "최근 24시간",
     "requests": "요청",
-    "bandwidth": "대역폭",
+    "bandwidth": "보낸 데이터",
     "avgResponseTime": "평균 응답 시간",
     "errorRate": "오류율",
     "errorRateHelp": "최근 24시간 동안 4xx·5xx 상태로 응답한 요청의 비율입니다(시간별 집계 기준). NPG가 차단한 요청(403·429 등)과 없는 경로(404)도 들어가므로, 스캐너가 자주 찾는 공개 서버에서는 높게 나옵니다."
@@ -50,7 +50,7 @@
   "security": {
     "title": "보안 (24시간)",
     "wafBlocked": "WAF 차단",
-    "rateLimited": "속도 제한",
+    "rateLimited": "요청 수 제한",
     "botsBlocked": "봇 차단",
     "bannedIps": "차단된 IP"
   },
@@ -66,7 +66,7 @@
     "ipsTitle": "상위 IP (24시간)",
     "showLocalIPs": "내부 IP 포함",
     "localBadge": "내부",
-    "userAgentsTitle": "상위 사용자 에이전트 (24시간)",
+    "userAgentsTitle": "상위 User-Agent (24시간)",
     "noData": "트래픽 데이터 없음",
     "categories": {
       "search_engine": "검색 엔진",
@@ -80,16 +80,15 @@
     }
   },
   "geo": {
-    "title": "글로벌 트래픽 (24시간)",
+    "title": "국가별 트래픽 (24시간)",
     "subtitle": "지역별 트래픽",
     "topCountries": "상위 국가 (24시간)",
-    "total": "총: {{count}} 요청",
-    "totalRequests": "총: {{count}} 요청",
-    "unknownTraffic": "LAN / 미확인",
+    "totalRequests": "총 {{count}}건",
+    "unknownTraffic": "내부·알 수 없음",
     "showLogs": "{{country}} 접근 로그 보기",
-    "intensity": "강도",
-    "low": "낮음",
-    "high": "높음",
+    "intensity": "요청 수",
+    "low": "적음",
+    "high": "많음",
     "legendTotal": "총 요청",
     "regions": {
       "northAmerica": "북미",
@@ -105,41 +104,41 @@
   "storage": {
     "banner": {
       "low": "디스크 공간이 부족해지고 있습니다",
-      "critical": "디스크 공간이 위험합니다",
-      "usage": "{{roles}}이(가) 있는 디스크 {{percent}}% 사용 — 전체 {{total}} 중 {{free}} 남음",
+      "critical": "디스크가 거의 가득 찼습니다",
+      "usage": "{{roles}}이(가) 있는 디스크가 {{percent}}% 찼습니다. {{total}} 중 {{free}} 남았습니다.",
       "forecast": "하루 약 {{growth}}씩 늘고 있어, 이대로면 약 {{days}}일 뒤 가득 찹니다.",
       "hint": "홈서버 디스크를 채우는 건 대부분 로그입니다. 데이터베이스가 쓸 공간을 잃기 전에 로그 보관 기간을 줄이거나 디스크를 늘리세요.",
       "retentionLink": "로그 보관 기간",
       "alertsLink": "디스크 알림"
     },
     "emergency": {
-      "running": "지난 로그 청크를 압축해 공간을 되찾는 중입니다(지우는 데이터 없음): {{done}}/{{total}}",
-      "done": "지난 로그 청크 {{count}}개를 압축해 {{freed}}를 확보했습니다. 지운 데이터는 없습니다.",
-      "dryRun": "시험 실행: 지난 로그 청크 {{count}}개를 압축할 수 있습니다. 바뀐 것은 없습니다(NPG_DISK_EMERGENCY_COMPRESS=dryrun).",
+      "running": "지난 로그를 압축해 공간을 되찾는 중입니다(삭제하는 데이터 없음): {{done}}/{{total}}",
+      "done": "지난 로그 묶음 {{count}}개를 압축해 {{freed}}를 확보했습니다. 삭제한 데이터는 없습니다.",
+      "dryRun": "시험 실행: 지난 로그 묶음 {{count}}개를 압축할 수 있습니다. 바뀐 것은 없습니다(NPG_DISK_EMERGENCY_COMPRESS=dryrun).",
       "off": "비상 압축이 꺼져 있습니다(NPG_DISK_EMERGENCY_COMPRESS=off). 공간을 직접 확보하세요.",
       "blocked": {
         "insufficient_space": "지난 로그를 안전하게 압축할 여유 공간이 없습니다. 공간을 직접 확보하세요.",
         "nothing_to_compress": "지난 로그는 이미 압축되어 있습니다. 공간을 직접 확보하세요.",
         "policy_running": "예약된 로그 압축이 지금 실행 중이라 1분 뒤 다시 시도합니다.",
-        "another_pass_running": "다른 작업이 로그 청크를 다시 쓰는 중이라 1분 뒤 다시 시도합니다.",
-        "chunks_busy": "지난 로그 청크를 다른 작업이 쓰고 있어 1분 뒤 다시 시도합니다.",
+        "another_pass_running": "다른 작업이 로그를 다시 쓰는 중이라 1분 뒤 다시 시도합니다.",
+        "chunks_busy": "지난 로그를 다른 작업이 쓰고 있어 1분 뒤 다시 시도합니다.",
         "db_disk_unmeasured": "데이터베이스 디스크를 측정하지 못해 압축하지 않았습니다.",
-        "compress_failed": "지난 로그 압축에 실패했습니다. API 컨테이너 로그를 확인하세요.",
+        "compress_failed": "지난 로그를 압축하지 못했습니다. API 컨테이너 로그를 확인하세요.",
         "error": "비상 압축이 중단되었습니다. API 컨테이너 로그를 확인하세요."
       }
     },
     "roles": {
       "db": "데이터베이스",
       "nginx_logs": "nginx 로그",
-      "archive": "원본 로그 보관소",
+      "archive": "원본 로그 보관 폴더",
       "backups": "백업",
       "docker": "Docker 이미지·컨테이너 로그"
     },
     "dbNotMeasured": "데이터베이스 디스크를 측정하지 못했습니다: {{reason}}",
     "dbReason": {
       "db_container_not_found": "NPG_DB_CONTAINER에 데이터베이스 컨테이너 이름을 지정하세요",
-      "db_external": "데이터베이스가 이 호스트에 없습니다",
-      "db_exec_failed": "데이터베이스 컨테이너에서 stat 실행에 실패했습니다",
+      "db_external": "데이터베이스가 이 서버에 없습니다",
+      "db_exec_failed": "데이터베이스 컨테이너에서 stat 명령을 실행하지 못했습니다",
       "docker_unavailable": "API에서 Docker에 접근할 수 없습니다"
     },
     "stalled": "응답이 없어 측정하지 못했습니다(네트워크 마운트 멈춤?): {{disks}}"
@@ -147,7 +146,7 @@
   "links": {
     "errorRate": "오류율 {{value}}% 로그 보기",
     "blockedRequests_other": "차단된 요청 {{count, number}}건 로그 보기",
-    "blockedIps_other": "차단된 고유 IP {{count, number}}개 로그 보기",
+    "blockedIps_other": "요청이 차단된 IP {{count, number}}개 로그 보기",
     "bannedIps_other": "차단된 IP {{count, number}}개 목록 보기",
     "hostLogs_other": "{{host}} 요청 {{count, number}}건 로그 보기",
     "ipLogs_other": "{{ip}} 요청 {{count, number}}건 로그 보기",
@@ -164,7 +163,7 @@
     "expiresIn": "{{count}}일 뒤 만료",
     "renewalFailed": "마지막 갱신 실패",
     "issueFailed": "발급 실패. 사이트가 아직 HTTPS로 열리지 않습니다.",
-    "backupFailed": "마지막 자동 백업이 실패했습니다",
+    "backupFailed": "마지막 자동 백업을 만들지 못했습니다",
     "surge": "최근 1시간 동안 {{formatted}}건을 차단했습니다",
     "usual": "평소에는 시간당 {{formatted}}건입니다",
     "kinds": {
@@ -188,7 +187,7 @@
     "proxyDown": "모든 사이트"
   },
   "firstHost": {
-    "title": "첫 사이트를 추가하세요",
+    "title": "첫 호스트를 추가하세요",
     "description": "도메인과 백엔드 주소만 있으면 됩니다. HTTPS는 NPG가 준비합니다. 밖에서 열리게 하려면 공유기에서 80번과 443번 포트를 이 서버로 전달하세요.",
     "action": "호스트 추가"
   }

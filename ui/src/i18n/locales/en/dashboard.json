@@ -1,19 +1,19 @@
 {
   "title": "Dashboard",
   "errors": {
-    "loadFailed": "Failed to load dashboard"
+    "loadFailed": "Could not load the dashboard."
   },
   "actions": {
-    "selfCheck": "Self Check",
+    "selfCheck": "Self-check",
     "refresh": "Refresh"
   },
   "status": {
-    "systemStatus": "System Status: {{status}}",
+    "systemStatus": "Self-check: {{status}}",
     "healthy": "Healthy",
     "unhealthy": "Unhealthy"
   },
   "hostResources": {
-    "title": "Host System Resources",
+    "title": "Server resources",
     "memory": "Memory",
     "disk": "Disk",
     "uptime": "Uptime",
@@ -23,50 +23,50 @@
     "showCharts": "Charts",
     "hideCharts": "Hide",
     "noData": "No history data available yet. Data is collected every 30 seconds.",
-    "timeRange": "Time Range"
+    "timeRange": "Time range"
   },
   "containers": {
-    "title": "Docker Containers",
+    "title": "Docker containers",
     "running": "{{healthy}} / {{total}} running",
     "cpu": "CPU",
     "memory": "Memory",
     "networkIo": "Network I/O",
-    "blockIo": "Block I/O",
+    "blockIo": "Disk I/O",
     "totalCpu": "Total CPU",
-    "totalMemory": "Total Memory",
+    "totalMemory": "Total memory",
     "cloudflareTunnel": "Cloudflare Tunnel",
     "storage": "Storage"
   },
   "stats": {
-    "blockedRequests": "Blocked Requests",
-    "blockedIps": "Blocked Unique IPs",
+    "blockedRequests": "Blocked requests",
+    "blockedIps": "IPs with blocked requests",
     "last24h": "Last 24 hours",
     "requests": "Requests",
-    "bandwidth": "Bandwidth",
-    "avgResponseTime": "Avg Response Time",
-    "errorRate": "Error Rate",
+    "bandwidth": "Data sent",
+    "avgResponseTime": "Average response time",
+    "errorRate": "Error rate",
     "errorRateHelp": "Share of the last 24 hours' requests answered with a 4xx or 5xx status (from the hourly totals). Requests NPG blocked (403, 429 …) and missing paths (404) count too, so a public server that scanners visit shows a high rate."
   },
   "security": {
     "title": "Security (24h)",
-    "wafBlocked": "WAF Blocked",
-    "rateLimited": "Rate Limited",
-    "botsBlocked": "Bots Blocked",
+    "wafBlocked": "WAF blocks",
+    "rateLimited": "Rate limit",
+    "botsBlocked": "Bot blocks",
     "bannedIps": "Banned IPs"
   },
   "hosts": {
-    "title": "Hosts Overview",
-    "proxyHosts": "Proxy Hosts",
-    "redirectHosts": "Redirect Hosts",
+    "title": "Hosts overview",
+    "proxyHosts": "Proxy hosts",
+    "redirectHosts": "Redirect hosts",
     "certificates": "Certificates",
-    "expiringSoon": "Expiring Soon"
+    "expiringSoon": "Expiring soon"
   },
   "topLists": {
-    "hostsTitle": "Top Hosts (24h)",
+    "hostsTitle": "Top hosts (24h)",
     "ipsTitle": "Top IPs (24h)",
-    "showLocalIPs": "Show local",
+    "showLocalIPs": "Show local IPs",
     "localBadge": "local",
-    "userAgentsTitle": "Top User Agents (24h)",
+    "userAgentsTitle": "Top User-Agents (24h)",
     "noData": "No traffic data yet",
     "categories": {
       "search_engine": "Search engine",
@@ -80,16 +80,15 @@
     }
   },
   "geo": {
-    "title": "Global Traffic (24h)",
+    "title": "Traffic by country (24h)",
     "subtitle": "Traffic by region",
-    "topCountries": "Top Countries (24h)",
-    "total": "Total: {{count}} requests",
+    "topCountries": "Top countries (24h)",
     "totalRequests": "Total: {{count}} requests",
-    "unknownTraffic": "LAN / Unknown",
+    "unknownTraffic": "Local or unknown",
     "showLogs": "Show access logs from {{country}}",
-    "intensity": "Intensity",
-    "low": "Low",
-    "high": "High",
+    "intensity": "Number of requests",
+    "low": "Few",
+    "high": "Many",
     "legendTotal": "Total requests",
     "regions": {
       "northAmerica": "North America",
@@ -105,26 +104,26 @@
   "storage": {
     "banner": {
       "low": "Disk space is running low",
-      "critical": "Disk space is critical",
-      "usage": "{{percent}}% used — {{free}} free of {{total}} on the disk holding {{roles}}",
+      "critical": "The disk is almost full",
+      "usage": "The disk holding {{roles}} is {{percent}}% full: {{free}} free of {{total}}.",
       "forecast": "Growing about {{growth}} a day; at this rate it is full in about {{days}} days.",
       "hint": "Logs are what fills a home server. Shorten log retention or add disk space before the database runs out of room.",
       "retentionLink": "Log retention",
       "alertsLink": "Disk alerts"
     },
     "emergency": {
-      "running": "Compressing older log chunks to win space back (nothing is deleted): {{done}}/{{total}}",
-      "done": "Compressed {{count}} older log chunk(s) and freed {{freed}}. Nothing was deleted.",
-      "dryRun": "Dry run: {{count}} older log chunk(s) could be compressed. Nothing was changed (NPG_DISK_EMERGENCY_COMPRESS=dryrun).",
+      "running": "Compressing older logs to win space back (nothing is deleted): {{done}}/{{total}}",
+      "done": "Compressed older logs (parts: {{count}}) and freed {{freed}}. Nothing was deleted.",
+      "dryRun": "Dry run: older logs could be compressed (parts: {{count}}). Nothing was changed (NPG_DISK_EMERGENCY_COMPRESS=dryrun).",
       "off": "Emergency compression is turned off (NPG_DISK_EMERGENCY_COMPRESS=off). Free some space by hand.",
       "blocked": {
         "insufficient_space": "Too little free space to compress older logs safely. Free some space by hand.",
         "nothing_to_compress": "Older logs are already compressed. Free some space by hand.",
         "policy_running": "The scheduled log compression is running right now; trying again in a minute.",
-        "another_pass_running": "Another job is rewriting log chunks right now; trying again in a minute.",
-        "chunks_busy": "The older log chunks are busy with another job; trying again in a minute.",
+        "another_pass_running": "Another job is rewriting logs right now; trying again in a minute.",
+        "chunks_busy": "The older logs are busy with another job; trying again in a minute.",
         "db_disk_unmeasured": "The database disk could not be measured, so nothing was compressed.",
-        "compress_failed": "Compressing older logs failed. See the API container log.",
+        "compress_failed": "Could not compress older logs. See the API container log.",
         "error": "Emergency compression stopped. See the API container log."
       }
     },
@@ -138,7 +137,7 @@
     "dbNotMeasured": "Database disk not measured: {{reason}}",
     "dbReason": {
       "db_container_not_found": "set NPG_DB_CONTAINER to your database container's name",
-      "db_external": "the database is not on this host",
+      "db_external": "the database is not on this server",
       "db_exec_failed": "running stat in the database container failed",
       "docker_unavailable": "Docker is not reachable from the API"
     },
@@ -148,8 +147,8 @@
     "errorRate": "Error rate {{value}}%: view logs",
     "blockedRequests_one": "View logs of {{count, number}} blocked request",
     "blockedRequests_other": "View logs of {{count, number}} blocked requests",
-    "blockedIps_one": "View logs of {{count, number}} blocked unique IP",
-    "blockedIps_other": "View logs of {{count, number}} blocked unique IPs",
+    "blockedIps_one": "View logs of {{count, number}} IP with blocked requests",
+    "blockedIps_other": "View logs of {{count, number}} IPs with blocked requests",
     "bannedIps_one": "View {{count, number}} banned IP",
     "bannedIps_other": "View {{count, number}} banned IPs",
     "hostLogs_one": "View logs of {{count, number}} request to {{host}}",
@@ -196,7 +195,7 @@
     "proxyDown": "All sites"
   },
   "firstHost": {
-    "title": "Add your first site",
+    "title": "Add your first host",
     "description": "A domain and a backend address are enough, and NPG takes care of HTTPS. To open it from outside, forward ports 80 and 443 on your router to this server.",
     "action": "Add host"
   }

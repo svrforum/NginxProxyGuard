@@ -1,31 +1,28 @@
 {
   "title": "Settings",
-  "general": {
-    "title": "General Settings"
-  },
   "security": {
-    "title": "Security Settings",
+    "title": "Security settings",
     "globalDdosProtection": {
-      "title": "Global DDoS Protection",
-      "enabled": "Enable Global DDoS Protection"
+      "title": "DDoS protection",
+      "enabled": "Turn on DDoS protection"
     },
     "directIpAccess": {
-      "title": "Direct IP Access"
+      "title": "Direct IP access"
     },
     "failedLoginProtection": {
-      "title": "Failed Login Protection",
-      "enabled": "Enable Failed Login Protection"
+      "title": "Failed login protection",
+      "enabled": "Turn on failed login protection"
     },
     "twoFactor": {
-      "title": "Two-Factor Authentication",
-      "enabled": "Enable 2FA"
+      "title": "Two-factor authentication",
+      "enabled": "Turn on 2FA"
     },
     "apiTokens": {
-      "title": "API Tokens"
+      "title": "API tokens"
     }
   },
   "geoip": {
-    "title": "GeoIP Settings",
+    "title": "GeoIP settings",
     "maxmind": {
       "title": "MaxMind GeoIP"
     },
@@ -33,40 +30,40 @@
       "title": "Database"
     },
     "test": {
-      "title": "IP Test"
+      "title": "IP test"
     }
   },
   "waf": {
-    "title": "WAF Settings",
+    "title": "WAF settings",
     "globalSettings": {
-      "title": "Global Settings",
-      "enabled": "Enable Global WAF"
+      "title": "Host defaults",
+      "enabled": "WAF on all hosts"
     },
     "rules": {
       "title": "Rules"
     },
     "exclusions": {
-      "title": "Exclusions"
+      "title": "Exceptions"
     },
     "logs": {
-      "title": "WAF Logs"
+      "title": "WAF events"
     }
   },
   "system": {
-    "title": "System Settings",
+    "title": "System settings",
     "tabs": {
-      "acme": "SSL/ACME"
+      "acme": "Certificate issuing"
     },
     "systemlogs": {
-      "title": "System Log Collection",
-      "description": "Configure which logs are collected from the system containers. Reducing log level can improve performance.",
-      "retentionHint": "How long collected system logs are kept is set in <maint>Settings › Maintenance</maint>.",
+      "title": "System log collection",
+      "description": "Choose which container logs NPG stores. They appear in Logs › System log.",
+      "retentionHint": "How long system logs are kept is set in <maint>Settings › Log retention</maint>.",
       "enable": {
-        "label": "Enable System Log Collection",
-        "description": "Collect logs from docker containers"
+        "label": "Collect system logs",
+        "description": "Collects logs from the Docker containers"
       },
       "levels": {
-        "title": "Container Log Levels",
+        "title": "Container log levels",
         "debug": "Debug",
         "info": "Info",
         "warn": "Warning",
@@ -74,59 +71,59 @@
         "fatal": "Fatal"
       },
       "exclude": {
-        "label": "Exclude Patterns",
-        "count": "{{count}} patterns",
-        "detailDescription": "Log messages matching these patterns (regex) will be ignored. One pattern per line.",
-        "placeholder": "^/health\nHEAD /"
+        "label": "Logs to leave out",
+        "count": "Lines: {{count}}",
+        "detailDescription": "Logs that contain one of these texts are not stored. One per line, case-sensitive.",
+        "placeholder": "/health\nHEAD /"
       },
       "help": {
-        "levels": "Log Level Settings:\n- Debug: Detailed debug logs (High volume)\n- Info: General information (Recommended)\n- Warn: Warnings only\n- Error: Errors only (Low volume)\n\nHigher levels reduce the amount of logs collected.",
-        "exclude": "Use Regular Expressions (Regex) to exclude specific log lines.\nExample:\n^/health - Exclude logs starting with /health\nHEAD / - Exclude HEAD requests\n\nEnter one pattern per line."
+        "levels": "Stores the level you pick and everything more serious. \"Warning\" keeps warnings, errors and fatal. \"Info\" is enough for most.",
+        "exclude": "For example, \"/health\" leaves out every log that contains /health. A regex does not work here."
       }
     },
     "buttons": {
-      "save": "Save Changes",
-      "saving": "Saving...",
-      "updateNow": "Update Now",
-      "updating": "Updating...",
+      "save": "Save",
+      "saving": "Saving…",
+      "updateNow": "Update now",
+      "updating": "Updating…",
       "view": "View",
       "hide": "Hide",
       "test": {
-        "testing": "Testing..."
+        "testing": "Checking…"
       }
     },
     "geoip": {
-      "saveSuccess": "GeoIP settings saved successfully.",
-      "saveFailed": "Save failed: {{error}}",
-      "updateStarted": "GeoIP database update started.",
-      "updateFailed": "Update failed: {{error}}",
+      "saveSuccess": "Saved.",
+      "saveFailed": "Could not save: {{error}}",
+      "updateStarted": "Downloading the database. This can take a few minutes.",
+      "updateFailed": "Could not update: {{error}}",
       "status": {
-        "title": "GeoIP Status",
-        "active": "GeoIP database is active.",
-        "inactive": "GeoIP is inactive. Please configure MaxMind license key.",
+        "title": "GeoIP status",
+        "active": "The GeoIP database is in use.",
+        "inactive": "To use country restriction, enter your MaxMind account ID and license key below and turn on GeoIP.",
         "error": "GeoIP database error",
-        "updating": "Updating GeoIP database...",
+        "updating": "Updating the GeoIP database…",
         "lastUpdated": " (Updated: {{date}})",
         "countryDb": "Country DB",
         "asnDb": "ASN DB"
       },
       "enable": {
-        "label": "Enable GeoIP",
-        "description": "Enabling GeoIP allows country-based access control and location information in logs."
+        "label": "Turn on GeoIP",
+        "description": "The database behind country restriction and the countries shown in logs. It needs a free MaxMind account."
       },
       "account": {
-        "idLabel": "MaxMind Account ID",
-        "idPlaceholder": "Enter MaxMind Account ID",
-        "keyLabel": "MaxMind License Key",
-        "keyPlaceholder": "Enter MaxMind License Key",
+        "idLabel": "MaxMind account ID",
+        "idPlaceholder": "Enter your MaxMind account ID",
+        "keyLabel": "MaxMind license key",
+        "keyPlaceholder": "Enter your MaxMind license key",
         "createAccount": "Create free MaxMind account →",
         "keyHelp": "You can generate a license key in your MaxMind account settings."
       },
       "autoUpdate": {
-        "title": "Auto Update Settings",
-        "enableLabel": "Auto Update",
-        "enableDescription": "Automatically update GeoIP database.",
-        "intervalLabel": "Update Interval",
+        "title": "Automatic update settings",
+        "enableLabel": "Automatic updates",
+        "enableDescription": "Fetches a new database at the interval below.",
+        "intervalLabel": "Update interval",
         "intervals": {
           "daily": "Daily",
           "weekly": "Weekly",
@@ -134,7 +131,7 @@
         }
       },
       "history": {
-        "title": "Update History",
+        "title": "Update history",
         "date": "Date",
         "trigger": "Trigger",
         "status": "Status",
@@ -150,195 +147,179 @@
       }
     },
     "acme": {
-      "saveSuccess": "SSL/ACME settings saved successfully.",
-      "saveFailed": "Save failed: {{error}}",
-      "status": {
-        "disabled": "ACME Disabled"
-      },
+      "saveSuccess": "Saved.",
+      "saveFailed": "Could not save: {{error}}",
+      "status": {},
       "enable": {
-        "description": "Automatically issue and renew free SSL certificates."
+        "description": "Gets free Let's Encrypt certificates and renews them automatically."
       },
       "email": {
-        "label": "ACME Email",
+        "label": "Email",
         "placeholder": "admin@example.com",
-        "help": "Used for certificate expiration notifications and account recovery. Recommended by Let's Encrypt."
+        "help": "Registered with your Let's Encrypt account. Certificates are issued without it too."
       },
       "staging": {
-        "label": "Use Staging Server (Test)",
-        "description": "Use staging server to avoid Let's Encrypt rate limits during testing. Disable for production."
+        "label": "Get test certificates (staging)",
+        "description": "For testing only. Browsers do not trust these certificates and show a warning."
       },
       "autoRenew": {
-        "title": "Auto Renew Settings",
-        "daysBeforeLabel": "Renew Before (Days)",
-        "daysBeforeHelp": "days before",
+        "title": "Automatic renewal settings",
+        "daysBeforeLabel": "When to renew",
+        "daysBeforeHelp": "days before expiry",
         "help": "Recommended: 30 days (Let's Encrypt certificates are valid for 90 days)",
         "perCertificate": "Automatic renewal is switched on or off for each certificate. This sets when it happens."
       },
-      "testButton": "Test ACME Settings",
+      "testButton": "Check the saved email",
       "testResult": {
-        "ok": "ACME configuration is valid.",
-        "pending": "ACME email is not configured. Some certificate authorities require an email."
+        "ok": "An email address is saved. Issuing a certificate was not tested.",
+        "pending": "No email address is saved. Certificates are issued without one too."
       }
     },
     "botfilter": {
       "defaults": {
-        "title": "Bot Filter Defaults",
-        "description": "Define default Bot Filter settings for newly created Proxy Hosts. Each Proxy Host can be configured individually."
+        "title": "Which hosts this applies to",
+        "description": "These bots are blocked only on hosts with bot blocking on. Turn it on in Host defaults › Bots or on the Security tab of a host."
       },
       "options": {
-        "title": "Default Bot Filter Options",
         "allowSearchEngines": {
-          "description": "Always allow search engine crawlers like Google, Bing, Yahoo, Baidu. Essential for SEO."
+          "description": "User-Agents that contain one of these texts count as search engines. One per line, up to 100. Left empty, the built-in list is used."
         },
         "challengeSuspicious": {
-          "label": "Suspicious clients",
-          "description": "Hosts with \"block suspicious clients\" on in the bot filter block the User-Agents in this list."
+          "label": "Scripts and tools",
+          "description": "Blocked on hosts with \"Block scripts and tools\" on."
         }
       },
       "customAgents": {
-        "description": "Additional User-Agent patterns to block. One per line."
+        "description": "Blocks User-Agents that contain one of these texts. One per line, up to 100. Left empty, the built-in list is used."
       },
       "lists": {
-        "title": "Bot List Management",
-        "description": "The lists below are used globally across all Proxy Hosts. Enter one User-Agent pattern per line.",
+        "description": "The lists bot blocking uses on every host. Changes apply as soon as you save.",
         "badBots": {
-          "label": "Bad Bot List",
-          "description": "Patterns for bad bots to block (scrapers, spammers, etc.)",
-          "placeholder": "AhrefsBot\nSemrushBot\nMJ12bot\n..."
+          "label": "Bad bots",
+          "description": "Scrapers, spam bots and vulnerability scanners",
+          "placeholder": "AhrefsBot\nSemrushBot\nMJ12bot\n…"
         },
         "aiBots": {
-          "label": "AI Bot List",
-          "description": "Patterns for AI crawlers (GPTBot, ClaudeBot, etc.)",
-          "placeholder": "GPTBot\nChatGPT-User\nClaudeBot\n..."
+          "label": "AI bots",
+          "description": "Crawlers for AI training (GPTBot, ClaudeBot and others)",
+          "placeholder": "GPTBot\nChatGPT-User\nClaudeBot\n…"
         },
         "searchEngines": {
-          "label": "Search Engine List",
-          "description": "Patterns for search engine bots to always allow for SEO",
-          "placeholder": "Googlebot\nBingbot\nDuckDuckBot\n..."
+          "label": "Search engines",
+          "description": "Not blocked on hosts with \"Allow search engines\" on.",
+          "placeholder": "Googlebot\nBingbot\nDuckDuckBot\n…"
         },
         "suspicious": {
-          "placeholder": "curl\nwget\npython-requests\n..."
+          "placeholder": "curl\nwget\npython-requests\n…"
         },
-        "patternCount": "{{count}} patterns"
+        "patternCount": "Lines: {{count}}"
       },
-      "summary": {
-        "title": "Current Defaults Summary"
-      }
+      "summary": {}
     },
     "waf": {
-      "title": "WAF Auto-Ban",
-      "description": "Manage automatic IP banning and global trusted IP settings.",
-      "status": {
-        "title": "WAF Auto-Ban Status"
-      },
+      "description": "Ban IPs that keep attacking, and list the IPs you trust.",
+      "status": {},
       "enable": {
-        "label": "WAF Auto IP Ban",
-        "description": "Automatically ban IPs when WAF events exceed the threshold."
+        "label": "WAF auto-ban",
+        "description": "Bans IPs that keep setting off the WAF, on all hosts."
       },
       "config": {
-        "title": "Auto-Ban Configuration",
+        "title": "Auto-ban settings",
         "threshold": {
-          "label": "Ban Threshold (WAF Events)",
-          "description": "Ban IP if more than this number of WAF events occur within the detection window."
+          "label": "WAF hits",
+          "description": "Bans an IP once it has this many hits within the set time."
         },
         "window": {
-          "label": "Detection Window (Seconds)",
-          "description": "Time window to aggregate WAF events. (Default: 300s = 5m)"
+          "label": "Within (seconds)",
+          "description": "Only hits within this time count. The default is 300 seconds (5 minutes)."
         },
         "duration": {
-          "label": "Ban Duration (Seconds)",
-          "description": "Duration to ban the IP. 0 means permanent ban. (Default: 3600s = 1h)",
+          "label": "Ban duration",
+          "description": "The ban ends by itself after this time. The default is 1 hour.",
           "custom": "Custom (seconds)",
           "secondsPlaceholder": "seconds, 0 = permanent"
         }
       },
       "info": {
         "title": "How it works",
-        "description": "If blocked requests (SQL Injection, XSS, etc.) from WAF exceed the set threshold, the IP will be automatically blocked. Blocked IPs can be managed in Blocking → Banned IPs."
+        "description": "Only requests to hosts whose WAF is set to \"Blocking\" count, not those set to \"Log only\". See and undo bans in Blocking › Banned IPs."
       },
       "trustedIps": {
-        "title": "Global Trusted IPs",
-        "description": "IPs that bypass per-host perimeter controls (geo restriction, access lists, bot filter, rate limiting) and are never automatically banned (Fail2ban, WAF Auto-Ban, IP bans). By default they do NOT bypass WAF rules or exploit/scanner blocking, but the option below lets you also bypass the WAF (ModSecurity).",
-        "help": "Add internal network ranges, monitoring systems, or trusted service IPs. These addresses bypass per-host perimeter controls (geo restriction, access lists, bot filter, rate limiting), are excluded from automatic banning (Fail2ban, WAF Auto-Ban), and are removed from the banned IP list in nginx configs. By default they still pass through WAF rules and exploit/scanner detection, so a compromised trusted host cannot proxy attacks to the backend. If needed, the option below also disables WAF (ModSecurity) inspection for these IPs. Supports IPv4, IPv6, and CIDR notation.",
-        "placeholder": "# Internal network\n192.168.1.0/24\n10.0.0.0/8\n# Monitoring server\n203.0.113.50",
-        "format": "One IP or CIDR per line. Lines starting with # are comments. Supports IPv4, IPv6, and CIDR. A new line that is not an IP address is refused when you save; put domains in the domain field below.",
+        "title": "Trusted IPs",
+        "description": "IPs you trust, such as your own devices. No host bans them, but requests that look like attacks are still stopped.",
+        "help": "They skip country, cloud and bot blocking, bans, blocklists, the rate limit, access lists and the maintenance page. The WAF, exploit blocking, blocked paths and most logins still apply.",
+        "placeholder": "# local network\n192.168.0.0/24\n# monitoring server\n192.0.2.50",
+        "format": "One IP (IPv4 or IPv6) or CIDR range per line. Lines starting with # are comments. Put domains in the domain field below.",
         "bypassWaf": {
-          "label": "Trusted IPs also bypass the WAF (ModSecurity)",
-          "description": "When enabled, requests from the trusted IPs above skip ModSecurity / OWASP CRS WAF inspection entirely. Off by default.",
-          "help": "Advanced option. When enabled, the ModSecurity rule engine is turned off for all requests from the trusted IPs above (the full WAF is skipped). Use this only when legitimate traffic from a trusted host is being blocked by WAF false positives. It does not affect nginx-level rules such as exploit/scanner blocking (block_exploits) or the bot filter.",
-          "warning": "WAF protection is fully disabled for these IPs. Only add addresses you truly trust — if such a host is compromised, attacks can reach your backend without WAF inspection."
+          "label": "Trusted IPs also skip the attack check (WAF)",
+          "description": "When on, the WAF does not check requests from the IPs above. Off by default.",
+          "help": "Turn this on only when the WAF keeps stopping normal requests from your own devices. Exploit blocking and blocked paths still apply, and addresses added as a domain are still checked.",
+          "warning": "Requests from these IPs are not checked for attacks. If such a device is hacked, its attacks can reach your backend, so list only the IPs you need."
         }
       }
     },
     "maintenance": {
-      "title": "Maintenance Settings",
-      "description": "Manage how long logs and dashboard statistics are kept, and clear raw copies out of old logs.",
-      "loadFailed": "Could not load the maintenance settings",
+      "description": "Set how long logs and statistics are kept.",
+      "loadFailed": "Could not load the log retention settings",
       "retention": {
-        "title": "Log Retention Settings",
-        "description": "Set retention period for each log type. Logs older than this period will be automatically deleted.",
+        "title": "Log retention settings",
+        "description": "Logs past their retention are deleted automatically every day.",
         "logs": "Access, WAF and error logs",
-        "logsDesc": "The three are stored together and deleted together after this period. Also applies to challenge (CAPTCHA) records.",
-        "system": "System Logs",
+        "logsDesc": "Stored together and deleted together. Also applies to the TCP/UDP log and the CAPTCHA records.",
+        "system": "System log",
         "systemDesc": "System and Docker container logs",
-        "audit": "Admin Audit",
-        "auditDesc": "Administrator activity audit logs (for compliance)",
+        "audit": "Audit log",
+        "auditDesc": "Who changed what in this panel",
         "days": "days",
         "years": "years",
         "months": "months"
       },
       "presets": {
-        "label": "Quick Presets:",
+        "label": "Quick presets:",
         "default": "Default",
-        "extended": "Extended",
-        "minimal": "Minimal"
+        "extended": "Access log 1 year",
+        "minimal": "Access log 30 days"
       },
       "other": {
-        "title": "Other Data Retention",
+        "title": "Other data",
         "stats": {
-          "label": "Dashboard Stats Retention",
-          "description": "Dashboard charts and summary statistics data"
+          "label": "Dashboard statistics retention",
+          "description": "Figures for the dashboard and traffic page"
         },
-        "count": "files",
-        "backupHint": "Automatic backup settings can be managed in Settings → Backups."
+        "backupHint": "Automatic backups are set in Settings › Backups."
       },
-      "backup": {
-        "title": "Auto Backup"
-      },
+      "backup": {},
       "rawlogs": {
-        "title": "Raw Log File Storage",
-        "estimate": {
-          "title": "Estimated Max Disk Usage"
-        }
+        "estimate": {}
       },
       "rawReclaim": {
-        "title": "Raw log copies in old compressed logs",
-        "description": "Frees disk space by removing the raw copies (raw_log) of access and error lines kept in compressed log history older than two days. The columns used for analysis and the WAF event records stay. Days are processed one at a time; queries for the day being processed may wait up to about a minute.",
+        "title": "Delete raw copies in old logs",
+        "description": "Older versions stored a second, raw copy (raw_log) of each access and error line. Deleting it from logs older than two days frees disk space; the log pages, the statistics and the WAF events stay the same.",
         "irreversible": "This cannot be undone. The confirmation lists what is removed.",
-        "estimate": "Reclaimable (estimate)",
-        "estimateDays": "across {{count}} day(s)",
+        "estimate": "Space to free (estimate)",
+        "estimateDays": "Days: {{count}}",
         "estimating": "Measuring…",
         "estimateNone": "No raw copies left to remove",
         "modsecKept": "WAF event records kept",
-        "modsecKeptHint": "WAF (ModSecurity) events keep their raw records; the rule detail view needs them",
+        "modsecKeptHint": "The details of a WAF event need them.",
         "freeSpace": "Free on the database disk",
         "required": "Next day needs {{size}}",
         "freeUnknownShort": "Unknown",
         "progress": "Progress",
         "progressDays": "{{done}} of {{total}} days done",
-        "reclaimed": "{{size}} reclaimed",
+        "reclaimed": "{{size}} freed",
         "remaining": "{{size}} of raw copies left",
-        "skipped": "{{count}} skipped",
-        "failedDays": "{{count}} failed (tried once more when the reclaim is started again)",
+        "skipped": "Skipped: {{count}}",
+        "failedDays": "Failed: {{count}} (tried once more on the next start)",
         "current": "Working on {{day}}",
         "since": "since {{time}}",
         "preparing": "Preparing…",
         "steps": {
-          "waiting_disk": "Waiting: the database disk is critical, so emergency compression goes first",
+          "waiting_disk": "Waiting: the database disk is critical, so emergency compression goes first.",
           "waiting_lock": "Waiting for another compression job to finish",
-          "nulling": "Removing the raw copies",
-          "waiting": "Waiting for transactions older than the removal to end",
-          "vacuum": "Returning the space (VACUUM FULL); queries for this day wait meanwhile",
+          "nulling": "Deleting the raw copies",
+          "waiting": "Waiting for earlier database work to finish",
+          "vacuum": "Freeing the disk space (VACUUM FULL). Logs of this day may open slowly meanwhile.",
           "pausing": "Pausing before the next day"
         },
         "status": {
@@ -348,7 +329,7 @@
           "done": "Done",
           "failed": "Stopped"
         },
-        "resumeAt": "The API restarted; continuing at {{time}}",
+        "resumeAt": "NPG restarted. The work goes on at {{time}}.",
         "lastError": "Last error",
         "freeUnknown": "Cannot start: the free space on the database disk cannot be measured (the disk guard is off via NPG_DISK_GUARD_DISABLED, or the database container was not found).",
         "needSpace": "Not enough free space: the next day needs {{required}}, and {{free}} is free.",
@@ -356,26 +337,26 @@
         "unsupportedReasons": {
           "timescaledb_missing": "TimescaleDB is not installed.",
           "catalog_changed": "TimescaleDB's internal catalog is not as expected, so this cannot run safely.",
-          "not_hypertable": "The log table is not a hypertable.",
-          "compression_disabled": "Log compression is not enabled.",
+          "not_hypertable": "The logs are not in a TimescaleDB hypertable yet.",
+          "compression_disabled": "Log compression is off.",
           "segmentby_without_log_type": "Logs are not compressed by log type."
         },
-        "start": "Start",
+        "start": "Start deleting",
         "resume": "Continue",
         "stop": "Pause",
         "starting": "Starting…",
         "stopping": "Pausing…",
-        "readOnly": "Starting or pausing needs the settings write permission.",
+        "readOnly": "Starting or pausing needs the permission to change settings.",
         "confirm": {
           "title": "Permanently delete the raw copies?",
-          "intro": "This removes the raw copy (raw_log) of every access and error line from compressed log history in the database. It cannot be undone.",
-          "removedTitle": "What only the raw line held, with no column of its own, is lost from the database copy:",
-          "removedUser": "Basic-auth user name ($remote_user)",
-          "removedTimings": "Upstream connect and header timings",
+          "intro": "This deletes the raw copy (raw_log) of old access and error lines from the database. It cannot be undone.",
+          "removedTitle": "Lost, because only the raw copy held it:",
+          "removedUser": "Basic auth username ($remote_user)",
+          "removedTimings": "Backend connect and first-response times",
           "removedAsn": "The ASN value nginx logged",
           "removedPrefix": "The error-line prefix (time, level, process)",
-          "kept": "Kept: every column used for analysis (time, host, IP, URI, status, country, …) and the WAF event records.",
-          "files": "The verbatim lines remain only in the raw log files, for those files' retention.",
+          "kept": "Everything the log pages show stays (time, host, IP, path, status, country and more), and so do the WAF events.",
+          "files": "The raw lines then exist only in the raw log files, for as long as those are kept.",
           "wait": "Days are processed one at a time; queries for the day being processed may wait up to about a minute.",
           "maxChunks": "Days to process this time",
           "maxChunksHint": "Leave empty to process every eligible day. You can try one day first.",
@@ -386,538 +367,512 @@
           "unsupported": "Not available on this database.",
           "free_space_unknown": "Not started: the free space on the database disk cannot be measured.",
           "insufficient_space": "Not started: not enough free space. See the space needed below.",
-          "generic": "The request failed: {{message}}"
+          "generic": "Could not do that: {{message}}"
         }
       }
     },
-    "logfiles": {
-      "status": {
-        "title": "Raw Log File Status"
-      },
-      "list": {
-        "title": "Log File List",
-        "empty": "No log files"
-      },
-      "modal": {
-        "empty": "(Empty File)",
-        "delete": {
-          "title": "Delete File"
-        }
-      }
-    },
-    "nginx": {
-      "title": "Nginx"
-    },
+    "nginx": {},
     "update": {
       "title": "Updates",
-      "currentVersion": "Current Version",
-      "latestVersion": "Latest Version",
-      "checkUpdate": "Check for Updates",
+      "currentVersion": "Current version",
+      "latestVersion": "Latest version",
+      "checkUpdate": "Check for updates",
       "upToDate": "Up to date",
       "description": "Compares your installed version with the latest release. Updates are applied manually (no auto-update).",
       "newVersionAvailable": "New version {{version}} available",
       "releaseNotes": "View release notes",
       "guidance": "To update, run this on your server:",
-      "checkFailed": "Update check failed — please try again later",
-      "checking": "Checking..."
+      "checkFailed": "Could not check for a new version. Try again later.",
+      "checking": "Checking…"
     }
   },
   "backup": {
-    "title": "Backup & Restore",
+    "title": "Backup and restore",
     "create": {
-      "title": "Create Backup"
+      "title": "Create backup"
     },
     "restore": {
       "title": "Restore"
     },
     "history": {
-      "title": "Backup History"
+      "title": "Backup history"
     },
     "schedule": {
-      "title": "Automatic Backup",
-      "enabled": "Enable Automatic Backup"
+      "title": "Automatic backup",
+      "enabled": "Turn on automatic backup"
     }
   },
   "captcha": {
-    "title": "CAPTCHA Challenge Settings",
-    "description": "Configure the CAPTCHA provider used by per-host Challenge Mode. After enabling this, open each proxy host's Security → GeoIP tab and turn on 'Challenge Mode' to actually show the CAPTCHA page.",
+    "description": "Choose the CAPTCHA shown in place of a block page to visitors stopped by country or cloud blocking.",
     "enable": {
-      "label": "Enable CAPTCHA Provider",
-      "description": "This only configures the provider (Turnstile / reCAPTCHA). A visitor will only see the CAPTCHA if the proxy host has GeoIP → Challenge Mode enabled. Otherwise, geo-blocked visitors are shown the 403 page."
+      "label": "Turn on CAPTCHA",
+      "description": "This alone shows nothing. Also turn on \"CAPTCHA instead of blocking\" under country restriction or cloud blocking."
     },
     "stats": {
-      "title": "Challenge Statistics (24h)",
-      "total": "Total Challenges",
+      "title": "CAPTCHA statistics (24h)",
+      "total": "CAPTCHA attempts (24h)",
       "passed": "Passed",
       "failed": "Failed",
-      "activeTokens": "Active Tokens"
+      "activeTokens": "Passes still valid"
     },
     "provider": {
-      "title": "CAPTCHA Provider",
-      "subTitle": "CAPTCHA Provider",
-      "recaptcha_v2": "Google reCAPTCHA v2 (Checkbox)",
-      "recaptcha_v3": "Google reCAPTCHA v3 (Score based)",
+      "title": "CAPTCHA provider",
+      "subTitle": "CAPTCHA provider",
+      "recaptcha_v2": "Google reCAPTCHA v2 (checkbox)",
+      "recaptcha_v3": "Google reCAPTCHA v3 (score)",
       "turnstile": "Cloudflare Turnstile",
       "help": {
-        "recaptcha_v3": "reCAPTCHA v3 detects bots based on a score without user interaction.",
+        "recaptcha_v3": "Visitors click nothing. Google gives each one a score that tells bots apart.",
         "turnstile": "Cloudflare Turnstile is a free, privacy-friendly CAPTCHA.",
         "recaptcha_v2": "reCAPTCHA v2 shows the \"I am not a robot\" checkbox."
       },
-      "links": "Get CAPTCHA Keys:"
+      "links": "Get CAPTCHA keys:"
     },
     "keys": {
-      "siteKey": "Site Key",
-      "siteKeyDesc": "Site Key issued by the CAPTCHA provider.",
-      "secretKey": "Secret Key",
-      "secretKeyDesc": "Secret Key issued by the CAPTCHA provider.",
-      "secretKeySet": "Secret Key is already set. Enter a new value to change it.",
+      "siteKey": "Site key",
+      "siteKeyDesc": "The site key your CAPTCHA provider gave you.",
+      "secretKey": "Secret key",
+      "secretKeyDesc": "The secret key your CAPTCHA provider gave you.",
+      "secretKeySet": "A secret key is saved. Enter a new one to change it.",
       "siteKeyPlaceholder": "Your site key",
       "secretKeyPlaceholder": "Your secret key"
     },
     "recaptcha": {
-      "score": "Minimum Score (0.0 - 1.0)",
+      "score": "Minimum score (0.0 - 1.0)",
       "scoreDesc": "Requests below this score are considered bots. 0.5 is the recommended default."
     },
     "tokenValidity": {
-      "label": "Token Validity (seconds)",
-      "desc": "Time duration access is allowed after passing CAPTCHA. (Default: 86400s = 24h)"
+      "label": "Pass valid for (seconds)",
+      "desc": "A visitor who passed is not asked again for this long. The default is 86400 seconds (24 hours)."
     },
     "appearance": {
-      "title": "Challenge Page Appearance",
-      "pageTitle": "Page Title",
+      "title": "CAPTCHA page",
+      "pageTitle": "Browser tab title",
       "theme": "Theme",
-      "message": "Page Message",
-      "messageDesc": "Message displayed above the CAPTCHA.",
-      "pageTitlePlaceholder": "Security Check",
+      "message": "Page message",
+      "messageDesc": "Visitors do not see this at present. The page shows its built-in text in their language.",
+      "pageTitlePlaceholder": "Are you human?",
       "themeLight": "Light",
       "themeDark": "Dark",
-      "messagePlaceholder": "Please complete the security check to continue."
+      "messagePlaceholder": "Complete the check below to continue."
     },
     "messages": {
-      "saveSuccess": "CAPTCHA settings saved successfully."
+      "saveSuccess": "Saved."
     }
   },
   "messages": {
-    "saveSuccess": "Settings saved",
-    "saveFailed": "Failed to save settings"
+    "saveSuccess": "Saved.",
+    "saveFailed": "Could not save"
   },
   "global": {
-    "title": "Global Settings",
-    "description": "Settings for nginx as a whole. Saving reloads nginx.",
-    "loadFailed": "Could not load the global settings",
+    "title": "nginx settings",
+    "description": "nginx settings shared by all hosts. They apply as soon as you save.",
+    "loadFailed": "Could not load the nginx settings",
     "buttons": {
-      "reset": "Reset to Defaults",
-      "save": "Save Changes",
-      "saving": "Saving...",
-      "resetConfirm": "Reset all global settings to defaults?",
-      "resetConfirmBody": "Every value returns to its default and nginx reloads right away. The current values cannot be restored.",
-      "resetDone": "Global settings were reset to their defaults.",
+      "reset": "Reset to defaults",
+      "save": "Save",
+      "saving": "Saving…",
+      "resetConfirm": "Reset all nginx settings to their defaults?",
+      "resetConfirmBody": "Your custom nginx configuration is deleted too, and this applies at once. The current values cannot be restored.",
+      "resetDone": "The nginx settings are back to their defaults.",
       "resetFailed": "Could not reset to defaults"
     },
-    "presets": {
-      "title": "Quick Presets"
-    },
+    "presets": {},
     "tabs": {
       "worker": "Worker",
       "http": "HTTP",
       "performance": "Performance",
       "compression": "Compression",
-      "ssl": "SSL/TLS",
+      "ssl": "HTTPS",
       "timeout": "Timeouts",
       "advanced": "Advanced"
     },
     "performance": {
       "buffer": {
-        "title": "Proxy Buffer Settings",
-        "description": "Configure how responses from upstream servers are buffered. Proper buffer sizing balances memory usage and performance.",
-        "useNginxDefault": "Use nginx default (on)",
-        "bufferingOn": "On (buffer responses)",
-        "bufferingOff": "Off (stream directly)",
-        "bufferingOffCacheNote": "With this off, hosts that have caching enabled store nothing. Set Proxy Buffering to \"On\" on those hosts.",
-        "requestBufferingOn": "On (buffer entire request)",
-        "requestBufferingOff": "Off (stream to upstream)"
+        "title": "Proxy buffers",
+        "description": "Where NPG holds a backend response before it goes to the visitor. If unsure, leave these as they are.",
+        "useNginxDefault": "nginx default (on)",
+        "bufferingOn": "On (sent in larger pieces)",
+        "bufferingOff": "Off (sent as it arrives)",
+        "bufferingOffCacheNote": "With this off, hosts that have caching on store nothing. Turn \"Proxy buffering\" on in the Performance tab of those hosts.",
+        "requestBufferingOn": "On (received whole, then sent)",
+        "requestBufferingOff": "Off (passed on as it arrives)"
       },
       "openFileCache": {
-        "title": "Open File Cache"
+        "title": "Open file cache"
       },
-      "tips": "Tip: If proxy buffer size is too small, responses will be written to temporary files, causing disk I/O. Increasing buffer size improves performance for large responses. Open File Cache caches file descriptors for static files to improve performance."
+      "tips": "With small buffers, a large response is kept on disk for a moment. If you serve many of them and the disk is busy, try larger buffers."
     },
     "fields": {
       "worker_processes": {
-        "label": "Worker Processes",
-        "description": "Number of worker processes handling requests. 0 = auto-detect based on CPU cores. Higher values improve concurrency."
+        "label": "Worker processes",
+        "description": "How many nginx processes handle requests. 0 matches the number of CPU cores."
       },
       "worker_connections": {
-        "label": "Worker Connections",
-        "description": "Maximum number of simultaneous connections per worker process. Higher values allow more concurrent connections."
+        "label": "Connections per worker",
+        "description": "How many connections one worker can handle at a time, to visitors and backends together."
       },
       "worker_shutdown_timeout": {
-        "label": "Worker Shutdown Timeout (s)",
-        "description": "After a reload, an old worker keeps serving its open connections (WebSockets, long downloads) for at most this many seconds, then closes them. 0 = wait until every connection ends."
+        "label": "Worker shutdown timeout (seconds)",
+        "description": "When a change is applied, connections that are already open (WebSockets, long downloads) are cut off after this time. 0 waits until they end."
       },
       "multi_accept": {
-        "label": "Multi Accept",
-        "description": "If enabled, a worker will accept all new connections at once. Improves performance under high traffic."
+        "label": "Accept connections in batches",
+        "description": "Takes new connections faster when many visitors arrive together."
       },
       "use_epoll": {
-        "label": "Use Epoll",
-        "description": "Use efficient event processing method (epoll) on Linux. Improves performance with many concurrent connections."
+        "label": "Use epoll",
+        "description": "The Linux way to handle many connections with little load. Leave it on."
       },
       "keepalive_timeout": {
-        "label": "Keepalive Timeout (s)",
-        "description": "Time to keep connections alive. Allows clients to reuse connections for multiple requests."
+        "label": "Keep-alive time (seconds)",
+        "description": "How long a connection stays open after a response. The next request within this time is faster."
       },
       "keepalive_requests": {
-        "label": "Keepalive Requests",
-        "description": "Maximum number of requests that can be served through a single keepalive connection."
+        "label": "Requests per connection",
+        "description": "After this many requests, the connection is closed."
       },
       "client_max_body_size": {
-        "label": "Max Body Size",
-        "description": "Maximum allowed size of the client request body (e.g., 100m, 1g). Affects file upload limits."
+        "label": "Maximum upload size",
+        "description": "The largest upload a visitor can send (e.g. 100m, 1g). 0 means no limit."
       },
       "types_hash_max_size": {
-        "label": "Types Hash Size",
-        "description": "Maximum size of the MIME types hash table. Default is usually sufficient."
+        "label": "MIME type table size",
+        "description": "Maximum size of the MIME type table. The default is usually enough."
       },
       "sendfile": {
-        "label": "Sendfile",
-        "description": "Use sendfile() system call to transfer files directly in the kernel. Improves static file serving speed."
+        "label": "Fast file transfer",
+        "description": "Sends files from disk, such as cached ones, with less load. Leave it on."
       },
       "tcp_nopush": {
-        "label": "TCP Nopush",
-        "description": "Use in conjunction with sendfile. Sends response header and file content in one packet."
+        "label": "Send full packets",
+        "description": "Fills each packet before sending it, so fewer are needed."
       },
       "tcp_nodelay": {
-        "label": "TCP Nodelay",
-        "description": "Disable Nagle algorithm. Sends small packets immediately. Useful for real-time applications."
+        "label": "Send small data right away",
+        "description": "Sends small pieces without collecting them first. Chats and live pages respond faster."
       },
       "server_tokens": {
-        "label": "Server Tokens",
-        "description": "If enabled, Nginx version is shown in response headers. Recommended to disable for security."
+        "label": "Show nginx version",
+        "description": "Shows the nginx version in response headers. Off is safer."
       },
       "gzip_enabled": {
-        "label": "Gzip Compression",
-        "description": "Compress responses with Gzip. Saves bandwidth and improves page load speed."
+        "label": "Gzip compression",
+        "description": "Sends responses compressed. This saves data and makes pages load faster."
       },
       "gzip_comp_level": {
-        "label": "Compression Level (1-9)",
-        "description": "Compression strength. Higher means better compression but more CPU usage. Recommended: 5-6."
+        "label": "Compression level (1-9)",
+        "description": "Higher makes responses smaller but uses more CPU. 4-6 is recommended."
       },
       "gzip_min_length": {
-        "label": "Min Compression Length (bytes)",
-        "description": "Responses smaller than this will not be compressed. Compressing tiny files can be inefficient."
+        "label": "Minimum size to compress (bytes)",
+        "description": "Smaller responses are not compressed."
       },
       "gzip_types": {
-        "label": "Compression MIME Types",
-        "description": "List of MIME types to compress. Effective for text-based content (HTML, CSS, JS, JSON, etc.)."
+        "label": "File types to compress",
+        "description": "MIME types, separated by spaces. HTML is always compressed."
       },
       "gzip_vary": {
-        "label": "Add Vary Header",
-        "description": "Adds 'Vary: Accept-Encoding' header. Ensures CDNs/caches serve the correct version."
+        "label": "Add Vary header",
+        "description": "Lets caches and CDNs on the way tell compressed and uncompressed responses apart."
       },
       "brotli_enabled": {
-        "label": "Brotli Compression",
-        "description": "Enable Brotli compression. Provides higher compression ratio than Gzip. Supported by modern browsers."
+        "label": "Brotli compression",
+        "description": "Compresses better than Gzip. Most modern browsers support it."
       },
       "brotli_static": {
-        "label": "Brotli Static",
-        "description": "Serve pre-compressed .br files if available. Reduces CPU overhead for static assets."
+        "label": "Send existing .br files",
+        "description": "If a .br copy sits next to a file, that copy is sent. Responses from a backend are not affected."
       },
       "brotli_comp_level": {
-        "label": "Brotli Level (1-11)",
-        "description": "Brotli compression strength. 1-4: Fast, 5-9: Balanced, 10-11: Max (High CPU). Recommended: 4-6."
+        "label": "Brotli level (1-11)",
+        "description": "1-4 is fast, 5-9 is in between, 10-11 is smallest but needs a lot of CPU. 4-6 is recommended."
       },
       "brotli_min_length": {
-        "label": "Brotli Min Length",
-        "description": "Minimum response size (bytes) to apply Brotli compression. Small files don't benefit from compression."
+        "label": "Brotli minimum size (bytes)",
+        "description": "Smaller responses are not compressed. Small files do not get any smaller."
       },
       "brotli_types": {
-        "label": "Brotli MIME Types",
-        "description": "List of MIME types to compress with Brotli. Most effective for text-based content."
+        "label": "Brotli file types",
+        "description": "MIME types, separated by spaces. HTML is always compressed."
       },
       "ssl_protocols": {
-        "label": "SSL Protocols",
-        "description": "Allowed TLS protocol versions. TLSv1.2 and TLSv1.3 are recommended for security."
+        "label": "Allowed TLS versions",
+        "description": "It is safest to allow only TLSv1.2 and TLSv1.3."
       },
       "ssl_ciphers": {
-        "label": "SSL Ciphers",
-        "description": "List of enabled cipher suites. Balance between security and compatibility."
+        "label": "Ciphers",
+        "description": "The list of allowed encryption algorithms. If unsure, leave it as it is."
       },
       "ssl_ecdh_curve": {
-        "label": "ECDH Curves",
-        "description": "Elliptic curve groups for key exchange. Include X25519MLKEM768 for post-quantum (ML-KEM) TLS support with modern browsers."
+        "label": "Key exchange groups",
+        "description": "With X25519MLKEM768 in the list, modern browsers connect in a way (ML-KEM) that quantum computers cannot easily break."
       },
       "ssl_session_cache": {
-        "label": "SSL Session Cache",
-        "description": "Cache SSL sessions to speed up reconnects by skipping handshake."
+        "label": "HTTPS session cache",
+        "description": "Remembers earlier connections, so returning visitors connect faster."
       },
       "ssl_session_timeout": {
-        "label": "SSL Session Timeout",
-        "description": "Validity period of SSL session cache. e.g., 1d (1 day), 1h (1 hour)."
+        "label": "HTTPS session lifetime",
+        "description": "How long the session cache remembers a connection, e.g. 1d (1 day) or 1h (1 hour)."
       },
       "ssl_prefer_server_ciphers": {
-        "label": "Prefer Server Ciphers",
-        "description": "Use server's preferred cipher suites instead of client's. Recommended for stronger security."
+        "label": "Server chooses the cipher",
+        "description": "Follows the order set on this server, not the one the browser prefers. On is safer."
       },
       "ssl_stapling": {
-        "label": "OCSP Stapling",
-        "description": "Cache certificate status on server to speed up client connection verification."
+        "label": "Send certificate status (OCSP)",
+        "description": "Browsers do not have to check the certificate status themselves, so they connect faster."
       },
       "ssl_stapling_verify": {
-        "label": "Stapling Verify",
-        "description": "Verify OCSP response. Used with ssl_stapling."
+        "label": "Verify certificate status",
+        "description": "Checks that the status is genuine before sending it."
       },
       "ssl_session_tickets": {
-        "label": "Session Tickets",
-        "description": "Enable TLS session tickets for session resumption. Reduces server load."
+        "label": "Session tickets",
+        "description": "Another way to reconnect returning visitors faster, with less load on the server."
       },
       "client_body_timeout": {
-        "label": "Client Body Timeout (s)",
-        "description": "Timeout for reading client request body. Adjust for slow uploads."
+        "label": "Upload timeout (seconds)",
+        "description": "If an upload stalls for this long, the connection is closed."
       },
       "client_header_timeout": {
-        "label": "Client Header Timeout (s)",
-        "description": "Timeout for reading client request header. Protects against slow clients."
+        "label": "Request header timeout (seconds)",
+        "description": "If the headers of a request do not arrive in this time, the connection is closed."
       },
       "send_timeout": {
-        "label": "Send Timeout (s)",
-        "description": "Timeout for transmitting response to client."
+        "label": "Send timeout (seconds)",
+        "description": "A visitor who stops receiving is cut off after this time."
       },
       "proxy_connect_timeout": {
-        "label": "Proxy Connect Timeout (s)",
-        "description": "Timeout for connecting to upstream server."
+        "label": "Backend connect timeout (seconds)",
+        "description": "Visitors get a 504 error if the backend cannot be reached in time."
       },
       "proxy_send_timeout": {
-        "label": "Proxy Send Timeout (s)",
-        "description": "Timeout for sending request to upstream server."
+        "label": "Backend send timeout (seconds)",
+        "description": "A backend that stops receiving is cut off after this time."
       },
       "proxy_read_timeout": {
-        "label": "Proxy Read Timeout (s)",
-        "description": "Timeout for reading response from upstream server. Adjust for slow API responses."
+        "label": "Backend response timeout (seconds)",
+        "description": "If the backend sends nothing for this long, visitors get a 504 error. Hosts with WebSocket on always wait 24 hours."
       },
       "resolver": {
-        "label": "DNS Resolver",
-        "description": "DNS servers in the global nginx configuration, e.g. 8.8.8.8 8.8.4.4 valid=300s. Proxy hosts do not use it: they take the DNS_RESOLVER environment variable of the API container (127.0.0.53 8.8.8.8 by default)."
+        "label": "DNS servers",
+        "description": "The DNS servers nginx uses (e.g. 8.8.8.8 8.8.4.4 valid=300s). Proxy hosts take the DNS_RESOLVER environment variable of the API container instead (127.0.0.53 8.8.8.8 by default)."
       },
       "error_log_level": {
-        "label": "Error Log Level",
-        "description": "Logging verbosity. 'debug' is most detailed, 'crit' is most concise."
+        "label": "Error log level",
+        "description": "How much goes into the error log: debug writes the most, crit the least."
       },
       "access_log_enabled": {
         "label": "Also print access log to docker logs",
-        "description": "Writes every request line to the npg-proxy container output (docker logs) too. The record the log viewer, dashboard and security features use (access_raw.log → database) is kept regardless of this switch. On busy servers this copy makes Docker's own log rotate quickly, pushing other messages out."
+        "description": "Shows the access log in docker logs too. NPG's own log pages and protections work either way."
       },
       "access_log_strip_query": {
         "label": "Strip query string from access log",
-        "description": "Log only the path, dropping the query string (?apiKey=…, ?access_token=…), so secrets passed as query params don't land in access_raw.log or rotated archives. Default off (current behavior)."
+        "description": "Leaves out everything after the ? in an address (e.g. ?apiKey=…, ?access_token=…). Turn it on if an app sends API keys or tokens that way."
       },
       "custom_http_config": {
-        "label": "Custom HTTP Config",
-        "description": "Directly input additional Nginx configuration. For advanced users."
+        "label": "Custom nginx configuration (HTTP)",
+        "description": "Goes into the http block as it is. If it has a mistake, nothing is applied and you see the error."
       },
       "proxy_buffer_size": {
-        "label": "Proxy Buffer Size",
-        "description": "Buffer size for reading the first part (header) of upstream server response. Default: 8k"
+        "label": "Response header buffer",
+        "description": "Room for the headers of a backend response. The default is 8k."
       },
       "proxy_buffers": {
-        "label": "Proxy Buffers",
-        "description": "Number and size of response buffers. Format: 'count size' (e.g., 8 32k)"
+        "label": "Response buffers",
+        "description": "Number and size of the buffers that hold a response, written as 'count size' (e.g. 8 32k)."
       },
       "proxy_busy_buffers_size": {
-        "label": "Busy Buffers Size",
-        "description": "Buffer size that can be sent to client while response is not fully read."
+        "label": "Send-ahead size",
+        "description": "How much may go to the visitor before the whole response has arrived."
       },
       "proxy_max_temp_file_size": {
-        "label": "Max Temp File Size",
-        "description": "Maximum size of temporary file for storing response when buffers are full. Set to 0 to disable temp files."
+        "label": "Maximum temporary file size",
+        "description": "How much of a large response may be kept on disk for a moment. 0 uses no disk."
       },
       "proxy_temp_file_write_size": {
-        "label": "Temp File Write Size",
-        "description": "Size of data that can be written to temporary file at once."
+        "label": "Temporary file write size",
+        "description": "How much is written to disk at a time. There is usually no need to change it."
       },
       "proxy_buffering": {
-        "label": "Proxy Buffering",
-        "description": "When on, nginx buffers the entire response before sending to client. Turn off for large downloads or real-time streaming."
+        "label": "Proxy buffering",
+        "description": "Leave it on here. Turn it off only on hosts that send live video or very large files."
       },
       "proxy_request_buffering": {
-        "label": "Proxy Request Buffering",
-        "description": "When on, nginx buffers the entire request body to disk before forwarding. Turn off to stream uploads to the upstream as they arrive. On WAF-enabled hosts the body is still read for inspection."
+        "label": "Proxy request buffering",
+        "description": "Off: an upload goes to the backend as it arrives. A host with the WAF on always receives it whole first."
       },
       "open_file_cache_enabled": {
-        "label": "Enable Open File Cache",
-        "description": "Cache open file descriptors and directory lookups. Improves performance for sites with many static files."
+        "label": "Use the open file cache",
+        "description": "Remembers files that are opened often, so they open faster."
       },
       "open_file_cache_max": {
-        "label": "Max Cache Entries",
+        "label": "Maximum cache entries",
         "description": "Maximum number of entries to keep in cache."
       },
       "open_file_cache_inactive": {
-        "label": "Inactive Time",
-        "description": "Entries not accessed within this time are removed from cache. (e.g., 20s, 60s)"
+        "label": "Keep unused entries for",
+        "description": "Entries not used within this time leave the cache (e.g. 20s, 60s)."
       },
       "open_file_cache_valid": {
-        "label": "Validation Interval",
-        "description": "How often to check if cached entries are still valid. (e.g., 30s, 60s)"
+        "label": "Check interval",
+        "description": "How often to check whether a file has changed (e.g. 30s, 60s)."
       },
       "open_file_cache_min_uses": {
-        "label": "Minimum Uses",
-        "description": "Only files accessed this many times are kept in cache."
+        "label": "Minimum uses",
+        "description": "Only files used at least this many times stay in the cache."
       },
       "open_file_cache_errors": {
-        "label": "Cache Errors",
-        "description": "Also cache file-not-found errors. Improves performance for repeated requests to non-existent files."
+        "label": "Remember missing files",
+        "description": "Repeated requests for a missing file do not search the disk again."
       },
       "reset_timedout_connection": {
-        "label": "Reset Timedout Connections",
-        "description": "Close timed out connections with RST instead of FIN to immediately release sockets. Helps conserve server resources."
+        "label": "Drop timed-out connections",
+        "description": "Closes timed-out connections right away and frees their memory."
       },
       "resolver_timeout": {
-        "label": "DNS Resolver Timeout",
-        "description": "Maximum time to wait for DNS lookup response. (e.g., 30s)"
+        "label": "DNS timeout",
+        "description": "How long to wait for an answer from the DNS servers (e.g. 30s)."
       },
       "custom_stream_config": {
-        "label": "Custom Stream Config",
-        "description": "Nginx stream block configuration for TCP/UDP proxying. For advanced users."
+        "label": "Custom nginx configuration (TCP/UDP)",
+        "description": "Goes into the stream block as it is. Only needed for what a TCP/UDP host cannot do."
       }
     },
     "tips": {
-      "compression": "Tip: Enabling both Gzip and Brotli allows browsers to automatically choose the best method. Brotli offers 20-30% better compression, but older browsers only support Gzip."
+      "compression": "With both Gzip and Brotli on, each browser gets the one it supports. Brotli compresses 20-30% better, but older browsers only support Gzip."
     },
     "advanced": {
       "directIpAccess": {
-        "title": "Direct IP Access Handling",
-        "description": "Configure how to handle requests that access the server directly via IP without a domain. Direct IP access is mostly from bots or scanners.",
+        "title": "Direct IP access",
+        "description": "Choose what visitors get when they open the server's IP or a domain you have not added. Most of them are bots or scanners.",
         "options": {
           "allow": {
-            "label": "Show Nginx Proxy Guard Welcome Page",
-            "description": "Displays Nginx Proxy Guard welcome page when accessing via server IP. Useful for verifying server is running."
+            "label": "Welcome page",
+            "description": "Handy for checking that the server works, but everyone can see that you use NPG."
           },
           "block403": {
-            "label": "Return 403 Forbidden",
-            "description": "Returns 403 Forbidden with the Nginx Proxy Guard access-denied page."
+            "label": "403 block page",
+            "description": "Shows the page blocked visitors get. You can change it in Settings › Error pages."
           },
           "block444": {
-            "label": "Close Connection (444)",
-            "description": "Closes the connection with no response — the most effective answer to scanners. Malformed requests and plain HTTP sent to the HTTPS port are closed the same way; a request carrying a hostname you have actually configured is still answered with a normal error."
+            "label": "Close without an answer (444)",
+            "description": "Closes the connection without an answer. The best choice against scanners."
           }
         },
         "note": {
           "title": "Note",
-          "description": "Regardless of this setting, the catch-all server still answers the health check (/health), the ACME challenge path (/.well-known/acme-challenge/) and the public API (/api/v1/public/). The nginx status endpoint (/nginx_status) and the internal pipeline canary (/__npg_canary) answer only for loopback and private-network clients. Over HTTPS, a connection whose SNI matches no host is refused during the TLS handshake, so it produces no HTTP status at all."
+          "description": "Whatever you choose, domain checks for certificates, /health and /api/v1/public/ are still answered. HTTPS connections to the server's IP or to a domain you have not added are always closed."
         }
       },
       "ipv6": {
-        "title": "IPv6 Support",
-        "description": "Enable or disable IPv6 listen directives in nginx configurations. Disable this if your server does not support IPv6.",
-        "enabled": "Enable IPv6",
-        "enabledDescription": "Include listen [::]: directives in nginx configs",
-        "warning": "Changing this setting will regenerate all nginx configurations and reload nginx."
+        "title": "IPv6 support",
+        "description": "Whether visitors can also connect over IPv6. Turn it off if your server does not support IPv6.",
+        "enabled": "Accept IPv6",
+        "enabledDescription": "When off, visitors can only connect over IPv4 (no listen [::]).",
+        "warning": "Applies to every host as soon as you save."
       },
       "instanceName": {
-        "title": "Instance Name",
-        "description": "A name shown at the top of every page and in the browser tab, to tell several NPG installs apart.",
+        "title": "Instance name",
+        "description": "Shown at the top of the menu and in the browser tab, to tell several NPG installs apart.",
         "label": "Name",
         "placeholder": "e.g. home-lab",
         "help": "Up to {{max}} characters. Leave it empty to show none."
       },
       "errorPageLanguage": {
-        "title": "Public Error Page Language",
-        "description": "Default language shown on public error pages (403 access blocked, etc.) and on the CAPTCHA challenge page when a per-host GeoIP Challenge Mode is triggered.",
-        "label": "Default Language",
-        "help": "Auto: follows the visitor's browser language (Korean if the browser is set to Korean, otherwise English). ko/en: force the specified language regardless of the visitor's browser. Priority: visitor's explicit language button click > this global default > browser detection."
+        "title": "Error page language",
+        "description": "The language of the error pages and the CAPTCHA page visitors see.",
+        "label": "Default language",
+        "help": "\"Auto\" follows the visitor's browser (Korean, otherwise English). Visitors can switch the language on the page."
       },
       "ddos": {
-        "title": "DDoS Protection (Global)",
-        "description": "Global DDoS protection for all hosts. A host with its own rate limit uses that instead of the request rate below.",
+        "title": "DDoS protection",
+        "description": "Applies to all hosts. Where a host's rate limit is on, that one is used instead of the one below.",
         "connectionLimit": {
-          "title": "Connection Limit",
-          "description": "Limit maximum simultaneous connections per IP.",
-          "perIp": "Max Connections per IP",
-          "zoneSize": "Zone Size"
+          "title": "Connection limit",
+          "description": "Limits how many connections one IP can have open at a time.",
+          "perIp": "Maximum connections per IP",
+          "zoneSize": "Memory size (e.g. 10m)"
         },
         "requestLimit": {
-          "title": "Request Rate Limit",
-          "description": "Limit requests per second per IP.",
-          "rate": "Requests per second (r/s)",
+          "title": "Rate limit",
+          "description": "Limits requests per second from one IP.",
+          "rate": "Requests per second",
           "burst": "Burst (excess allowed)",
-          "zoneSize": "Zone Size"
+          "zoneSize": "Memory size (e.g. 10m)"
         },
-        "responseLimit": {
-          "title": "Response Rate Limit (Bandwidth)"
-        },
+        "responseLimit": {},
         "bandwidthLimit": {
-          "title": "Bandwidth Limit",
-          "description": "Limit client download speed. 0 = unlimited",
-          "rate": "Rate limit (bytes/s)",
+          "title": "Bandwidth limit",
+          "description": "Limits the download speed of each connection. 0 means no limit.",
+          "rate": "Maximum speed (bytes/s)",
           "ratePlaceholder": "0 (unlimited)",
-          "after": "Apply after size"
+          "after": "Start limiting after"
         },
-        "connectionReset": {
-          "title": "Timeout Connection Reset"
-        },
-        "info": {
-          "title": "Difference from Proxy Host Rate Limit"
-        }
+        "connectionReset": {},
+        "info": {}
       },
       "nginxConfNote": {
-        "title": "Note: nginx.conf level settings",
-        "description": "The settings below (Reset Timedout Connection, Resolver Timeout, Custom Stream Config) are applied to the http/stream block in nginx.conf. A nginx restart is required for changes to take effect."
+        "title": "Note",
+        "description": "The settings below apply as soon as you save, too. nginx does not need a restart."
       },
       "errorLogLevels": {
-        "debug": "debug - All info (development)",
-        "info": "info - General info",
-        "notice": "notice - Notable events",
-        "warn": "warn - Warnings (recommended)",
-        "error": "error - Errors only",
-        "crit": "crit - Critical errors only"
+        "debug": "debug - all info (development)",
+        "info": "info - general info",
+        "notice": "notice - notable events",
+        "warn": "warn - warnings (recommended)",
+        "error": "error - errors only",
+        "crit": "crit - critical errors only"
       },
-      "customConfigPlaceholder": "# Enter additional nginx http configuration here",
-      "customStreamConfigPlaceholder": "# Enter additional nginx stream configuration here"
+      "customConfigPlaceholder": "# nginx configuration for the http block",
+      "customStreamConfigPlaceholder": "# nginx configuration for the stream block"
     },
     "preset": {
       "applyPerformance": "Apply recommended",
-      "applying": "Applying...",
-      "tooltipPerformance": "Apply recommended nginx tuning values (worker_connections 8192, keepalive 30s/1000req, etc.)",
+      "applying": "Applying…",
+      "tooltipPerformance": "Sets recommended values: 8192 connections per worker, keep-alive 30 seconds, 1000 requests per connection and more.",
       "confirmTitle": "Apply the recommended settings?",
-      "confirmBody": "Every current value is replaced by the recommended one and nginx reloads right away.",
-      "applied": "Performance preset applied.",
-      "failed": "Failed to apply preset"
+      "confirmBody": "The main values on the Worker, HTTP, Compression and HTTPS tabs change to the recommended ones and apply at once. The upload size and the timeouts stay as they are.",
+      "applied": "Recommended settings applied.",
+      "failed": "Could not apply the recommended settings"
     }
   },
   "apiTokens": {
-    "title": "API Tokens",
-    "subtitle": "Manage tokens for programmatic API access.",
-    "apiDocs": "API Documentation",
-    "createToken": "Create Token",
+    "title": "API tokens",
+    "subtitle": "Tokens let scripts and other programs use NPG.",
+    "apiDocs": "API documentation",
+    "createToken": "Create token",
     "form": {
-      "tokenName": "Token Name",
-      "tokenNamePlaceholder": "My API Token",
-      "createTitle": "Create New API Token",
-      "permissionGroups": "Permission Groups",
-      "individualPermissions": "Individual Permissions",
-      "allowedIps": "Allowed IPs (Optional)",
+      "tokenName": "Token name",
+      "tokenNamePlaceholder": "My API token",
+      "createTitle": "New API token",
+      "permissionGroups": "Permission groups",
+      "individualPermissions": "Individual permissions",
+      "allowedIps": "Allowed IPs (optional)",
       "allowedIpsEdit": "Allowed IPs",
       "allowedIpsPlaceholder": "192.0.2.10, 192.0.2.0/24",
-      "allowedIpsHelp": "Comma separated, leave empty to allow all IPs",
+      "allowedIpsHelp": "Separate them with commas. Leave it empty to allow any IP.",
       "commaSeparated": "Comma separated",
-      "expiresIn": "Expires In"
+      "expiresIn": "Expires in"
     },
     "expiration": {
-      "7days": "7 Days",
-      "30days": "30 Days",
-      "90days": "90 Days",
-      "1year": "1 Year",
+      "7days": "7 days",
+      "30days": "30 days",
+      "90days": "90 days",
+      "1year": "1 year",
       "never": "Never"
     },
     "table": {
-      "lastUsed": "Last Used",
-      "empty": "No API tokens created yet."
+      "lastUsed": "Last used",
+      "empty": "No API tokens yet"
     },
     "status": {
-      "active": "Active",
+      "active": "Valid",
       "revoked": "Revoked",
       "expired": "Expired",
-      "never": "Never used"
+      "never": "Never"
     },
     "buttons": {
       "edit": "Edit",
@@ -927,18 +882,18 @@
       "cancel": "Cancel",
       "copy": "Copy",
       "close": "Close",
-      "creating": "Creating...",
+      "creating": "Creating…",
       "moreActions": "More actions"
     },
     "modal": {
-      "created": "API Token Created",
-      "tokenWarning": "This token won't be shown again. Copy it to a safe place."
+      "created": "API token created",
+      "tokenWarning": "This token will not be shown again. Copy it to a safe place."
     },
     "confirm": {
       "revokeTitle": "Revoke the token '{{name}}'?",
       "revokeBody": "API requests that use this token are refused from now on. Any script or integration that uses it stops working.",
       "deleteTitle": "Delete the token '{{name}}'?",
-      "deleteBody": "The token is removed for good and cannot be recovered. Any script or integration that uses it stops working."
+      "deleteBody": "Any script or integration that uses it stops working. This cannot be undone."
     },
     "messages": {
       "loadFailed": "Could not load the API tokens",
@@ -958,76 +913,75 @@
     "more": "more",
     "permissionGroups": {
       "read_only": {
-        "label": "Read Only",
-        "description": "Can view all resources but cannot make changes."
+        "label": "Read only",
+        "description": "Can look at everything except users and roles, and change nothing."
       },
       "operator": {
         "label": "Operator",
-        "description": "Can manage Proxy Hosts, Certificates, WAF, etc."
+        "description": "Can manage hosts, certificates and the WAF, but not delete hosts or certificates."
       },
       "admin": {
-        "label": "Full Access",
+        "label": "Full access",
         "description": "Has all permissions."
       }
     },
     "permissions": {
-      "*": "All Permissions",
-      "proxy:read": "Proxy Hosts (Read)",
-      "proxy:write": "Proxy Hosts (Write)",
-      "proxy:delete": "Proxy Hosts (Delete)",
-      "certificate:read": "Certificates (Read)",
-      "certificate:write": "Certificates (Write)",
-      "certificate:delete": "Certificates (Delete)",
-      "waf:read": "WAF (Read)",
-      "waf:write": "WAF (Write)",
-      "logs:read": "Logs (Read)",
-      "settings:read": "Settings (Read)",
-      "settings:write": "Settings (Write)",
-      "backup:read": "Backups (Read)",
-      "backup:create": "Backups (Create)",
-      "backup:restore": "Backups (Restore)",
-      "user:read": "Users (Read)"
+      "*": "All permissions",
+      "proxy:read": "Hosts, redirects, access lists, auth (read)",
+      "proxy:write": "Hosts, redirects, access lists, auth (write)",
+      "proxy:delete": "Hosts, redirects (delete)",
+      "certificate:read": "Certificates, DNS providers (read)",
+      "certificate:write": "Certificates, DNS providers (write)",
+      "certificate:delete": "Certificates, DNS providers (delete)",
+      "waf:read": "WAF, blocking (read)",
+      "waf:write": "WAF, blocking (write)",
+      "logs:read": "Logs (read)",
+      "settings:read": "Settings, dashboard, logs, DDNS, tokens (read)",
+      "settings:write": "Settings, logs, DDNS, tokens (write)",
+      "backup:read": "Backups (read)",
+      "backup:create": "Backups (create)",
+      "backup:restore": "Backups (restore)",
+      "user:read": "Users, SSO providers (read)"
     }
   },
   "backupManager": {
-    "title": "Backup & Restore",
-    "uploadRestore": "Upload & Restore",
-    "createBackup": "Create Backup",
+    "uploadRestore": "Upload and restore",
+    "createBackup": "Create backup",
     "stats": {
-      "totalBackups": "Total Backups",
-      "totalSize": "Total Size",
-      "lastBackup": "Last Backup",
+      "totalBackups": "Backups",
+      "totalSize": "Total size",
+      "lastBackup": "Last backup",
       "retention": "Retention",
       "never": "Never",
       "days": "days"
     },
     "autoBackup": {
-      "title": "Auto Backup Settings",
-      "enable": "Enable Auto Backup",
-      "enableDescription": "Automatically create backups according to the schedule",
-      "schedule": "Backup Schedule (Cron)",
-      "scheduleHelp": "Default: {{default}} (Daily at 02:00). Format: Minute Hour Day Month DayOfWeek",
+      "title": "Automatic backup settings",
+      "enable": "Turn on automatic backups",
+      "enableDescription": "Backs up on this schedule, and once each time you turn it on or NPG starts.",
+      "schedule": "Backup schedule (cron)",
+      "scheduleHelp": "Default: {{default}} (daily at 02:00). Format: minute hour day month weekday.",
       "scheduleInvalid": "Auto backup cannot run on this schedule. Enter five fields: minute hour day month weekday (e.g. 0 2 * * * = daily at 02:00).",
       "scheduleNotRunning": "The saved schedule cannot be read, so no automatic backup runs. Enter a valid schedule and save.",
       "nextRun": "Next run: {{time}}",
-      "retentionCount": "Backup Retention Count",
-      "retentionHelp": "Oldest backups will be deleted when count is exceeded",
+      "retentionCount": "Automatic backups to keep",
+      "retentionHelp": "Beyond this number, the oldest automatic ones are deleted.",
       "count": "files"
     },
     "history": {
-      "title": "Backup History",
-      "empty": "No backups yet. Create your first backup to get started.",
+      "title": "Backup history",
+      "empty": "No backups yet",
       "loadFailed": "Could not load the backups"
     },
     "status": {
       "completed": "Completed",
-      "inProgress": "In Progress",
+      "inProgress": "In progress",
       "failed": "Failed"
     },
     "labels": {
-      "config": "Config",
-      "certs": "Certs",
-      "database": "Database",
+      "config": "nginx files",
+      "certs": "Certificates",
+      "database": "NPG settings",
       "typeManual": "Manual",
       "typeAuto": "Automatic",
       "typeUploaded": "Uploaded",
@@ -1037,240 +991,237 @@
       "download": "Download",
       "restore": "Restore",
       "delete": "Delete",
-      "saveChanges": "Save Changes",
-      "saving": "Saving...",
+      "saveChanges": "Save",
+      "saving": "Saving…",
       "cancel": "Cancel",
-      "creating": "Creating...",
-      "restoring": "Restoring...",
+      "creating": "Creating…",
+      "restoring": "Restoring…",
       "close": "Close",
       "more": "More actions"
     },
     "createModal": {
-      "title": "Create Backup",
-      "includeConfig": "Include Configuration Files",
-      "includeCerts": "Include SSL Certificates",
-      "includeDatabase": "Include Database",
+      "title": "Create backup",
+      "includeConfig": "Include nginx configuration files",
+      "includeCerts": "Include certificate files",
+      "includeDatabase": "Include NPG settings (database)",
       "description": "Description (optional)",
-      "descriptionPlaceholder": "Backup description...",
+      "descriptionPlaceholder": "For example: before moving the server",
       "discardConfirm": "Discard what you entered and close?"
     },
     "uploadModal": {
-      "title": "Upload & Restore Backup",
-      "warning": "Warning: This will restore all configurations from the uploaded backup file. Current configurations will be overwritten.",
-      "selectFile": "Backup File (.tar.gz)",
+      "title": "Upload and restore a backup",
+      "warning": "Every current setting is overwritten with the contents of the backup file.",
+      "selectFile": "Backup file (.tar.gz)",
       "clickToSelect": "Click to select a backup file",
       "dragAndDrop": "or drag and drop here",
       "restoreInfo": "The restore will import:",
       "items": {
-        "proxyHosts": "Proxy Hosts and their security settings",
-        "redirectHosts": "Redirect Hosts",
-        "accessLists": "Access Control Lists",
-        "certificates": "SSL Certificates",
-        "wafConfig": "WAF Configuration",
-        "globalSettings": "Global Settings"
+        "proxyHosts": "Proxy hosts and their security settings",
+        "redirectHosts": "Redirect hosts",
+        "accessLists": "Access lists",
+        "certificates": "Certificates",
+        "wafConfig": "WAF settings",
+        "globalSettings": "nginx settings and other settings"
       }
     },
     "confirm": {
       "deleteTitle": "Delete the backup '{{filename}}'?",
-      "deleteBody": "The backup file is removed and cannot be recovered.",
+      "deleteBody": "The backup file is deleted. This cannot be undone.",
       "restoreTitle": "Restore from '{{filename}}'?",
       "restoreBody": "Every current setting is overwritten with the contents of this backup, and this cannot be undone. If you may need the current state, create a backup first."
     },
     "messages": {
-      "saveSuccess": "Auto backup settings saved.",
-      "saveFailed": "Save failed: {{error}}",
+      "saveSuccess": "Saved.",
+      "saveFailed": "Could not save: {{error}}",
       "createFailed": "Could not create the backup: {{error}}",
       "deleteFailed": "Could not delete the backup: {{error}}",
       "downloadFailed": "Could not download the backup: {{error}}",
-      "restoreSuccess": "Restore completed successfully! Please refresh the page to see updated configurations.",
-      "restoreFailed": "Restore failed: {{error}}",
-      "uploadSuccess": "Backup uploaded and restored successfully! Please refresh the page to see updated configurations.",
-      "uploadFailed": "Upload and restore failed: {{error}}",
-      "invalidFormat": "Invalid file format. Please select a .tar.gz backup file.",
-      "uploadTooLarge": "The backup archive is larger than the upload limit (about 100 MB). Restore it by placing the archive in the backup volume, or split the data and restore in parts."
+      "restoreSuccess": "The settings in the backup are restored. Refresh the page and check that your sites open.",
+      "restoreFailed": "Could not restore the backup: {{error}}",
+      "uploadSuccess": "The settings in the backup are restored. Refresh the page and check that your sites open.",
+      "uploadFailed": "Could not upload or restore the backup: {{error}}",
+      "invalidFormat": "Invalid file format. Choose a .tar.gz backup file.",
+      "uploadTooLarge": "The file is over the upload limit (about 100 MB). On the server that made it, create a backup with the NPG settings only. They include the certificates."
     },
     "progress": {
-      "title": "Creating Backup",
-      "titleComplete": "Backup Complete",
-      "titleFailed": "Backup Failed",
-      "initializing": "Initializing backup...",
-      "exportingDatabase": "Exporting database...",
-      "exportingConfig": "Exporting configuration files...",
-      "exportingCerts": "Exporting SSL certificates...",
-      "creatingArchive": "Creating archive...",
-      "complete": "Complete!",
+      "title": "Creating the backup",
+      "titleComplete": "Backup complete",
+      "titleFailed": "Could not create the backup",
+      "initializing": "Prepare",
+      "exportingDatabase": "Export the NPG settings",
+      "exportingConfig": "Add the nginx configuration files",
+      "exportingCerts": "Add the certificate files",
+      "creatingArchive": "Create the archive",
+      "complete": "Done",
       "completedAt": "Completed at"
     }
   },
   "cloudflareTunnel": {
-    "title": "Cloudflare Tunnel",
-    "description": "Expose your proxy hosts through a Cloudflare Tunnel — no port forwarding required.",
-    "enable": "Enable Tunnel",
-    "enableDescription": "When enabled, the built-in cloudflared connector establishes an outbound connection to Cloudflare. No need to open ports 80/443 on your router.",
-    "token": "Connector Token",
-    "tokenDescription": "The tunnel connector token issued in the Cloudflare Zero Trust dashboard. It is shown masked after saving.",
-    "tokenPlaceholder": "Paste your connector token (e.g. eyJh...)",
-    "tokenPasteHint": "Paste the full install command — the token is extracted automatically.",
+    "description": "Puts your hosts on the internet through a Cloudflare Tunnel, without opening ports on the router.",
+    "enable": "Use the tunnel",
+    "enableDescription": "The cloudflared connector built into NPG connects to Cloudflare. Ports 80/443 on your router can stay closed.",
+    "token": "Connector token",
+    "tokenDescription": "The token Cloudflare Zero Trust gave you for the tunnel. Only its first four characters are shown.",
+    "tokenPlaceholder": "Paste your connector token (e.g. eyJh…)",
+    "tokenPasteHint": "You can paste the whole install command. NPG picks out the token.",
     "replaceToken": "Replace",
     "cancelReplace": "Cancel",
-    "tokenRestartNote": "While the tunnel is on, saving makes the connector reconnect with the new token. Traffic through the tunnel drops for a moment meanwhile.",
+    "tokenRestartNote": "Saving reconnects the tunnel with the new token. Visitors who come through it are cut off for a moment.",
     "disableConfirmTitle": "Turn the tunnel off?",
-    "disableConfirmBody": "Once saved, every connection that comes in through the tunnel drops at once. If you opened this page through the tunnel, you lose it too and need another way in (your LAN, for example) to turn it back on.",
+    "disableConfirmBody": "Everyone who comes in through the tunnel is cut off at once. If you opened this page through it, so are you, and you need another way in, such as your local network, to turn it back on.",
     "disableConfirm": "Turn off and save",
     "loadFailed": "Could not load the Cloudflare Tunnel settings",
     "mode": {
-      "title": "Operating mode",
-      "tokenOnly": "Token only",
-      "tokenOnlyDesc": "Ingress and Public Hostnames are managed in the Cloudflare dashboard. NPG only runs the connector.",
-      "managed": "Managed",
-      "managedDesc": "NPG additionally maintains the tunnel's catch-all rule via the Cloudflare API, so hostnames that are not registered as Public Hostnames still reach NPG and are routed by Host header — add a proxy host and a CNAME, nothing else.",
+      "title": "How domains are connected",
+      "tokenOnly": "Added by hand at Cloudflare",
+      "tokenOnlyDesc": "You add domains as Public Hostnames in the Cloudflare dashboard. NPG only makes the connection.",
+      "managed": "Managed by NPG",
+      "managedDesc": "NPG changes the tunnel through the Cloudflare API. With the option below on, a new domain needs only a host here and a CNAME record in your DNS.",
       "apiToken": "Cloudflare API token",
       "apiTokenDesc": "A separate API token with the single permission Account / Cloudflare Tunnel / Edit. This is not the connector token above.",
       "apiTokenPlaceholder": "Paste your Cloudflare API token",
       "replaceApiToken": "Replace",
-      "catchall": "Catch-all: route unmatched hostnames to NginxProxyGuard",
-      "catchallDesc": "Sets the tunnel's last ingress rule to NPG. Only the default http_status:404 rule, or a rule NPG itself wrote, is ever replaced — a catch-all managed elsewhere is left untouched and reported as a conflict.",
+      "catchall": "Accept domains without a Public Hostname",
+      "catchallDesc": "Changes the last rule of the tunnel from the default (http_status:404) to NPG. Any other rule there is left alone and shown as \"Conflict\".",
       "catchallState": {
-        "applied": "Catch-all active",
-        "not_applied": "Catch-all not set",
+        "applied": "Applied",
+        "not_applied": "Not applied",
         "conflict": "Conflict",
-        "invalid_remote": "Remote config invalid",
-        "unreachable": "Cloudflare unreachable"
+        "invalid_remote": "Cloudflare settings error",
+        "unreachable": "Cloudflare not reachable"
       }
     },
     "save": "Save",
-    "saving": "Saving...",
+    "saving": "Saving…",
     "status": {
-      "disabled": "Disabled",
+      "disabled": "Off",
       "starting": "Starting",
       "connected": "Connected",
       "error": "Error"
     },
     "guide": {
-      "title": "Setup Guide",
-      "step1": "In the Cloudflare Zero Trust dashboard, go to Networks → Tunnels → Create a tunnel and create a tunnel using the Cloudflared connector.",
-      "step2": "Copy the connector token shown after creating the tunnel — it is the <TOKEN> part of the 'cloudflared service install <TOKEN>' install command.",
-      "step3": "Paste the token into the field above, enable the tunnel, and save.",
-      "step4": "Add a Public Hostname to the tunnel with a wildcard per domain (e.g. *.example.com), point the service to {{originUrl}}, and turn ON \"No TLS Verify\" in the TLS settings.",
-      "redirectLoopWarning": "Pointing the service to http://localhost:80 causes redirect loops on hosts with Force HTTPS enabled. Always use {{originUrl}}.",
-      "wildcardPriorityWarning": "Cloudflare matches Public Hostnames top-to-bottom (first match wins). A single wildcard (*.example.com) is enough — NPG routes each request to the right proxy host by its Host header. If you also add specific hostnames, place them ABOVE the wildcard, or the wildcard will shadow them and send traffic to the wrong origin.",
-      "httpOnlyNote": "For a proxy host served over plain HTTP (SSL disabled), point that hostname's service to {{originUrlHttp}} instead — the https origin above is for SSL-enabled hosts.",
-      "step5": "(Optional) Clean up old A records and router port-forwarding rules for the domains you moved to the tunnel."
+      "title": "Setup guide",
+      "step1": "In the Cloudflare Zero Trust dashboard, open Networks › Tunnels › Create a tunnel and create a tunnel of the type Cloudflared.",
+      "step2": "Copy the connector token from the install command: it is the <TOKEN> part of 'cloudflared service install <TOKEN>'.",
+      "step3": "Paste it into \"Connector token\" above, turn the tunnel on and save.",
+      "step4": "Add a Public Hostname to the tunnel with a wildcard for each domain, such as *.example.com. Set the service to {{originUrl}} and turn on \"No TLS Verify\" in the TLS settings.",
+      "redirectLoopWarning": "With http://localhost:80 as the service, hosts with \"Force HTTPS\" on redirect forever and never open. Always use {{originUrl}}.",
+      "wildcardPriorityWarning": "One *.example.com is enough. Another address only works if it is above *.example.com in the list.",
+      "httpOnlyNote": "For a host with HTTPS off, add its own Public Hostname and point it to {{originUrlHttp}}. The address above is for hosts with HTTPS on.",
+      "step5": "(Optional) Delete the old A records of the domains you moved to the tunnel, and close router ports you no longer need."
     }
   },
   "help": {
     "cloudflareTunnel": {
-      "enable": "Cloudflare Tunnel only uses an outbound connection from your server to Cloudflare, so proxy hosts can be exposed without port forwarding or opening your firewall. It can take up to a minute after enabling for the connection to come up.",
-      "token": "The connector token issued when you create a tunnel in Cloudflare Zero Trust. It is stored only on the server and shown masked (first 4 characters) after saving. Click Replace to store a new token."
+      "enable": "Your server connects out to Cloudflare, so no port has to be opened on the router or firewall. After turning it on, the connection can take up to a minute.",
+      "token": "Cloudflare Zero Trust shows this token when you create a tunnel. Only its first four characters are shown after saving, but backup files contain all of it. Click \"Replace\" to change it."
     },
     "global": {
-      "worker_processes": "Number of Nginx worker processes. Set to 'auto' to match CPU cores. Matching core count is recommended for high traffic.",
-      "worker_connections": "Max simultaneous connections per worker. Too low values can cause connection errors. (Default: 1024)",
-      "worker_shutdown_timeout": "Bounds how long old workers stay after each configuration change. Without a limit, long-lived connections keep them running and they pile up. Lower it if nginx reloads often; raise it if long downloads get cut off. (Default: 240)",
-      "multi_accept": "If enabled, workers accept multiple connections at once. Can improve performance under very high traffic.",
-      "use_epoll": "Uses epoll, a high-performance event processing method on Linux. Essential for handling many concurrent connections.",
-      "keepalive_timeout": "Time to keep connection alive. Too long wastes memory, too short causes reconnection overhead.",
-      "keepalive_requests": "Max requests per keepalive connection. Connection closes after exceeding this limit.",
-      "client_max_body_size": "Limits max upload file size. Increase this if you need to upload large files.",
-      "types_hash_max_size": "Size of hash table for MIME types. Default is usually sufficient.",
-      "sendfile": "Maximizes performance by transferring files at kernel level. Essential for static content.",
-      "tcp_nopush": "Used with sendfile to reduce packet count and improve network efficiency.",
-      "tcp_nodelay": "Sends small packets immediately to improve response speed. Beneficial for real-time apps.",
-      "server_tokens": "Hiding Nginx version information is recommended for security.",
-      "gzip_enabled": "Compresses text data (HTML, CSS, JS) to reduce transfer size. Greatly improves speed.",
-      "gzip_comp_level": "Compression level. 5-6 offers best balance between CPU usage and efficiency.",
-      "gzip_min_length": "Very small files are not compressed as it offers no benefit.",
-      "gzip_types": "File types to compress. Images/videos are already compressed so better to exclude them.",
-      "gzip_vary": "Adds Vary header so cache servers distinguish compressed vs uncompressed versions.",
-      "brotli_enabled": "Uses Google's Brotli compression. Higher compression ratio than Gzip.",
-      "brotli_comp_level": "Brotli compression strength. 4-6 is recommended.",
-      "brotli_types": "Content types to compress with Brotli.",
-      "ssl_protocols": "Avoid using old protocols (SSLv3, TLSv1.0, TLSv1.1) as they have security vulnerabilities.",
-      "ssl_ciphers": "List of encryption algorithms. Keep updated for strong security.",
-      "ssl_ecdh_curve": "Key exchange curve groups. X25519MLKEM768 enables post-quantum TLS for modern browsers (Chrome, Edge, Safari).",
-      "ssl_session_cache": "Caches SSL handshake info to speed up reconnections.",
-      "ssl_session_timeout": "Duration to keep SSL session cache.",
-      "ssl_prefer_server_ciphers": "Prioritize server's cipher suite preference over client's.",
-      "ssl_stapling": "Speeds up certificate validation to reduce connection latency.",
-      "ssl_stapling_verify": "Server verifies OCSP response validity.",
-      "ssl_session_tickets": "Resumes SSL sessions quickly using session tickets.",
-      "client_body_timeout": "Closes connection if client sends data too slowly.",
-      "client_header_timeout": "Closes connection if client sends headers too slowly.",
-      "send_timeout": "Timeout for sending data to client.",
-      "proxy_connect_timeout": "Timeout for connecting to backend server.",
-      "proxy_send_timeout": "Timeout for sending data to backend server.",
-      "proxy_read_timeout": "Time to wait for response from backend. Increase if you have slow API endpoints.",
-      "resolver": "DNS server used to resolve domain names to IPs.",
-      "error_log_level": "Detail level of error logs. 'warn' or 'error' recommended unless debugging.",
-      "access_log_enabled": "Turns only the docker logs copy on or off. NPG keeps collecting access logs either way.",
-      "custom_http_config": "Enter custom configuration to add to Nginx http block.",
-      "proxy_buffer_size": "Buffer size for reading the first part (header) of upstream server response.",
-      "proxy_buffers": "Number and size of buffers for buffering responses. Format: 'count size'",
-      "proxy_busy_buffers_size": "Buffer size for sending partial response to client while upstream is still sending.",
-      "proxy_max_temp_file_size": "Maximum size of temp file for storing response when buffers are full. Set to 0 to disable temp files.",
-      "proxy_temp_file_write_size": "Size of data written to temp file at once.",
-      "proxy_buffering": "When on, nginx buffers the entire upstream response before sending to client. Turn off for SSE, large downloads, or real-time streaming to avoid temp files.",
-      "proxy_request_buffering": "When on, nginx buffers the entire request body to disk before forwarding to upstream. Turn off to stream uploads to the upstream as they arrive. On WAF-enabled hosts ModSecurity still reads the whole body for inspection.",
-      "open_file_cache_enabled": "Cache file descriptors and metadata for static files. Improves performance for sites with many static files.",
-      "open_file_cache_max": "Maximum number of entries to store in cache.",
-      "open_file_cache_inactive": "Cache entries not accessed within this time are removed.",
-      "open_file_cache_valid": "How often to check if cached entries are still valid.",
-      "open_file_cache_min_uses": "Only files accessed this many times within inactive time are kept in cache.",
-      "open_file_cache_errors": "Also cache file-not-found and similar errors.",
-      "reset_timedout_connection": "Close timed out connections with RST packet. Quickly frees socket resources to improve server performance.",
-      "resolver_timeout": "Maximum time to wait for DNS lookup response.",
-      "custom_stream_config": "Nginx stream block configuration for TCP/UDP load balancing.",
+      "worker_processes": "0 starts one worker for each CPU core (worker_processes auto). If unsure, keep 0.",
+      "worker_connections": "Too low a value causes connection errors when many visitors arrive (worker_connections). The default is 8192.",
+      "worker_shutdown_timeout": "Raise it if long downloads get cut off, lower it if you change settings often (worker_shutdown_timeout). With 0, old nginx processes can pile up and use memory. The default is 240 seconds.",
+      "multi_accept": "Only makes a difference on a very busy server (multi_accept).",
+      "use_epoll": "On Linux nginx picks epoll by itself, so turning this off changes nothing (use epoll).",
+      "keepalive_timeout": "Too long uses more memory, too short makes visitors reconnect often (keepalive_timeout). The default is 65 seconds.",
+      "keepalive_requests": "Too low a value means frequent new connections, which are slower (keepalive_requests). The default is 1000.",
+      "client_max_body_size": "A larger upload gets a 413 error (client_max_body_size). A value set on a host comes first.",
+      "types_hash_max_size": "Raise it only when the error log asks for it (types_hash_max_size).",
+      "sendfile": "The operating system sends the file straight to the network, not through nginx (sendfile).",
+      "tcp_nopush": "Only works while \"Fast file transfer\" is on (tcp_nopush).",
+      "tcp_nodelay": "When off, small pieces are collected for a moment before they are sent (tcp_nodelay).",
+      "server_tokens": "Knowing the version helps attackers (server_tokens).",
+      "gzip_enabled": "Works best on text such as HTML, CSS and JS (gzip). Old browsers support it too.",
+      "gzip_comp_level": "4-6 is the best balance between size and CPU use (gzip_comp_level).",
+      "gzip_min_length": "Very small responses do not get any smaller (gzip_min_length).",
+      "gzip_types": "Add only text such as CSS, JS and JSON (gzip_types). Images and videos are already compressed.",
+      "gzip_vary": "Adds Vary: Accept-Encoding (gzip_vary). Leave it on if a cache or CDN sits in front of NPG.",
+      "brotli_enabled": "Browsers that do not support it get Gzip, so leave both on (brotli).",
+      "brotli_comp_level": "Higher is smaller but uses more CPU (brotli_comp_level).",
+      "brotli_types": "Add only text such as CSS and JS (brotli_types).",
+      "ssl_protocols": "Older versions (SSLv3, TLSv1.0, TLSv1.1) have known weaknesses (ssl_protocols).",
+      "ssl_ciphers": "With too few, old devices cannot connect (ssl_ciphers).",
+      "ssl_ecdh_curve": "Recent versions of Chrome, Edge and Safari support X25519MLKEM768 (ssl_ecdh_curve). Without it, another entry in the list is used.",
+      "ssl_session_cache": "Returning visitors skip part of the encryption setup (ssl_session_cache).",
+      "ssl_session_timeout": "Visitors who return within this time connect faster (ssl_session_timeout).",
+      "ssl_prefer_server_ciphers": "Follows the order written in \"Ciphers\" (ssl_prefer_server_ciphers).",
+      "ssl_stapling": "Not used for certificates without OCSP, such as those from Let's Encrypt (ssl_stapling).",
+      "ssl_stapling_verify": "Needs \"Send certificate status\" to be on (ssl_stapling_verify).",
+      "ssl_session_tickets": "The visitor's browser keeps the connection details (ssl_session_tickets).",
+      "client_body_timeout": "Raise it if uploads get cut off (client_body_timeout).",
+      "client_header_timeout": "Stops attacks that send very slowly (client_header_timeout).",
+      "send_timeout": "Raise it if downloads get cut off (send_timeout).",
+      "proxy_connect_timeout": "Lower it if the error takes too long to appear when the backend is off (proxy_connect_timeout).",
+      "proxy_send_timeout": "Raise it if large uploads get cut off (proxy_send_timeout). Hosts with WebSocket on always wait 24 hours.",
+      "proxy_read_timeout": "Raise it if slow pages end in a 504 error (proxy_read_timeout).",
+      "resolver": "The servers that turn domain names into IPs (resolver).",
+      "error_log_level": "Leave it at warn or error unless you are looking for a problem (error_log).",
+      "access_log_enabled": "On a busy server it fills docker logs, and other messages soon disappear (access_log).",
+      "custom_http_config": "For a single host, use its Advanced tab instead.",
+      "proxy_buffer_size": "Try a larger value if a 502 error follows signing in (proxy_buffer_size).",
+      "proxy_buffers": "A response that does not fit goes to disk for a moment (proxy_buffers).",
+      "proxy_busy_buffers_size": "Cannot be smaller than a single buffer (proxy_busy_buffers_size).",
+      "proxy_max_temp_file_size": "What does not fit into the buffers goes to disk (proxy_max_temp_file_size). It only matters while proxy buffering is on.",
+      "proxy_temp_file_write_size": "Cannot be smaller than a single buffer (proxy_temp_file_write_size).",
+      "proxy_buffering": "On: the backend response is collected and sent in larger pieces. Off: it is sent as it arrives, and the cache cannot be used (proxy_buffering). Each host can have its own setting.",
+      "proxy_request_buffering": "On: an upload is received whole, then sent to the backend. Off: it is passed on as it arrives (proxy_request_buffering). Each host can have its own setting.",
+      "open_file_cache_enabled": "Helps with files sent from disk, such as those in the NPG cache (open_file_cache).",
+      "open_file_cache_max": "When full, the entry unused for longest is dropped (open_file_cache max).",
+      "open_file_cache_inactive": "A longer time uses more memory (open_file_cache inactive).",
+      "open_file_cache_valid": "Longer means a changed file is noticed later (open_file_cache_valid).",
+      "open_file_cache_min_uses": "Counts uses within \"Keep unused entries for\" (open_file_cache_min_uses).",
+      "open_file_cache_errors": "A new file may stay invisible for a moment (open_file_cache_errors).",
+      "reset_timedout_connection": "Sends RST instead of the normal FIN, so it ends at once (reset_timedout_connection).",
+      "resolver_timeout": "Applies to proxy hosts too (resolver_timeout).",
+      "custom_stream_config": "If you only need to pass a port on to a backend, a TCP/UDP host is enough.",
       "ddos": {
-        "connectionLimit": "Limits concurrent connections from same IP to protect server resources.",
-        "requestLimit": "Limits requests per second from same IP to block excessive requests.",
-        "responseLimit": "Limits download speed to prevent bandwidth monopoly.",
-        "connectionReset": "Immediately terminates connection upon timeout.",
-        "bandwidthLimit": "Limits client download speed to fairly distribute bandwidth."
+        "connectionLimit": "If it is too low, normal visitors get a 503 error (limit_conn). Trusted IPs are not counted.",
+        "requestLimit": "Images and CSS files count too. Extra requests get a 429 error (limit_req). Trusted IPs are not counted.",
+        "bandwidthLimit": "Keeps a single download from using up your bandwidth (limit_rate)."
       }
     },
     "geoip": {
-      "accountId": "The 6-digit ID issued from your MaxMind account settings.",
+      "accountId": "The numeric ID shown on your MaxMind account page.",
       "licenseKey": "The license key generated from your MaxMind account.",
-      "updateInterval": "Frequency to automatically update the GeoIP database."
+      "updateInterval": "IPs move between countries, so a new database is fetched this often."
     },
     "acme": {
-      "email": "Used for certificate expiration notifications and account recovery.",
-      "staging": "Use Staging for testing to avoid rate limits. Certificates are NOT trusted. Disable for production.",
+      "email": "Let's Encrypt no longer sends emails before a certificate expires. Turn on \"Certificate renewal failed\" in Settings › Notifications.",
+      "staging": "Test certificates do not use up the Let's Encrypt limits, but browsers warn about them. Turn this off for real use.",
       "renewBefore": "Renew certificates this many days before expiration. Default (30) is recommended."
     },
     "botfilter": {
-      "defaults": "These settings apply as defaults for NEW Proxy Hosts only. Existing hosts are unaffected.",
-      "badBots": "Blocks known bad bots like scrapers and spammers.",
-      "aiBots": "Blocks AI data scrapers like GPTBot and ClaudeBot.",
-      "searchEngines": "Always allow search engine crawlers (Google, Bing) to protect SEO.",
-      "suspicious": "User-Agents of clients that are not browsers, such as curl and python-requests. Legitimate automation can be blocked too."
+      "defaults": "Every host with bot blocking on uses these lists. Changes apply as soon as you save.",
+      "badBots": "Blocked on hosts with \"Block bad bots\" on.",
+      "aiBots": "Blocked on hosts with \"Block AI bots\" on.",
+      "searchEngines": "Country, bot and cloud blocking let these through where \"Allow search engines\" is on.",
+      "suspicious": "Programs that are not browsers, such as curl and python-requests. Apps and tools you use can be blocked too."
     },
     "waf": {
-      "threshold": "Ban IP if detection count exceeds this number within the window.",
-      "window": "Time window to count events.",
-      "duration": "Duration to ban the IP. 0 means permanent ban."
+      "threshold": "Bans an IP that sets off the WAF this many times within the set time. Hosts where the WAF only logs do not count.",
+      "window": "Only what happens within this time counts.",
+      "duration": "The ban ends by itself after this time. 0 bans permanently."
     },
     "maintenance": {
-      "logRetention": "Older logs are automatically deleted to save disk space. (Runs daily at midnight or on system restart)",
-      "rawLogs": "Save raw Nginx access/error logs to disk for external analysis or compliance.",
-      "logs": "Access logs (every HTTP request, including Bot Filter and Exploit blocks), WAF events (ModSecurity blocks and detections) and error logs (Nginx errors and warnings). The three are stored together and follow this one retention period.",
+      "logRetention": "Logs past their retention are deleted every day at midnight and when NPG starts.",
+      "rawLogs": "Keeps the nginx log files (access.log, error.log) as they are, for other analysis tools.",
+      "logs": "Every request (bot and exploit blocks included), WAF events and nginx errors. They are stored together, so they share one period.",
       "system": "System and Docker container logs.",
-      "audit": "Administrator activity audit logs.",
+      "audit": "A record of who changed what in this panel.",
       "stats": "Retention period for dashboard charts and statistics."
     },
     "backup": {
-      "enable": "Automatically backup entire configuration at scheduled times.",
+      "enable": "Backs up settings and certificates. User accounts, API tokens and logs are not included.",
       "schedule": "Backup schedule in Cron format (e.g., 0 2 * * * = Daily at 02:00).",
-      "retention": "Maximum number of backup files to keep. Oldest backups are deleted when exceeded."
+      "retention": "Only automatic backups count. The ones you create yourself are never deleted."
     }
   },
   "roles": {
     "title": "Roles",
-    "subtitle": "Grant read/write permissions per menu area and assign roles to users.",
+    "subtitle": "Set what each role may see and change, menu by menu. Every user has one role.",
     "add": "Add role",
     "loadFailed": "Could not load the roles",
-    "affectsUsers": "Everyone with this role ({{count}}) gets the changed permissions as soon as you save, from their next request, even while signed in.",
-    "ownRoleWarning": "This is your own account's role. A permission you remove here is gone for you too as soon as you save, and without the role permissions you cannot open this page again.",
+    "affectsUsers": "Saving changes the permissions of everyone with this role ({{count}}) at once, even while they are signed in.",
+    "ownRoleWarning": "This is the role of your own account: a permission you remove here is gone for you too when you save. Without the Roles permission you cannot open this page again.",
     "discardConfirm": "Discard what you entered and close?",
     "messages": {
       "created": "Created the role '{{name}}'.",
@@ -1282,10 +1233,10 @@
     "superuser": "Full access",
     "builtinBadge": "Built-in",
     "allPermissions": "All permissions",
-    "permissionCount": "{{count}} permission(s)",
-    "userCount": "{{count}} user(s)",
+    "permissionCount": "Permissions: {{count}}",
+    "userCount": "Users: {{count}}",
     "duplicate": "Duplicate into a new role",
-    "builtinLocked": "Built-in roles cannot be deleted",
+    "builtinLocked": "Built-in roles cannot be deleted.",
     "viewOnly": "View built-in role",
     "name": "Role name",
     "description": "Description",
@@ -1296,7 +1247,7 @@
     "superuserHint": "The administrator role reaches every area, including areas added in future releases.",
     "deleteConfirmTitle": "Delete the role '{{name}}'?",
     "deleteConfirmBody": "A deleted role cannot be recovered.",
-    "deleteBlocked": "{{count}} user(s) still hold this role. Move them to another role first.",
+    "deleteBlocked": "This role still has users ({{count}}). Move them to another role first.",
     "verbs": {
       "read": "Read",
       "write": "Write",
@@ -1311,25 +1262,25 @@
     },
     "builtinDescription": {
       "administrator": "Full access to every area",
-      "operator": "Day-to-day operation without settings or account administration",
-      "viewer": "Read-only across the operational areas"
+      "operator": "Day-to-day operation, without settings, accounts or deleting hosts and certificates",
+      "viewer": "Can only look at hosts, blocking, certificates and logs"
     },
     "areas": {
       "dashboard": "Dashboard",
-      "proxy": "Proxy Hosts",
+      "proxy": "Proxy hosts",
       "redirect": "Redirects",
-      "waf": "Blocking · WAF · Global defaults",
-      "access": "Access Control",
-      "authprovider": "Auth Providers",
+      "waf": "Blocking · WAF · Host defaults",
+      "access": "Access lists",
+      "authprovider": "Auth providers",
       "certificate": "Certificates",
-      "dnsprovider": "DNS Providers",
-      "ddns": "DDNS Records",
+      "dnsprovider": "DNS providers",
+      "ddns": "DDNS records",
       "logs": "Logs",
-      "audit": "Audit Log",
+      "audit": "Audit log",
       "settings": "Settings",
       "backup": "Backups",
-      "apitoken": "API Tokens",
-      "user": "Users",
+      "apitoken": "API tokens",
+      "user": "Users · SSO sign-in",
       "role": "Roles"
     }
   },
@@ -1339,111 +1290,111 @@
     "add": "Add user",
     "loadFailed": "Could not load the users",
     "roleFor": "Role of {{username}}",
-    "cannotChangeOwnRole": "You cannot change your own role",
+    "cannotChangeOwnRole": "You cannot change your own role.",
     "roleConfirmTitle": "Change the role of '{{username}}' to '{{role}}'?",
-    "roleConfirmBody": "The new role's permissions apply from this user's next request, even while they are signed in.",
+    "roleConfirmBody": "What this user can do changes at once, even while they are signed in.",
     "roleConfirm": "Change role",
     "discardConfirm": "Discard what you entered and close?",
     "messages": {
       "roleChanged": "Changed the role of '{{username}}' to '{{role}}'.",
       "created": "Created the account '{{username}}'.",
-      "passwordReset": "Reset the password of '{{username}}'. All of their sessions have ended.",
+      "passwordReset": "Reset the password of '{{username}}' and signed them out everywhere.",
       "deleted": "Deleted the account '{{username}}'."
     },
     "empty": "No users",
     "you": "You",
     "mustChangePassword": "Password change required",
-    "apiTokens": "{{count}} API token(s)",
+    "apiTokens": "API tokens: {{count}}",
     "resetPassword": "Reset password",
-    "cannotDeleteSelf": "You cannot delete your own account",
+    "cannotDeleteSelf": "You cannot delete your own account.",
     "createTitle": "Create user",
     "username": "Username",
     "password": "Password",
     "role": "Role",
-    "passwordHint": "At least 10 characters with upper and lower case, a digit and a symbol. A change is required on first login.",
+    "passwordHint": "At least 10 characters with upper and lower case, a digit and a symbol. The user must change it at the first sign-in.",
     "resetTitle": "Reset password",
     "resetMessage": "Set a new password for '{{username}}'.",
-    "resetHint": "Resetting ends every session of that account and requires a change on next login.",
+    "resetHint": "Saving signs this user out everywhere. They must change the password at the next sign-in.",
     "deleteConfirmTitle": "Delete the account '{{username}}'?",
     "deleteConfirmBody": "Nobody can sign in with this account any more, and this cannot be undone.",
-    "deleteTokenWarning": "{{count}} API token(s) issued by this user are deleted with it and stop working immediately.",
+    "deleteTokenWarning": "This user's API tokens ({{count}}) are deleted too and stop working at once.",
     "detailTitle": "User details",
     "openDetail": "View user details",
     "sectionAccount": "Account",
     "sectionSignIn": "Sign-in",
-    "sectionPermissions": "Effective permissions",
+    "sectionPermissions": "Actual permissions",
     "sectionTokens": "API tokens",
-    "linkedIdentities": "Linked sign-in providers",
+    "linkedIdentities": "Linked SSO providers",
     "twoFactor": "Two-factor",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
+    "enabled": "On",
+    "disabled": "Off",
     "mustChangePasswordLabel": "Password change required",
     "yes": "Yes",
     "no": "No",
     "created": "Created",
-    "lastLogin": "Last login",
-    "lastLoginIP": "Last login IP",
-    "activeSessions": "Active sessions",
-    "effectiveHint": "What the account actually reaches, not the role’s stored rows.",
+    "lastLogin": "Last sign-in",
+    "lastLoginIP": "Last sign-in IP",
+    "activeSessions": "Current sessions",
+    "effectiveHint": "What this account can really do, not only what its role lists.",
     "noPermissions": "No permissions",
-    "noTokens": "No API tokens issued",
+    "noTokens": "No API tokens",
     "tokenRevoked": "Revoked",
-    "tokenInactive": "Inactive",
+    "tokenInactive": "Off",
     "tokenLastUsed": "Last used {{when}}",
-    "tokenUseCount": "{{count}} use(s)",
+    "tokenUseCount": "Uses: {{count}}",
     "tokenExpires": "Expires {{when}}",
     "tokenAllowedIPs": "Allowed IPs",
-    "lastLoginAt": "Last login {{when}}",
+    "lastLoginAt": "Last sign-in {{when}}",
     "neverLoggedIn": "Never signed in",
     "email": "Email",
     "emailPlaceholder": "user@example.com",
     "emailPlaceholderBadge": "No SSO",
-    "emailPlaceholderHint": "An address NPG made up, so it can never match an identity provider. Set a real one to let this account link an SSO sign-in.",
+    "emailPlaceholderHint": "NPG made this address up, so it does not work for SSO sign-in. Enter the address your SSO provider knows.",
     "emailSaveFailed": "Could not save the email address."
   },
   "sso": {
-    "title": "SSO (OpenID Connect)",
-    "subtitle": "Sign in to the admin panel with a standard OIDC provider — Google, Authentik, Authelia, Keycloak and others.",
-    "add": "Add provider",
+    "title": "SSO sign-in (OpenID Connect)",
+    "subtitle": "Sign in to this admin panel with an account at Google, Authentik, Authelia, Keycloak or another OpenID Connect provider.",
+    "add": "Add SSO provider",
     "loadFailed": "Could not load the SSO providers",
     "discardConfirm": "Discard what you entered and close?",
-    "removeMapping": "Remove mapping {{n}}",
+    "removeMapping": "Remove group {{n}}",
     "messages": {
-      "created": "Added the provider '{{name}}'. Its button now shows on the sign-in page.",
-      "saved": "Saved the provider '{{name}}'.",
-      "deleted": "Deleted the provider '{{name}}'.",
-      "deleteFailed": "Could not delete the provider: {{error}}"
+      "created": "Added the SSO provider '{{name}}'. While it is on, the sign-in page shows its button.",
+      "saved": "Saved the SSO provider '{{name}}'.",
+      "deleted": "Deleted the SSO provider '{{name}}'.",
+      "deleteFailed": "Could not delete the SSO provider: {{error}}"
     },
-    "addTitle": "Add an SSO provider",
+    "addTitle": "Add SSO provider",
     "editTitle": "Edit SSO provider",
-    "empty": "No providers yet. Adding one puts a button on the login screen.",
-    "disabled": "Disabled",
+    "empty": "No SSO providers yet. Adding one puts a button on the sign-in page.",
+    "disabled": "Off",
     "jitOn": "Creates accounts",
-    "linkedUsers": "{{count}} linked account(s)",
+    "linkedUsers": "Linked accounts: {{count}}",
     "callbackURL": "Callback URL",
-    "callbackHint": "Register this exact value at the provider. A single character of difference fails the sign-in.",
+    "callbackHint": "Register this exact address at the SSO provider. If a single character differs, nobody can sign in.",
     "copy": "Copy",
     "copied": "Copied",
-    "localLoginNote": "Password sign-in always stays available. NPG is often the reverse proxy in front of the very provider you configure, so an SSO-only panel would lock you out of the tool you need to fix it.",
-    "provisioningHint": "Authenticated is not authorized. A public provider such as Google authenticates every account on earth, so automatic creation only turns on once you say who is allowed.",
-    "jitNeedsAllowlist": "Set an allowed domain, an allowed email, or a required group first.",
-    "mappingsAuthoritative": "With mappings set, the role is recomputed at every sign-in — removing a group at the provider takes effect on the next login.",
-    "mappingsNone": "With no mappings, the role is set once when the account is created and NPG owns it from then on.",
-    "deleteConfirmTitle": "Delete the provider '{{name}}'?",
-    "deleteConfirmBody": "Its button leaves the sign-in page at once. Its {{count}} linked account(s) are unlinked, not deleted. Accounts this provider created automatically have no password anyone knows, so they cannot sign in until an administrator resets theirs.",
-    "disableWarning": "Once you save, the {{count}} linked account(s) can no longer sign in with this provider. Accounts it created automatically have no password anyone knows and stay locked out until an administrator resets theirs.",
+    "localLoginNote": "Password sign-in always works, so you can still get in and fix things when the SSO provider is down.",
+    "provisioningHint": "Anyone can open an account at an SSO provider such as Google, so say who is allowed before NPG creates accounts by itself. Allowed emails and domains are checked only when a new account is created.",
+    "jitNeedsAllowlist": "Set an allowed email domain, an allowed email or a required group first.",
+    "mappingsAuthoritative": "The role is set again from the groups at every sign-in. Removing a group at the SSO provider takes effect at the next sign-in.",
+    "mappingsNone": "Without groups here, the role is set once when the account is created. After that you change it in NPG.",
+    "deleteConfirmTitle": "Delete the SSO provider '{{name}}'?",
+    "deleteConfirmBody": "Its button leaves the sign-in page. Its linked accounts ({{count}}) are unlinked, not deleted. Accounts it created have no usable password and cannot sign in until an administrator sets one.",
+    "disableWarning": "Once you save, its linked accounts ({{count}}) can no longer sign in with this provider. Accounts it created have no usable password and stay locked out until an administrator sets one.",
     "fields": {
       "name": "Display name",
       "slug": "Identifier",
       "slugHint": "Used in the URL. Lowercase letters, digits and hyphens.",
       "issuer": "Issuer URL",
-      "issuerHint": "The provider's discovery base, e.g. https://accounts.google.com",
+      "issuerHint": "The base address of the SSO provider, e.g. https://accounts.google.com",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
       "secretKeepHint": "Leave unchanged to keep the stored secret.",
       "scopes": "Scopes",
-      "callbackBase": "Callback base URL",
-      "callbackBaseHint": "Pins the public origin when NPG sits behind another proxy. Derived from the request when empty.",
+      "callbackBase": "Address of this admin panel",
+      "callbackBaseHint": "Enter the public address when another proxy is in front of NPG. Empty uses the address you connect with.",
       "enabled": "Use this provider",
       "allowedDomains": "Allowed email domains",
       "allowedEmails": "Allowed emails",
@@ -1451,102 +1402,101 @@
       "groupClaim": "Group claim name",
       "requiredGroup": "Required group",
       "requiredGroupHint": "When set, only members of this group may sign in.",
-      "allowJit": "Create an account the first time someone signs in",
+      "allowJit": "Create an account when someone without one signs in",
       "defaultRole": "Default role",
-      "defaultRoleHint": "Role for newly created accounts and fallback when stated groups match no mapping. Without one, non-JIT sign-in is denied when no mapping matches.",
+      "defaultRoleHint": "The role a new account gets. If you add groups below, people in none of them get it too; if it is empty, they cannot sign in.",
       "noRole": "None",
       "storedRole": "Saved role (name not visible)",
       "rolesUnreadable": "You cannot read the role list (role:read), so no role can be picked here. Saved roles stay as they are.",
-      "groupMappings": "Group to role mappings",
-      "addMapping": "Add mapping",
-      "groupPlaceholder": "Group name at the provider",
-      "mappingGroup": "Mapping {{n}} group",
-      "mappingRole": "Mapping {{n}} role",
+      "groupMappings": "Roles by group",
+      "addMapping": "Add group",
+      "groupPlaceholder": "Group name at the SSO provider",
+      "mappingGroup": "Group {{n}}",
+      "mappingRole": "Role of group {{n}}",
       "trustProviderEmail": "Trust this provider's email addresses",
-      "trustProviderEmailHint": "Link to an existing account even when the provider does not mark the address as verified. Authentik 2025.10 changed its default to unverified, which blocks linking."
+      "trustProviderEmailHint": "Links to an existing account even when the SSO provider does not mark the address as verified. Authentik marks addresses as unverified by default since 2025.10, so it may need this."
     },
     "steps": {
-      "provider": "Which provider?",
+      "provider": "Which SSO provider?",
       "connection": "Connection",
       "access": "Who may sign in, and as what?"
     },
     "presets": {
       "generic": "Enter manually",
-      "googleHint": "Fixed for every Google account — leave it exactly as it is, with no trailing slash.",
-      "authentikHint": "https://<your-authentik-domain>/application/o/<application-slug>/ — the slug is the one authentik fills in when you create the application.",
-      "autheliaHint": "The root URL you reach Authelia on — scheme and host only, no path, no trailing slash.",
-      "keycloakHint": "https://<keycloak-host>/realms/<realm-name> — the realm URL itself, not the discovery path.",
-      "genericHint": "The provider's discovery base — everything before /.well-known/openid-configuration"
+      "googleHint": "This is always Google's address. Leave it as it is.",
+      "authentikHint": "https://<your-authentik-domain>/application/o/<application-slug>/ (authentik fills in the slug when you create the application)",
+      "autheliaHint": "The address you open Authelia with, without a path, e.g. https://auth.example.com",
+      "keycloakHint": "The address of the realm: https://<keycloak-host>/realms/<realm-name>",
+      "genericHint": "The SSO provider's address: everything before /.well-known/openid-configuration"
     },
     "test": "Test connection",
     "testing": "Checking…",
-    "testOk": "Connected. This provider is usable.",
+    "testOk": "Connected to the SSO provider. The client ID and secret are checked only at sign-in.",
     "testPkceOk": "PKCE (S256) confirmed",
-    "testPkceUnknown": "The provider does not advertise PKCE support. It usually still works.",
-    "testMissingScopes": "Scopes the provider does not advertise: {{scopes}} — it may still work, but check.",
+    "testPkceUnknown": "The SSO provider does not say whether it supports PKCE. It usually still works.",
+    "testMissingScopes": "Scopes the SSO provider does not list: {{scopes}}. They may still work, but check.",
     "testFailed": "Could not connect. Check the address and that NPG can reach it.",
     "callbackNeedsSlug": "Enter an identifier first",
     "advanced": "Advanced",
     "noLinkedIdentities": "No SSO link (password account)",
     "identityLinkedAt": "linked {{when}}",
-    "groupsScopeMissing": "Group rules are set but the requested scopes do not include groups. Most providers withhold group information without it, so every sign-in would be refused as not permitted.",
+    "groupsScopeMissing": "You use groups, but Scopes does not include groups. Most SSO providers then send none, so with a required group nobody can sign in.",
     "addGroupsScope": "Add groups",
     "guides": {
       "google": {
         "steps": [
-          "In the Google Cloud Console, pick or create a project to hold the client.",
-          "Register the app and set Audience to External if anyone signs in with a personal Gmail account, or Internal if everyone is in your Workspace organisation.",
-          "Create a client with Application type set to Web application — that is the type that issues a client secret.",
-          "Add {{callback}} to Authorized redirect URIs. Google matches it exactly and rejects plain http, bare IP addresses and wildcards.",
-          "Copy the client ID and secret straight into the fields below: Google shows the full secret only once, though you can rotate it later.",
-          "If your Audience is External and the app is still in Testing, add each person to the Test users list or Google will block them."
+          "In the Google Cloud Console, pick or create a project.",
+          "Register the app and set Audience to External if anyone signs in with a personal Gmail account, or Internal if everyone is in your Workspace organization.",
+          "Create a client with the application type Web application. Only that type gets a client secret.",
+          "Add exactly {{callback}} to Authorized redirect URIs. Google does not take plain http, IP addresses or wildcards.",
+          "Paste the client ID and secret into the fields below right away. Google shows the full secret only once; after that you have to create a new one.",
+          "If Audience is External and the app is still in Testing, add each person to the Test users list, or Google blocks them."
         ],
-        "groups": "Google sends no group information over OIDC, so assign roles per account here. To limit sign-in to one Workspace organisation, set Audience to Internal rather than looking for a groups setting.",
-        "requires": "Before you start: this panel must be reachable on a real domain over https, and Google cannot assign roles by group — you set each account's role here."
+        "groups": "Google does not send groups, so set the role of each account in NPG. To allow only one Workspace organization, set Audience to Internal.",
+        "requires": "First, this admin panel must be reachable on a real domain over HTTPS."
       },
       "authentik": {
         "steps": [
-          "In authentik, open Applications → Applications and create a new application, which sets up its provider in the same pass.",
-          "Note the Slug authentik fills in — it appears in the issuer URL above.",
-          "Choose OAuth2/OIDC as the provider type and leave Client Type on Confidential so a client secret is generated.",
-          "Under Redirect URIs, add {{callback}} with mode set to Strict.",
-          "Set a Signing Key, such as the built-in self-signed certificate — leaving it empty breaks token signing.",
+          "In authentik, open Applications › Applications and create an application. Its provider is created along with it.",
+          "Put the Slug authentik fills in into the issuer URL below.",
+          "Choose OAuth2/OIDC as the provider type and leave Client Type on Confidential, so that you get a client secret.",
+          "Under Redirect URIs, add {{callback}} with the mode Strict.",
+          "Choose a Signing Key, such as the built-in self-signed certificate. Without one, nobody can sign in.",
           "Create it, then reopen the provider to copy the Client ID and Client Secret."
         ],
-        "groups": "authentik's default profile scope already emits a groups claim, so leaving the group claim name as \"groups\" is enough — no custom mapping needed."
+        "groups": "authentik sends groups with the profile scope alone. Just leave the group claim name as \"groups\"."
       },
       "authelia": {
         "steps": [
-          "Authelia has no admin interface — open configuration.yml and find or create identity_providers.oidc.",
-          "Generate a client ID and a hashed secret with the authelia crypto commands, and keep the plaintext secret for the field below.",
-          "Add the client under identity_providers.oidc.clients and leave public unset so it stays confidential.",
-          "Keep scopes as openid, profile, email and groups, and add {{callback}} as the redirect URI.",
-          "On Authelia 4.39 and newer, add a claims policy that puts email, preferred_username and groups in the ID token — otherwise they are only returned from the UserInfo endpoint.",
-          "Restart Authelia; it does not reload its configuration on its own."
+          "Authelia has no admin page. Open configuration.yml and find or create identity_providers.oidc.",
+          "Generate a client ID and a hashed secret with the authelia crypto commands. Keep the plain secret for the field below.",
+          "Add NPG under identity_providers.oidc.clients and leave public unset, so that it stays confidential.",
+          "Set scopes to openid, profile, email and groups, and add {{callback}} to redirect_uris.",
+          "You do not need a claims policy, not even on Authelia 4.39 or later. NPG gets an email or groups missing from the ID token from the UserInfo endpoint.",
+          "Restart Authelia. It reads its configuration only when it starts."
         ],
-        "groups": "groups is already in Authelia's default scopes. On 4.39 and newer the claims policy is what actually places it in the ID token, which is where NPG reads it."
+        "groups": "Groups come with the groups scope. Just leave the group claim name as \"groups\"."
       },
       "keycloak": {
         "steps": [
-          "Switch to the realm your users actually log in to — a client in the master realm cannot authenticate them.",
+          "Switch to the realm your users sign in to. A client in the master realm cannot sign them in.",
           "Create a client with Client type set to OpenID Connect.",
-          "Turn Client authentication On. It is off by default, which produces a public client with no secret for NPG to use.",
+          "Turn Client authentication on. It is off by default, and then there is no client secret for NPG to use.",
           "Set Valid redirect URIs to exactly {{callback}}, with no wildcard, and save.",
-          "Open the client's Credentials tab and copy the Client secret into the field below."
+          "Copy the Client secret from the Credentials tab into the field below."
         ],
-        "groups": "Keycloak sends no group information until you add it: on the client's dedicated scope, add a Group Membership mapper, set Token Claim Name to groups and turn Full group path off."
+        "groups": "Keycloak does not send groups by default. On the client's dedicated scope, add a Group Membership mapper, set Token Claim Name to groups and turn Full group path off."
       }
     },
-    "guideTitle": "At {{provider}}, do this",
-    "googleCallbackHttp": "Google will refuse this callback URL: it accepts only https (localhost excepted). Reach this panel on a real domain with a valid certificate before setting Google up.",
-    "googleCallbackIP": "Google will refuse this callback URL: it does not accept IP addresses. Reach this panel on a real domain name with a valid certificate before setting Google up.",
-    "existingAccountLinking": "An existing account does not need to be linked by hand. If the provider reports a verified email that exactly matches one, signing in links that account automatically — its history, role and password sign-in all stay. The \"create accounts automatically\" option below only applies to people who have no account at all.",
-    "trustProviderEmailWarning": "Only enable this if you control the provider and how users enrol there. Anyone able to set an arbitrary email address on it can then sign in as the NPG account holding that address."
+    "guideTitle": "What to do at {{provider}}",
+    "googleCallbackHttp": "Google takes only https, so it will refuse this callback URL (localhost is the exception). First make this admin panel reachable on a real domain over HTTPS.",
+    "googleCallbackIP": "Google does not take IP addresses, so it will refuse this callback URL. First make this admin panel reachable on a real domain over HTTPS.",
+    "existingAccountLinking": "Existing accounts need no extra step. When the verified email from the SSO provider is the same as that of an account, signing in links the two, and password sign-in keeps working.",
+    "trustProviderEmailWarning": "Turn this on only if you run the SSO provider and control who enrolls there. Anyone who can set any email address there can sign in as the NPG account with that address."
   },
   "notifications": {
-    "title": "Notifications",
-    "subtitle": "Send security alerts and a daily summary to Discord, Telegram or any webhook (ntfy, Gotify, …).",
-    "quietByDesign": "Quiet by design. An ongoing failure is announced when it starts and when it recovers, not in between, and bursts such as IP bans are coalesced into a single message.",
+    "subtitle": "Sends alerts and a daily summary to Discord, Telegram or a webhook (ntfy, Gotify, Home Assistant and others).",
+    "quietByDesign": "You hear about a problem once when it starts and once when it is over. Bursts such as IP bans are combined into one message every five minutes.",
     "add": "Add channel",
     "loadFailed": "Could not load the notification channels",
     "discardConfirm": "Discard what you entered and close?",
@@ -1562,19 +1512,19 @@
     },
     "addTitle": "Add a notification channel",
     "editTitle": "Edit notification channel",
-    "empty": "No channels yet. Add one and its alerts will go to that channel.",
-    "disabled": "Disabled",
-    "batched": "batched",
-    "digestBadge": "daily at {{hour}}:00",
+    "empty": "No channels yet",
+    "disabled": "Off",
+    "batched": "Grouped every 5 minutes",
+    "digestBadge": "Daily summary at {{hour}}:00",
     "eventCount": "{{count}} immediate",
-    "noEvents": "No events selected (summary only)",
-    "failing": "{{count}} consecutive failures — the channel turns itself off at 10",
+    "noEvents": "No alerts selected (summary only)",
+    "failing": "Failures in a row: {{count}}. At 10 the channel turns itself off.",
     "test": "Send test",
     "testSent": "Sent. Check the channel to see whether it arrived.",
     "history": "Delivery log",
     "historyTitle": "{{name}} delivery log",
     "noHistory": "Nothing delivered yet.",
-    "historyFailed": "Could not load the delivery history",
+    "historyFailed": "Could not load the delivery log",
     "deliveryStatus": {
       "queued": "Queued",
       "sent": "Sent",
@@ -1585,7 +1535,7 @@
     "deleteConfirmTitle": "Delete the channel '{{name}}'?",
     "deleteConfirmBody": "Alerts that went to this channel are no longer sent.",
     "whatToSend": "What to send",
-    "whatToSendHint": "For each alert: off, delivered the moment it happens, or mentioned only in the daily summary. Once the channel is saved you can preview any of them.",
+    "whatToSendHint": "For each alert, choose whether it comes at once, only in the daily summary, or not at all. On a saved channel, \"Send now\" sends you an example.",
     "placeholders": "Available placeholders",
     "piiNote": "Request headers, cookies, user-agent, request URL and raw log data are deliberately unavailable: they carry credentials, and a notification leaves your network.",
     "types": {
@@ -1596,17 +1546,17 @@
       "type": "Type",
       "enabled": "Use this channel",
       "webhookUrl": "Receiver URL",
-      "webhookUrlHint": "The address your ntfy, Gotify, Apprise or Home Assistant instance gave you",
+      "webhookUrlHint": "The address your ntfy, Gotify, Apprise or Home Assistant gave you.",
       "discordUrl": "Discord webhook URL",
-      "discordUrlHint": "Channel settings → Integrations → Webhooks. The URL is itself the credential.",
+      "discordUrlHint": "Anyone with this URL can post to the channel, so keep it secret.",
       "botToken": "Bot token",
       "botTokenHint": "Create a bot with @BotFather and it hands you one.",
       "chatId": "Chat ID",
-      "chatIdHint": "Bots cannot start a conversation. Message the bot or add it to your group first, then find the chat id.",
+      "chatIdHint": "Message the bot or add it to your group first, then press \"Find chat ID\".",
       "authHeader": "Authorization header",
-      "authHeaderHint": "Only if your receiver requires one, e.g. Bearer tk_xxx",
-      "allowPrivate": "Allow a private receiver",
-      "allowPrivateHint": "Turn this on only to reach an ntfy or Gotify on your own network. By default NPG will not send to a private address or a container name.",
+      "authHeaderHint": "Only if the receiver asks for one, for example Bearer tk_xxx.",
+      "allowPrivate": "Allow sending to the local network",
+      "allowPrivateHint": "Turn this on only to reach an ntfy or Gotify on your own network. When off, NPG does not send to private IPs or container names.",
       "digest": "Send a daily summary",
       "digestHour": "Send at ({{zone}})",
       "template": "Message format (optional)",
@@ -1614,17 +1564,17 @@
       "secretKeepHint": "Leave unchanged to keep the stored value.",
       "richFormat": "Use the platform's own formatting",
       "richFormatHint": {
-        "discord": "Sends an embed with a title, a severity-coloured bar and the fields as columns. Off sends one plain block.",
-        "telegram": "Sends MarkdownV2 with a bold title and highlighted values. Off sends plain text.",
-        "webhook": "The JSON body is always structured; this only affects the human-readable text line."
+        "discord": "Sends a card with a title, a coloured bar and separate fields. Off sends plain text.",
+        "telegram": "Sends a bold title and highlighted values. Off sends plain text.",
+        "webhook": "Makes no difference for a webhook."
       },
       "language": "Message language",
       "languageHint": "The language of alerts sent to this channel, chosen per channel and independent of the panel's own language.",
       "dashboardUrl": "Dashboard address",
-      "dashboardUrlHint": "Appended to the daily summary as a link. Use the address the people reading this channel actually reach the panel on. Empty means no link.",
+      "dashboardUrlHint": "Added to the daily summary as a link. Use an address the reader can open, or leave it empty for no link.",
       "payloadFormat": "Body format",
-      "payloadFormatHint": "Choose plain text for receivers whose URL carries the topic, like ntfy — send them JSON and the phone shows raw JSON. Gotify, Apprise, Home Assistant and your own receivers want JSON.",
-      "digestHourZoneMismatch": "This server runs on {{server}} while your browser is on {{browser}}, so the two clocks differ — enter the hour in the server’s time, not your local time. (Set TZ in your docker compose file to change what the server uses.)"
+      "payloadFormatHint": "Plain text for ntfy; JSON for Gotify, Apprise, Home Assistant and your own receivers. With the wrong one, your phone shows raw JSON.",
+      "digestHourZoneMismatch": "The server ({{server}}) and this browser ({{browser}}) are in different time zones. Enter the hour in server time. To change the zone of the server, set TZ in the .env file."
     },
     "guides": {
       "webhook": {
@@ -1647,15 +1597,15 @@
         "title": "In Telegram",
         "steps": [
           "Message @BotFather and send /newbot. Give it a name and a username, and it hands you a bot token that looks like 123456:ABC-DEF. Paste that below.",
-          "A bot cannot message you first. To receive privately, open the chat with your new bot and send it anything. To receive in a group, add the bot to the group and send a message there. To receive in a channel, add the bot as a channel admin and post once.",
-          "Press Detect chat id below and NPG lists the conversations the bot can see. Click the one you want and the chat id fills in.",
+          "A bot cannot write to you first. Private: send it any message. Group: add it, then post something. Channel: add it as an admin, then post something.",
+          "Press \"Find chat ID\" below and pick the conversation the alerts should go to.",
           "Save, then press Send test — a real message should arrive."
         ]
       }
     },
-    "detect": "Detect chat id",
+    "detect": "Find chat ID",
     "detecting": "Looking…",
-    "detectEmpty": "The bot can see no conversations yet. Message it directly, add it to a group and post there, or add it as a channel admin and post once — then try again.",
+    "detectEmpty": "The bot sees no conversation yet. Send it a message, or post in a group or channel it belongs to, then try again.",
     "detectPick": "Pick the conversation to send to:",
     "events": {
       "cert.renewal_failed": {
@@ -1675,28 +1625,28 @@
         "desc": "Sent only when a failing DDNS record starts working again."
       },
       "backup.failed": {
-        "label": "Scheduled backup failed",
-        "desc": "The scheduled backup ran and failed. You have no new restore point."
+        "label": "Automatic backup failed",
+        "desc": "The automatic backup failed. If something breaks now, you only have the older ones."
       },
       "nginx.reload_failed": {
-        "label": "nginx reload failed",
-        "desc": "Applying the config failed through every retry. nginx keeps serving the old config, so changes such as IP bans are not in effect."
+        "label": "nginx configuration not applied",
+        "desc": "nginx did not take the new configuration and keeps running on the old one. Recent changes, such as IP bans, are not in effect."
       },
       "auth.login_failed": {
         "label": "Admin sign-in locked out",
-        "desc": "Failed sign-ins hit the lockout threshold. Often a brute-force attempt. Coalesced into one message per 5 minutes while the lockout holds."
+        "desc": "Five failed sign-ins to one account from one IP, which is now locked out for up to 15 minutes. Someone may be guessing the password."
       },
       "ip.banned": {
         "label": "IP banned",
-        "desc": "fail2ban or WAF auto-ban blocked an address. These arrive in bursts, so they are coalesced every five minutes."
+        "desc": "Fail2ban or the WAF auto-ban banned an IP."
       },
       "ip.detected": {
-        "label": "IP detected (not banned)",
-        "desc": "A fail2ban rule set to Notify Only hit its threshold. The address was NOT banned - this is the alert that action promises. Coalesced every five minutes."
+        "label": "IP keeps failing (not banned)",
+        "desc": "An IP reached the number of failures where Fail2ban is set to \"Notify only\". It was not banned."
       },
       "sso.login_refused": {
         "label": "SSO sign-in refused",
-        "desc": "An identity outside your allowlist tried to sign in — a misconfiguration, or somebody trying."
+        "desc": "An account you have not allowed tried to sign in with SSO. Either a setting is wrong or someone is trying to get in."
       },
       "disk.space_low": {
         "label": "Disk space running low",
@@ -1704,19 +1654,19 @@
       },
       "disk.space_critical": {
         "label": "Disk space critical",
-        "desc": "Passed the critical line, 90% full by default. On the database's disk NPG compresses older log chunks right away to win space back without deleting anything, and the message says whether that is enough. Once the database's disk is full, logging, sign-in and alerts all stop."
+        "desc": "Passed the critical line, 90% full by default. On the database's disk, NPG compresses older logs right away and deletes nothing. Once that disk is full, logging, sign-in and alerts all stop."
       },
       "disk.space_recovered": {
         "label": "Disk space back to normal",
         "desc": "Sent only when a disk that was running low drops back below its recovery line, 80% by default."
       },
       "dns_entry.review": {
-        "label": "Domain entry needs review",
-        "desc": "A domain in an access list changed its CNAME target, came back with addresses it never had after being empty, or changed too often in a day. NPG allows none of its addresses until you confirm it on the access list. One message per domain, and one more when it is confirmed."
+        "label": "Allowed domain needs review",
+        "desc": "An allowed domain changed in an unusual way, so none of its addresses are allowed until you confirm it. Check it in the list it belongs to and press \"Allow again\"."
       },
       "dns_entry.apply_failed": {
-        "label": "Domain entry change not applied",
-        "desc": "nginx did not take a change of domain entries. Removed addresses are reported at the first failure, because nginx still allows them; added addresses after 15 minutes. Fix the file the message names, or press Apply now in Settings → Domain entries (DDNS)."
+        "label": "Allowed domain change not applied",
+        "desc": "nginx did not take a changed address of an allowed domain. A removed address still gets in, so you hear about it at once; a new one is reported after 15 minutes. See why in Settings › Allowed domains (DDNS)."
       },
       "host.down": {
         "label": "Site not answering",
@@ -1734,11 +1684,11 @@
     },
     "severity": {
       "error": "Problem",
-      "warning": "Notice",
+      "warning": "Warning",
       "info": "Info"
     },
     "testShort": "Send now",
-    "testThisEvent": "Sends this alert for real, right now. It uses the saved channel, so unsaved changes to language, formatting or the template are not included.",
+    "testThisEvent": "Sends an example of this alert now. Unsaved changes are not included.",
     "previewDigest": "Preview the summary (send now)",
     "payloadFormats": {
       "json": "JSON (Gotify, Apprise, Home Assistant, your own receiver)",
@@ -1747,11 +1697,11 @@
     "errors": {
       "invalid_name": "Enter a name between 1 and 64 characters.",
       "invalid_type": "Choose a channel type.",
-      "invalid_url": "That receiver URL is not valid. It must start with http:// or https://, and sending to a private network address needs \"Allow a private receiver\" turned on.",
+      "invalid_url": "This receiver URL cannot be used. It must start with http:// or https://, and an address on your own network needs \"Allow sending to the local network\" turned on.",
       "invalid_bot_token": "Enter the bot token — the \"digits:letters\" string @BotFather gave you.",
-      "invalid_chat_id": "Enter the chat ID. Message the bot, or add it to a group or channel and post once, then press Detect chat id to fill it in.",
+      "invalid_chat_id": "Enter the chat ID. Send the bot a message, or post in a group or channel it belongs to, then press \"Find chat ID\" and pick it.",
       "invalid_events": "Pick at least one alert, or turn on the daily summary.",
-      "invalid_event": "That includes an alert this version does not know. Reload the page and try again.",
+      "invalid_event": "This includes an alert this version does not know. Refresh the page and try again.",
       "invalid_dashboard_url": "The dashboard address must start with http:// or https://.",
       "invalid_digest_hour": "The send hour must be between 0 and 23.",
       "invalid_language": "The message language must be Korean or English.",
@@ -1762,56 +1712,54 @@
     "previewUsesSaved": "Previews send using the saved settings. Save first to see the changes you just made."
   },
   "trustedProxies": {
-    "title": "Trusted Proxies",
-    "intro": "When a CDN such as Cloudflare, or another reverse proxy, sits in front of NPG, the address recorded for a request is the proxy's, not the visitor's. Naming the proxies you trust here recovers the real client address.",
-    "summary": "Which proxies to believe when reading a visitor's real IP.",
-    "safetyWarning": "This list changes what every security feature judges. Country restriction, access lists, banned IPs, fail2ban, rate limiting and the WAF all read the address decided here. List only proxies you operate or trust: trusting too broadly lets visitors forge their own address and walk through all of them at once.",
-    "envVarNote": "This applies to proxied traffic — GeoIP, access lists, banned IPs, fail2ban and rate limiting. It is separate from the TRUSTED_PROXY_CIDR environment variable, which governs NPG's own admin panel (login lockout and API-token IP restrictions).",
-    "preset": "Preset",
-    "presetHelp": "Adds a well-known CDN's published ranges in one step. Can be combined with your own entries below.",
+    "intro": "When a proxy such as Cloudflare sits in front of NPG, its IP is recorded instead of the visitor's. Add it here, and NPG finds the visitor's real IP.",
+    "summary": "Only needed when another proxy sits in front of NPG.",
+    "safetyWarning": "Add only proxies you run or trust. With too wide a range, visitors can fake their IP and get past access lists, country restrictions, bans and more.",
+    "envVarNote": "This applies to visitors of your hosts. A proxy in front of this admin panel is set with the TRUSTED_PROXY_CIDR environment variable.",
+    "preset": "Service in front",
+    "presetHelp": "Adds all of Cloudflare's IP ranges in one step. You can add custom entries below as well.",
     "presetNone": "None",
-    "presetCloudflare": "Behind Cloudflare proxy (orange cloud)",
-    "cloudflareRanges": "Includes {{count}} Cloudflare ranges (as of {{date}}). Anything added since can be pasted below.",
-    "cloudflareRangesPending": "Cloudflare's published ranges (as of {{date}}) are applied when you save.",
-    "tunnelNote": "Not needed for Cloudflare Tunnel (cloudflared) — a tunnel already delivers the real client address correctly.",
-    "header": "Real IP header",
-    "headerHelp": "The header the visitor's address is read from, on requests that arrived through a trusted proxy.",
+    "presetCloudflare": "Cloudflare proxy (orange cloud)",
+    "cloudflareRanges": "Includes {{count}} Cloudflare ranges (as of {{date}}). Add newer ones below.",
+    "cloudflareRangesPending": "Cloudflare's ranges (as of {{date}}) apply when you save.",
+    "tunnelNote": "Not needed for Cloudflare Tunnel. A tunnel already passes on the visitor's real IP.",
+    "header": "Header with the visitor's IP",
+    "headerHelp": "The header in which the proxy in front passes on the visitor's IP. If unsure, leave it as it is.",
     "headerDefaultSuffix": "default",
-    "headerSwitchWarning": "Careful: with a non-default header, requests that do not carry it keep the proxy's address. If anything else also sits in front of NPG (a router, HAProxy, a NAS, another nginx), that traffic will be recorded with a private address and can be blocked wholesale by country rules. Change this only when Cloudflare is the only thing in front.",
+    "headerSwitchWarning": "Choose this only if every proxy in front of NPG sends this header. Visitors who come without it are recorded with the proxy's IP and can all be blocked at once.",
     "custom": "Custom entries",
-    "customHelp": "One IP or CIDR per line. Anything after # is a comment.",
-    "customPlaceholder": "203.0.113.0/24\n198.51.100.7   # office proxy",
-    "builtins": "Always trusted",
-    "builtinsHelp": "Private and loopback networks. Docker's own traffic and LAN proxies depend on these, so they cannot be removed.",
-    "loadFailed": "Could not load the trusted proxy settings",
+    "customHelp": "One IP or range (CIDR) per line. Anything after # is a comment.",
+    "customPlaceholder": "192.0.2.0/28\n192.0.2.40   # office proxy",
+    "builtins": "Always included",
+    "builtinsHelp": "Your local network and this server itself. Docker and proxies at home need them, so they cannot be removed.",
+    "loadFailed": "Could not load the proxies in front of NPG",
     "saveFailed": "Could not save: {{error}}",
-    "sourcesTitle": "Proxies to trust",
-    "confirmTitle": "Save and apply the trusted proxies?",
-    "confirmBody": "Saving rebuilds the nginx configuration and reloads it at once. From that moment country blocking, access lists, banned IPs, fail2ban, rate limiting and the WAF judge visitors by the new rule, so a wrong range or header can block real visitors or let visitors fake their address.",
+    "sourcesTitle": "Proxies in front of NPG",
+    "confirmTitle": "Save and apply the proxies in front?",
+    "confirmBody": "This applies as soon as you save. A wrong range or header can block real visitors or let visitors fake their IP.",
     "confirmApply": "Save and apply",
-    "savedApplying": "Saved. Applying to the nginx configuration."
+    "savedApplying": "Saved. It applies in a moment."
   },
   "errorPages": {
-    "title": "Error Pages",
-    "description": "Replace the pages NPG shows itself, the block page (403) and the backend error pages (502, 503, 504), with your own HTML. They apply to every proxy host and to visits for domains NPG does not know.",
-    "noScripts": "For security, scripts do not run on these pages: they appear on each site's own address, where a script could read that site's cookies. Styles, images and fonts work.",
+    "description": "Replace the block page (403) and the error pages (502, 503, 504) NPG shows with your own HTML. They apply to every proxy host and to domains you have not added.",
+    "noScripts": "Scripts do not run on these pages, because they could read your sites' cookies. Styles, images and fonts work.",
     "builtIn": "Built-in page",
     "custom": "Custom page",
     "status": {
       "403": "Blocked",
-      "502": "Bad gateway",
+      "502": "Backend not reachable",
       "503": "Service unavailable",
-      "504": "Gateway timeout"
+      "504": "Backend too slow"
     },
     "htmlLabel": "HTML of the {{status}} page",
-    "placeholder": "Empty uses the built-in page. \"Start from a template\" gives you a starting point.",
+    "placeholder": "Left empty, the built-in page is used. \"Start from a template\" gives you something to edit.",
     "useTemplate": "Start from a template",
     "preview": "Preview",
     "previewTitle": "Preview of the {{status}} page",
     "save": "Save",
     "reset": "Go back to the built-in page",
-    "resetConfirmTitle": "Put the built-in page back for {{name}}?",
-    "resetConfirmBody": "Your HTML is deleted and the built-in page is served from then on.",
+    "resetConfirmTitle": "Put the built-in page back for '{{name}}'?",
+    "resetConfirmBody": "Your HTML is deleted, and the built-in page is shown at once.",
     "loadFailed": "Could not load the error pages",
     "saved": "Saved. It applies right away.",
     "resetDone": "Back to the built-in page.",
@@ -1824,12 +1772,12 @@
     "discard": "Discard",
     "maintenance": {
       "title": "Maintenance page",
-      "description": "Shown by hosts in maintenance mode that have no page of their own. Leave it empty to use your custom 503 page above, or the built-in page (Korean and English) if there is none.",
+      "description": "Shown on hosts in maintenance mode that have no page of their own. Left empty, your 503 page above is used, or else the built-in page (Korean and English).",
       "htmlLabel": "Maintenance page HTML",
-      "placeholder": "Empty uses your 503 page or the built-in page. \"Start from the built-in page\" puts it here to edit.",
+      "placeholder": "Left empty, your 503 page or the built-in page is used. \"Start from the built-in page\" puts it here to edit.",
       "previewTitle": "Maintenance page preview",
       "startFromBuiltin": "Start from the built-in page",
-      "loadError": "Could not load the maintenance page."
+      "loadError": "Could not load the maintenance page"
     }
   }
 }

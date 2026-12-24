@@ -1,38 +1,38 @@
 {
-  "title": "WAF",
-  "subtitle": "Web Application Firewall",
+  "title": "Attack check (WAF)",
+  "subtitle": "Web application firewall",
   "overview": {
     "title": "Overview"
   },
   "status": {
-    "enabled": "WAF Enabled",
-    "disabled": "WAF Disabled",
-    "blocking": "Blocking Mode",
-    "detection": "Detection Mode"
+    "enabled": "WAF on",
+    "disabled": "WAF off",
+    "blocking": "Blocking",
+    "detection": "Log only"
   },
   "settings": {
-    "title": "WAF Settings",
+    "title": "WAF settings",
     "mode": {
       "title": "Mode"
     },
     "paranoiaLevel": {
-      "title": "Paranoia Level"
+      "title": "Sensitivity"
     },
     "anomalyThreshold": {
-      "title": "Anomaly Threshold"
+      "title": "Blocking score"
     },
     "autoBan": {
-      "title": "Auto Ban",
-      "enabled": "Enable Auto Ban"
+      "title": "Auto-ban",
+      "enabled": "Turn on auto-ban"
     }
   },
   "rules": {
     "title": "Rules",
-    "enabled": "Enabled",
-    "disabled": "Disabled"
+    "enabled": "On",
+    "disabled": "Off"
   },
   "exclusions": {
-    "title": "Exclusions"
+    "title": "Exceptions"
   },
   "events": {
     "title": "Events",
@@ -41,38 +41,38 @@
     }
   },
   "policy": {
-    "title": "Policy",
+    "title": "Rules",
     "history": {
-      "title": "Policy History"
+      "title": "Rule history"
     }
   },
   "messages": {
-    "saveSuccess": "WAF settings saved",
-    "saveFailed": "Failed to save WAF settings",
-    "ruleDisabled": "Rule disabled"
+    "saveSuccess": "WAF settings saved.",
+    "saveFailed": "Could not save the WAF settings.",
+    "ruleDisabled": "Rule turned off."
   },
   "bannedIp": {
-    "title": "Banned IP List",
-    "subtitle": "IP addresses banned by WAF, Rate Limit, or Fail2ban",
-    "addBan": "Add IP Ban",
+    "title": "Banned IPs",
+    "subtitle": "IPs banned by hand, by Fail2ban or by the WAF.",
+    "addBan": "Add IP ban",
     "filterSubscriptionBanner": "Subscribe to community blocklists (Spamhaus, FireHOL, etc.) to automatically block known malicious IPs.",
-    "goToFilterSubscriptions": "Manage Filter Subscriptions",
-    "noBans": "No IPs currently banned.",
+    "goToFilterSubscriptions": "Blocklist subscriptions",
+    "noBans": "No banned IPs",
     "noSearchResults": "No results found",
-    "noSearchResultsDescription": "No banned IPs match '{{query}}'",
-    "fetchError": "Failed to fetch banned IP list.",
-    "global": "Global",
+    "noSearchResultsDescription": "No banned IPs match '{{query}}'.",
+    "fetchError": "Could not load the banned IPs.",
+    "global": "All hosts",
     "tabs": {
-      "global": "Global Bans",
-      "perHost": "Per-Host Bans",
-      "history": "Ban History"
+      "global": "All hosts",
+      "perHost": "Per host",
+      "history": "Ban history"
     },
     "stats": {
-      "total": "Total Bans",
+      "total": "Total bans",
       "permanent": "Permanent",
-      "auto": "Auto Banned",
-      "global": "Global Bans",
-      "perHostTotal": "Per-Host Bans"
+      "auto": "Auto-banned",
+      "global": "Banned on all hosts",
+      "perHostTotal": "Per-host bans"
     },
     "ipStats": {
       "window": "{{days}}d",
@@ -82,34 +82,33 @@
       "blockedRequests": "Blocked",
       "banCount": "Times banned",
       "times": "{{n}}",
-      "firstSeen": "First seen",
+      "firstSeen": "First request",
       "today": "Today",
       "daysAgo": "{{days}}d ago",
-      "topHosts": "Top targets",
+      "topHosts": "Top hosts",
       "topURIs": "Top paths",
-      "noTrafficInWindow": "No requests recorded in this window — the ban is holding, or the logs have aged out.",
+      "noTrafficInWindow": "No requests from this IP in this period. Older records may have been deleted.",
       "fetchError": "Could not load statistics."
     },
     "filter": {
       "host": "Host",
-      "allHosts": "All Hosts",
-      "type": "Ban Type",
-      "allTypes": "All Types",
-      "autoOnly": "Auto Bans",
-      "manualOnly": "Manual Bans",
-      "waf": "WAF Bans",
+      "allHosts": "All hosts",
+      "type": "Ban type",
+      "allTypes": "All types",
+      "autoOnly": "Auto-bans",
+      "manualOnly": "Manual bans",
+      "waf": "WAF bans",
       "fail2ban": "Fail2ban",
-      "rateLimit": "Rate Limit",
       "showing": "Showing {{count}}",
-      "search": "Search IP addresses...",
+      "search": "Search IP addresses…",
       "clearSearch": "Clear search"
     },
     "table": {
-      "ip": "IP Address",
+      "ip": "IP address",
       "host": "Host",
       "reason": "Reason",
       "type": "Type",
-      "banTime": "Ban Time",
+      "banTime": "Banned",
       "expires": "Expires",
       "actions": "Actions"
     },
@@ -118,7 +117,7 @@
       "manual": "Manual"
     },
     "status": {
-      "permanent": "Permanent Ban",
+      "permanent": "Permanent ban",
       "daysRemaining": "{{count}}d remaining",
       "hoursRemaining": "{{count}}h remaining",
       "minutesRemaining": "{{count}}m remaining",
@@ -136,24 +135,24 @@
       "ban": "Ban"
     },
     "confirm": {
-      "unban": "Are you sure you want to unban {{ip}}?",
-      "bulkUnban": "Unban {{count}} selected IPs?",
-      "unbanAll": "Unban all {{count}} IPs in the current filter? This cannot be undone."
+      "unban": "Unban {{ip}}?",
+      "bulkUnban": "Unban the selected IPs ({{count}})?",
+      "unbanAll": "Unban all IPs in the current filter ({{count}})? This cannot be undone."
     },
     "modal": {
       "discardConfirm": "Discard your unsaved changes and close?",
       "discard": "Discard",
-      "title": "Add IP Ban",
-      "ipLabel": "IP Address",
-      "ipPlaceholder": "192.168.1.100",
+      "title": "Add IP ban",
+      "ipLabel": "IP address",
+      "ipPlaceholder": "192.0.2.10",
       "ipInvalid": "Not an IP address or CIDR range. For example: 192.0.2.10, 192.0.2.0/24, 2001:db8::1",
       "reasonLabel": "Reason",
       "reasonPlaceholder": "Enter ban reason (optional)",
       "reasonInvalid": "The reason cannot contain line breaks or control characters.",
-      "durationLabel": "Ban Duration",
-      "hostLabel": "Apply to Host",
-      "globalBan": "Global Ban (All Hosts)",
-      "hostHint": "Global ban applies to all proxy hosts."
+      "durationLabel": "Ban duration",
+      "hostLabel": "Applies to",
+      "globalBan": "All hosts",
+      "hostHint": "Does not cover redirect hosts."
     },
     "durations": {
       "5m": "5 minutes",
@@ -163,21 +162,21 @@
       "24h": "24 hours",
       "7d": "7 days",
       "30d": "30 days",
-      "permanent": "Permanent Ban"
+      "permanent": "Permanent ban"
     },
     "messages": {
-      "saveFailed": "Failed to ban IP.",
+      "saveFailed": "Could not ban the IP.",
       "unbanFailed": "Could not unban."
     },
     "logs": {
-      "title": "Activity Logs",
-      "subtitle": "Previous activity logs for banned IP",
+      "title": "Activity log",
+      "subtitle": "Requests from this IP.",
       "reasonPrefix": "Reason: ",
-      "banTime": "Ban Time:",
+      "banTime": "Banned:",
       "expires": "Expires:",
-      "failCount": "Fail Count:",
+      "failCount": "Failures:",
       "noLogs": "No logs recorded for this IP.",
-      "fetchError": "Failed to fetch logs.",
+      "fetchError": "Could not load the logs.",
       "close": "Close",
       "host": "Host:",
       "checkBlocks": "See everything that blocks this IP",
@@ -186,13 +185,13 @@
     },
     "history": {
       "stats": {
-        "totalBans": "Total Bans",
-        "totalUnbans": "Total Unbans",
-        "activeBans": "Active Bans",
-        "fail2ban": "Fail2ban Bans"
+        "totalBans": "Total bans",
+        "totalUnbans": "Total unbans",
+        "activeBans": "Banned now",
+        "fail2ban": "Fail2ban bans"
       },
       "filter": {
-        "eventType": "Event Type",
+        "eventType": "Event type",
         "all": "All",
         "ban": "Ban",
         "unban": "Unban",
@@ -203,7 +202,7 @@
       "table": {
         "time": "Time",
         "event": "Event",
-        "ip": "IP Address",
+        "ip": "IP address",
         "source": "Source",
         "host": "Host",
         "reason": "Reason",
@@ -216,14 +215,13 @@
       "source": {
         "manual": "Manual",
         "expired": "Expired",
-        "wafAutoBan": "WAF Auto Ban",
-        "fail2banGlobal": "Global Fail2ban"
+        "wafAutoBan": "WAF auto-ban",
+        "fail2banGlobal": "Fail2ban (unknown domains)"
       },
-      "fetchError": "Failed to load history.",
-      "noHistory": "No history found.",
+      "fetchError": "Could not load the history.",
+      "noHistory": "No ban history",
       "system": "System",
-      "topBanned": "Frequently Banned IPs",
-      "times": "times",
+      "topBanned": "IPs banned most often",
       "viewActivity": "View this IP's activity",
       "count_one": "{{count}} time",
       "count_other": "{{count}} times"
@@ -231,13 +229,13 @@
     "bulk": {
       "selected": "{{count}} selected",
       "unban": "Unban selected",
-      "unbanning": "Unbanning...",
+      "unbanning": "Unbanning…",
       "selectAll": "Select all",
       "clear": "Clear selection",
       "unbanAll": "Unban all ({{count}})",
-      "unbanAllProgress": "Unbanning {{done}}/{{total}}...",
+      "unbanAllProgress": "Unbanning {{done}} of {{total}}…",
       "moreActions": "More actions",
-      "unbanAllHint": "Unbans every IP matching the current filter"
+      "unbanAllHint": "Unbans every IP that matches the current filter."
     },
     "duration": {
       "edit": "Change duration",
@@ -247,126 +245,126 @@
     }
   },
   "hostList": {
-    "subtitle": "Manage WAF policies per host",
-    "noHosts": "No proxy hosts found. Please create a proxy host first.",
-    "loadError": "Failed to load host list",
-    "managePolicy": "Manage Policy",
-    "rulesDisabled": "{{count}} rules disabled",
-    "allRulesEnabled": "All rules enabled",
-    "inactiveHint": "Hosts with WAF off have no policy to manage. Turn WAF on in the host's Security tab to choose its rules here.",
+    "subtitle": "Turn WAF rules on or off per host.",
+    "noHosts": "Add a proxy host first",
+    "loadError": "Could not load the hosts.",
+    "managePolicy": "Manage rules",
+    "rulesDisabled": "Rules turned off: {{count}}",
+    "allRulesEnabled": "No rule exceptions",
+    "inactiveHint": "Hosts with the WAF off have no rules to manage. Turn it on in the host's Security tab to choose its rules here.",
     "status": {
-      "inactive": "Inactive",
-      "blocking": "Blocking Mode",
-      "detection": "Detection Mode"
+      "inactive": "Off",
+      "blocking": "Blocking",
+      "detection": "Log only"
     },
-    "exclusionCount": "{{count}} rule exclusion(s)"
+    "exclusionCount": "Rule exceptions: {{count}}"
   },
   "policyManager": {
-    "title": "WAF Policy Management - {{name}}",
-    "subtitle": "{{disabled}} of {{total}} rules disabled",
-    "loadError": "Failed to load rules",
+    "title": "WAF rules for {{name}}",
+    "subtitle": "{{disabled}} of {{total}} rules are off",
+    "loadError": "Could not load the rules.",
     "tabs": {
       "rules": "Rules",
-      "history": "Change History"
+      "history": "Change history"
     },
-    "searchPlaceholder": "Search by Rule ID or description...",
-    "showDisabledOnly": "Disabled rules only",
+    "searchPlaceholder": "Search by rule ID or description…",
+    "showDisabledOnly": "Only rules that are off",
     "showingCount": "Showing {{count}}",
-    "disabledCount": "({{count}} disabled)",
-    "allCategories": "All Categories",
-    "ruleCount": "{{count}} rules",
+    "disabledCount": "({{count}} off)",
+    "allCategories": "All categories",
+    "ruleCount": "Rules: {{count}}",
     "empty": "No rules to display",
     "noResults": "No results found",
-    "bulkEnable": "Enable All",
-    "bulkDisable": "Disable All",
+    "bulkEnable": "Turn all on",
+    "bulkDisable": "Turn all off",
     "noDescription": "No description",
-    "exclusionInfo": "Exclusion Info",
-    "disabledAt": "Disabled At",
+    "exclusionInfo": "Turned off on this host",
+    "disabledAt": "Turned off at",
     "reason": "Reason",
-    "disabledBy": "Disabled By",
+    "disabledBy": "Turned off by",
     "category": "Category",
-    "confirmBulkDisable": "Disable all {{count}} rules?",
-    "unnamedHost": "Unnamed Host",
+    "confirmBulkDisable": "Turn off all {{count}} rules?",
+    "unnamedHost": "Unnamed host",
     "history": {
-      "loadError": "Failed to load change history",
-      "searchPlaceholder": "Search by rule ID or category...",
-      "count": "{{count}} entries",
+      "loadError": "Could not load the change history.",
+      "searchPlaceholder": "Search by rule ID or category…",
+      "count": "Entries: {{count}}",
       "total": "({{count}} total)",
       "empty": "No change history",
-      "emptyDescription": "Changes are recorded when you modify policies",
-      "disabled": "Disabled",
-      "enabled": "Enabled",
+      "emptyDescription": "Turning a rule on or off is recorded here.",
+      "disabled": "Turned off",
+      "enabled": "Turned on",
       "reason": "Reason"
     },
-    "partialExclusions": "{{count}} partial exclusion(s)",
-    "scopedExclusions": "Partial exclusions",
-    "scopedExclusionsHint": "The rule is skipped only within these scopes. It keeps applying to every other request.",
+    "partialExclusions": "Partial exceptions: {{count}}",
+    "scopedExclusions": "Partial exceptions",
+    "scopedExclusionsHint": "The rule is off only for the paths and arguments below. It still applies to every other request.",
     "removeScope": "Remove",
     "enableRuleTitle": "Turn rule {{id}} back on?",
-    "confirmDropScopes": "This rule has {{count}} partial exclusion(s). Re-enabling it removes them too. Continue?",
+    "confirmDropScopes": "This rule has partial exceptions ({{count}}). Turning it back on deletes them.",
     "scopePath": "Path",
     "scopeParam": "Argument"
   },
   "disableModal": {
-    "title": "Disable Rule",
-    "reasonLabel": "Reason for disabling",
+    "title": "Turn off rule",
+    "reasonLabel": "Reason",
     "optional": "optional",
-    "reasonPlaceholder": "e.g., False positive for legitimate request",
+    "reasonPlaceholder": "e.g. it blocked normal requests",
     "cancel": "Cancel",
-    "confirm": "Disable",
+    "confirm": "Turn off",
     "discardConfirm": "Discard the reason you typed and close?",
     "discard": "Discard"
   },
   "tester": {
-    "title": "WAF Attack Tester",
-    "description": "Test your WAF configuration by sending simulated attack patterns.",
+    "title": "Attack test",
+    "description": "Sends sample attacks and shows whether they are blocked.",
     "warning": "Only use this on your own systems.",
-    "selectHost": "Select Proxy Host",
-    "selectHostPlaceholder": "-- Select a proxy host or enter manually --",
-    "wafEnabledGroup": "WAF Enabled",
-    "wafDisabledGroup": "WAF Disabled",
-    "noWafHosts": "No proxy hosts have WAF enabled. Enable WAF in proxy host settings to test.",
-    "targetUrl": "Target URL",
-    "targetUrlHelp": "Docker internal: use https://npg-proxy",
-    "hostHeader": "Host Header",
-    "hostHeaderHelp": "Domain name for virtual host routing",
-    "testAll": "Test All Patterns",
-    "testingAll": "Testing All...",
-    "requestFailed": "The test request failed",
-    "target": "Target:",
+    "selectHost": "Host to test",
+    "selectHostPlaceholder": "Choose a host, or type it below",
+    "wafEnabledGroup": "WAF on",
+    "wafDisabledGroup": "WAF off",
+    "noWafHosts": "No host has the WAF on. Turn it on in the Security tab of a host to test it.",
+    "targetUrl": "Send requests to",
+    "targetUrlHelp": "Leave it empty to test the chosen host right here on this server.",
+    "hostHeader": "Domain (Host header)",
+    "hostHeaderHelp": "The domain of the host to test.",
+    "testAll": "Run all tests",
+    "testingAll": "Testing…",
+    "requestFailed": "Could not send the test.",
+    "target": "Host:",
     "status": {
-      "blocking": "WAF Blocking",
-      "detection": "WAF Detection",
-      "disabled": "WAF Disabled"
+      "blocking": "WAF: blocking",
+      "detection": "WAF: log only",
+      "disabled": "WAF: off"
     },
     "stats": {
-      "total": "Total Tests",
+      "total": "Tests run",
       "blocked": "Blocked",
-      "passed": "Passed Through"
+      "passed": "Not blocked"
     },
     "patterns": {
-      "title": "Attack Patterns",
-      "loading": "Loading patterns...",
+      "title": "Attack patterns",
+      "loading": "Loading…",
       "test": "Test",
-      "testing": "Testing..."
+      "testing": "Testing…"
     },
     "modeInfo": {
-      "title": "WAF Mode",
-      "blocking": "Blocking mode: Attacks are blocked and logged (returns 403).",
-      "detection": "Detection mode: Attacks are only logged but not blocked (returns 200).",
-      "configure": "Configure WAF mode in Proxy Host settings."
+      "title": "WAF mode",
+      "blocking": "Blocking: attacks are stopped and logged (403).",
+      "detection": "Log only: attacks are logged and still reach the backend, which decides the response code.",
+      "configure": "Change the mode in the Security tab of the host."
     },
     "result": {
       "blocked": "Blocked ({{code}})",
-      "passed": "Passed ({{code}})",
+      "passed": "Not blocked ({{code}})",
       "noAnswer": "No answer"
     },
     "options": {
-      "blocking": "(Blocking)",
-      "detection": "(Detection)",
-      "noWaf": "(No WAF)"
+      "blocking": "(blocking)",
+      "detection": "(log only)",
+      "noWaf": "(WAF off)"
     },
-    "unreachable": "The test did not reach the site",
+    "unreachable": "The test did not reach the site.",
     "attacks": {
       "sql_injection": {
         "kind": "SQL injection",
@@ -409,7 +407,7 @@
         "name": "Nikto"
       },
       "rce_php": {
-        "kind": "Remote code",
+        "kind": "Remote code execution",
         "name": "Reading PHP source"
       },
       "protocol_attack": {
@@ -421,128 +419,125 @@
   "uriBlock": {
     "discardConfirm": "Discard your unsaved changes and close?",
     "discard": "Discard",
-    "title": "URI Path Blocking",
-    "subtitle": "Manage URI blocking rules across all proxy hosts",
-    "addRule": "Add Rule",
-    "addHost": "Add Host",
+    "title": "Blocked paths",
+    "subtitle": "Paths nobody may open.",
+    "addRule": "Add path",
+    "addHost": "Add to a host",
     "stats": {
-      "totalHosts": "Total Hosts",
-      "totalRules": "Total Rules",
-      "activeHosts": "Active Hosts",
-      "disabledHosts": "Disabled Hosts"
+      "totalHosts": "Hosts with own paths",
+      "totalRules": "Blocked paths",
+      "activeHosts": "Hosts on",
+      "disabledHosts": "Hosts off"
     },
     "filters": {
-      "allHosts": "All Hosts"
+      "allHosts": "All hosts"
     },
     "table": {
       "status": "Status",
       "host": "Host",
-      "rules": "Rules",
-      "settings": "Settings",
+      "rules": "Paths",
+      "settings": "Exceptions",
       "actions": "Actions"
     },
     "empty": {
-      "title": "No URI Blocking Rules",
-      "description": "Click 'Add Host' to configure URI blocking for a proxy host."
+      "title": "No per-host blocked paths",
+      "description": "Use \"Add to a host\" to block paths on one host only."
     },
-    "hostDisabled": "Host Disabled",
-    "moreHosts": "more domains",
-    "rulesCount": "rules",
-    "exceptions": "exceptions",
-    "privateAllowed": "Private IPs",
-    "noRules": "No rules configured",
+    "hostDisabled": "Host off",
+    "privateAllowed": "Local network",
+    "noRules": "No blocked paths",
     "matchTypes": {
       "exact": "Exact",
       "prefix": "Prefix",
       "regex": "Regex"
     },
-    "confirmDelete": "Are you sure you want to delete this rule?",
-    "confirmDeleteHost": "Are you sure you want to delete URI blocking for {{host}}?",
+    "confirmDelete": "Delete this blocked path?",
+    "confirmDeleteHost": "Delete all blocked paths of {{host}}?",
     "exceptionIPs": "Exception IPs",
-    "allowPrivateIPs": "Allow Private IPs",
+    "allowPrivateIPs": "Allow the local network",
     "updatedAt": "Updated",
     "hostModal": {
-      "subtitle": "URI Blocking Configuration",
-      "enableBlocking": "Enable URI Blocking",
-      "enableBlockingDesc": "Block access to configured URI patterns",
-      "rules": "Blocking Rules",
-      "exceptionIPsDesc": "These IPs will bypass URI blocking rules",
-      "noExceptionIPs": "No exception IPs configured",
+      "subtitle": "Blocked paths",
+      "enableBlocking": "Block paths",
+      "enableBlockingDesc": "Nobody can open the paths below.",
+      "rules": "Blocked paths",
+      "exceptionIPsDesc": "These IPs can open the blocked paths.",
+      "noExceptionIPs": "No exception IPs",
       "settings": "Settings",
-      "allowPrivateIPsDesc": "Allow private/local IPs (10.x, 172.16.x, 192.168.x, 127.x) to bypass blocking"
+      "allowPrivateIPsDesc": "Private IPs (10.x, 172.16–31.x, 192.168.x) can open the blocked paths."
     },
     "newHostModal": {
-      "title": "Add Host for URI Blocking",
-      "selectHost": "Select Proxy Host",
-      "noAvailableHosts": "All proxy hosts already have URI blocking configured",
-      "create": "Add Host"
+      "title": "Block paths on a host",
+      "selectHost": "Host",
+      "noAvailableHosts": "Every host already has its own blocked paths.",
+      "create": "Add"
     },
     "modal": {
-      "title": "Add URI Block Rule",
-      "selectHostPlaceholder": "-- Select a proxy host --",
-      "pattern": "URI Pattern",
+      "title": "Add blocked path",
+      "selectHostPlaceholder": "Choose a host…",
+      "pattern": "Path",
       "patternPlaceholder": "/wp-admin, /xmlrpc.php, \\.php$",
-      "matchType": "Match Type",
+      "matchType": "Match type",
       "matchTypeHelp": {
-        "prefix": "Blocks all URIs starting with this pattern",
-        "exact": "Blocks only the exact URI path",
-        "regex": "Blocks URIs matching this regular expression"
+        "prefix": "Blocks every path that starts with this.",
+        "exact": "Blocks only this exact path.",
+        "regex": "Blocks paths that match this regex."
       },
       "description": "Description (optional)",
-      "descriptionPlaceholder": "e.g., Block WordPress Admin",
-      "quickTemplates": "Quick Templates",
+      "descriptionPlaceholder": "e.g. WordPress admin page",
+      "quickTemplates": "Often blocked",
       "addButton": "Add"
     },
     "tabs": {
-      "global": "Global Rules",
-      "rules": "Per-Host Rules",
-      "history": "History"
+      "global": "All hosts",
+      "rules": "Per host",
+      "history": "Change history"
     },
     "global": {
-      "title": "Global URI Blocking",
-      "description": "These rules apply to ALL proxy hosts automatically.",
-      "rules": "Rules",
-      "exceptionIPsDesc": "IPs that bypass global URI blocking.",
-      "infoTitle": "How Global Rules Work",
-      "infoDesc": "Global rules are automatically applied to all proxy hosts. They are checked before host-specific rules. Use this for common security patterns like blocking WordPress admin, XML-RPC, or sensitive files.",
-      "unsavedChanges": "You have unsaved changes",
-      "saveSuccess": "Settings saved and applied to {{count}} hosts",
-      "saveFailed": "Failed to save settings"
+      "title": "Blocked on all hosts",
+      "description": "Applies to every proxy host.",
+      "rules": "Paths",
+      "exceptionIPsDesc": "Can open blocked paths on every host.",
+      "infoTitle": "When to use this",
+      "infoDesc": "For paths nobody needs on any host, such as the WordPress admin page (/wp-admin), XML-RPC or sensitive files like /.env.",
+      "unsavedChanges": "You have unsaved changes.",
+      "saveSuccess": "Saved and applied to all hosts ({{count}}).",
+      "saveFailed": "Could not save"
     },
     "history": {
-      "empty": "No history records",
+      "empty": "No change history",
       "time": "Time",
       "action": "Action",
       "host": "Host",
       "details": "Details",
       "user": "User",
       "actions": {
-        "addRule": "Rule Added",
-        "removeRule": "Rule Removed",
-        "enabled": "Enabled",
-        "disabled": "Disabled"
+        "addRule": "Path added",
+        "removeRule": "Path deleted",
+        "enabled": "On",
+        "disabled": "Off"
       }
     },
     "bulkAdd": {
       "applyToAll": "Apply to all hosts",
-      "willApplyToAll": "Will apply to {{count}} hosts",
-      "success": "Rule added to {{count}}/{{total}} hosts",
-      "failed": "Failed to add rule: {{error}}"
+      "willApplyToAll": "Adds it to all hosts ({{count}}).",
+      "success": "Added to {{count}} of {{total}} hosts.",
+      "failed": "Could not add the path: {{error}}"
     },
     "templates": {
-      "wpAdmin": "Block WP Admin",
-      "xmlrpc": "Block XML-RPC",
-      "wpLogin": "Block WP Login",
-      "php": "Block PHP",
-      "git": "Block .git",
-      "env": "Block .env"
+      "wpAdmin": "WordPress admin",
+      "xmlrpc": "WordPress XML-RPC",
+      "wpLogin": "WordPress login",
+      "php": "PHP files",
+      "git": ".git folder",
+      "env": ".env file"
     },
     "ruleExceptions": {
-      "add": "+ Allowed IPs",
-      "count": "Allowed IPs: {{count}}",
-      "title": "Addresses that only this rule lets through",
-      "label": "Allowed IPs for this rule",
-      "help": "One IP address or CIDR range per line. Only this rule lets them through; the exception IPs below apply to every rule."
+      "add": "Add exception IPs",
+      "count": "Exception IPs: {{count}}",
+      "title": "IPs that can open this path",
+      "label": "Exception IPs for this path",
+      "help": "One IP or range per line, for this path only. IPs that may open every blocked path go under \"Exception IPs\" below."
     },
     "pathCount_one": "{{count}} path",
     "pathCount_other": "{{count}} paths",
@@ -552,50 +547,50 @@
     "moreDomains_other": "{{count}} more domains"
   },
   "global": {
-    "title": "Global WAF Rule Management",
-    "subtitle": "Manage global rules that apply to all proxy hosts",
-    "ruleCount": "{{disabled}} of {{total}} rules globally disabled",
-    "showDisabledOnly": "Globally disabled only",
-    "globallyDisabled": "({{count}} globally disabled)",
-    "badge": "Global",
-    "exclusionInfo": "Global Exclusion Info",
+    "title": "WAF rules for all hosts",
+    "subtitle": "Turn off rules that stop normal requests, on all hosts.",
+    "ruleCount": "{{disabled}} of {{total}} rules are off",
+    "showDisabledOnly": "Only rules that are off",
+    "globallyDisabled": "({{count}} off)",
+    "badge": "All hosts",
+    "exclusionInfo": "Turned off on all hosts",
     "tabs": {
-      "perHost": "Per-Host Policies",
-      "global": "Global Policies"
+      "perHost": "Per host",
+      "global": "All hosts"
     },
     "disableModal": {
-      "title": "Disable Global Rule",
-      "warning": "This rule will be disabled for ALL proxy hosts.",
-      "reasonPlaceholder": "e.g., False positive across all hosts",
-      "confirm": "Disable Globally"
+      "title": "Turn off rule on all hosts",
+      "warning": "What this rule stops can get through on every host.",
+      "reasonPlaceholder": "e.g. it blocked normal requests",
+      "confirm": "Turn off on all hosts"
     },
     "history": {
-      "loadError": "Failed to load change history",
-      "searchPlaceholder": "Search by Rule ID or category...",
-      "count": "{{count}} records",
+      "loadError": "Could not load the change history.",
+      "searchPlaceholder": "Search by rule ID or category…",
+      "count": "Entries: {{count}}",
       "total": "{{count}} total",
-      "empty": "No global policy history",
-      "emptyDescription": "History will be recorded when global rules are enabled/disabled",
-      "disabled": "Globally Disabled",
-      "enabled": "Globally Enabled",
+      "empty": "No change history",
+      "emptyDescription": "Turning a rule on or off is recorded here.",
+      "disabled": "Off for all hosts",
+      "enabled": "On for all hosts",
       "reason": "Reason"
     }
   },
   "help": {
     "bannedIp": {
-      "ip": "Enter the IP address to ban.",
+      "ip": "An IP or a range (192.0.2.0/24)",
       "reason": "Enter a reason for the ban (optional).",
       "duration": "Set the duration for the IP ban."
     },
     "policyManager": {
-      "showDisabledOnly": "Filter to show only disabled rules."
+      "showDisabledOnly": "Also shows rules with partial exceptions."
     },
     "global": {
-      "description": "Rules disabled in global policies automatically apply to all proxy hosts."
+      "description": "A rule turned off under \"All hosts\" cannot be turned back on for one host."
     },
     "tester": {
-      "selectHost": "Choosing a proxy host fills in the Host header with its first domain.",
-      "targetUrl": "Where the test requests go. By default, NPG's own proxy container.",
+      "selectHost": "Choosing a host fills in its first domain below.",
+      "targetUrl": "Where the test requests go. Empty sends them straight to nginx on this server. Enter the address of the site to test the whole way in, for example through Cloudflare.",
       "hostHeader": "The Host header to send. Use the host's domain so the request is checked with that host's WAF settings."
     }
   },
@@ -603,73 +598,73 @@
     "next": "Next"
   },
   "globalGeo": {
-    "title": "Global GeoIP Default",
-    "subtitle": "GeoIP restriction applied by default to all proxy hosts. Each host can inherit, override, or disable it.",
-    "enableTitle": "Global GeoIP Restriction",
-    "enableDescription": "When enabled, this default applies to every host set to inherit.",
-    "infoTitle": "How the Global GeoIP Default Works",
-    "infoDesc": "This default applies to all proxy hosts that leave GeoIP set to \"Inherit\". A host set to \"Override\" uses its own configuration, and one set to \"Disable\" gets no GeoIP restriction at all. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global GeoIP default saved and applied to inheriting hosts",
-    "saveFailed": "Failed to save global GeoIP default",
-    "unsavedChanges": "You have unsaved changes",
-    "notAvailable": "GeoIP Not Available",
-    "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP database"
+    "title": "Countries",
+    "subtitle": "The default country restriction for all hosts. Each host can have its own or turn it off.",
+    "enableTitle": "Country restriction",
+    "enableDescription": "Blocks the countries you pick, or all others, on hosts set to \"Use default\".",
+    "infoTitle": "Which hosts this applies to",
+    "infoDesc": "This restriction and its allowed IPs apply to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
+    "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
+    "saveFailed": "Could not save the default.",
+    "unsavedChanges": "You have unsaved changes.",
+    "notAvailable": "No GeoIP database yet",
+    "notAvailableDescription": "Add a free MaxMind account in Settings › GeoIP database and turn it on."
   },
   "globalBotFilter": {
-    "title": "Global Bot Filter Default",
-    "subtitle": "Bot filter applied by default to all proxy hosts. Each host can inherit, override, or disable it.",
-    "enableTitle": "Global Bot Filter",
-    "enableDescription": "When enabled, this default applies to every host set to inherit.",
-    "infoTitle": "How the Global Bot Filter Default Works",
-    "infoDesc": "This default applies to all proxy hosts that leave the bot filter set to \"Inherit\". A host set to \"Override\" uses its own configuration, and one set to \"Disable\" gets no bot filter at all. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global bot filter default saved and applied to inheriting hosts",
-    "saveFailed": "Failed to save global bot filter default",
-    "saveFailedWithReason": "Failed to save global bot filter default: {{reason}}",
-    "allowedAgentsInvalid": "Fix the allowed User-Agents list before saving. Line {{line}}: {{reason}}",
-    "unsavedChanges": "You have unsaved changes",
+    "title": "Bots",
+    "subtitle": "The default bot blocking for all hosts. Each host can have its own or turn it off.",
+    "enableTitle": "Bot blocking",
+    "enableDescription": "Blocks the bots you choose below on hosts set to \"Use default\".",
+    "infoTitle": "Which hosts this applies to",
+    "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
+    "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
+    "saveFailed": "Could not save the default.",
+    "saveFailedWithReason": "Could not save the default: {{reason}}",
+    "allowedAgentsInvalid": "To save, fix line {{line}} of the User-Agent exceptions ({{reason}}).",
+    "unsavedChanges": "You have unsaved changes.",
     "botListsLink": "The lists of bots to block are edited in <lists>Settings › Bot lists</lists>."
   },
   "globalSecurityHeaders": {
-    "title": "Global Security Headers Default",
-    "subtitle": "Security headers applied by default to all proxy hosts. Each host can inherit, override, or disable them.",
-    "enableTitle": "Global Security Headers",
-    "enableDescription": "When enabled, this default applies to every host set to inherit.",
-    "infoTitle": "How the Global Security Headers Default Works",
-    "infoDesc": "This default applies to all proxy hosts that leave security headers set to \"Inherit\". A host set to \"Override\" uses its own configuration, and one set to \"Disable\" gets no security headers at all. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global security headers default saved and applied to inheriting hosts",
-    "saveFailed": "Failed to save global security headers default",
-    "unsavedChanges": "You have unsaved changes"
+    "title": "Security headers",
+    "subtitle": "The default security headers for all hosts. Each host can have its own or turn them off.",
+    "enableTitle": "Security headers",
+    "enableDescription": "Adds browser protection headers to the HTTPS responses of hosts set to \"Use default\".",
+    "infoTitle": "Which hosts this applies to",
+    "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
+    "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
+    "saveFailed": "Could not save the default.",
+    "unsavedChanges": "You have unsaved changes."
   },
   "globalCloudProviders": {
-    "title": "Global Cloud Blocking Default",
-    "subtitle": "Cloud provider blocking applied by default to all proxy hosts. Each host can inherit, override, or disable it.",
-    "infoTitle": "How the Global Cloud Blocking Default Works",
-    "infoDesc": "Providers selected here are blocked on every proxy host that leaves cloud blocking set to \"Inherit\". A host that selects its own providers \"Overrides\" with that list, and one set to \"Disable\" gets no cloud blocking at all. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global cloud blocking default saved and applied to inheriting hosts",
-    "saveFailed": "Failed to save global cloud blocking default",
-    "unsavedChanges": "You have unsaved changes"
+    "title": "Clouds",
+    "subtitle": "The default cloud blocking for all hosts. Each host can have its own or turn it off.",
+    "infoTitle": "Which hosts this applies to",
+    "infoDesc": "The clouds you pick here are blocked on hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
+    "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
+    "saveFailed": "Could not save the default.",
+    "unsavedChanges": "You have unsaved changes."
   },
   "globalRateLimit": {
-    "title": "Global Rate Limit Default",
-    "subtitle": "Request rate limiting applied by default to all proxy hosts. Each host can inherit, override, or disable it.",
-    "enableTitle": "Global Rate Limit",
-    "enableDescription": "When enabled, this default applies to every host set to inherit.",
-    "infoTitle": "How the Global Rate Limit Default Works",
-    "infoDesc": "This default applies to all proxy hosts that leave the rate limit set to \"Inherit\". Each host keeps its own nginx limit_req zone — only the values are inherited. A host set to \"Override\" uses its own configuration, and one set to \"Disable\" gets no rate limit at all. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global rate limit default saved and applied to inheriting hosts",
-    "saveFailed": "Failed to save global rate limit default",
-    "unsavedChanges": "You have unsaved changes"
+    "title": "Rate limit",
+    "subtitle": "The default rate limit for all hosts. Each host can have its own or turn it off.",
+    "enableTitle": "Rate limit",
+    "enableDescription": "Stops requests that come in too fast on hosts set to \"Use default\".",
+    "infoTitle": "Which hosts this applies to",
+    "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Requests are counted separately for each host. Hosts set to \"Custom\" or \"Off\" do not change.",
+    "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
+    "saveFailed": "Could not save the default.",
+    "unsavedChanges": "You have unsaved changes."
   },
   "globalWAF": {
-    "title": "Global WAF Default",
-    "subtitle": "WAF (ModSecurity) mode, paranoia level and anomaly threshold applied by default to all proxy hosts. Each host can inherit, override, or disable it.",
-    "enableTitle": "Global WAF",
-    "enableDescription": "When enabled, this default applies to every host set to inherit.",
-    "infoTitle": "How the Global WAF Default Works",
-    "infoDesc": "This default applies to all proxy hosts that leave WAF set to \"Inherit\" (they use the global enabled flag plus its mode/paranoia/threshold). A host set to \"Override\" uses its own configuration, and one set to \"Disable\" turns WAF off regardless of the global default. Saving regenerates all inheriting hosts automatically.",
-    "saveSuccess": "Global WAF default saved and applied to inheriting hosts",
-    "saveFailed": "Failed to save global WAF default",
-    "unsavedChanges": "You have unsaved changes"
+    "title": "Attack check (WAF)",
+    "subtitle": "The default attack check (WAF) for all hosts. Each host can have its own or turn it off.",
+    "enableTitle": "Attack check (WAF)",
+    "enableDescription": "Finds attacks and logs or blocks them on hosts set to \"Use default\".",
+    "infoTitle": "Which hosts this applies to",
+    "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
+    "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
+    "saveFailed": "Could not save the default.",
+    "unsavedChanges": "You have unsaved changes."
   },
   "globalDefaultsUsage": {
     "inherit_one": "<b>{{count}}</b> host follows this default",
@@ -679,14 +674,14 @@
     "disable": "<b>{{count}}</b> turned it off"
   },
   "blockCheck": {
-    "title": "Why Blocked?",
+    "title": "Why blocked?",
     "description": "When a visitor cannot get in, find the cause by domain and address and undo it here.",
     "ask": "Domain, visitor's IP or support code",
     "askHint": "What you know is enough. Paste the line of the block page as the visitor sent it.",
     "unreadable": "Enter a domain, an IP address or a support code.",
     "submit": "Check",
-    "failed": "Could not check",
-    "hostUnknown": "No proxy host uses the domain {{host}}. Check the address.",
+    "failed": "Could not check it.",
+    "hostUnknown": "No proxy host uses the domain {{host}}. Check the spelling.",
     "verdict": {
       "blocks": "This address is blocked right now",
       "challenges": "This address gets a CAPTCHA right now",
@@ -696,19 +691,19 @@
       "undone": "It gets in now"
     },
     "verdictHint": {
-      "blocks": "Every setting below has to be undone before it gets in.",
+      "blocks": "Every setting below has to change before it gets in.",
       "challenges": "The visitor gets in after completing it.",
       "login": "A visitor who logs in gets in.",
-      "passes": "Nothing was blocked lately either. Check what the backend server answers.",
+      "passes": "Nothing was blocked lately either. Check what the backend answers.",
       "request": "The same request will be blocked again. See below which rule it was.",
-      "undone": "The setting that blocked it has been undone; only the past records are left below."
+      "undone": "The setting that blocked it is gone; only the past records are left below."
     },
-    "trusted": "It is a global trusted IP, so address, country and WAF blocks do not apply.",
-    "domainEntries": "Domain (DDNS) entries are not looked up here: if the address belongs to one of them, it may get in.",
+    "trusted": "It is a trusted IP: country restrictions, bans and bot blocking do not apply. Requests that look like attacks and blocked paths can still be stopped.",
+    "domainEntries": "Allowed domains (DDNS) are not looked up here: if the address belongs to one of them, it may get in.",
     "nowTitle": "Settings that stop it now",
     "subject": "{{ip}} · {{country}}",
     "recentTitle": "Blocked in the last {{hours}} hours",
-    "recentHint": "Blocks you have since undone may still be listed.",
+    "recentHint": "Blocks that have since been undone may still be listed.",
     "noRecent": "Nothing was blocked.",
     "pick": "See why",
     "times_one": "{{count}} time",
@@ -722,32 +717,32 @@
     },
     "kinds": {
       "host_disabled": "Host off",
-      "maintenance": "Maintenance",
+      "maintenance": "Maintenance mode",
       "login": "Login"
     },
     "detail": {
-      "banGlobal": "Banned on every host",
+      "banGlobal": "Banned on all hosts",
       "banHost": "Banned on this host",
       "until": "until {{time}}",
       "permanent": "no end date",
-      "subscription": "Covered by {{entry}} in the subscribed list \"{{name}}\".",
+      "subscription": "Covered by {{entry}} in the blocklist \"{{name}}\".",
       "geoNotAllowed": "Its country is not one of the allowed ones ({{country}}).",
       "geoBlocked": "Its country is blocked ({{country}}).",
       "cloud": "Part of a blocked cloud range ({{range}}).",
-      "login": "The access list \"{{name}}\" asks for an account.",
-      "listRule": "Denied by the rule {{rule}} of the access list \"{{name}}\".",
+      "login": "The access list \"{{name}}\" asks for a login.",
+      "listRule": "Blocked by rule {{rule}} of the access list \"{{name}}\".",
       "listMissing": "Not an address the access list \"{{name}}\" allows.",
-      "host_disabled": "The host is switched off.",
+      "host_disabled": "The host is turned off.",
       "maintenance": "The host is showing its maintenance page.",
       "listHidden": "Not an address the host's access list allows.",
-      "loginHidden": "The host's access list asks for an account.",
+      "loginHidden": "The host's access list asks for a login.",
       "geoUnknown": "Its country is not known, and only listed countries are allowed.",
-      "userAgent": "Its User-Agent matches \"{{entry}}\" in the subscribed list \"{{name}}\".",
+      "userAgent": "Its User-Agent matches \"{{entry}}\" in the blocklist \"{{name}}\".",
       "provider": "The auth provider \"{{name}}\" asks for a login.",
-      "ownLogin": "The login set in the host's Advanced Config is asked for."
+      "ownLogin": "The login set up in the host's Advanced tab is asked for."
     },
     "logsHidden": "Your role may not read logs, so blocked requests are not shown. It may have been blocked for what it asked for.",
-    "except": "Allow it",
+    "except": "Add exception",
     "excepted": "Exception added",
     "argument": "argument {{name}}",
     "clients": {

@@ -1,17 +1,17 @@
 {
   "status": {
-    "pending": "Resolving",
+    "pending": "Checking",
     "ok": "Allowed",
     "stale": "Kept (lookups failing)",
-    "expired": "Expired",
-    "rejected": "Address refused",
+    "expired": "Blocked, lookups failing",
+    "rejected": "Unusable address",
     "not_found": "Not found",
     "needs_review": "Needs review",
     "unknown": "Not checked yet",
     "disabled": "Feature off",
-    "disabledHelp": "Domain entries are turned off, so this domain lets no one in until they are turned on again.",
-    "revokePending": "Removed, nginx still allows",
-    "revokePendingHelp": "NPG removed an address of this domain, but nginx has not loaded the change yet. Clients at that address still get in."
+    "disabledHelp": "Allowed domains are off, so this domain lets no one in until they are turned on again.",
+    "revokePending": "Removed, still allowed",
+    "revokePendingHelp": "NPG removed an address of this domain, but nginx has not applied it yet. Visitors at that address still get in."
   },
   "review": {
     "cname_changed": "The CNAME target changed from {{from}} to {{to}}.",
@@ -20,18 +20,18 @@
   },
   "warnings": {
     "self_ip": "This server's IP",
-    "banned": "Banned now",
+    "banned": "Banned IP",
     "cgnat": "CGNAT range",
-    "partial_rejected": "Some addresses refused",
+    "partial_rejected": "Some addresses unusable",
     "ipv6_listen": "IPv6 not covered",
     "duplicate": "Shared address"
   },
   "warningHelp": {
-    "self_ip": "The domain points at this server's own public IP. Behind hairpin NAT, every internal user can appear as this address.",
-    "banned": "An active ban covers this address. Bans win, so this client stays blocked.",
+    "self_ip": "The domain points at this server's own public IP. With some routers every device on the local network appears as this address and is allowed too.",
+    "banned": "This address is banned. A ban wins, so its visitor stays out.",
     "cgnat": "100.64.0.0/10 (Tailscale, carrier-grade NAT). Allowed, but many devices can share one address.",
     "partial_rejected": "Some addresses in the answer were private, reserved or CDN addresses and were left out.",
-    "ipv6_listen": "This server accepts IPv6 connections, but the domain has no usable IPv6 address. A client that connects over IPv6 gets 403.",
+    "ipv6_listen": "This server accepts IPv6 connections, but the domain has no usable IPv6 address. A visitor who connects over IPv6 is not allowed.",
     "duplicate": "Another domain in the same list allows the same address."
   },
   "families": {
@@ -42,7 +42,7 @@
     "ok": "OK",
     "not_found": "no record",
     "transient": "lookup failing",
-    "rejected": "refused",
+    "rejected": "not usable",
     "unknown": "not checked"
   },
   "errorCodes": {
@@ -62,9 +62,9 @@
     "cname_indeterminate": "CNAME target unclear"
   },
   "blocked": {
-    "blocked": "nginx -t fails because of another configuration file",
-    "failed": "the nginx reload failed",
-    "rejected": "nginx refused the reload",
+    "blocked": "another configuration file has an error",
+    "failed": "nginx did not load the change",
+    "rejected": "nginx did not accept the change",
     "not_up": "nginx is not running yet",
     "file": "({{file}})"
   },
@@ -73,7 +73,7 @@
     "more": "+{{count}}",
     "pending": "Waiting to apply: {{addresses}}",
     "pendingAt": "Applies at {{time}}: {{addresses}}",
-    "notApplied": "nginx has not loaded the latest addresses yet",
+    "notApplied": "The latest addresses are not applied yet.",
     "notAppliedBecause": "Not applied yet: {{reason}}",
     "checkedAt": "Checked {{time}}",
     "neverChecked": "Not checked yet",
@@ -92,9 +92,9 @@
     "noObserved": "Nothing usable resolved yet. Wait for the next check and try again.",
     "canonical": "CNAME target: {{name}}",
     "pinned": "Approved before: {{name}}",
-    "serverDecides": "Only what the server resolves when you confirm is allowed. If the answer changed in the meantime, you are asked again.",
+    "serverDecides": "\"Allow again\" looks the domain up once more and allows it only if the answer is still the same. If it changed, you are asked again.",
     "submit": "Allow again",
-    "submitting": "Checking...",
+    "submitting": "Checking…",
     "lookupUnavailable": "The server could not resolve this domain just now, so nothing was allowed. Try again in a minute.",
     "observationChanged": "The DNS answer changed, so nothing was allowed. The addresses above now show the new answer: check them and confirm again.",
     "notInReview": "This domain no longer needs review.",
@@ -102,9 +102,9 @@
   },
   "loginBypass": {
     "title": "Domains can skip the login",
-    "list": "This list has domain entries and Satisfy Any. On these hosts with a login (ForwardAuth, auth_request or auth_basic), a client at a domain's address gets in without logging in:",
-    "count": "This applies to {{count}} host(s) with a login that use this list.",
-    "host": "This host has a login, and its access list has domain entries with Satisfy Any. A client at one of those domains' addresses gets in without logging in. Turn off Satisfy Any on the list to require both.",
+    "list": "This list has \"Either the IP or the password is enough\" on, so visitors from its allowed domains get into these hosts without logging in:",
+    "count": "Hosts with a login that use this list: {{count}}.",
+    "host": "The access list of this host has \"Either the IP or the password is enough\" on, so visitors from its allowed domains get in without logging in. To ask them for the login too, turn that off in the access list.",
     "more": "+{{count}} more"
   },
   "nameErrors": {
@@ -117,32 +117,32 @@
     "looks_like_ip": "This looks like an IP address but is not a valid one.",
     "wildcard": "Wildcards (*) are not supported.",
     "underscore": "Underscores (_) are not allowed in a domain name.",
-    "url_or_port": "Enter only the domain name, without a scheme, port, path, % or @.",
+    "url_or_port": "Enter only the domain name, without https://, a port, a path, % or @.",
     "whitespace": "Spaces and invisible characters are not allowed.",
-    "non_ascii": "This name could not be converted to its xn-- form without changing it.",
-    "internal_suffix": "Local names (.local, .lan, .internal, ...) cannot be resolved on the internet."
+    "non_ascii": "Some characters do not work in a domain name. Try its xn-- form.",
+    "internal_suffix": "Local names (.local, .lan, .internal, …) cannot be resolved on the internet."
   },
   "guide": {
-    "common": "Domains are looked up again on a schedule (every minute by default). A changed address takes effect after the record's TTL, the check interval and the minimum apply gap; an address that goes away is blocked at once. Whoever controls this domain's DNS (the DDNS account owner) controls this exception.",
-    "ipv6": "A router's DDNS AAAA record is usually the router's own address, so it does not match the other side's PC over IPv6. Have the other side connect over IPv4, or use a DDNS client on that device that updates its own address. This server also accepts IPv6 connections.",
-    "review": "This domain now points somewhere else (a changed CNAME, an address it never had, or too many changes). It may have been taken over, so it lets no one in until you confirm."
+    "common": "A new address is allowed a few minutes (by default) after the TTL of the DNS record has run out. With a TTL of an hour, the visitor can be kept out that long. Anyone who can change this domain's DNS (the DDNS account owner) can get in.",
+    "ipv6": "Someone who connects over IPv6 may be blocked: a router's DDNS record holds the router's own address, not that of the PC. Have them connect over IPv4, or run a DDNS updater on that device.",
+    "review": "Someone may have taken this domain over, so it lets no one in until you confirm. Check that the addresses below are right."
   },
   "settings": {
-    "title": "Domain entries (DDNS)",
-    "description": "Access lists, URI block exceptions, priority allow, rate limit exceptions and the global trusted IPs can take domain names (such as DDNS names) beside IPs. NPG looks the names up on a schedule and lets nginx allow only the addresses it finds. The settings below set how often and how carefully.",
-    "summary": "How often and how carefully the domain names (DDNS) used in place of IPs are looked up and allowed.",
-    "loadError": "Could not load the domain entry settings: {{error}}",
+    "title": "Allowed domains (DDNS)",
+    "description": "A domain can go into access lists, allowed IPs, trusted IPs and the exceptions of blocked paths and the rate limit. NPG checks its address regularly and allows only that address.",
+    "summary": "How often and how carefully the addresses of domains (DDNS) allowed in place of an IP are checked.",
+    "loadError": "Could not load the settings: {{error}}",
     "cardTitle": "Settings",
     "groups": {
-      "lookup": "Looking names up",
+      "lookup": "Address checks",
       "apply": "Applying new addresses",
       "limits": "Limits"
     },
     "fields": {
       "enabled": {
-        "label": "Use domain entries",
-        "desc": "When off, no one gets in through a domain. Review states and approved CNAME targets are kept.",
-        "help": "Turning this off empties every domain's nginx file at once. When you turn it on again, a domain that comes back with an address it had before is allowed after the usual checks; one that comes back with a new address needs review first."
+        "label": "Use allowed domains",
+        "desc": "When off, no one gets in through a domain. The domains stay in their lists.",
+        "help": "When you turn it on again, a domain with the same address as before is allowed after the usual checks. One with a new address waits until you press \"Allow again\"."
       },
       "check_interval_seconds": {
         "label": "Check interval (seconds)",
@@ -151,60 +151,60 @@
       },
       "min_reload_gap_seconds": {
         "label": "Minimum apply gap (seconds)",
-        "desc": "Least time between two nginx reloads that add DNS addresses.",
-        "help": "A new address is allowed only after the same answer came twice in a row and at least this long after the last DNS reload. Removing an address never waits for it."
+        "desc": "Least time between two changes that add new addresses.",
+        "help": "A new address is allowed only after the same answer came twice in a row and at least this long after the last apply. Removing an address never waits for it."
       },
       "stale_grace_hours": {
-        "label": "Grace on lookup errors (hours)",
+        "label": "Keep addresses on lookup errors (hours)",
         "desc": "How long a domain keeps its last addresses while lookups fail.",
-        "help": "On timeouts and DNS server failures the last addresses stay this long, for IPv4 and IPv6 separately. After that the family is emptied until a lookup succeeds again."
+        "help": "On timeouts and DNS server failures the last addresses stay this long, for IPv4 and IPv6 separately. After that they are not allowed until a lookup succeeds again."
       },
       "not_found_checks": {
         "label": "\"No record\" answers before removing",
-        "desc": "Consecutive \"no record\" answers before a family's addresses are removed.",
-        "help": "One wrong answer does not remove the addresses: they go only after this many \"no record\" answers in a row."
+        "desc": "Consecutive \"no record\" answers before the addresses are removed.",
+        "help": "One wrong answer from DNS does not remove the addresses."
       },
       "max_changes_per_day": {
         "label": "Address changes per day",
         "desc": "Applied changes of one domain in 24 hours before it needs review.",
-        "help": "A replacement (old address out, new address in) counts once. A domain that changes more often is marked unstable and lets no one in until you allow it again."
+        "help": "A replacement (old address out, new address in) counts once. A domain that changes more often lets no one in until you press \"Allow again\"."
       },
       "max_per_list": {
         "label": "Domains per list",
-        "desc": "How many domains one access list can hold.",
-        "help": "Lowering it removes nothing. A list above the limit can still be saved as long as it does not add domains."
+        "desc": "How many domains one list can hold.",
+        "help": "Lowering it removes nothing. A list above the limit cannot take more domains."
       },
       "max_total": {
         "label": "Domains in total",
         "desc": "How many different domains all lists together can use.",
-        "help": "Lowering it removes nothing. While more domains are in use than the limit, saves that add a domain are refused."
+        "help": "Lowering it removes nothing. While more domains are in use than the limit, no domain can be added."
       },
       "max_addresses_per_family": {
-        "label": "Addresses per family",
+        "label": "Addresses per domain",
         "desc": "Most IPv4 addresses, and most IPv6 addresses, one domain can have.",
-        "help": "An answer with more addresses than this is refused for that family as a whole, so a CDN or a wildcard record cannot open a list to many addresses."
+        "help": "When more addresses than this come back, none of them is allowed (IPv4 and IPv6 separately). A CDN domain then cannot open a list to many addresses."
       }
     },
     "defaultValue": "Default: {{value}}",
     "rangeHint": "Enter a whole number from {{min}} to {{max}}.",
     "inUse": "In use now: {{count}}",
-    "overLimit": "More domains are in use than this limit. Saves that add a domain are refused; the domains already in lists stay.",
+    "overLimit": "More domains are in use than this limit. They stay, but no domain can be added.",
     "envDisabled": "Turned off by the NPG_DNS_ENTRIES_DISABLED environment variable. The value here is used once the variable is removed and the API container recreated (docker compose up -d).",
     "envInterval": "Set to {{seconds}} seconds by the NPG_DNS_ENTRIES_INTERVAL environment variable. The value here is used once the variable is removed and the API container recreated (docker compose up -d).",
-    "turningOff": "Saving turns every domain entry off at once: no one gets in through a domain until you turn them on again.",
-    "turnOffConfirmTitle": "Turn domain entries off?",
+    "turningOff": "Saving turns them off at once: no one gets in through a domain until you turn them on again.",
+    "turnOffConfirmTitle": "Turn off allowed domains?",
     "turnOffConfirm": "Turn off and save",
-    "turningOn": "After saving, a domain that comes back with an address it had before is allowed after the usual checks; one with a new address needs review.",
-    "saved": "Domain entry settings saved.",
-    "saveFailed": "Could not save the domain entry settings: {{error}}",
-    "disabledBanner": "Domain entries are turned off: no one gets in through a domain until you turn them on below.",
-    "envDisabledBanner": "Domain entries are turned off by the NPG_DNS_ENTRIES_DISABLED environment variable: no one gets in through a domain until you remove it and recreate the API container (docker compose up -d)."
+    "turningOn": "After saving, a domain with the same address as before is allowed after the usual checks. One with a new address needs review.",
+    "saved": "Settings saved.",
+    "saveFailed": "Could not save the settings: {{error}}",
+    "disabledBanner": "Allowed domains are off: no one gets in through a domain until you turn them on below.",
+    "envDisabledBanner": "Allowed domains are turned off by the NPG_DNS_ENTRIES_DISABLED environment variable: no one gets in through a domain until you remove it and recreate the API container (docker compose up -d)."
   },
   "overview": {
     "title": "Domains in use",
-    "description": "Every domain a list uses, the addresses nginx allows for it now, and what is still waiting. Places you may not read show only as a count.",
+    "description": "Where each domain is used and which addresses it allows now. Places you may not see show only as a count.",
     "scrollHint": "The table is wider than the screen. Swipe it sideways to see the other columns.",
-    "loadError": "Could not load the domain entries: {{error}}",
+    "loadError": "Could not load the allowed domains: {{error}}",
     "empty": "No list uses a domain yet. Add a domain such as partner.example.com to an access list or an exception list and it shows here.",
     "total": "{{count}} of at most {{max}} domains",
     "needsReview_one": "{{count}} needs review",
@@ -219,49 +219,49 @@
     },
     "useKinds": {
       "access_list": "Access list",
-      "uri_block": "URI block exception",
-      "priority_allow": "Priority allow",
+      "uri_block": "Blocked path exception",
+      "priority_allow": "Allowed IPs",
       "rate_limit": "Rate limit exception",
-      "trusted": "Global trusted"
+      "trusted": "Trusted IPs"
     },
     "use": "{{kind}}: {{name}}",
-    "useGlobal": "{{kind}} (global)",
-    "hiddenUses": "{{count}} other place(s)",
+    "useGlobal": "{{kind}} (all hosts)",
+    "hiddenUses": "Other places: {{count}}",
     "hiddenUsesHelp": "Used in places your role may not read.",
     "noUses": "No longer used. nginx may still allow it until the change is applied.",
-    "loginBypass": "Skips login on {{count}} host(s)",
-    "loginBypassHelp": "A Satisfy Any access list with this domain is used by hosts with a login (ForwardAuth, auth_request or auth_basic). On those hosts a client at this domain's address gets in without logging in. Turn off Satisfy Any on the list to require both.",
+    "loginBypass": "Skips the login (hosts: {{count}})",
+    "loginBypassHelp": "An access list with this domain has \"Either the IP or the password is enough\" on, so visitors from this domain get into those hosts without logging in. To ask them for the login too, turn that off in the access list.",
     "confirmed": "{{name}} is allowed again.",
     "confirmReloadRejected": "{{name}} is allowed again, but nginx did not accept the new configuration. Check the reason below.",
     "apply": {
-      "lastReload": "Last DNS apply: {{time}}",
-      "noReload": "No DNS apply since the API started",
-      "pendingAdditions": "Additions waiting: {{count}}",
-      "revokePending": "Removals nginx still allows: {{count}}",
-      "revokePendingHelp": "Addresses NPG removed from a domain that the running nginx still allows. They go at the next successful reload; while that fails, an alert goes to the channels subscribed to \"Domain entry change not applied\".",
-      "blockedTitle": "The last apply failed: {{reason}}",
-      "blockingFile": "Blocking file: {{file}}",
+      "lastReload": "Last applied: {{time}}",
+      "noReload": "No addresses applied since NPG started",
+      "pendingAdditions": "Waiting to apply: {{count}}",
+      "revokePending": "Removed, still allowed: {{count}}",
+      "revokePendingHelp": "A removed address is blocked once nginx applies the change. While that fails, NPG keeps trying and alerts the channels with \"Allowed domain change not applied\" on in Settings › Notifications.",
+      "blockedTitle": "Could not apply it: {{reason}}",
+      "blockingFile": "File with the error: {{file}}",
       "nextRetry": "Next try: {{time}}",
       "button": "Apply now",
-      "applying": "Applying...",
-      "buttonHelp": "Runs nginx -t and a reload now instead of waiting for the next try. It changes no trust. If another configuration file blocks it, fix that file first."
+      "applying": "Applying…",
+      "buttonHelp": "Applies the changes now instead of waiting for the next try. If another configuration file has an error, fix that file first."
     },
     "applyResult": {
-      "accepted": "nginx loaded the domain entry files.",
-      "signalled": "nginx was told to reload the domain entry files.",
-      "unconfirmed": "nginx was told to reload, but it is not confirmed yet that it took the files. The next check looks again.",
-      "skipped": "nginx tests are switched off (NGINX_SKIP_TEST), so the files were recorded as applied without a reload.",
-      "blocked": "nginx -t fails because of another configuration file, so nothing was applied.",
-      "failed": "The nginx reload failed. It is tried again automatically.",
-      "not_up": "nginx is not running yet. The files are applied once it is up.",
-      "rejected": "nginx refused the reload and keeps its current configuration. Check the reason below.",
+      "accepted": "The allowed domains are applied.",
+      "signalled": "nginx was told to apply the allowed domains.",
+      "unconfirmed": "nginx was told to apply the change, but it is not confirmed yet. The next check looks again.",
+      "skipped": "nginx tests are off (NGINX_SKIP_TEST), so the change was only recorded as applied.",
+      "blocked": "Another configuration file has an error, so nothing was applied.",
+      "failed": "Could not apply it. NPG tries again by itself.",
+      "not_up": "nginx is not running yet. The change applies once it is up.",
+      "rejected": "nginx did not accept the new configuration and keeps the old one. Check the reason below.",
       "other": "Apply finished: {{outcome}}",
-      "error": "Could not apply: {{error}}"
+      "error": "Could not apply it: {{error}}"
     }
   },
   "field": {
     "title": "Domains",
-    "help": "Add a domain whose address changes, such as a DDNS name: NPG looks it up on a schedule and uses the addresses it finds like the IPs of this list.",
+    "help": "For a domain whose address changes, such as a DDNS name. NPG checks it regularly and allows only its current address.",
     "readOnly": "Your role may not change these domains.",
     "confirmReloadRejected": "Allowed again, but nginx did not accept the new configuration. Check the reason below."
   },
@@ -283,19 +283,19 @@
     "reloadRejected": "Saved, but nginx did not accept the new configuration. Check the reason below."
   },
   "ipField": {
-    "domainHint": "Domains go in the domain field below, not here: {{entries}}"
+    "domainHint": "Domains go in the field below: {{entries}}"
   },
   "ignored": {
     "title": "Entries not applied",
-    "help": "Not an IP address or CIDR range, so nginx does not use them (saved by an older version). A domain can be moved to the domains. They stay as they are until you move or remove them, and a change takes effect when you save.",
+    "help": "These are not IPs, so they are not applied (saved by an older version). Press \"Move to domain\" for a domain and remove the others. A change takes effect when you save.",
     "move": "Move to domain",
     "remove": "Remove entry"
   },
   "notes": {
-    "uriBlock": "A domain exception only lets requests through the blocked paths. The WAF, bans and the other protections still apply.",
-    "uriBlockSkipped": "This host's Advanced Config asks for a login (auth_basic or auth_request), so its domain exceptions are not applied. Its exception IPs still apply.",
-    "priorityAllow": "A priority allow domain only bypasses the geo, cloud provider and bot blocks. Unlike an IP entry, it does not turn off the WAF.",
-    "rateLimit": "Requests from this domain's addresses are not rate limited. The WAF and bans still apply.",
-    "trusted": "A trusted domain does not bypass bans, the IP blocks of filter subscriptions or the WAF, and fail2ban and WAF auto-ban can still ban it. It does not pass the access list of a host with a login (ForwardAuth and the like), nor an address an access list denies outright. On hosts with the bot filter on, it bypasses the User-Agent blocks of filter subscriptions, as a trusted IP does. A device on your LAN can claim this domain's address (anyone can look it up) in X-Forwarded-For and be trusted on every host."
+    "uriBlock": "Visitors from this domain can open the blocked paths. The WAF, bans and the other protections still apply.",
+    "uriBlockSkipped": "This host's Advanced tab asks for a login (auth_basic or auth_request), so its domain exceptions are not applied. Its exception IPs still apply.",
+    "priorityAllow": "An allowed domain skips only country, cloud and bot blocking. Unlike for an allowed IP, the WAF stays on.",
+    "rateLimit": "The rate limit does not apply to this domain. The WAF and bans still do.",
+    "trusted": "A domain here skips only country, cloud and bot blocking, the rate limit, access lists (an address they block outright stays blocked) and the maintenance page. Logins, the WAF, bans and the IPs of blocklists still apply, and it can be banned. A device on your local network can imitate its address, so use it only when you need it."
   }
 }
