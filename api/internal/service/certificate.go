@@ -194,6 +194,50 @@ func (s *CertificateService) Create(ctx context.Context, req *model.CreateCertif
 	return cert, nil
 }
 
+// acmeAccount returns the account an earlier certificate was ordered with at
+// the same authority, or nil. Let's Encrypt allows ten new accounts per address
+// in three hours, which a dozen hosts added in a row would use up.
+func (s *CertificateService) acmeAccount(ctx context.Context, acmeService *acme.Service) *acme.ACMEUser {
+	accounts, err := s.repo.RecentACMEAccounts(ctx)
+	if err != nil {
+		log.Printf("[CertificateService] Could not look for an earlier ACME account, a new one is registered: %v", err)
+		return nil
+	}
+	for _, account := range accounts {
+		var user acme.ACMEUser
+		if err := user.FromJSON(account); err == nil && user.GetPrivateKey() != nil && acmeService.AccountMatchesDirectory(&user) {
+			return &user
+		}
+	}
+	return nil
+}
+
+// orderCertificate orders with an existing account, and with a new one when the
+// authority no longer knows it. The account is returned after a failed order too.
+func orderCertificate(existing *acme.ACMEUser, order func(*acme.ACMEUser) (*acme.CertificateResult, *acme.ACMEUser, error)) (*acme.CertificateResult, *acme.ACMEUser, error) {
+	result, user, err := order(existing)
+	if err != nil && existing != nil && acme.IsUnknownAccount(err) {
+		return order(nil)
+	}
+	return result, user, err
+}
+
+// keepACMEAccount stores the account a certificate was ordered with, for its
+// renewals and the next new certificate. It has its own statement so that no
+// other write can blank it (#253); losing it only costs a registration.
+func (s *CertificateService) keepACMEAccount(ctx context.Context, certID string, user *acme.ACMEUser) {
+	if user == nil || user.Registration == nil {
+		return
+	}
+	account, err := user.ToJSON()
+	if err == nil {
+		err = s.repo.SetAcmeAccount(ctx, certID, account)
+	}
+	if err != nil {
+		log.Printf("[CertificateService] Failed to store ACME account for %s: %v", certID, err)
+	}
+}
+
 // obtainLetsEncryptCert runs in background to obtain Let's Encrypt certificate
 // If dnsProviderID is nil, uses HTTP-01 challenge; otherwise uses DNS-01 challenge
 func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []string, dnsProviderID *string) {
@@ -215,6 +259,7 @@ func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []stri
 
 	var result *acme.CertificateResult
 	var user *acme.ACMEUser
+	existing := s.acmeAccount(ctx, acmeService)
 
 	if dnsProviderID != nil {
 		// Use DNS-01 challenge
@@ -229,7 +274,10 @@ func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []stri
 		s.addCertLog(certID, "info", fmt.Sprintf("DNS provider: %s (%s)", dnsProvider.Name, dnsProvider.ProviderType), "challenge")
 		s.addCertLog(certID, "info", "Requesting certificate from Let's Encrypt...", "acme")
 
-		result, user, err = acmeService.ObtainCertificate(acmeEmail, domains, dnsProvider, nil, cert.KeyType)
+		result, user, err = orderCertificate(existing, func(u *acme.ACMEUser) (*acme.CertificateResult, *acme.ACMEUser, error) {
+			return acmeService.ObtainCertificate(acmeEmail, domains, dnsProvider, u, cert.KeyType)
+		})
+		s.keepACMEAccount(ctx, certID, user)
 		if err != nil {
 			s.updateCertError(ctx, certID, diagnoseDNS01Error(err, dnsProvider.ProviderType))
 			return
@@ -240,7 +288,10 @@ func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []stri
 		s.addCertLog(certID, "info", "Requesting certificate from Let's Encrypt...", "acme")
 		s.addCertLog(certID, "warn", "Make sure the domain points to this server and port 80 is accessible", "validation")
 
-		result, user, err = acmeService.ObtainCertificateHTTP(acmeEmail, domains, nil, cert.KeyType)
+		result, user, err = orderCertificate(existing, func(u *acme.ACMEUser) (*acme.CertificateResult, *acme.ACMEUser, error) {
+			return acmeService.ObtainCertificateHTTP(acmeEmail, domains, u, cert.KeyType)
+		})
+		s.keepACMEAccount(ctx, certID, user)
 		if err != nil {
 			s.updateCertError(ctx, certID, fmt.Sprintf("failed to obtain certificate via HTTP-01: %v", err))
 			return
@@ -265,9 +316,6 @@ func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []stri
 		return
 	}
 
-	// Serialize ACME user for later renewal
-	acmeAccount, _ := user.ToJSON()
-
 	// Update certificate record
 	s.addCertLog(certID, "info", "Updating certificate record...", "finalize")
 	now := time.Now()
@@ -279,22 +327,11 @@ func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []stri
 	cert.IssuedAt = &now
 	cert.CertificatePath = &certPath
 	cert.PrivateKeyPath = &keyPath
-	cert.AcmeAccount = acmeAccount
 	cert.ErrorMessage = nil
 
 	if err := s.repo.UpdateWithMaterial(ctx, cert); err != nil {
 		s.updateCertError(ctx, certID, fmt.Sprintf("failed to update certificate: %v", err))
 		return
-	}
-
-	// The ACME account is stored separately (it has its own statement so no
-	// other write can blank it). Losing it does not invalidate the certificate,
-	// it only forces the next renewal to register a new account, so a failure
-	// here is logged rather than failing the issuance.
-	if len(acmeAccount) > 0 {
-		if err := s.repo.SetAcmeAccount(ctx, certID, acmeAccount); err != nil {
-			log.Printf("[CertificateService] Failed to store ACME account for %s: %v", certID, err)
-		}
 	}
 
 	s.addCertLog(certID, "success", fmt.Sprintf("Certificate issued successfully! Expires: %s", result.ExpiresAt.Format("2006-01-02")), "complete")

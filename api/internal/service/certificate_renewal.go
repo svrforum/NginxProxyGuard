@@ -159,6 +159,15 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 		user.Registration = nil
 	}
 
+	// A retry of a certificate that was never issued has nothing to renew.
+	first := cert.CertificatePEM == ""
+	existingUser := (*acme.ACMEUser)(nil)
+	if accountMatchesDir {
+		existingUser = &user
+	} else if first {
+		existingUser = s.acmeAccount(ctx, acmeService)
+	}
+
 	var result *acme.CertificateResult
 	var newUser *acme.ACMEUser
 	var renewErr error
@@ -173,7 +182,7 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 
 		s.addCertLog(cert.ID, "info", fmt.Sprintf("Using DNS-01 challenge with provider: %s", dnsProvider.Name), "challenge")
 
-		if hasValidUser {
+		if hasValidUser && !first {
 			// Try renewal with existing account
 			s.addCertLog(cert.ID, "info", "Attempting certificate renewal...", "acme")
 			result, renewErr = acmeService.RenewCertificate(cert.CertificatePEM, cert.PrivateKeyPEM, dnsProvider, &user, cert.KeyType)
@@ -184,17 +193,16 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 		// directory — registering a fresh account on every failed attempt burns
 		// Let's Encrypt rate limits, but a mismatched account (after a
 		// staging↔production switch) must be discarded so a new one is created.
-		if !hasValidUser || renewErr != nil {
-			var existingUser *acme.ACMEUser
-			if accountMatchesDir {
-				existingUser = &user
-			}
+		if !hasValidUser || first || renewErr != nil {
 			if renewErr != nil {
 				s.addCertLog(cert.ID, "warn", fmt.Sprintf("Renewal failed: %v, obtaining new certificate", renewErr), "acme")
 			} else {
 				s.addCertLog(cert.ID, "info", "No valid ACME account, obtaining new certificate", "acme")
 			}
-			result, newUser, renewErr = acmeService.ObtainCertificate(acmeEmail, []string(cert.DomainNames), dnsProvider, existingUser, cert.KeyType)
+			result, newUser, renewErr = orderCertificate(existingUser, func(u *acme.ACMEUser) (*acme.CertificateResult, *acme.ACMEUser, error) {
+				return acmeService.ObtainCertificate(acmeEmail, []string(cert.DomainNames), dnsProvider, u, cert.KeyType)
+			})
+			s.keepACMEAccount(ctx, cert.ID, newUser)
 		}
 
 		if renewErr != nil {
@@ -205,7 +213,7 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 		// Use HTTP-01 challenge for renewal (no DNS provider)
 		s.addCertLog(cert.ID, "info", "Using HTTP-01 challenge", "challenge")
 
-		if hasValidUser {
+		if hasValidUser && !first {
 			// Try renewal with existing account
 			s.addCertLog(cert.ID, "info", "Attempting certificate renewal...", "acme")
 			result, renewErr = acmeService.RenewCertificateHTTP(cert.CertificatePEM, cert.PrivateKeyPEM, &user, cert.KeyType)
@@ -216,17 +224,16 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 		// directory — registering a fresh account on every failed attempt burns
 		// Let's Encrypt rate limits, but a mismatched account (after a
 		// staging↔production switch) must be discarded so a new one is created.
-		if !hasValidUser || renewErr != nil {
-			var existingUser *acme.ACMEUser
-			if accountMatchesDir {
-				existingUser = &user
-			}
+		if !hasValidUser || first || renewErr != nil {
 			if renewErr != nil {
 				s.addCertLog(cert.ID, "warn", fmt.Sprintf("Renewal failed: %v, obtaining new certificate", renewErr), "acme")
 			} else {
 				s.addCertLog(cert.ID, "info", "No valid ACME account, obtaining new certificate", "acme")
 			}
-			result, newUser, renewErr = acmeService.ObtainCertificateHTTP(acmeEmail, []string(cert.DomainNames), existingUser, cert.KeyType)
+			result, newUser, renewErr = orderCertificate(existingUser, func(u *acme.ACMEUser) (*acme.CertificateResult, *acme.ACMEUser, error) {
+				return acmeService.ObtainCertificateHTTP(acmeEmail, []string(cert.DomainNames), u, cert.KeyType)
+			})
+			s.keepACMEAccount(ctx, cert.ID, newUser)
 		}
 
 		if renewErr != nil {
@@ -289,28 +296,40 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 		return
 	}
 
-	// Save new ACME account if we created one. Only this branch has an account
-	// to write; the stored one is otherwise left untouched, so a renewal can
-	// never blank it and force a fresh registration next time (#253).
-	if newUser != nil {
-		if acmeAccount, err := newUser.ToJSON(); err == nil && len(acmeAccount) > 0 {
-			cert.AcmeAccount = acmeAccount
-			if err := s.repo.SetAcmeAccount(ctx, cert.ID, acmeAccount); err != nil {
-				log.Printf("[CertificateService] Failed to store ACME account for %s: %v", cert.ID, err)
-			}
-		}
-	}
-
 	s.addCertLog(cert.ID, "success", fmt.Sprintf("Certificate renewed successfully! Expires: %s", result.ExpiresAt.Format("2006-01-02")), "complete")
 
 	// Save history
-	s.saveHistory(cert, "renewed", "success", fmt.Sprintf("Certificate renewed for %v", []string(cert.DomainNames)))
+	if first {
+		s.saveHistory(cert, "issued", "success", fmt.Sprintf("Certificate issued for %v", []string(cert.DomainNames)))
+	} else {
+		s.saveHistory(cert, "renewed", "success", fmt.Sprintf("Certificate renewed for %v", []string(cert.DomainNames)))
+	}
 
 	// Notify that certificate is ready - regenerate nginx configs for proxy hosts using this cert
 	s.notifyCertificateReady(cert.ID)
 
 	// A renewal that succeeds after failing is worth one message (#221).
 	s.emitRenewalState(ctx, cert, false, "")
+}
+
+// RetryFailed orders the certificates again that hosts are waiting for and whose
+// first order failed: a new name often takes a while to point here.
+func (s *CertificateService) RetryFailed(ctx context.Context) {
+	certs, err := s.repo.FailedInUse(ctx)
+	if err != nil {
+		log.Printf("[Certificate] Could not look for certificates to order again: %v", err)
+		return
+	}
+	for i := range certs {
+		next := certs[i].NextRetry()
+		if next == nil || next.After(time.Now()) {
+			continue
+		}
+		log.Printf("[Certificate] Ordering the certificate for %v again", []string(certs[i].DomainNames))
+		if err := s.Renew(ctx, certs[i].ID); err != nil {
+			log.Printf("[Certificate] Could not order it again: %v", err)
+		}
+	}
 }
 
 // GetExpiringSoon returns certificates expiring within days
@@ -340,10 +359,14 @@ func (s *CertificateService) updateCertError(ctx context.Context, certID, errMsg
 // updateRenewalError restores a previously-issued certificate back to "issued" status
 // after a renewal failure. The existing certificate files on disk are still valid,
 // so the status must NOT be changed to "error" (which could lead to accidental deletion).
+// One that was never issued has no such files and stays an error.
 func (s *CertificateService) updateRenewalError(ctx context.Context, certID, errMsg string) {
-	s.addCertLog(certID, "error", errMsg, "error")
-
 	cert, err := s.repo.GetByID(ctx, certID)
+	if err == nil && cert != nil && cert.CertificatePEM == "" {
+		s.updateCertError(ctx, certID, errMsg)
+		return
+	}
+	s.addCertLog(certID, "error", errMsg, "error")
 	if err != nil || cert == nil {
 		return
 	}

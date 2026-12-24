@@ -37,6 +37,10 @@ type issuingACME struct {
 	nonce   int
 	chain   []byte
 	csrKeys []crypto.PublicKey
+	// accounts counts the registrations; refuse, when set, is the ACME problem
+	// type and detail the next orders are answered with.
+	accounts int
+	refuse   []string
 }
 
 func newIssuingACME(t *testing.T, domain string) *issuingACME {
@@ -104,10 +108,20 @@ func newIssuingACME(t *testing.T, domain string) *issuingACME {
 		reply(w, http.StatusOK, nil)
 	})
 	mux.HandleFunc("/account", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		f.accounts++
+		f.mu.Unlock()
 		w.Header().Set("Location", f.srv.URL+"/account/1")
 		reply(w, http.StatusCreated, map[string]any{"status": "valid"})
 	})
 	mux.HandleFunc("/order", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		refuse := f.refuse
+		f.mu.Unlock()
+		if refuse != nil {
+			reply(w, http.StatusForbidden, map[string]any{"type": refuse[0], "detail": refuse[1], "status": http.StatusForbidden})
+			return
+		}
 		w.Header().Set("Location", f.srv.URL+"/order/1")
 		reply(w, http.StatusCreated, order("pending"))
 	})

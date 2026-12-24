@@ -1,6 +1,7 @@
 package acme
 
 import (
+	"cmp"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -12,6 +13,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"math/big"
@@ -22,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	legoacme "github.com/go-acme/lego/v4/acme"
 	"github.com/go-acme/lego/v4/certcrypto"
 	"github.com/go-acme/lego/v4/certificate"
 	"github.com/go-acme/lego/v4/challenge"
@@ -131,12 +134,14 @@ type Service struct {
 	webrootDir string
 }
 
-// NewService creates a new ACME service
+// NewService creates a new ACME service. ACME_DIRECTORY_URL replaces Let's
+// Encrypt with another ACME authority, such as one on the local network.
 func NewService(useStaging bool, certsDir string) *Service {
 	caURL := LetsEncryptProduction
 	if useStaging {
 		caURL = LetsEncryptStaging
 	}
+	caURL = cmp.Or(strings.TrimSpace(os.Getenv("ACME_DIRECTORY_URL")), caURL)
 
 	// Default webroot directory for HTTP-01 challenge
 	// Use path within nginx_data volume so both API and nginx containers can access it
@@ -178,6 +183,15 @@ func (s *Service) AccountMatchesDirectory(user *ACMEUser) bool {
 		return false
 	}
 	return accountURL.Host == dirURL.Host
+}
+
+// IsUnknownAccount reports whether the CA refused an order because it does not
+// know the account, or no longer accepts it.
+func IsUnknownAccount(err error) bool {
+	var problem *legoacme.ProblemDetails
+	return errors.As(err, &problem) &&
+		(problem.Type == "urn:ietf:params:acme:error:accountDoesNotExist" ||
+			problem.Type == "urn:ietf:params:acme:error:unauthorized" && strings.Contains(strings.ToLower(problem.Detail), "account"))
 }
 
 // CertificateResult contains the issued certificate data
@@ -256,7 +270,8 @@ func (s *Service) ObtainCertificateHTTP(email string, domains []string, existing
 
 	certificates, err := client.Certificate.Obtain(request)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to obtain certificate: %w", err)
+		// The account is registered now: the next try can use it.
+		return nil, user, fmt.Errorf("failed to obtain certificate: %w", err)
 	}
 
 	// Parse certificate to get expiry
@@ -348,7 +363,8 @@ func (s *Service) ObtainCertificate(email string, domains []string, provider *mo
 
 	certificates, err := client.Certificate.Obtain(request)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to obtain certificate: %w", err)
+		// The account is registered now: the next try can use it.
+		return nil, user, fmt.Errorf("failed to obtain certificate: %w", err)
 	}
 
 	// Parse certificate to get expiry

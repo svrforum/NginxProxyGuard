@@ -85,11 +85,17 @@ func (s *RenewalScheduler) run() {
 
 	ticker := time.NewTicker(s.interval)
 	defer ticker.Stop()
+	// Certificates that could not be issued yet have their own, shorter pauses
+	// (model.Certificate.NextRetry).
+	retry := time.NewTicker(5 * time.Minute)
+	defer retry.Stop()
 
 	for {
 		select {
 		case <-ticker.C:
 			s.checkAndRenew()
+		case <-retry.C:
+			s.certService.RetryFailed(context.Background())
 		case <-s.stopChan:
 			return
 		}

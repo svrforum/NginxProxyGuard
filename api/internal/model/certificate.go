@@ -88,6 +88,32 @@ func (c *Certificate) DaysUntilExpiry() int {
 	return int(time.Until(*c.ExpiresAt).Hours() / 24)
 }
 
+// A certificate that could not be issued is ordered again after ten minutes,
+// then after twice as long each time up to six hours, for a week. Let's Encrypt
+// refuses a name after five failed checks within an hour.
+const (
+	certRetryFirst = 10 * time.Minute
+	certRetryMax   = 6 * time.Hour
+	certRetryFor   = 7 * 24 * time.Hour
+)
+
+// NextRetry returns when a certificate that was never issued is ordered again
+// by itself, nil when it is not.
+func (c *Certificate) NextRetry() *time.Time {
+	if c.Status != CertStatusError || c.Provider != CertProviderLetsEncrypt || c.IssuedAt != nil {
+		return nil
+	}
+	last := c.CreatedAt
+	if c.RenewalAttemptedAt != nil && c.RenewalAttemptedAt.After(last) {
+		last = *c.RenewalAttemptedAt
+	}
+	next := last.Add(min(max(last.Sub(c.CreatedAt), certRetryFirst), certRetryMax))
+	if next.Sub(c.CreatedAt) > certRetryFor {
+		return nil
+	}
+	return &next
+}
+
 // NeedsRenewal returns true if the certificate needs renewal (expires in 30 days or less)
 func (c *Certificate) NeedsRenewal() bool {
 	return c.DaysUntilExpiry() <= 30

@@ -718,6 +718,55 @@ func (r *CertificateRepository) updateAndCount(ctx context.Context, query string
 	return affected, nil
 }
 
+// RecentACMEAccounts returns the ACME accounts certificates were ordered with,
+// the latest first.
+func (r *CertificateRepository) RecentACMEAccounts(ctx context.Context) ([][]byte, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT acme_account FROM certificates
+		WHERE provider = 'letsencrypt' AND acme_account ? 'registration'
+		ORDER BY updated_at DESC LIMIT 20`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list ACME accounts: %w", err)
+	}
+	defer rows.Close()
+	var accounts [][]byte
+	for rows.Next() {
+		var account []byte
+		if err := rows.Scan(&account); err != nil {
+			return nil, err
+		}
+		accounts = append(accounts, account)
+	}
+	return accounts, rows.Err()
+}
+
+// FailedInUse returns the Let's Encrypt certificates that were never issued and
+// that an enabled host is waiting for.
+func (r *CertificateRepository) FailedInUse(ctx context.Context) ([]model.Certificate, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, domain_names, status, provider, renewal_attempted_at, created_at
+		FROM certificates c
+		WHERE status = 'error' AND provider = 'letsencrypt' AND COALESCE(certificate_pem, '') = ''
+		  AND (EXISTS (SELECT 1 FROM proxy_hosts p WHERE p.certificate_id = c.id AND p.enabled AND p.ssl_enabled)
+		    OR EXISTS (SELECT 1 FROM redirect_hosts d WHERE d.certificate_id = c.id AND d.enabled AND d.ssl_enabled))
+		ORDER BY created_at`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list certificates that were never issued: %w", err)
+	}
+	defer rows.Close()
+	var certs []model.Certificate
+	for rows.Next() {
+		var c model.Certificate
+		var attempted sql.NullTime
+		if err := rows.Scan(&c.ID, &c.DomainNames, &c.Status, &c.Provider, &attempted, &c.CreatedAt); err != nil {
+			return nil, err
+		}
+		c.RenewalAttemptedAt = fromNullTime(attempted)
+		certs = append(certs, c)
+	}
+	return certs, rows.Err()
+}
+
 // Helper functions
 func toNullString(s *string) sql.NullString {
 	if s == nil {
