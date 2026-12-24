@@ -12,6 +12,7 @@ export { LoginPage } from './login.page';
 export { DashboardPage } from './dashboard.page';
 export { ProxyHostListPage } from './proxy-host-list.page';
 export { ProxyHostFormPage } from './proxy-host-form.page';
+export { AddHostPage } from './add-host.page';
 export { RedirectHostListPage } from './redirect-host-list.page';
 export { RedirectHostFormPage } from './redirect-host-form.page';
 

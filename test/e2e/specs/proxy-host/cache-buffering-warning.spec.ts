@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { ProxyHostListPage } from '../../pages/proxy-host-list.page';
 import { ProxyHostFormPage } from '../../pages/proxy-host-form.page';
 import { GlobalSettingsPage } from '../../pages/global-settings.page';
 import type { Page } from '@playwright/test';
+import { APIHelper } from '../../utils/api-helper';
+import { TestDataFactory } from '../../utils/test-data-factory';
 
 /**
  * nginx stores nothing in the proxy cache while proxy_buffering is off, so a
@@ -20,14 +21,25 @@ async function pretendGlobalBuffering(page: Page, value: string): Promise<void> 
 }
 
 test.describe('Cache with proxy buffering off', () => {
+  let api: APIHelper;
+  let hostId: string;
+
+  test.beforeEach(async ({ request }) => {
+    api = new APIHelper(request);
+    await api.login();
+    hostId = (await api.createProxyHost(TestDataFactory.createProxyHost())).id;
+  });
+
+  test.afterEach(async () => {
+    await api.deleteProxyHost(hostId).catch(() => undefined);
+  });
+
   test('warns in the host form until buffering is on', async ({ page }) => {
     await pretendGlobalBuffering(page, 'off');
 
-    const listPage = new ProxyHostListPage(page);
     const formPage = new ProxyHostFormPage(page);
-    await listPage.goto();
-    await listPage.clickAddHost();
-    await formPage.switchTab('performance');
+    await page.goto(`/proxy-hosts/${hostId}?tab=performance`);
+    await formPage.expectForm();
 
     const warning = page.getByTestId('cache-buffering-warning');
     const buffering = page.locator('select').filter({
@@ -52,11 +64,9 @@ test.describe('Cache with proxy buffering off', () => {
   test('says nothing while the global setting buffers', async ({ page }) => {
     await pretendGlobalBuffering(page, '');
 
-    const listPage = new ProxyHostListPage(page);
     const formPage = new ProxyHostFormPage(page);
-    await listPage.goto();
-    await listPage.clickAddHost();
-    await formPage.switchTab('performance');
+    await page.goto(`/proxy-hosts/${hostId}?tab=performance`);
+    await formPage.expectForm();
 
     const settings = page.waitForResponse((r) => r.url().endsWith('/api/v1/settings'));
     await page.getByRole('checkbox').first().check();
@@ -68,11 +78,9 @@ test.describe('Cache with proxy buffering off', () => {
   test('reads the advanced config the way the template does', async ({ page }) => {
     await pretendGlobalBuffering(page, '');
 
-    const listPage = new ProxyHostListPage(page);
     const formPage = new ProxyHostFormPage(page);
-    await listPage.goto();
-    await listPage.clickAddHost();
-    await formPage.switchTab('performance');
+    await page.goto(`/proxy-hosts/${hostId}?tab=performance`);
+    await formPage.expectForm();
     await page.getByRole('checkbox').first().check();
     const warning = page.getByTestId('cache-buffering-warning');
     await expect(warning).toHaveCount(0);

@@ -105,17 +105,16 @@ test.describe('Upstream/Load Balancing', () => {
   });
 
   test.describe('Upstream Scheme Selection', () => {
-    test('should switch between HTTP and HTTPS upstream', async ({ page }) => {
+    test('should switch between HTTP and HTTPS backend', async () => {
+      const testData = TestDataFactory.createProxyHost({ forward_scheme: 'http' });
+      const host = await apiHelper.createProxyHost(testData);
       await listPage.goto();
-      await listPage.clickAddHost();
+      await listPage.clickHost(testData.domain_names[0]);
 
-      // Select HTTP first
-      if (await formPage.forwardSchemeSelect.isVisible()) {
-        await formPage.selectForwardScheme('http');
-
-        // Then switch to HTTPS
-        await formPage.selectForwardScheme('https');
-      }
+      await expect(formPage.forwardSchemeSelect).toHaveValue('http');
+      await formPage.selectForwardScheme('https');
+      await formPage.save();
+      expect((await apiHelper.getProxyHosts()).find((h) => h.id === host.id)?.forward_scheme).toBe('https');
     });
   });
 

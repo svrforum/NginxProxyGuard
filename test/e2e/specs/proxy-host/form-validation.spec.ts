@@ -1,33 +1,70 @@
 import { test, expect } from '@playwright/test';
-import { ProxyHostListPage } from '../../pages/proxy-host-list.page';
 import { ProxyHostFormPage } from '../../pages/proxy-host-form.page';
+import { APIHelper } from '../../utils/api-helper';
+import { TestDataFactory } from '../../utils/test-data-factory';
 
-// Next in the create wizard checks the fields of the tab it leaves, as Create
-// would: an empty required field keeps the wizard on that tab, with the error
-// at the field, focus on it and a mark on the tab. Nothing is saved.
-test.describe('Proxy host form validation', () => {
-  test('Next with an empty required field stays and shows the error', async ({ page }) => {
-    const listPage = new ProxyHostListPage(page);
-    const formPage = new ProxyHostFormPage(page);
-    await listPage.goto();
-    await listPage.clickAddHost();
-    await formPage.expectForm();
+// Save is on every tab of a host's settings and checks them all: it goes to the
+// first field to fix, on its tab, with the message in view and a mark on the
+// tab. Nothing is saved until that is fixed.
+test.describe('Host settings validation', () => {
+  let api: APIHelper;
 
-    // Domain left empty; everything else on the tab is valid.
-    await expect(formPage.forwardHostInput).toBeVisible();
-    await formPage.fillForwardHost('192.0.2.10');
-    await formPage.nextButton.click();
+  test.beforeEach(async ({ request }) => {
+    api = new APIHelper(request);
+    await api.login();
+  });
 
-    await expect(formPage.basicTab).toHaveAttribute('aria-selected', 'true');
-    await expect(formPage.domainInput).toHaveAttribute('aria-invalid', 'true');
-    await expect(formPage.domainInput).toBeFocused();
-    await expect(formPage.modal.getByText(/at least one domain is required|적어도 하나의 도메인이 필요합니다/i)).toBeVisible();
-    await expect(formPage.basicTab).toHaveAccessibleName(/has fields to fix|고칠 항목 있음/);
+  test.afterEach(async () => {
+    await api.cleanupTestHosts();
+  });
 
-    // With the field filled, Next moves on and the mark goes.
-    await formPage.fillDomain('form-validation.example.com');
-    await formPage.nextButton.click();
-    await expect(formPage.sslTab).toHaveAttribute('aria-selected', 'true');
-    await expect(formPage.basicTab).not.toHaveAccessibleName(/has fields to fix|고칠 항목 있음/);
+  test('Save goes to the field that would refuse the host', async ({ page }) => {
+    const data = TestDataFactory.createProxyHost();
+    const host = await api.createProxyHost(data);
+    const form = new ProxyHostFormPage(page);
+    await page.goto(`/proxy-hosts/${host.id}`);
+    await form.expectForm();
+
+    // From another tab, a missing domain brings the form back to it.
+    await form.fillDomain('');
+    await form.switchTab('performance');
+    await form.saveButton.click();
+    await expect(form.basicTab).toHaveAttribute('aria-selected', 'true');
+    await expect(form.domainInput).toBeFocused();
+    await expect(form.domainInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(form.basicTab).toHaveAccessibleName(/has fields to fix|고칠 항목 있음/);
+
+    // A port out of range: focus goes there and its message is in view.
+    await form.fillDomain(data.domain_names[0]);
+    await form.forwardPortInput.fill('99999');
+    await form.saveButton.click();
+    await expect(form.forwardPortInput).toBeFocused();
+    await expect(form.modal.getByText(/between 1 and 65535|1에서 65535/)).toBeInViewport({ ratio: 1 });
+
+    await form.forwardPortInput.fill('8081');
+    await form.save();
+    await form.expectClosed();
+    expect((await api.getProxyHosts()).find((h) => h.id === host.id)?.forward_port).toBe(8081);
+  });
+
+  test('a save sends only what was changed', async ({ page }) => {
+    const host = await api.createProxyHost(TestDataFactory.createProxyHost());
+    const form = new ProxyHostFormPage(page);
+    await page.goto(`/proxy-hosts/${host.id}`);
+    await form.expectForm();
+
+    // Somebody else changes the host while this form is open.
+    await api.updateProxyHost(host.id, { client_max_body_size: '64m' });
+
+    const sent = page.waitForRequest((r) => r.method() === 'PUT' && new URL(r.url()).pathname === `/api/v1/proxy-hosts/${host.id}`);
+    await form.forwardPortInput.fill('8082');
+    await form.save();
+    const body = (await sent).postDataJSON();
+    expect(Object.keys(body).sort()).toEqual(
+      ['forward_container_name', 'forward_container_network', 'forward_host', 'forward_port', 'forward_scheme'],
+    );
+    await form.expectClosed();
+    const saved = (await api.getProxyHosts()).find((h) => h.id === host.id);
+    expect(saved).toMatchObject({ forward_port: 8082, client_max_body_size: '64m' });
   });
 });

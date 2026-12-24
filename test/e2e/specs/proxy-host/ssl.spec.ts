@@ -66,31 +66,22 @@ test.describe('Proxy Host SSL Settings', () => {
     return domain;
   }
 
-  test('should display SSL tab in form', async () => {
-    await listPage.goto();
-    await listPage.clickAddHost();
-
-    await expect(formPage.sslTab).toBeVisible();
-  });
-
-  test('should enable SSL for proxy host', async ({ page }) => {
+  test('should offer automatic HTTPS and say why a home name gets none', async () => {
     const testData = TestDataFactory.createProxyHost();
     await apiHelper.createProxyHost(testData);
     const testDomain = testData.domain_names[0];
 
     await listPage.goto();
     await listPage.clickHost(testDomain);
-
-    // Switch to SSL tab and enable SSL
     await formPage.toggleSSL(true);
+    const reason = formPage.modal.getByText('This is not a public domain, so no certificate can be issued.');
+    await expect(formPage.modal.getByRole('radio', { name: 'Automatic' })).toHaveAttribute('aria-checked', 'true');
+    await expect(reason).toBeVisible({ timeout: TIMEOUTS.medium });
 
-    // Save changes
-    await formPage.save();
-
-    // Verify via API - backend auto-disables SSL when no certificate is assigned
-    const hosts = await apiHelper.getProxyHosts();
-    const updatedHost = hosts.find(h => h.domain_names?.includes(testDomain));
-    expect(updatedHost).toBeDefined();
+    // Saved all the same, without HTTPS, and it says so.
+    await formPage.saveButton.click();
+    await expect(formPage.saveProgressModal.getByRole('alert')).toContainText('HTTPS could not be turned on', { timeout: TIMEOUTS.long });
+    const updatedHost = (await apiHelper.getProxyHosts()).find((h) => h.domain_names?.includes(testDomain));
     expect(updatedHost?.ssl_enabled).toBe(false);
   });
 
@@ -226,29 +217,17 @@ test.describe('Proxy Host SSL Settings', () => {
     // This depends on UI implementation
   });
 
-  test('should create proxy host with SSL from scratch', async ({ page }) => {
+  test('should add a host over HTTP when no certificate is possible', async () => {
     const testDomain = TestDataFactory.generateDomain('ssl-scratch');
 
     await listPage.goto();
-    await listPage.clickAddHost();
+    const add = await listPage.clickAddHost();
+    await add.fill({ domain: testDomain, backend: 'http://192.0.2.10:8080', https: true });
+    await expect(add.dialog.getByText('The host is added over HTTP.')).toBeVisible({ timeout: TIMEOUTS.medium });
+    await add.submit.click();
+    await expect(add.ready.getByText('It opens over HTTP.')).toBeVisible({ timeout: TIMEOUTS.veryLong });
 
-    // Fill basic info
-    await formPage.fillDomain(testDomain);
-    await formPage.fillForwardHost('192.168.1.100');
-    await formPage.fillForwardPort(8080);
-
-    // Toggle SSL on then off to verify the toggle works during creation
-    await formPage.toggleSSL(true);
-    await formPage.toggleSSL(false);
-
-    // Save without SSL (enabling SSL without a certificate causes nginx -t failure)
-    await formPage.save();
-
-    // Verify host was created
-    await listPage.waitForHostsLoad();
-    const hosts = await apiHelper.getProxyHosts();
-    const foundHost = hosts.find(h => h.domain_names?.includes(testDomain));
-    expect(foundHost).toBeDefined();
+    const foundHost = (await apiHelper.getProxyHosts()).find((h) => h.domain_names?.includes(testDomain));
     expect(foundHost?.ssl_enabled).toBe(false);
   });
 });

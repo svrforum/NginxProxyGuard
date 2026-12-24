@@ -20,12 +20,15 @@ import { useAccessListNames } from './proxy-host-list/useAccessListNames'
 import { HostActionResultNotice } from './proxy-host-list/HostActionResultNotice'
 import { usePermissions } from '../hooks/usePermissions'
 import { useConfirm } from './ui/useConfirm'
+import { limited } from '../utils/limited'
 
 interface ProxyHostListProps {
   onEdit: (host: ProxyHost, tab?: TabType) => void
   onAdd: () => void
   onClone: (host: ProxyHost) => void
 }
+
+const withinLimit = limited(4)
 
 interface HealthStatus {
   [hostId: string]: 'checking' | 'online' | 'offline' | 'unknown'
@@ -214,7 +217,7 @@ export function ProxyHostList({ onEdit, onAdd, onClone }: ProxyHostListProps) {
   const checkHealth = useCallback(async (hostId: string) => {
     setHealthStatus((prev) => ({ ...prev, [hostId]: 'checking' }))
     try {
-      const result = await testProxyHost(hostId)
+      const result = await withinLimit(() => testProxyHost(hostId))
       setHealthStatus((prev) => ({
         ...prev,
         [hostId]: result.status === 'ok' ? 'online' : 'offline',

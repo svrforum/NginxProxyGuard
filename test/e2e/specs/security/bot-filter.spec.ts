@@ -69,27 +69,17 @@ test.describe('Bot Filter on Proxy Host', () => {
     expect(botFilter?.enabled).toBe(false);
   });
 
-  test('should create proxy host with Bot Filter from scratch', async ({ page }) => {
+  test('should set up bot blocking right after adding a host', async () => {
     const testDomain = TestDataFactory.generateDomain('bf');
 
     await listPage.goto();
-    await listPage.clickAddHost();
-
-    // Fill basic info
-    await formPage.fillDomain(testDomain);
-    await formPage.fillForwardHost('192.168.1.100');
-    await formPage.fillForwardPort(8080);
-
-    // Enable Bot Filter
+    const add = await listPage.clickAddHost();
+    await add.add({ domain: testDomain, backend: 'http://192.0.2.10:8080' });
+    await add.openSettings();
     await formPage.toggleBotFilter(true);
-
-    // In create mode, save button is only visible on the last tab
-    await formPage.switchTab('advanced');
     await formPage.save();
 
-    // Verify via bot filter API
-    const hosts = await apiHelper.getProxyHosts();
-    const createdHost = hosts.find(h => h.domain_names.includes(testDomain));
+    const createdHost = (await apiHelper.getProxyHosts()).find((h) => h.domain_names.includes(testDomain));
     expect(createdHost).toBeTruthy();
     createdHostId = createdHost!.id;
     const botFilter = await apiHelper.getBotFilter(createdHost!.id.toString());

@@ -1,4 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { AddHostPage } from './add-host.page';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
 import { acceptConfirm } from '../utils/confirm-dialog';
@@ -30,7 +31,7 @@ export class ProxyHostListPage extends BasePage {
     // Page header
     this.pageTitle = page.locator('h1, h2').filter({ hasText: /proxy.*host/i }).first();
     // The header's button comes first; an empty list repeats it in the empty state.
-    this.addHostButton = page.locator('button').filter({ hasText: /add\s*proxy\s*host/i }).first();
+    this.addHostButton = page.locator('button').filter({ hasText: /^(add host|호스트 추가)$/i }).first();
     this.searchInput = page.locator('input[type="search"]').first();
     this.filterButton = page.locator('button').filter({ hasText: /filter/i });
 
@@ -111,15 +112,13 @@ export class ProxyHostListPage extends BasePage {
   }
 
   /**
-   * Click add new host button.
+   * Open the dialog that adds a host.
    */
-  async clickAddHost(): Promise<void> {
+  async clickAddHost(): Promise<AddHostPage> {
     await this.addHostButton.click();
-    // Wait for form modal to appear
-    await this.page.waitForSelector('[class*="modal"], [role="dialog"], .fixed.inset-0', {
-      state: 'visible',
-      timeout: TIMEOUTS.medium,
-    });
+    const add = new AddHostPage(this.page);
+    await expect(add.domain).toBeVisible({ timeout: TIMEOUTS.medium });
+    return add;
   }
 
   /**
@@ -196,7 +195,7 @@ export class ProxyHostListPage extends BasePage {
    */
   async openRowMenu(domain: string): Promise<void> {
     const hostRow = await this.revealHost(domain);
-    await hostRow.getByRole('button', { name: /^(More actions|더보기)$/ }).click();
+    await hostRow.getByRole('button', { name: /^(More actions|더 ?보기)$/ }).click();
     await expect(this.page.getByRole('menu')).toBeVisible();
   }
 
@@ -211,7 +210,7 @@ export class ProxyHostListPage extends BasePage {
    * Test-configuration item of the row menu. Open it first with openRowMenu(domain).
    */
   getTestButton(_domain?: string): Locator {
-    return this.page.getByRole('menuitem', { name: /^(Test Configuration|설정 테스트)$/ });
+    return this.page.getByRole('menuitem', { name: /^(Test the host|접속 테스트)$/ });
   }
 
   /**

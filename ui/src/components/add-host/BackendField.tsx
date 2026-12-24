@@ -30,6 +30,7 @@ export function BackendField({ value, onChange, onBlur, container, onContainer, 
     <>
       <Field
         label={t('add.backend.label')}
+        htmlFor={id}
         error={error}
         hint={
           <>
@@ -44,7 +45,6 @@ export function BackendField({ value, onChange, onBlur, container, onContainer, 
           <div className="flex gap-2">
             <Input
               {...control}
-              id={id}
               value={value}
               onChange={(e) => onChange(e.target.value)}
               onBlur={onBlur}

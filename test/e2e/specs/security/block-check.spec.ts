@@ -70,12 +70,14 @@ test('the support code of the block page leads to the WAF rule, which is excepte
     const visitorPage = await visitor.newPage();
     await visitorPage.route('http://blocked.example.com/', async (r) => r.fulfill({ status: 403, contentType: 'text/html', body: await blocked.text() }));
     await visitorPage.goto('http://blocked.example.com/');
-    const code = await visitorPage.locator('#support-code').innerText();
-    expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    // One line to send on: the site as the visitor sees it, and a code for the address.
+    const line = await visitorPage.locator('#support-code').innerText();
+    expect(line).toMatch(/^blocked\.example\.com [0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    const code = line.split(' ')[1];
 
     await page.goto('/waf/block-check');
-    await page.locator('input[name="host"]').fill(domain);
-    await page.locator('input[name="ip"]').fill(code.toLowerCase().replace('-', ' '));
+    // The code as it may arrive over the phone.
+    await page.locator('input[name="question"]').fill(`${domain} ${code.toLowerCase().replace('-', ' ')}`);
     await expect(async () => {
       await page.getByRole('button', { name: 'Check', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Allow it' }).first()).toBeVisible({ timeout: 2000 });

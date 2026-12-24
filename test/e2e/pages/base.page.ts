@@ -89,13 +89,13 @@ export abstract class BasePage {
     this.navProxyHosts = navLink(/^proxy hosts?$/i);
     this.navRedirects = navLink(/^redirects?$/i);
     this.navWaf = navLink(/^waf\b/i);
-    this.navAccess = navLink(/^access control$/i);
+    this.navAccess = navLink(/^access lists$/i);
     this.navCertificates = navLink(/^certificates?$/i);
     this.navLogs = navLink(/^logs$/i);
     this.navSettings = navLink(/^settings$/i);
 
     // Sidebar foot
-    this.syncAllButton = this.sidebar.getByRole('button', { name: /sync all|전체 설정 동기화/i });
+    this.syncAllButton = this.sidebar.getByRole('button', { name: /apply everything again|모든 설정 다시 적용/i });
     // Icon toggle at the end of the account row. Its tooltip says what a click
     // does and follows the UI language: "Switch to dark mode" / "다크 모드로 전환".
     this.darkModeToggle = this.sidebar.locator('button[title*="mode" i], button[title*="모드"]').first();

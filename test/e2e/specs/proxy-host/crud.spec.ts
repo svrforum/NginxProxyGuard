@@ -4,6 +4,7 @@ import { ProxyHostFormPage } from '../../pages/proxy-host-form.page';
 import { TestDataFactory } from '../../utils/test-data-factory';
 import { APIHelper } from '../../utils/api-helper';
 import { TIMEOUTS } from '../../fixtures/test-data';
+import { acceptConfirm } from '../../utils/confirm-dialog';
 
 test.describe('Proxy Host CRUD', () => {
   let listPage: ProxyHostListPage;
@@ -32,33 +33,26 @@ test.describe('Proxy Host CRUD', () => {
     await expect(listPage.addHostButton).toBeVisible();
   });
 
-  test('should open add host form', async () => {
+  test('should open the dialog that adds a host', async ({ page }) => {
     await listPage.goto();
-    await listPage.clickAddHost();
-
-    await formPage.expectForm();
+    const add = await listPage.clickAddHost();
+    await expect(add.submit).toBeVisible();
+    await expect(page).toHaveURL(/\/proxy-hosts\/new$/);
   });
 
-  test('should create new proxy host with basic configuration', async ({ page }) => {
+  test('should create new proxy host with basic configuration', async () => {
     const testDomain = TestDataFactory.generateDomain('crud-test');
 
     await listPage.goto();
-    await listPage.clickAddHost();
-
-    // Fill in basic configuration
-    await formPage.fillDomain(testDomain);
-    await formPage.fillForwardHost('192.168.1.100');
-    await formPage.fillForwardPort(8080);
-
-    // Save the host
-    await formPage.save();
-
-    // Verify form closed
-    await formPage.expectClosed();
+    const add = await listPage.clickAddHost();
+    await add.add({ domain: testDomain, backend: 'http://192.0.2.10:8080' });
+    await add.close();
 
     // Verify host appears in list
-    await listPage.waitForHostsLoad();
+    await listPage.searchHosts(testDomain);
     await expect(listPage.getHostByDomain(testDomain)).toBeVisible({ timeout: TIMEOUTS.medium });
+    const created = (await apiHelper.getProxyHosts()).find((h) => h.domain_names?.includes(testDomain));
+    expect(created).toMatchObject({ forward_scheme: 'http', forward_host: '192.0.2.10', forward_port: 8080, enabled: true });
   });
 
   test('should edit existing proxy host', async ({ page }) => {
@@ -112,65 +106,51 @@ test.describe('Proxy Host CRUD', () => {
     await expect(listPage.getHostByDomain(testDomain)).not.toBeVisible({ timeout: TIMEOUTS.medium });
   });
 
-  test('should validate required fields', async ({ page }) => {
+  test('should validate required fields', async () => {
     await listPage.goto();
-    await listPage.clickAddHost();
+    const add = await listPage.clickAddHost();
+    await add.submit.click();
 
-    // Try to save without filling required fields
-    await formPage.save();
-
-    // Should show validation errors
-    await page.waitForTimeout(200);
-    const hasErrors = await formPage.hasValidationErrors();
-    expect(hasErrors).toBeTruthy();
-
-    // Form should still be open
-    await formPage.expectForm();
+    await expect(add.domain).toHaveAttribute('aria-invalid', 'true');
+    await expect(add.backend).toHaveAttribute('aria-invalid', 'true');
+    await expect(add.domain).toBeFocused();
+    await expect(add.ready).toHaveCount(0);
   });
 
-  test('should cancel form without saving', async ({ page }) => {
+  test('should cancel without saving', async ({ page }) => {
     await listPage.goto();
     const initialCount = await listPage.getHostCount();
 
-    await listPage.clickAddHost();
+    const add = await listPage.clickAddHost();
+    await add.fill({ domain: 'should-not-be-saved.example.local', backend: '192.0.2.10' });
+    await add.dialog.getByRole('button', { name: /^(Cancel|취소)$/ }).click();
+    await acceptConfirm(page);
 
-    // Fill in some data
-    await formPage.fillDomain('should-not-be-saved.example.local');
-    await formPage.fillForwardHost('192.168.1.1');
-
-    // Cancel
-    await formPage.cancel({ expectDiscardPrompt: true });
-
-    // Form should close
-    await formPage.expectClosed();
-
-    // Count should remain the same
-    const finalCount = await listPage.getHostCount();
-    expect(finalCount).toBe(initialCount);
+    await expect(add.dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/proxy-hosts$/);
+    expect(await listPage.getHostCount()).toBe(initialCount);
   });
 
-  test('should handle duplicate domain error', async ({ page }) => {
+  test('should refuse a domain that is already in use', async ({ page }) => {
     // Create a host first
     const testData = TestDataFactory.createProxyHost();
-    await apiHelper.createProxyHost(testData);
+    const existing = await apiHelper.createProxyHost(testData);
     const existingDomain = testData.domain_names[0];
 
     await listPage.goto();
-    await listPage.clickAddHost();
+    const add = await listPage.clickAddHost();
+    await add.fill({ domain: existingDomain, backend: 'http://192.0.2.10:8080' });
+    await add.submit.click();
 
-    // Try to create another host with the same domain
-    await formPage.fillDomain(existingDomain);
-    await formPage.fillForwardHost('192.168.1.200');
-    await formPage.fillForwardPort(8080);
-
-    await formPage.save();
-
-    // Should show error (duplicate domain)
-    await page.waitForTimeout(500);
-    // Form should still be open or show error
-    const hasErrors = await formPage.hasValidationErrors();
-    // Either validation error or form still open
-    expect(hasErrors || await formPage.isVisible()).toBeTruthy();
+    // At the field, with a link to the host that has it.
+    await expect(add.dialog.getByText(`${existingDomain} is already in use.`)).toBeVisible({ timeout: TIMEOUTS.medium });
+    await expect(add.ready).toHaveCount(0);
+    await add.dialog.getByRole('link', { name: 'Open' }).click();
+    await acceptConfirm(page);
+    await expect(page).toHaveURL(new RegExp(`/proxy-hosts/${existing.id}`));
+    await formPage.expectForm();
+    const same = (await apiHelper.getProxyHosts()).filter((h) => h.domain_names?.includes(existingDomain));
+    expect(same).toHaveLength(1);
   });
 
   test('should search hosts by domain', async ({ page }) => {
@@ -210,6 +190,7 @@ test.describe('Proxy Host CRUD', () => {
     await listPage.goto();
 
     // Primary domain should be visible
+    await listPage.searchHosts(domains[0]);
     await expect(listPage.getHostByDomain(domains[0])).toBeVisible();
   });
 });
@@ -230,40 +211,48 @@ test.describe('Proxy Host Form Tabs', () => {
     await apiHelper.cleanupTestHosts();
   });
 
-  test('should switch between form tabs', async ({ page }) => {
+  test('should switch between form tabs, each with its address', async ({ page }) => {
+    const testData = TestDataFactory.createProxyHost();
+    const host = await apiHelper.createProxyHost(testData);
     await listPage.goto();
-    await listPage.clickAddHost();
+    await listPage.clickHost(testData.domain_names[0]);
 
-    // Switch to SSL tab
     await formPage.switchTab('ssl');
     await expect(formPage.sslTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page).toHaveURL(new RegExp(`/proxy-hosts/${host.id}\\?(.*&)?tab=ssl$`));
 
-    // Switch to Security tab
     await formPage.switchTab('security');
     await expect(formPage.securityTab).toHaveAttribute('aria-selected', 'true');
 
-    // Switch back to Basic tab
+    // The address opens the same tab again.
+    await page.reload();
+    await expect(formPage.securityTab).toHaveAttribute('aria-selected', 'true');
+
     await formPage.switchTab('basic');
     await expect(formPage.basicTab).toHaveAttribute('aria-selected', 'true');
+
+    // Closed, the list is where it was.
+    await formPage.cancel({ expectDiscardPrompt: false });
+    await expect(page).toHaveURL(/\/proxy-hosts(\?q=[^&]*)?$/);
   });
 
-  test('should preserve form data when switching tabs', async ({ page }) => {
+  test('should keep edits when switching tabs, and ask before leaving them', async ({ page }) => {
+    const testData = TestDataFactory.createProxyHost();
+    await apiHelper.createProxyHost(testData);
     await listPage.goto();
-    await listPage.clickAddHost();
+    await listPage.clickHost(testData.domain_names[0]);
 
-    // Fill basic info
-    const testDomain = TestDataFactory.generateDomain('tab-preserve');
-    await formPage.fillDomain(testDomain);
-    await formPage.fillForwardHost('192.168.1.100');
-
-    // Switch to SSL tab
+    const changed = TestDataFactory.generateDomain('tab-preserve');
+    await formPage.fillDomain(changed);
     await formPage.switchTab('ssl');
-
-    // Switch back to Basic tab
     await formPage.switchTab('basic');
+    await expect(formPage.domainInput).toHaveValue(changed);
 
-    // Data should be preserved (verify form still has values)
-    // This depends on implementation, but form should not reset
+    await page.goBack();
+    await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+    await acceptConfirm(page);
+    await formPage.expectClosed();
+    expect((await apiHelper.getProxyHosts()).some((h) => h.domain_names?.includes(changed))).toBe(false);
   });
 });
 

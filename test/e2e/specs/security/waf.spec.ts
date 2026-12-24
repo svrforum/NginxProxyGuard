@@ -22,13 +22,6 @@ test.describe.serial('WAF Settings on Proxy Host', () => {
     await apiHelper.cleanupTestHosts();
   });
 
-  test('should display Security tab in form', async () => {
-    await listPage.goto();
-    await listPage.clickAddHost();
-
-    await expect(formPage.securityTab).toBeVisible();
-  });
-
   test('should enable WAF on proxy host', async ({ page }) => {
     const testData = TestDataFactory.createProxyHost();
     await apiHelper.createProxyHost(testData);
@@ -103,27 +96,17 @@ test.describe.serial('WAF Settings on Proxy Host', () => {
     expect(updatedHost?.waf_mode).toBe('blocking');
   });
 
-  test('should create proxy host with WAF enabled from scratch', async ({ page }) => {
+  test('should set up the WAF right after adding a host', async () => {
     const testDomain = TestDataFactory.generateDomain('waf-new');
 
     await listPage.goto();
-    await listPage.clickAddHost();
-
-    // Fill basic info
-    await formPage.fillDomain(testDomain);
-    await formPage.fillForwardHost('192.168.1.100');
-    await formPage.fillForwardPort(8080);
-
-    // Enable WAF
+    const add = await listPage.clickAddHost();
+    await add.add({ domain: testDomain, backend: 'http://192.0.2.10:8080' });
+    await add.openSettings();
     await formPage.toggleWAF(true);
-
-    // In create mode, save/create button is only visible on the last tab (Advanced)
-    await formPage.switchTab('advanced');
     await formPage.save();
 
-    // Verify
-    const hosts = await apiHelper.getProxyHosts();
-    const createdHost = hosts.find(h => h.domain_names.includes(testDomain));
+    const createdHost = (await apiHelper.getProxyHosts()).find((h) => h.domain_names.includes(testDomain));
     expect(createdHost?.waf_enabled).toBe(true);
   });
 });

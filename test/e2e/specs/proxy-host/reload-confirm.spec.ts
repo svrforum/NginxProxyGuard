@@ -174,37 +174,27 @@ test.describe('Reload confirmation (v2.62.0)', () => {
       });
       expect(res.status(), 'nginx refuses the stream host on the taken port').toBe(409);
 
-      // Create a host in the form with a bot filter, saved after the host.
       const listPage = new ProxyHostListPage(page);
-      const formPage = new ProxyHostFormPage(page);
       await listPage.goto();
-      await listPage.clickAddHost();
-      await formPage.fillDomain(domain);
-      await formPage.fillForwardHost('127.0.0.1');
-      await formPage.fillForwardPort(19080);
-      await formPage.toggleBotFilter(true);
-      await formPage.switchTab('advanced');
-      await formPage.saveButton.click();
+      const add = await listPage.clickAddHost();
+      await add.fill({ domain, backend: 'http://127.0.0.1:19080' });
+      await add.submit.click();
 
-      // The host is saved: the form says so as a warning, with the reason.
-      await expect(
-        page.getByRole('heading', { name: /^The host is saved, but nginx did not accept the new configuration/ })
-      ).toBeVisible({ timeout: 60000 });
-      await expect(page.locator('pre').filter({ hasText: 'bind()' })).toBeVisible();
-      await page.locator('.fixed.inset-0 button').filter({ hasText: /^close$/i }).click();
-      await formPage.expectClosed();
+      // The host is saved: the dialog says so, with nginx's reason, and offers its settings.
+      await expect(add.dialog.getByText('Saved, but nginx did not take the new configuration.')).toBeVisible({ timeout: 60000 });
+      await add.dialog.locator('summary').click();
+      await expect(add.dialog.getByText('bind()')).toBeVisible();
+      await add.close();
 
       const saved = (await api.getProxyHosts()).find((h) => h.domain_names?.[0] === domain);
       expect(saved, 'the host is saved').toBeTruthy();
-      const botFilter = await api.getBotFilter(saved!.id);
-      expect(botFilter?.enabled, "the form's bot filter is saved with it").toBe(true);
     } finally {
       try {
-        // One "still could not bind()" per refused reload: the stream host's,
-        // the form's create and its regenerate. Delete only after the last,
-        // so no delete is judged by an earlier reload's lines.
+        // One "still could not bind()" per refused reload: the stream host's
+        // and the new host's. Delete only after the last, so no delete is
+        // judged by an earlier reload's lines.
         await eventually(
-          () => (nginxLogSince(since).match(/still could not bind\(\)/g) || []).length >= 3,
+          () => (nginxLogSince(since).match(/still could not bind\(\)/g) || []).length >= 2,
           'nginx gives up on the port for each refused reload',
           30000
         ).catch(() => undefined);

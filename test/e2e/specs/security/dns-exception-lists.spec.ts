@@ -905,10 +905,10 @@ test.describe('Domains in the four exception lists (#320)', () => {
     expect((await refused.json()).code).toBe('limit');
 
     // The save says what it did not save, and reports no success.
-    const notSaved = page.getByRole('heading', { name: /^The host is saved, but its GeoIP restriction and priority allow were not:/ });
+    const notSaved = page.getByRole('heading', { name: /^Everything else was saved, but not the country restriction and the allowed IPs:/ });
     await expect(notSaved).toBeVisible({ timeout: 30_000 });
     await expect(notSaved).toContainText('at most 1');
-    await expect(page.getByText('Proxy host saved successfully!')).toHaveCount(0);
+    await expect(page.getByText('Saved and applied.')).toHaveCount(0);
     // The cloud provider save, in the same row, may have made it: no entry is stored.
     expect(storedPriorityAllow(host.id), 'no priority allow entry is stored').toMatch(/^\|?$/);
 
@@ -926,53 +926,5 @@ test.describe('Domains in the four exception lists (#320)', () => {
     expect((await geoRes).status(), 'the geo save within the limit').toBe(200);
     await form.expectClosed();
     expect(storedPriorityAllow(host.id)).toBe(`|${EXEMPT}`);
-  });
-
-  test('a new host over the domain limit is created once, and the form says its priority allow was not saved', async ({
-    page,
-    request,
-  }) => {
-    test.setTimeout(120_000);
-    await putMaxPerList(request, headers, LOW_MAX_PER_LIST);
-    const domain = `${PREFIX}prio-limit-new-${Date.now()}.example.com`;
-    const creates: string[] = [];
-    page.on('request', (r) => {
-      if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/v1/proxy-hosts') creates.push(r.url());
-    });
-
-    const list = new ProxyHostListPage(page);
-    const form = new ProxyHostFormPage(page);
-    await list.goto();
-    await list.clickAddHost();
-    await form.fillDomain(domain);
-    await form.fillForwardHost('127.0.0.1');
-    await form.fillForwardPort(19080);
-    await form.switchTab('security');
-    await addDomain(page, EXEMPT);
-    await addDomain(page, PARTNER);
-    await form.switchTab('advanced');
-    const geoRes = page.waitForResponse(
-      (r) => r.request().method() === 'POST' && /^\/api\/v1\/proxy-hosts\/[0-9a-f-]{36}\/geo$/.test(new URL(r.url()).pathname),
-    );
-    await form.saveButton.click();
-    expect((await geoRes).status(), 'the geo save').toBe(400);
-
-    // The host exists without its priority allow: the form says so, not that it saved.
-    const notSaved = page.getByRole('heading', {
-      name: /^The host is created, but its GeoIP restriction and priority allow were not saved:/,
-    });
-    await expect(notSaved).toBeVisible({ timeout: 60_000 });
-    await expect(notSaved).toContainText('at most 1');
-    await expect(page.getByText('Proxy host saved successfully!')).toHaveCount(0);
-
-    // Closing it closes the form, so there is no second Create to send.
-    await closeSaveProgress(page);
-    await form.expectClosed();
-    const hosts = (
-      await listOf(request, `${API}/api/v1/proxy-hosts?per_page=100&search=${encodeURIComponent(domain)}`, headers)
-    ).filter((h) => h.domain_names?.[0] === domain);
-    expect(hosts, 'hosts with the domain').toHaveLength(1);
-    expect(creates, 'creates sent').toHaveLength(1);
-    expect(storedPriorityAllow(hosts[0].id), 'no priority allow entry is stored').toMatch(/^\|?$/);
   });
 });

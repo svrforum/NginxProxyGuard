@@ -81,18 +81,9 @@ test.describe('Proxy Host Sync', () => {
   test('should sync after creating new host', async ({ page }) => {
     // Create a new host via UI
     await listPage.goto();
-    await listPage.clickAddHost();
-
-    const formPage = new ProxyHostFormPage(page);
-    const testDomain = TestDataFactory.generateDomain('sync-after-create');
-
-    await formPage.fillDomain(testDomain);
-    await formPage.fillForwardHost('192.168.1.100');
-    await formPage.fillForwardPort(8080);
-    await formPage.save();
-
-    // Wait for form to close
-    await formPage.expectClosed();
+    const add = await listPage.clickAddHost();
+    await add.add({ domain: TestDataFactory.generateDomain('sync-after-create'), backend: 'http://192.0.2.10:8080' });
+    await add.close();
 
     // Now sync
     await listPage.syncAllButton.click();
