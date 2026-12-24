@@ -15,27 +15,27 @@
     "back": "Back",
     "next": "Next",
     "previous": "Previous",
-    "enable": "Enable",
-    "disable": "Disable",
+    "enable": "Turn on",
+    "disable": "Turn off",
     "copy": "Copy",
     "search": "Search",
     "clear": "Clear",
-    "clearAll": "Clear All",
-    "selectAll": "Select All",
-    "deselectAll": "Deselect All",
+    "clearAll": "Clear all",
+    "selectAll": "Select all",
+    "deselectAll": "Clear selection",
     "view": "View",
-    "loadMore": "Load More",
-    "retry": "Retry",
+    "loadMore": "Load more",
+    "retry": "Try again",
     "remove": "Remove"
   },
   "status": {
-    "loading": "Loading...",
-    "saving": "Saving...",
-    "deleting": "Deleting...",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "active": "Active",
-    "inactive": "Inactive",
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "deleting": "Deleting…",
+    "enabled": "On",
+    "disabled": "Off",
+    "active": "On",
+    "inactive": "Off",
     "pending": "Pending",
     "success": "Success",
     "error": "Error",
@@ -45,7 +45,7 @@
     "offline": "Offline",
     "connected": "Connected",
     "disconnected": "Disconnected",
-    "processing": "Processing...",
+    "processing": "Working…",
     "completed": "Completed",
     "failed": "Failed",
     "unknown": "Unknown",
@@ -53,18 +53,18 @@
     "off": "Off"
   },
   "validation": {
-    "required": "This field is required",
-    "portRange": "Port must be between 1 and 65535"
+    "required": "This field is required.",
+    "portRange": "The port is between 1 and 65535."
   },
   "messages": {
-    "saveSuccess": "Saved successfully",
-    "saveFailed": "Failed to save",
-    "deleteFailed": "Failed to delete",
-    "updateFailed": "Failed to update",
-    "copySuccess": "Copied to clipboard",
-    "copyFailed": "Failed to copy",
-    "unsavedChanges": "You have unsaved changes",
-    "loadingError": "Error loading data"
+    "saveSuccess": "Saved.",
+    "saveFailed": "Could not save.",
+    "deleteFailed": "Could not delete.",
+    "updateFailed": "Could not save.",
+    "copySuccess": "Copied.",
+    "copyFailed": "Could not copy.",
+    "unsavedChanges": "You have unsaved changes.",
+    "loadingError": "Could not load the data."
   },
   "misc": {
     "recommended": "Recommended",
@@ -75,7 +75,7 @@
     "count": "Count",
     "port": "Port",
     "language": "Language",
-    "enabled": "Enabled",
+    "enabled": "On",
     "help": "Help"
   },
   "pagination": {
@@ -85,34 +85,34 @@
     "first": "First"
   },
   "table": {
-    "loading": "Loading data...",
-    "emptyFilter": "No data matching the filter criteria"
+    "loading": "Loading…",
+    "emptyFilter": "Nothing matches the filter."
   },
   "errorBoundary": {
     "title": "Something went wrong",
-    "description": "An unexpected error occurred in the application",
-    "tryAgain": "Try Again",
-    "reload": "Reload Page"
+    "description": "An unexpected error stopped this page.",
+    "tryAgain": "Try again",
+    "reload": "Refresh the page"
   },
   "actions": {
-    "syncAll": "Sync All Configs"
+    "syncAll": "Apply everything again"
   },
   "sync": {
-    "syncing": "Syncing configurations...",
-    "success": "Sync Completed Successfully",
-    "failed": "Sync Failed",
-    "summary": "{{success}}/{{total}} hosts synced ({{failed}} failed)",
-    "testFailed": "Nginx config test failed - configs not applied",
-    "reloadFailed": "Nginx reload failed - configs not applied",
-    "configGeneration": "Config Generation",
-    "nginxTest": "Nginx Config Test",
-    "nginxReload": "Nginx Reload",
-    "hostDetails": "Host Details"
+    "syncing": "Applying everything again…",
+    "success": "Everything has been applied again",
+    "failed": "Could not apply everything again",
+    "summary": "{{success}} of {{total}} hosts applied, {{failed}} failed",
+    "testFailed": "The nginx configuration did not pass its test, so nothing was applied.",
+    "reloadFailed": "nginx did not take the new configuration, so nothing was applied.",
+    "configGeneration": "Write the configuration files",
+    "nginxTest": "Test the nginx configuration",
+    "nginxReload": "Apply to nginx",
+    "hostDetails": "Result per host"
   },
   "inheritOverride": {
-    "inherit": "Inherit",
-    "override": "Override",
-    "disable": "Disable"
+    "inherit": "Use default",
+    "override": "Custom",
+    "disable": "Off"
   },
   "noPermission": "You do not have permission",
   "readOnly": "Read-only",
