@@ -391,6 +391,7 @@ func registerTokenProtectedRoutes(v1 *echo.Group, c *Container) {
 	registerRedirectHostRoutes(v1, c.Handlers.RedirectHost)
 	registerGeoRoutes(v1, c.Handlers.Geo)
 	registerSecurityRoutes(v1, c.Handlers.Security)
+	v1.GET("/block-check", c.Handlers.BlockCheck.Get, authMiddleware.RequireAPIPermission(model.PermissionWAFRead))
 	registerExceptionDNSRoutes(v1, c.Handlers.ExceptionDNS)
 	registerSettingsRoutes(v1, c.Handlers.Settings)
 	registerTrafficRoutes(v1, c.Handlers.Traffic)

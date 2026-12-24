@@ -100,6 +100,7 @@ const anyOf = (subPages: NavSubPage[]): NavPredicate => (p) => subPages.some((s)
 // which keep the settings gate SettingsPage applies to them.
 const BLOCKING_SUB_PAGES: NavSubPage[] = [
   { key: 'banned-ips', route: '/waf/banned-ips', labelKey: 'sidebar.items.bannedIps', visible: area('waf'), writeArea: 'waf' },
+  { key: 'block-check', route: '/waf/block-check', labelKey: 'sidebar.items.blockCheck', visible: area('waf') },
   { key: 'uri-blocks', route: '/waf/uri-blocks', labelKey: 'sidebar.items.uriBlocks', visible: area('waf') },
   { key: 'fail2ban', route: '/waf/fail2ban', labelKey: 'sidebar.items.fail2ban', visible: area('waf'), writeArea: 'proxy' },
   { key: 'global-fail2ban', route: '/waf/global-fail2ban', labelKey: 'sidebar.items.globalFail2ban', visible: area('waf'), writeArea: 'waf' },

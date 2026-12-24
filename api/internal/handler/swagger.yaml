@@ -8076,6 +8076,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/IPBanHistoryListResponse'
 
+  /block-check:
+    get:
+      tags: [Security]
+      summary: Why an address is blocked at a host
+      description: |
+        The settings that stop the address at the host now, judged from the
+        data its nginx config is rendered from, and what was blocked for it
+        in the last 24 hours. What depends on the request itself (WAF, bots,
+        exploits, paths, rate) appears only among the recent blocks.
+
+        Without `ip`, the addresses blocked at the host lately. Requires the
+        waf:read permission.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: host
+          in: query
+          required: true
+          description: The domain the visitor opened
+          schema:
+            type: string
+          example: app.example.com
+        - name: ip
+          in: query
+          schema:
+            type: string
+          example: 192.0.2.10
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockCheckResult'
+        '400':
+          description: No host, or a malformed address
+
   /banned-ips/stats/ip/{ip}:
     get:
       tags: [Security]
@@ -17956,6 +17993,61 @@ components:
           type: string
         count:
           type: integer
+    BlockCheckResult:
+      type: object
+      properties:
+        host: { type: string }
+        host_id: { type: string }
+        host_found: { type: boolean }
+        ip: { type: string }
+        country_code: { type: string }
+        country: { type: string }
+        trusted:
+          type: boolean
+          description: A global trusted IP; no blocking rule applies
+        domain_entries:
+          type: boolean
+          description: A domain entry, which is not looked up here, may let the address in
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum: [banned_ip, filter_subscription, geo_block, cloud_provider_block, cloud_provider_challenge, access_denied, maintenance, host_disabled]
+              verdict: { type: string, enum: [blocks, challenges, login] }
+              ban_id: { type: string }
+              ban_global: { type: boolean }
+              reason: { type: string }
+              expires_at: { type: string, format: date-time }
+              source_id: { type: string }
+              source_name: { type: string }
+              matched: { type: string }
+              mode: { type: string, enum: [whitelist, blacklist] }
+        recent:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                description: waf, unrecorded (a 403 without a recorded reason) or a block_reason of the logs
+              rule_id: { type: integer }
+              rule_message: { type: string }
+              count: { type: integer }
+              last_seen: { type: string, format: date-time }
+              last_uri: { type: string }
+        clients:
+          type: array
+          items:
+            type: object
+            properties:
+              ip: { type: string }
+              count: { type: integer }
+              last_seen: { type: string, format: date-time }
+        window_hours: { type: integer }
+
     BannedIPStats:
       type: object
       description: |

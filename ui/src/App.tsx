@@ -182,6 +182,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
         <Route path="/waf" element={<Navigate to="/waf/settings" replace />} />
         <Route path="/waf/settings" element={<WAFPage subTab="settings" />} />
         <Route path="/waf/banned-ips" element={<WAFPage subTab="banned-ips" />} />
+        <Route path="/waf/block-check" element={<WAFPage subTab="block-check" />} />
         <Route path="/waf/uri-blocks" element={<WAFPage subTab="uri-blocks" />} />
         <Route path="/waf/global-geo" element={<WAFPage subTab="global-geo" />} />
         <Route path="/waf/global-bot-filter" element={<WAFPage subTab="global-bot-filter" />} />

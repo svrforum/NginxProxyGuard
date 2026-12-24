@@ -29,6 +29,7 @@ type Repositories struct {
 	RateLimit          *repository.RateLimitRepository
 	IPBanHistory       *repository.IPBanHistoryRepository
 	BannedIPStats      *repository.BannedIPStatsRepository
+	BlockCheck         *repository.BlockCheckRepository
 	BotFilter          *repository.BotFilterRepository
 	SecurityHeaders    *repository.SecurityHeadersRepository
 	Upstream           *repository.UpstreamRepository
@@ -78,6 +79,7 @@ func InitRepositories(db *database.DB, redisCache *cache.RedisClient) *Repositor
 		RateLimit:          repository.NewRateLimitRepository(db.DB),
 		IPBanHistory:       repository.NewIPBanHistoryRepository(db.DB),
 		BannedIPStats:      repository.NewBannedIPStatsRepository(db.DB),
+		BlockCheck:         repository.NewBlockCheckRepository(db.DB),
 		BotFilter:          repository.NewBotFilterRepository(db.DB),
 		GlobalBotFilter:    repository.NewGlobalBotFilterRepository(db.DB),
 		SecurityHeaders:    repository.NewSecurityHeadersRepository(db.DB),

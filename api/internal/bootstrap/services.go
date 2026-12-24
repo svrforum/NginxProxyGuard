@@ -36,6 +36,7 @@ type Services struct {
 	Security           *service.SecurityService
 	Settings           *service.SettingsService
 	GeoIP              *service.GeoIPService
+	BlockCheck         *service.BlockCheckService
 	CloudProvider      *service.CloudProviderService
 	GeoIPScheduler     *service.GeoIPScheduler
 	LogCollector       *service.LogCollector
@@ -156,6 +157,7 @@ func InitServices(
 	)
 
 	svcs.GeoIP = service.NewGeoIPServiceWithCache(redisCache)
+	svcs.BlockCheck = service.NewBlockCheckService(repos.BlockCheck, repos.ProxyHost, repos.FilterSubscription, svcs.ProxyHost, svcs.GeoIP)
 
 	svcs.CloudProvider = service.NewCloudProviderService(repos.CloudProvider)
 

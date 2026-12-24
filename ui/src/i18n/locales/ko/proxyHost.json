@@ -743,7 +743,8 @@
     "deleteTitle": "프록시 호스트 삭제",
     "deleteDdnsMessage": "'{{domain}}' 호스트를 삭제합니다. 이 호스트가 관리하던 DDNS 레코드도 함께 제거됩니다.",
     "deleteConfirmNamedTitle": "'{{domain}}' 프록시 호스트를 삭제할까요?",
-    "cloneCertTimeout": "인증서 발급 시간이 초과되었습니다. 인증서 목록에서 상태를 확인하세요."
+    "cloneCertTimeout": "인증서 발급 시간이 초과되었습니다. 인증서 목록에서 상태를 확인하세요.",
+    "whyBlocked": "차단 원인 찾기"
   },
   "test": {
     "title": "설정 테스트",

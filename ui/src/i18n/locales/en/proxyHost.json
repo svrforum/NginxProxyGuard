@@ -746,7 +746,8 @@
     "deleteTitle": "Delete proxy host",
     "deleteDdnsMessage": "Delete the host '{{domain}}'. The DDNS records it managed are removed as well.",
     "deleteConfirmNamedTitle": "Delete proxy host '{{domain}}'?",
-    "cloneCertTimeout": "Certificate issuance timed out. Check its status in the certificate list."
+    "cloneCertTimeout": "Certificate issuance timed out. Check its status in the certificate list.",
+    "whyBlocked": "Why blocked?"
   },
   "test": {
     "title": "Configuration Test",

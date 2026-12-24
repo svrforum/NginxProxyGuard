@@ -39,6 +39,7 @@ type Handlers struct {
 	Challenge          *handler.ChallengeHandler
 	CloudProvider      *handler.CloudProviderHandler
 	FilterSubscription *handler.FilterSubscriptionHandler
+	BlockCheck         *handler.BlockCheckHandler
 	Swagger            *handler.SwaggerHandler
 	Metrics            *handler.MetricsHandler
 	HealthDetailed     *handler.HealthDetailedHandler
@@ -82,6 +83,7 @@ func InitHandlers(
 	h.Geo.SetDNSEntries(svcs.DNSEntries)
 	h.Security = handler.NewSecurityHandler(svcs.Security, svcs.Audit)
 	h.Security.SetDNSEntries(svcs.DNSEntries)
+	h.BlockCheck = handler.NewBlockCheckHandler(svcs.BlockCheck)
 	h.Settings = handler.NewSettingsHandler(svcs.Settings, svcs.Audit, svcs.CloudflareTunnel)
 	h.Traffic = handler.NewTrafficHandler(repos.Dashboard)
 	h.Settings.SetDNSEntries(svcs.DNSEntries)

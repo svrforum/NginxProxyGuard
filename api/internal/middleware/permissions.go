@@ -223,6 +223,7 @@ var routePermissions = map[string]string{
 	"GET /api/v1/exploit-rules/hosts/:hostId/rules": "waf:read",
 	"DELETE /api/v1/exploit-rules/hosts/:hostId/rules/:ruleId/exclude": "waf:write",
 	"POST /api/v1/exploit-rules/hosts/:hostId/rules/:ruleId/exclude": "waf:write",
+	"GET /api/v1/block-check": "waf:read",
 	"GET /api/v1/filter-subscriptions": "waf:read",
 	"GET /api/v1/filter-subscriptions/match": "waf:read",
 	"POST /api/v1/filter-subscriptions": "waf:write",

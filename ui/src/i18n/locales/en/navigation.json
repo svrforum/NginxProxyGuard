@@ -144,7 +144,8 @@
       "globalSecurityHeaders": "Security headers",
       "geoipDatabase": "GeoIP database",
       "botLists": "Bot lists",
-      "systemLogCollection": "System log collection"
+      "systemLogCollection": "System log collection",
+      "blockCheck": "Why Blocked?"
     },
     "skipToContent": "Skip to main content"
   }

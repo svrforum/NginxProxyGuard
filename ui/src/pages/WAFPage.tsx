@@ -11,8 +11,9 @@ import { GlobalRateLimitManager } from '../components/GlobalRateLimitManager'
 import { GlobalFail2banManager } from '../components/GlobalFail2banManager'
 import { GlobalWAFManager } from '../components/GlobalWAFManager'
 import { WAFTester } from '../components/WAFTester'
+import { BlockCheckPage } from '../components/BlockCheckPage'
 
-export default function WAFPage({ subTab }: { subTab: 'settings' | 'tester' | 'banned-ips' | 'uri-blocks' | 'global-geo' | 'global-bot-filter' | 'global-security-headers' | 'global-cloud' | 'global-rate-limit' | 'global-fail2ban' | 'global-waf' | 'exploit-rules' | 'fail2ban' }) {
+export default function WAFPage({ subTab }: { subTab: 'settings' | 'tester' | 'block-check' | 'banned-ips' | 'uri-blocks' | 'global-geo' | 'global-bot-filter' | 'global-security-headers' | 'global-cloud' | 'global-rate-limit' | 'global-fail2ban' | 'global-waf' | 'exploit-rules' | 'fail2ban' }) {
   // Sub-pages are listed in the sidebar (navigation.ts); this only renders the current one.
   return (
     <div className="space-y-6">
@@ -29,6 +30,7 @@ export default function WAFPage({ subTab }: { subTab: 'settings' | 'tester' | 'b
       {subTab === 'exploit-rules' && <ExploitBlockRules />}
       {subTab === 'fail2ban' && <Fail2banManagement />}
       {subTab === 'tester' && <WAFTester />}
+      {subTab === 'block-check' && <BlockCheckPage />}
     </div>
   )
 }

@@ -722,5 +722,71 @@
     "override_one": "<b>{{count}}</b> uses its own settings",
     "override_other": "<b>{{count}}</b> use their own settings",
     "disable": "<b>{{count}}</b> turned it off"
+  },
+  "blockCheck": {
+    "title": "Why Blocked?",
+    "description": "When a visitor cannot get in, find the cause by domain and address and undo it here.",
+    "host": "Domain",
+    "ip": "Visitor's IP",
+    "ipHint": "Leave it empty to see the addresses blocked lately.",
+    "submit": "Check",
+    "failed": "Could not check",
+    "hostUnknown": "No proxy host uses the domain {{host}}. Check the address.",
+    "verdict": {
+      "blocks": "This address is blocked right now",
+      "challenges": "This address gets a CAPTCHA right now",
+      "login": "This address is asked for a username and password",
+      "passes": "No setting blocks this address",
+      "request": "The request was blocked, not the address",
+      "undone": "It gets in now"
+    },
+    "verdictHint": {
+      "blocks": "Every setting below has to be undone before it gets in.",
+      "challenges": "The visitor gets in after completing it.",
+      "login": "An account of the access list gets in.",
+      "passes": "Nothing was blocked lately either. Check what the backend server answers.",
+      "request": "The same request will be blocked again. See below which rule it was.",
+      "undone": "The setting that blocked it has been undone; only the past records are left below."
+    },
+    "trusted": "It is a global trusted IP, so the blocking rules do not apply.",
+    "domainEntries": "Domain (DDNS) entries are not looked up here: if the address belongs to one of them, it may get in.",
+    "nowTitle": "Settings that stop it now",
+    "subject": "{{ip}} · {{country}}",
+    "recentTitle": "Blocked in the last {{hours}} hours",
+    "recentHint": "Blocks you have since undone may still be listed.",
+    "noRecent": "Nothing was blocked.",
+    "clientsTitle": "Addresses blocked in the last {{hours}} hours",
+    "clientsHint": "Choose the visitor to check.",
+    "noClients": "No address was blocked in the last {{hours}} hours",
+    "pick": "See why",
+    "times_one": "{{count}} time",
+    "times_other": "{{count}} times",
+    "last": "last {{time}}",
+    "openWaf": "Open WAF events",
+    "openLog": "Open logs",
+    "openSetting": "Open setting",
+    "effect": {
+      "challenges": "shows a CAPTCHA",
+      "login": "asks for a login"
+    },
+    "kinds": {
+      "host_disabled": "Host off",
+      "maintenance": "Maintenance"
+    },
+    "detail": {
+      "banGlobal": "Banned on every host",
+      "banHost": "Banned on this host",
+      "until": "until {{time}}",
+      "permanent": "no end date",
+      "subscription": "Covered by {{entry}} in the subscribed list \"{{name}}\".",
+      "geoNotAllowed": "Its country is not one of the allowed ones ({{country}}).",
+      "geoBlocked": "Its country is blocked ({{country}}).",
+      "cloud": "Part of a blocked cloud range ({{range}}).",
+      "login": "The access list \"{{name}}\" asks for an account.",
+      "listRule": "Denied by the rule {{rule}} of the access list \"{{name}}\".",
+      "listMissing": "Not an address the access list \"{{name}}\" allows.",
+      "host_disabled": "The host is switched off.",
+      "maintenance": "The host is showing its maintenance page."
+    }
   }
 }

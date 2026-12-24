@@ -5,6 +5,7 @@ import type { ProxyHost } from '../../types/proxy-host';
 import type { TabType } from '../proxy-host/types';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
+  IconBan,
   IconButton,
   IconCheckCircle,
   IconCopy,
@@ -71,6 +72,7 @@ function ProxyHostRowImpl({
   const canWrite = can('proxy:write');
   const canDelete = can('proxy:delete');
   const canReadLogs = can('logs:read');
+  const canReadWAF = can('waf:read');
   const navigate = useNavigate();
   const logsPath = `/logs/${host.proxy_type === 'stream' ? 'stream' : 'access'}?host=${encodeURIComponent(host.domain_names[0] ?? '')}`;
   const noPermission = t('common:noPermission');
@@ -163,6 +165,16 @@ function ProxyHostRowImpl({
           >
             {t('actions.viewLogs')}
           </MenuItem>
+          {host.proxy_type !== 'stream' && (
+            <MenuItem
+              icon={<IconBan />}
+              disabled={!canReadWAF}
+              title={canReadWAF ? undefined : noPermission}
+              onSelect={() => navigate(`/waf/block-check?host=${encodeURIComponent(host.domain_names[0] ?? '')}`)}
+            >
+              {t('actions.whyBlocked')}
+            </MenuItem>
+          )}
           <MenuItem
             icon={<IconCheckCircle />}
             disabled={!canWrite}
