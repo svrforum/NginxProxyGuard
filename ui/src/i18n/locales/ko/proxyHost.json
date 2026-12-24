@@ -14,7 +14,10 @@
       "additionalDesc": "봇 필터, GeoIP 등 추가 설정 저장 중...",
       "complete": "완료",
       "completeDesc": "프록시 호스트가 성공적으로 저장되었습니다!"
-    }
+    },
+    "botFilterNotSaved": "나머지는 저장했지만 봇 차단 설정은 저장하지 못했습니다: {{detail}}",
+    "cloudNotSaved": "나머지는 저장했지만 클라우드 차단 설정은 저장하지 못했습니다: {{detail}}",
+    "httpsNotSaved": "나머지는 저장했지만 HTTPS를 켜지 못했습니다: {{detail}}"
   },
   "list": {
     "title": "프록시 호스트",
@@ -233,7 +236,12 @@
       "progressRequest": "인증서를 요청하고 있습니다...",
       "progressWaiting": "인증서 발급을 기다리고 있습니다...",
       "progressIssuing": "인증서 발급 중... ({{seconds}}초)",
-      "certificateTimeout": "2분 안에 인증서가 발급되지 않았습니다. 인증서 메뉴에서 상태를 확인하세요."
+      "certificateTimeout": "2분 안에 인증서가 발급되지 않았습니다. 인증서 메뉴에서 상태를 확인하세요.",
+      "automatic": "자동",
+      "automaticOnItsWay": "NPG가 인증서를 받습니다. 진행 상태는 위에 나옵니다.",
+      "uncovered": "이 인증서에는 {{names}}이(가) 없습니다. 이 도메인으로 열면 브라우저가 경고합니다.",
+      "forceHttpsLater": "인증서를 받으면 HTTP 접속을 HTTPS로 보낼지 NPG가 정합니다.",
+      "forceHttpsProxy": "HTTP로 들어온 방문자를 HTTPS로 보냅니다. 앞에 Cloudflare 같은 프록시가 있으면 그쪽 SSL 모드가 '전체(Full)'인지 확인한 뒤 켜세요."
     },
     "security": {
       "priorityAllowIPs": {
@@ -933,5 +941,121 @@
     "removeProviderHint": "체크하면 공급자에 등록된 실제 DNS 레코드까지 삭제됩니다. 해제하면 NPG에서만 제거되고 공용 DNS 레코드는 그대로 남습니다.",
     "providerCannotDelete": "이 DNS 공급자는 레코드 삭제를 지원하지 않습니다. NPG에서만 제거되며, 공급자 콘솔에서 직접 삭제해야 합니다.",
     "providerUnknown": "DNS 공급자 정보를 불러오지 못해 공급자 레코드 삭제 여부를 확인할 수 없습니다. NPG에서만 제거됩니다."
+  },
+  "add": {
+    "title": "호스트 추가",
+    "cloneTitle": "호스트 복제",
+    "cloneFrom": "{{name}}의 설정을 복사합니다. 점검 모드는 복사하지 않습니다.",
+    "kind": "종류",
+    "web": "웹 사이트",
+    "port": "TCP/UDP",
+    "domain": {
+      "label": "도메인",
+      "hint": "여러 개면 쉼표로 구분하세요."
+    },
+    "backend": {
+      "label": "백엔드 주소",
+      "hint": "서비스가 돌고 있는 서버의 IP와 포트입니다.",
+      "checking": "확인하는 중입니다.",
+      "answers": "응답합니다.",
+      "answersHttps": "이 포트는 HTTPS로 응답합니다. https://로 연결합니다.",
+      "silent": "지금은 응답이 없습니다. 주소가 맞으면 그대로 추가해도 됩니다.",
+      "container": "Docker 컨테이너 {{name}}에 연결합니다. IP가 바뀌어도 따라갑니다."
+    },
+    "httpsOff": "HTTP로만 엽니다. 나중에 호스트 설정에서 켤 수 있습니다.",
+    "httpsIdle": "인증서는 NPG가 찾거나 새로 받습니다.",
+    "overHttp": "HTTP로 추가합니다.",
+    "plan": {
+      "existing": "가지고 있는 인증서({{name}}, {{date}}까지)를 씁니다. 바로 HTTPS로 열립니다.",
+      "existingNoDate": "가지고 있는 인증서({{name}})를 씁니다. 바로 HTTPS로 열립니다.",
+      "existingUnnamed": "이미 있는 인증서를 씁니다. 바로 HTTPS로 열립니다.",
+      "web": "인증서를 새로 받습니다. 그동안은 HTTP로 열리고, 준비되면 HTTPS로 바뀝니다.",
+      "dns": "{{provider}}에서 도메인을 확인해 인증서를 받습니다. 몇 분 걸릴 수 있습니다.",
+      "tunnel": "Cloudflare Tunnel을 쓰고 있어 방문자에게는 Cloudflare 인증서가 보입니다. NPG에는 자체 서명 인증서를 만들어 둡니다.",
+      "not_public": "공개 도메인이 아니어서 인증서를 받을 수 없습니다.",
+      "needs_dns_provider": "와일드카드(*) 인증서는 DNS 제공자가 있어야 받을 수 있습니다.",
+      "private_address": "이 도메인은 내부 주소를 가리켜서, DNS 제공자가 있어야 인증서를 받을 수 있습니다.",
+      "needs_permission": "인증서를 받을 권한이 없습니다.",
+      "staging": "테스트용 인증서라 브라우저가 경고합니다. 설정 > SSL/ACME에서 바꿀 수 있습니다."
+    },
+    "notResolving": "{{name}}의 DNS 레코드가 아직 없습니다. 이 서버의 공인 IP로 레코드를 만드세요.",
+    "ddns": "DNS 레코드도 만들기 ({{provider}})",
+    "ddnsHint": "공인 IP가 바뀌면 레코드도 따라 바뀝니다.",
+    "blocking": "모든 호스트의 공격 검사가 차단 중이라 이 호스트도 바로 차단합니다.",
+    "stream": {
+      "name": "이름",
+      "protocol": "프로토콜",
+      "port": "받을 포트",
+      "note": "TCP/UDP에는 IP 차단만 적용됩니다."
+    },
+    "submit": "추가",
+    "setUpFirst": "먼저 설정하기",
+    "setUpFirstHint": "꺼진 상태로 만들고 설정 화면을 엽니다.",
+    "done": "{{name}}을(를) 추가했습니다",
+    "another": "하나 더 추가",
+    "settings": "설정 열기",
+    "open": "사이트 열기",
+    "openOwner": "열기",
+    "ready": {
+      "backend": "백엔드가 응답합니다.",
+      "backendSilent": "백엔드가 아직 응답하지 않습니다.",
+      "backendSilentDetail": "주소와 포트가 맞는지, 서비스가 켜져 있는지 확인하세요.",
+      "http": "HTTP로 열립니다.",
+      "httpDetail": "HTTPS는 호스트 설정에서 켤 수 있습니다.",
+      "refused": "저장했지만 nginx가 새 설정을 받아들이지 않았습니다.",
+      "noPassword": "HTTPS가 준비될 때까지 이 사이트에서 비밀번호를 입력하지 마세요.",
+      "atHome": "집 안에서만 안 열리면 공유기 문제일 수 있습니다. 휴대폰 데이터로 열어 보세요."
+    },
+    "error": {
+      "domainRequired": "도메인을 입력하세요.",
+      "domain": "도메인 형식이 아닙니다: {{name}}",
+      "taken": "{{name}}은(는) 이미 쓰는 도메인입니다.",
+      "redirect": "{{name}}은(는) 리다이렉트에서 쓰고 있습니다.",
+      "required": "백엔드 주소를 입력하세요.",
+      "path": "IP나 이름, 포트만 적으세요. 경로(/...)는 넣을 수 없습니다.",
+      "invalid": "주소 형식이 아닙니다. 예: 192.168.0.10:3000",
+      "port": "포트는 1에서 65535 사이입니다.",
+      "name": "이름을 입력하세요.",
+      "backendPort": "백엔드의 포트도 적으세요. 예: 192.168.0.10:25565",
+      "container": "실행 중인 Docker 컨테이너 {{name}}을(를) 찾지 못했습니다."
+    }
+  },
+  "https": {
+    "active": "HTTPS로 열립니다.",
+    "until": "인증서는 {{date}}까지 유효합니다.",
+    "test": "테스트용 인증서라 브라우저가 경고합니다.",
+    "selfSigned": "자체 서명 인증서라 직접 접속하면 브라우저가 경고합니다.",
+    "waiting": "HTTPS를 준비하고 있습니다.",
+    "waitingDetail": "보통 1분 안에 끝납니다. 이 창을 닫아도 계속합니다. 그동안은 HTTP로 열립니다.",
+    "waitingDns": "도메인의 DNS 레코드를 기다리고 있습니다. 이 서버의 공인 IP로 레코드를 만들면 이어서 진행합니다.",
+    "failed": "HTTPS를 켜지 못했습니다. 지금은 HTTP로 열립니다.",
+    "nextTry": "{{time}}에 다시 시도합니다.",
+    "retry": "다시 시도",
+    "throughDns": "{{provider}}에서 확인해 받기",
+    "throughDnsAny": "DNS 제공자로 받기",
+    "details": "자세히",
+    "badge": {
+      "waiting": "HTTPS 준비 중",
+      "failed": "HTTPS 실패"
+    },
+    "cause": {
+      "dns_missing": "이 도메인의 DNS 레코드가 없습니다. 도메인 관리 화면에서 이 서버의 공인 IP를 등록하세요.",
+      "unreachable": "밖에서 이 서버의 80번 포트에 닿지 못했습니다. 공유기의 포트 전달을 확인하세요. 80번을 열 수 없으면 DNS 제공자로 받을 수 있습니다.",
+      "wrong_server": "도메인이 다른 서버를 가리키거나, 앞의 프록시가 인증 요청을 전달하지 않습니다. DNS를 확인하세요.",
+      "blocked": "이 도메인의 서버가 인증 기관의 요청을 막았습니다(403). 차단 목록과 차단된 IP를 확인하세요.",
+      "front_https": "앞의 프록시가 HTTP를 HTTPS로 돌려보내 확인이 끝나지 않습니다. DNS 제공자로 받으세요.",
+      "caa": "도메인의 CAA 레코드가 Let's Encrypt를 허용하지 않습니다.",
+      "dns_provider": "DNS 제공자에 레코드를 쓰지 못했습니다. 토큰과 권한을 확인하세요.",
+      "private_address": "도메인이 내부 주소를 가리킵니다. DNS 제공자로 받거나 공인 IP를 등록하세요.",
+      "rate_limited": "인증 기관이 요청을 잠시 받지 않습니다.",
+      "not_allowed": "인증 기관이 이 도메인에는 인증서를 발급하지 않습니다.",
+      "authority_unreachable": "인증 기관에 연결하지 못했습니다. 이 서버의 인터넷과 DNS를 확인하세요.",
+      "no_certificate": "이 호스트에 연결된 인증서가 없습니다.",
+      "other": "인증서를 받지 못했습니다."
+    }
+  },
+  "open": {
+    "failed": "호스트를 열 수 없습니다",
+    "failedDetail": "삭제됐거나 지금 서버에 연결할 수 없습니다."
   }
 }

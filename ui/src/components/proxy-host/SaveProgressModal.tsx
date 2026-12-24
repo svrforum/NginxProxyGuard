@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
-  IconAlert,
   IconCheck,
   IconChevronRight,
   IconX,
@@ -16,13 +15,9 @@ import {
 
 interface SaveProgressModalProps {
   isOpen: boolean
-  isEditing: boolean
   currentStep: number
   error?: string | null
   errorDetails?: string | null
-  /** The host is saved, but with something to act on (see SaveProgressState). */
-  warning?: string | null
-  warningDetails?: string | null
   onClose?: () => void
 }
 
@@ -32,7 +27,7 @@ interface Step {
   description: string
 }
 
-export function SaveProgressModal({ isOpen, isEditing, currentStep, error, errorDetails, warning, warningDetails, onClose }: SaveProgressModalProps) {
+export function SaveProgressModal({ isOpen, currentStep, error, errorDetails, onClose }: SaveProgressModalProps) {
   const { t } = useTranslation(['proxyHost', 'common'])
   const [elapsedTime, setElapsedTime] = useState(0)
   const [showDetails, setShowDetails] = useState(false)
@@ -73,14 +68,13 @@ export function SaveProgressModal({ isOpen, isEditing, currentStep, error, error
 
   const getStepStatus = (index: number) => {
     if (error && index === currentStep) return 'error'
-    if (warning && index === currentStep) return 'warning'
     if (index < currentStep) return 'completed'
     if (index === currentStep) return 'active'
     return 'pending'
   }
 
-  // ESC and Close only once there is something to read: an error or a warning.
-  const canClose = (!!error || !!warning) && !!onClose
+  // ESC and Close only once there is something to read.
+  const canClose = !!error && !!onClose
 
   return (
     <ModalShell
@@ -94,7 +88,7 @@ export function SaveProgressModal({ isOpen, isEditing, currentStep, error, error
     >
       <ModalHeader
         titleId={titleId}
-        title={isEditing ? t('saveProgress.titleUpdate') : t('saveProgress.titleCreate')}
+        title={t('saveProgress.titleUpdate')}
         className="pb-3"
       >
         <span className="text-sm text-fg-subtle tabular-nums">{elapsedTime.toFixed(1)}s</span>
@@ -118,14 +112,14 @@ export function SaveProgressModal({ isOpen, isEditing, currentStep, error, error
                   <div
                     className={cx(
                       'text-sm font-semibold',
-                      status === 'error' ? 'text-danger' : status === 'warning' ? 'text-warning' : status === 'pending' ? 'text-fg-subtle' : 'text-fg',
+                      status === 'error' ? 'text-danger' : status === 'pending' ? 'text-fg-subtle' : 'text-fg',
                     )}
                   >
                     {step.label}
                   </div>
-                  {(status === 'active' || status === 'error' || status === 'warning') && (
+                  {(status === 'active' || status === 'error') && (
                     <div className="mt-0.5 text-caption text-fg-muted">
-                      {status === 'error' ? error : status === 'warning' ? warning : step.description}
+                      {status === 'error' ? error : step.description}
                     </div>
                   )}
                 </div>
@@ -158,13 +152,6 @@ export function SaveProgressModal({ isOpen, isEditing, currentStep, error, error
           </Notice>
         )}
 
-        {/* Warning: saved, with what to do and nginx's own line */}
-        {warning && !error && (
-          <Notice tone="warning" role="status">
-            <h4 className="font-semibold">{warning}</h4>
-            {warningDetails && <pre className={detailsClass}>{warningDetails}</pre>}
-          </Notice>
-        )}
       </div>
 
       {/* Error Actions */}
@@ -183,7 +170,7 @@ export function SaveProgressModal({ isOpen, isEditing, currentStep, error, error
 const detailsClass =
   'mt-2 max-h-48 overflow-auto rounded-control-sm bg-surface p-3 font-mono text-micro leading-normal font-normal whitespace-pre-wrap break-words text-fg'
 
-function StepIcon({ status }: { status: 'completed' | 'active' | 'error' | 'warning' | 'pending' }) {
+function StepIcon({ status }: { status: 'completed' | 'active' | 'error' | 'pending' }) {
   const ring = 'grid size-5 shrink-0 place-items-center rounded-full mt-px'
   if (status === 'completed') {
     return (
@@ -197,13 +184,6 @@ function StepIcon({ status }: { status: 'completed' | 'active' | 'error' | 'warn
     return (
       <span className={cx(ring, 'bg-danger-subtle text-danger')}>
         <IconX size={12} strokeWidth={3} />
-      </span>
-    )
-  }
-  if (status === 'warning') {
-    return (
-      <span className={cx(ring, 'bg-warning-subtle text-warning')}>
-        <IconAlert size={13} strokeWidth={2.25} />
       </span>
     )
   }

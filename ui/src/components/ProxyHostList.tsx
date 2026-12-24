@@ -2,14 +2,11 @@ import { useCallback, useMemo, useRef, useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { fetchProxyHosts, fetchProxyHostGroups, deleteProxyHost, testProxyHost, updateProxyHost, testProxyHostConfig, cloneProxyHost, toggleProxyHostFavorite } from '../api/proxy-hosts'
-import { isNginxReloadRefusal } from '../api/client'
-import { getCertificate } from '../api/certificates'
+import { fetchProxyHosts, fetchProxyHostGroups, deleteProxyHost, testProxyHost, updateProxyHost, testProxyHostConfig, toggleProxyHostFavorite } from '../api/proxy-hosts'
 import type { ProxyHost, ProxyHostListFilter } from '../types/proxy-host'
 import type { ProxyHostTestResult } from '../types/proxy-host'
 import type { TabType } from './proxy-host/types'
 import { TestResultModal } from './proxy-host-list/TestResultModal'
-import { CloneModal } from './proxy-host-list/CloneModal'
 import { ProxyHostListEmpty, ProxyHostTable, ProxyHostTableSkeleton } from './proxy-host-list/ProxyHostTable'
 import { ProxyHostFilters, type SortBy, type SortOrder } from './proxy-host-list/ProxyHostFilters'
 import { ProxyHostBulkActions } from './proxy-host-list/ProxyHostBulkActions'
@@ -27,23 +24,19 @@ import { useConfirm } from './ui/useConfirm'
 interface ProxyHostListProps {
   onEdit: (host: ProxyHost, tab?: TabType) => void
   onAdd: () => void
+  onClone: (host: ProxyHost) => void
 }
 
 interface HealthStatus {
   [hostId: string]: 'checking' | 'online' | 'offline' | 'unknown'
 }
 
-export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
+export function ProxyHostList({ onEdit, onAdd, onClone }: ProxyHostListProps) {
   const { t } = useTranslation('proxyHost')
   const confirm = useConfirm()
   const queryClient = useQueryClient()
   const { can, isLoading: permissionsLoading } = usePermissions()
 
-  // Warm the lazy ProxyHostForm chunk in the background while the list is shown,
-  // so the first "edit"/"add" click opens instantly instead of flashing a loader.
-  useEffect(() => {
-    import('./ProxyHostForm')
-  }, [])
   const [healthStatus, setHealthStatus] = useState<HealthStatus>({})
   const [testingHost, setTestingHost] = useState<ProxyHost | null>(null)
   const [testResult, setTestResult] = useState<ProxyHostTestResult | null>(null)
@@ -51,13 +44,6 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const [isTestLoading, setIsTestLoading] = useState(false)
   const [toggleConfirmHost, setToggleConfirmHost] = useState<ProxyHost | null>(null)
   const [deletingHost, setDeletingHost] = useState<ProxyHost | null>(null)
-  const [cloningHost, setCloningHost] = useState<ProxyHost | null>(null)
-  // Certificate issuance progress state for clone
-  const [cloneCertCreating, setCloneCertCreating] = useState(false)
-  const [cloneCertProgress, setCloneCertProgress] = useState<string | null>(null)
-  const [cloneCertElapsedTime, setCloneCertElapsedTime] = useState(0)
-  const [cloneCertError, setCloneCertError] = useState<string | null>(null)
-  const [cloneCertSuccess, setCloneCertSuccess] = useState(false)
   // Search and filters live in the URL so a reload, a bookmark and back/forward
   // all keep the view the operator was looking at, and other pages can link to
   // one host (?q=).
@@ -161,6 +147,8 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
     queryKey: ['proxy-hosts', currentPage, perPage, searchQuery, sortBy, sortOrder, filter],
     queryFn: () => fetchProxyHosts(currentPage, perPage, searchQuery, sortBy, sortOrder, filter),
     placeholderData: keepPreviousData,
+    // A certificate on its way: the row says so until it is there.
+    refetchInterval: (query) => (query.state.data?.data?.some((h) => h.https?.state === 'waiting') ? 5000 : false),
   })
   const { result, clearResult, announce, highlightId } = useHostActionResult(data?.data)
   const accessListNames = useAccessListNames(!permissionsLoading && can('access:read'))
@@ -210,76 +198,6 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
       queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
     },
     onError: (err) => setActionError({ title: t('list.actionFailed'), detail: (err as Error).message }),
-  })
-
-  const cloneMutation = useMutation({
-    mutationFn: (params: {
-      id: string
-      domainNames: string[]
-      certificateId?: string
-      certProvider?: string
-      dnsProviderId?: string
-      forwardScheme: string
-      forwardHost: string
-      forwardPort: number
-      forwardContainerName?: string
-      forwardContainerNetwork?: string
-      streamListenHost?: string
-      streamListenPort?: number
-      streamProtocol?: string
-      isCreatingCert: boolean
-    }) =>
-      cloneProxyHost(params.id, {
-        domain_names: params.domainNames,
-        certificate_id: params.certificateId,
-        cert_provider: params.certProvider,
-        dns_provider_id: params.dnsProviderId,
-        forward_scheme: params.forwardScheme,
-        forward_host: params.forwardHost,
-        forward_port: params.forwardPort,
-        forward_container_name: params.forwardContainerName,
-        forward_container_network: params.forwardContainerNetwork,
-        stream_listen_host: params.streamListenHost,
-        stream_listen_port: params.streamListenPort,
-        stream_protocol: params.streamProtocol,
-      }).then(result => ({ ...result, isCreatingCert: params.isCreatingCert })),
-    onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
-      queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
-      queryClient.invalidateQueries({ queryKey: ['certificates'] })
-      announce('cloned', hostLabel(data), data.id)
-
-      // If creating new certificate, wait for it to complete
-      if (data.isCreatingCert) {
-        setCloneCertCreating(true)
-        setCloneCertProgress(t('actions.cloneCertIssuing'))
-        setCloneCertElapsedTime(0)
-        setCloneCertError(null)
-
-        const success = await waitForCloneCertificate(data.id)
-
-        setCloneCertCreating(false)
-        if (success) {
-          setCloneCertSuccess(true)
-          queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
-          queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
-          queryClient.invalidateQueries({ queryKey: ['certificates'] })
-          // Auto-close modal after 1.5 seconds on success
-          setTimeout(() => resetCloneState(), 1500)
-        }
-        // On error, keep modal open to show error message
-      } else {
-        resetCloneState()
-      }
-    },
-    onError: (error) => {
-      // A clone nginx refused to load is saved all the same: list it. The
-      // modal shows the server's message, which says so.
-      if (isNginxReloadRefusal(error)) {
-        queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
-        queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
-      }
-    },
   })
 
   const handleToggle = useCallback((host: ProxyHost) => {
@@ -334,68 +252,6 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
     await confirm({ title, description: t('actions.deleteWarning'), confirmLabel: t('actions.delete'), tone: 'danger',
       onConfirm: () => deleteMutation.mutateAsync({ id, ddnsRemoveProvider: false, name }) })
   }, [confirm, data?.data, deleteMutation, t])
-
-  // Certificate polling function for clone modal
-  const waitForCloneCertificate = async (hostId: string, maxWaitTime = 120000): Promise<boolean> => {
-    const startTime = Date.now()
-    const pollInterval = 2000
-
-    while (Date.now() - startTime < maxWaitTime) {
-      const elapsed = Math.floor((Date.now() - startTime) / 1000)
-      setCloneCertElapsedTime(elapsed)
-
-      try {
-        // Get the host to find its certificate
-        const hosts = await fetchProxyHosts(1, 100, '', 'name', 'asc')
-        const host = hosts.data.find(h => h.id === hostId)
-
-        if (!host?.certificate_id) {
-          setCloneCertProgress(`${t('actions.cloneCertIssuing')} (${elapsed}s)`)
-          await new Promise(resolve => setTimeout(resolve, pollInterval))
-          continue
-        }
-
-        const cert = await getCertificate(host.certificate_id)
-
-        if (!cert) {
-          setCloneCertProgress(`${t('actions.cloneCertIssuing')} (${elapsed}s)`)
-          await new Promise(resolve => setTimeout(resolve, pollInterval))
-          continue
-        }
-
-        if (cert.status === 'issued') {
-          return true
-        } else if (cert.status === 'error') {
-          setCloneCertError(cert.error_message || t('actions.cloneCertFailed'))
-          return false
-        }
-
-        setCloneCertProgress(`${t('actions.cloneCertIssuing')} (${elapsed}s)`)
-      } catch (err) {
-        console.error('Error checking certificate:', err)
-        setCloneCertProgress(`${t('actions.cloneCertIssuing')} (${elapsed}s)`)
-      }
-
-      await new Promise(resolve => setTimeout(resolve, pollInterval))
-    }
-
-    setCloneCertError(t('actions.cloneCertTimeout'))
-    return false
-  }
-
-  // Reset all clone-related state
-  const resetCloneState = () => {
-    setCloningHost(null)
-    setCloneCertCreating(false)
-    setCloneCertProgress(null)
-    setCloneCertElapsedTime(0)
-    setCloneCertError(null)
-    setCloneCertSuccess(false)
-  }
-
-  const handleClone = useCallback((host: ProxyHost) => {
-    setCloningHost(host)
-  }, [])
 
   const handleTestConfig = useCallback(async (host: ProxyHost) => {
     setTestingHost(host)
@@ -488,7 +344,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         onEdit={onEdit}
         onDelete={handleDelete}
         onToggle={handleToggle}
-        onClone={handleClone}
+        onClone={onClone}
         onTestConfig={handleTestConfig}
         onCheckHealth={checkHealth}
         onFavorite={handleFavorite}
@@ -581,39 +437,6 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
         />
       )}
 
-      {/* Clone Modal */}
-      {cloningHost && (
-        <CloneModal
-          host={cloningHost}
-          isPending={cloneMutation.isPending}
-          isError={cloneMutation.isError}
-          error={cloneMutation.error as Error | null}
-          onClone={(params) => {
-            cloneMutation.mutate({
-              id: cloningHost.id,
-              domainNames: params.domainNames,
-              certificateId: params.certificateId,
-              certProvider: params.certProvider,
-              dnsProviderId: params.dnsProviderId,
-              forwardScheme: params.forwardScheme,
-              forwardHost: params.forwardHost,
-              forwardPort: params.forwardPort,
-              forwardContainerName: params.forwardContainerName,
-              forwardContainerNetwork: params.forwardContainerNetwork,
-              streamListenHost: params.streamListenHost,
-              streamListenPort: params.streamListenPort,
-              streamProtocol: params.streamProtocol,
-              isCreatingCert: params.isCreatingCert,
-            })
-          }}
-          onClose={() => resetCloneState()}
-          certCreating={cloneCertCreating}
-          certProgress={cloneCertProgress}
-          certElapsedTime={cloneCertElapsedTime}
-          certError={cloneCertError}
-          certSuccess={cloneCertSuccess}
-        />
-      )}
     </div>
   )
 }

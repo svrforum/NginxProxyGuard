@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState, useEffect, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import ErrorBoundary from './components/ErrorBoundary'
 import { Login } from './components/Login'
@@ -16,9 +16,7 @@ import { hasUnsavedChanges } from './utils/unsavedChanges'
 import { useLeaveConfirm } from './components/shell/useLeaveConfirm'
 import { QuickSearch } from './components/shell/QuickSearch'
 import { useQuickSearchKey } from './components/shell/useQuickSearchKey'
-import { Spinner } from './components/ui'
-import type { ProxyHost } from './types/proxy-host'
-import type { TabType as ProxyHostTabType } from './components/proxy-host/types'
+import { OverlaySpinner, Spinner } from './components/ui'
 import { useDarkMode } from './hooks/useDarkMode'
 import { usePermissions } from './hooks/usePermissions'
 import { firstOfferedPage } from './navigation'
@@ -28,8 +26,7 @@ import type { AccountTab } from './components/AccountSettings'
 // Lazy-loaded route components
 const Dashboard = lazy(() => import('./components/Dashboard'))
 const TrafficPage = lazy(() => import('./pages/TrafficPage'))
-const ProxyHostList = lazy(() => import('./components/ProxyHostList').then(m => ({ default: m.ProxyHostList })))
-const ProxyHostForm = lazy(() => import('./components/ProxyHostForm').then(m => ({ default: m.ProxyHostForm })))
+const ProxyHostsPage = lazy(() => import('./pages/ProxyHostsPage'))
 const RedirectHostManager = lazy(() => import('./components/RedirectHostManager'))
 const AccessListManager = lazy(() => import('./components/access-list/AccessListManager'))
 const AuthProviderManager = lazy(() => import('./components/AuthProviderManager'))
@@ -68,10 +65,8 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
   // A restricted role must not land on a page it cannot load: it lands on the
   // first page the sidebar offers it, in menu order. (#222)
   const landingPath = firstOfferedPage(permissions)?.route ?? '/dashboard'
+  const navigate = useNavigate()
 
-  const [showForm, setShowForm] = useState(false)
-  const [editingHost, setEditingHost] = useState<ProxyHost | null>(null)
-  const [initialFormTab, setInitialFormTab] = useState<ProxyHostTabType>('basic')
   // Which tab the account dialog is open on; null while it is closed.
   const [accountTab, setAccountTab] = useState<AccountTab | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -128,28 +123,6 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
     setSyncResult(null)
   }
 
-  // Memoized so ProxyHostList's memoized rows don't re-render on every App
-  // state change. Without useCallback, both handlers were redeclared on every
-  // render (auth status refresh, dark-mode toggle, modal toggle, etc.) and
-  // invalidated React.memo for all ~200 ProxyHostRow children.
-  const handleEdit = useCallback((host: ProxyHost, tab?: ProxyHostTabType) => {
-    setEditingHost(host)
-    setInitialFormTab(tab || 'basic')
-    setShowForm(true)
-  }, [])
-
-  const handleAdd = useCallback(() => {
-    setEditingHost(null)
-    setInitialFormTab('basic')
-    setShowForm(true)
-  }, [])
-
-  const handleCloseForm = () => {
-    setShowForm(false)
-    setEditingHost(null)
-    setInitialFormTab('basic')
-  }
-
   const confirmLeave = useLeaveConfirm()
   const handleLogout = async () => {
     if (hasUnsavedChanges() && !(await confirmLeave())) return
@@ -174,7 +147,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       <QuickSearch
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
-        onOpenHost={(host) => handleEdit(host)}
+        onOpenHost={(host) => navigate(`/proxy-hosts/${host.id}`)}
         onOpenDialog={(dialog) => setAccountTab(dialog)}
       />
       <UnsavedChangesPrompt />
@@ -184,7 +157,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
         <Route path="/" element={<Navigate to={landingPath} replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/traffic" element={<TrafficPage />} />
-        <Route path="/proxy-hosts" element={<ProxyHostList onEdit={handleEdit} onAdd={handleAdd} />} />
+        <Route path="/proxy-hosts/*" element={<ProxyHostsPage />} />
         <Route path="/certificates" element={<Navigate to="/certificates/list" replace />} />
         <Route path="/certificates/list" element={<CertificatesPage subTab="certificates" />} />
         <Route path="/certificates/history" element={<CertificatesPage subTab="history" />} />
@@ -241,18 +214,6 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
         </RouteGuard>
       </Suspense>
 
-      {/* Form Modal — local Suspense so the lazy chunk's first-load doesn't
-          bubble to the root fallback (which blanks the whole app white). */}
-      {showForm && (
-        <Suspense fallback={<OverlaySpinner />}>
-          <ProxyHostForm
-            host={editingHost}
-            initialTab={initialFormTab}
-            onClose={handleCloseForm}
-          />
-        </Suspense>
-      )}
-
       {/* Account Settings Modal */}
       {accountTab && (
         <Suspense fallback={<OverlaySpinner />}>
@@ -280,16 +241,6 @@ function PageSpinner() {
   const { t } = useTranslation('navigation')
   return (
     <div className="flex h-64 items-center justify-center text-accent">
-      <Spinner size={28} label={t('loading')} />
-    </div>
-  )
-}
-
-/** Dimmed screen while a modal's chunk loads; keeps the overlay classes tests wait on. */
-function OverlaySpinner() {
-  const { t } = useTranslation('navigation')
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim text-on-accent">
       <Spinner size={28} label={t('loading')} />
     </div>
   )

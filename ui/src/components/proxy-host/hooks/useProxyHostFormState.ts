@@ -10,7 +10,8 @@ import { usePermissions } from '../../../hooks/usePermissions'
 import { api } from '../../../api/client'
 import type { ProxyHost, CreateProxyHostRequest } from '../../../types/proxy-host'
 import type { CreateCertificateRequest } from '../../../types/certificate'
-import type { BotFilterState, FormErrors, GeoDataState } from '../types'
+import type { BotFilterState, CertMode, FormErrors, GeoDataState } from '../types'
+import type { CloudState } from './useProxyHostExtras'
 import { savableAllowedIPs } from '../tabs/security/priorityAllowEntries'
 import { dnsNeedsPolling } from '../../common/dns/dnsName'
 import { DNS_POLL_MS, dnsConfigKey } from '../../common/dns/dnsListField'
@@ -22,72 +23,27 @@ export type ProxyHostFormStateResult = ReturnType<typeof useProxyHostFormState>
  * Owns all form-field state and the external data the form reads from the
  * API. Split out from useProxyHostForm so the composition hook stays thin.
  *
+ * `live` is the same host with its HTTPS as it stands now (useHostHttps).
+ *
  * NOTE: The submit orchestrator lives in a separate hook and receives this
  * whole object so it can call the same setters.
  */
-export function useProxyHostFormState(host: ProxyHost | null | undefined) {
-  const isEditing = !!host
+export function useProxyHostFormState(host: ProxyHost, live: ProxyHost) {
+  // The host as it was loaded: a save sends what differs from it.
+  const [loaded, setLoaded] = useState(() => formOf(host))
+  const [formData, setFormData] = useState(loaded)
 
-  // Form data state
-  const [formData, setFormData] = useState<CreateProxyHostRequest>({
-    proxy_type: 'http',
-    domain_names: [''],
-    tags: [],
-    forward_scheme: 'http',
-    forward_host: '',
-    forward_port: 80,
-    stream_listen_host: '',
-    stream_listen_port: 0,
-    stream_protocol: 'tcp',
-    stream_ssl_preread: false,
-    stream_accept_proxy_protocol: false,
-    stream_send_proxy_protocol: false,
-    stream_proxy_connect_timeout: 0,
-    stream_proxy_timeout: 0,
-    ssl_enabled: false,
-    ssl_force_https: false,
-    ssl_http2: true,
-    ssl_http3: false,
-    certificate_id: undefined,
-    access_list_id: undefined,
-    auth_provider_id: undefined,
-    auth_bypass_paths: [],
-    allow_websocket_upgrade: true,
-    cache_enabled: false,
-    cache_static_only: true,
-    cache_ttl: '7d',
-    block_exploits: true,
-    // Host-level proxy settings (empty = use global)
-    client_max_body_size: '',
-    proxy_max_temp_file_size: '',
-    proxy_buffering: '',
-    proxy_request_buffering: '',
-    waf_enabled: false,
-    waf_mode: 'blocking',
-    waf_paranoia_level: 1,
-    waf_anomaly_threshold: 5,
-    // A new host follows the global default, like the other protections.
-    waf_use_global: true,
-    advanced_config: '',
-    ddns_enabled: false,
-    ddns_provider_id: undefined,
-    ddns_proxied: false,
-    enabled: true,
-  })
-
-  // Port input state - initialize from host if editing
-  const [portInput, setPortInput] = useState(() =>
-    host?.forward_port?.toString() || '80',
-  )
+  const [portInput, setPortInput] = useState(() => host.forward_port.toString())
 
   // Errors state
   const [errors, setErrors] = useState<FormErrors>({})
-  // Bumped whenever the host's own settings are copied in after loading, so
-  // the form can treat that state, not the defaults, as unchanged.
-  const [hydrationVersion, setHydrationVersion] = useState(0)
 
-  // Certificate state
-  const [certMode, setCertMode] = useState<'select' | 'create'>('select')
+  // Certificate state. A host without a working certificate gets one by itself
+  // unless the operator chooses otherwise.
+  const { can, isLoading: permissionsLoading } = usePermissions()
+  const mayGetHTTPS = can('certificate:write')
+  const [chosenCertMode, setCertMode] = useState<CertMode | null>(null)
+  const certMode: CertMode = chosenCertMode ?? (mayGetHTTPS && host.proxy_type !== 'stream' && live.https?.state !== 'active' ? 'auto' : 'select')
   const [newCertData, setNewCertData] = useState<CreateCertificateRequest>({
     domain_names: [],
     provider: 'letsencrypt',
@@ -127,12 +83,27 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
   const [cloudProviderAllowSearchBots, setCloudProviderAllowSearchBots] = useState(false)
   const [cloudDisableGlobal, setCloudDisableGlobal] = useState(false)
 
+  // These three as they were read. Until one has been read it is not sent: what
+  // the form shows then are its defaults, not the host's.
+  const [storedExtras, setStoredExtras] = useState<{ botFilter?: string; geo?: string; cloud?: string; ips?: string }>({})
+  const cloud: CloudState = {
+    blocked_providers: blockedCloudProviders,
+    challenge_mode: cloudProviderChallengeMode,
+    allow_search_bots: cloudProviderAllowSearchBots,
+    cloud_disable_global: cloudDisableGlobal,
+  }
+  const edited = <T,>(value: T, stored: string | undefined) => (stored !== undefined && stored !== JSON.stringify(value) ? value : undefined)
+  const changedExtras = {
+    botFilter: edited(botFilterData, storedExtras.botFilter),
+    geo: edited(geoData, storedExtras.geo),
+    cloud: edited(cloud, storedExtras.cloud),
+  }
+
   // ───── Queries ────────────────────────────────────────────────────────
   // The lists behind the pickers sit under their own areas: a role that may
   // edit hosts but not read, say, certificates got a 403 for each on every
   // form open. Without the right the list stays empty and the host's own
   // choice (certificate_id, access_list_id, ...) is kept as it is.
-  const { can, isLoading: permissionsLoading } = usePermissions()
   const mayRead = (area: string) => !permissionsLoading && can(`${area}:read`)
 
   const { data: certificatesData } = useQuery({
@@ -160,9 +131,8 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
   })
 
   const { data: existingBotFilter } = useQuery({
-    queryKey: ['botFilter', host?.id],
-    queryFn: () => getBotFilter(host!.id),
-    enabled: !!host?.id,
+    queryKey: ['botFilter', host.id],
+    queryFn: () => getBotFilter(host.id),
   })
 
   // The status sits under system settings: a role without settings:read got a
@@ -186,9 +156,8 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
   // are stored here and must rehydrate on reopen even when the GeoIP DB is
   // not active. (Country selection UI still gates on isGeoIPAvailable.)
   const { data: existingGeoRestriction } = useQuery({
-    queryKey: ['geoRestriction', host?.id],
-    queryFn: () => getGeoRestriction(host!.id).catch(() => null),
-    enabled: !!host?.id,
+    queryKey: ['geoRestriction', host.id],
+    queryFn: () => getGeoRestriction(host.id).catch(() => null),
     // Only while a priority allow domain waits for its answer or for nginx
     // (#320); the hydration below ignores a refetch that only moves that state.
     refetchInterval: (query) =>
@@ -196,14 +165,14 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
   })
 
   const { data: existingCloudProviderSettings } = useQuery({
-    queryKey: ['blockedCloudProviders', host?.id],
+    queryKey: ['blockedCloudProviders', host.id],
     queryFn: async () => {
       const response = await api.get<{
         blocked_providers: string[]
         challenge_mode: boolean
         allow_search_bots: boolean
         cloud_disable_global: boolean
-      }>(`/api/v1/proxy-hosts/${host!.id}/blocked-cloud-providers`)
+      }>(`/api/v1/proxy-hosts/${host.id}/blocked-cloud-providers`)
       return {
         blocked_providers: response.blocked_providers || [],
         challenge_mode: response.challenge_mode || false,
@@ -211,7 +180,6 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
         cloud_disable_global: response.cloud_disable_global || false,
       }
     },
-    enabled: !!host?.id,
   })
 
   // ───── Derived data ──────────────────────────────────────────────────
@@ -224,7 +192,7 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
   // ───── Effects: hydrate form state from server data ──────────────────
   useEffect(() => {
     if (existingBotFilter) {
-      setBotFilterData({
+      const stored: BotFilterState = {
         enabled: existingBotFilter.enabled,
         block_bad_bots: existingBotFilter.block_bad_bots,
         block_ai_bots: existingBotFilter.block_ai_bots,
@@ -234,8 +202,9 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
         custom_allowed_agents: existingBotFilter.custom_allowed_agents || '',
         challenge_suspicious: existingBotFilter.challenge_suspicious,
         disableGlobal: existingBotFilter.disable_global ?? false,
-      })
-      setHydrationVersion((v) => v + 1)
+      }
+      setBotFilterData(stored)
+      setStoredExtras((prev) => ({ ...prev, botFilter: JSON.stringify(stored) }))
     }
   }, [existingBotFilter])
 
@@ -248,7 +217,7 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
     const key = dnsConfigKey(existingGeoRestriction)
     if (key === hydratedGeoKey.current) return
     hydratedGeoKey.current = key
-    setGeoData({
+    const stored: GeoDataState = {
       enabled: existingGeoRestriction.enabled && existingGeoRestriction.countries?.length > 0,
       mode: existingGeoRestriction.mode,
       countries: existingGeoRestriction.countries || [],
@@ -263,9 +232,11 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
       disableGlobal: existingGeoRestriction.disable_global ?? false,
       // Set only once read, so a save before that keeps the stored domains.
       allowed_hostnames: existingGeoRestriction.allowed_hostnames ?? [],
-    })
-    setAllowedIPsInput((existingGeoRestriction.allowed_ips || []).join('\n'))
-    setHydrationVersion((v) => v + 1)
+    }
+    setGeoData(stored)
+    const ips = (existingGeoRestriction.allowed_ips || []).join('\n')
+    setAllowedIPsInput(ips)
+    setStoredExtras((prev) => ({ ...prev, geo: JSON.stringify(stored), ips }))
   }, [existingGeoRestriction])
 
   useEffect(() => {
@@ -274,7 +245,7 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
       setCloudProviderChallengeMode(existingCloudProviderSettings.challenge_mode)
       setCloudProviderAllowSearchBots(existingCloudProviderSettings.allow_search_bots || false)
       setCloudDisableGlobal(existingCloudProviderSettings.cloud_disable_global || false)
-      setHydrationVersion((v) => v + 1)
+      setStoredExtras((prev) => ({ ...prev, cloud: JSON.stringify(existingCloudProviderSettings) }))
     }
   }, [existingCloudProviderSettings])
 
@@ -285,69 +256,59 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
     }
   }, [formData.domain_names, certMode])
 
+  // The certificate may arrive while the form is open: the server then switches
+  // the redirect on by itself, which a later save must not undo. A field the
+  // operator has edited meanwhile keeps the edit.
+  const loadedRef = useRef(loaded)
   useEffect(() => {
-    if (host) {
-      setFormData({
-        proxy_type: host.proxy_type || 'http',
-        domain_names: host.domain_names,
-        tags: host.tags ?? [],
-        forward_scheme: host.forward_scheme,
-        forward_host: host.forward_host,
-        forward_container_name: host.forward_container_name ?? undefined,
-        forward_container_network: host.forward_container_network ?? undefined,
-        forward_port: host.forward_port,
-        stream_listen_host: host.stream_listen_host || '',
-        stream_listen_port: host.stream_listen_port || 0,
-        stream_protocol: host.stream_protocol || 'tcp',
-        stream_ssl_preread: host.stream_ssl_preread || false,
-        stream_accept_proxy_protocol: host.stream_accept_proxy_protocol || false,
-        stream_send_proxy_protocol: host.stream_send_proxy_protocol || false,
-        stream_proxy_connect_timeout: host.stream_proxy_connect_timeout || 0,
-        stream_proxy_timeout: host.stream_proxy_timeout || 0,
-        ssl_enabled: host.ssl_enabled,
-        ssl_force_https: host.ssl_force_https,
-        ssl_http2: host.ssl_http2,
-        ssl_http3: host.ssl_http3,
-        certificate_id: host.certificate_id,
-        access_list_id: host.access_list_id,
-        auth_provider_id: host.auth_provider_id,
-        auth_bypass_paths: host.auth_bypass_paths || [],
-        allow_websocket_upgrade: host.allow_websocket_upgrade,
-        cache_enabled: host.cache_enabled,
-        cache_static_only: host.cache_static_only ?? true,
-        cache_ttl: host.cache_ttl || '7d',
-        block_exploits: host.block_exploits,
-        // Host-level proxy settings
-        client_max_body_size: host.client_max_body_size || '',
-        proxy_max_temp_file_size: host.proxy_max_temp_file_size || '',
-        proxy_buffering: host.proxy_buffering || '',
-        proxy_request_buffering: host.proxy_request_buffering || '',
-        waf_enabled: host.waf_enabled,
-        waf_mode: (host.waf_mode as 'blocking' | 'detection') || 'blocking',
-        waf_paranoia_level: host.waf_paranoia_level || 1,
-        waf_anomaly_threshold: host.waf_anomaly_threshold || 5,
-        waf_use_global: host.waf_use_global ?? false,
-        advanced_config: host.advanced_config || '',
-        ddns_enabled: host.ddns_enabled ?? false,
-        ddns_provider_id: host.ddns_provider_id || undefined,
-        ddns_proxied: host.ddns_proxied ?? false,
-        enabled: host.enabled,
-      })
-      setPortInput(host.forward_port.toString())
-    }
-  }, [host])
+    loadedRef.current = loaded
+  }, [loaded])
+  const { ssl_enabled, ssl_force_https, certificate_id } = live
+  useEffect(() => {
+    const server = { ssl_enabled, ssl_force_https, certificate_id }
+    const before = loadedRef.current
+    setFormData((prev) => {
+      const untouched = Object.entries(server).filter(([key]) => prev[key as keyof typeof server] === before[key as keyof typeof server])
+      return { ...prev, ...Object.fromEntries(untouched) }
+    })
+    setLoaded((prev) => ({ ...prev, ...server }))
+  }, [ssl_enabled, ssl_force_https, certificate_id])
+
+  /**
+   * The host's own fields are stored: what the server answered is what the next
+   * save is compared with, also when a later step of this one fails. `keep` is
+   * what was asked for and is not stored yet.
+   */
+  const markSaved = (saved: ProxyHost, keep?: Partial<CreateProxyHostRequest>) => {
+    const stored = formOf(saved)
+    setLoaded(stored)
+    setFormData({ ...stored, ...keep })
+    setPortInput(stored.forward_port.toString())
+  }
+
+  // Whether leaving now would lose something.
+  const dirty =
+    JSON.stringify(formData) !== JSON.stringify(loaded) ||
+    portInput !== loaded.forward_port.toString() ||
+    certMode === 'create' ||
+    !!(changedExtras.botFilter || changedExtras.geo || changedExtras.cloud) ||
+    (storedExtras.ips !== undefined && storedExtras.ips !== allowedIPsInput)
 
   return {
     // Form data
+    dirty,
+    markSaved,
+    changedExtras,
+    loaded,
     formData,
     setFormData,
     portInput,
     setPortInput,
     errors,
     setErrors,
-    hydrationVersion,
 
     // Certificate form
+    mayGetHTTPS,
     certMode,
     setCertMode,
     newCertData,
@@ -385,8 +346,55 @@ export function useProxyHostFormState(host: ProxyHost | null | undefined) {
     countryCodes,
     existingGeoRestriction,
     existingBotFilter,
+  }
+}
 
-    // Flags
-    isEditing,
+/** The host's own fields, the way the form edits them. */
+function formOf(host: ProxyHost): CreateProxyHostRequest {
+  return {
+    proxy_type: host.proxy_type || 'http',
+    domain_names: host.domain_names,
+    tags: host.tags ?? [],
+    forward_scheme: host.forward_scheme,
+    forward_host: host.forward_host,
+    forward_container_name: host.forward_container_name ?? undefined,
+    forward_container_network: host.forward_container_network ?? undefined,
+    forward_port: host.forward_port,
+    stream_listen_host: host.stream_listen_host || '',
+    stream_listen_port: host.stream_listen_port || 0,
+    stream_protocol: host.stream_protocol || 'tcp',
+    stream_ssl_preread: host.stream_ssl_preread || false,
+    stream_accept_proxy_protocol: host.stream_accept_proxy_protocol || false,
+    stream_send_proxy_protocol: host.stream_send_proxy_protocol || false,
+    stream_proxy_connect_timeout: host.stream_proxy_connect_timeout || 0,
+    stream_proxy_timeout: host.stream_proxy_timeout || 0,
+    ssl_enabled: host.ssl_enabled,
+    ssl_force_https: host.ssl_force_https,
+    ssl_http2: host.ssl_http2,
+    ssl_http3: host.ssl_http3,
+    certificate_id: host.certificate_id,
+    access_list_id: host.access_list_id,
+    auth_provider_id: host.auth_provider_id,
+    auth_bypass_paths: host.auth_bypass_paths || [],
+    allow_websocket_upgrade: host.allow_websocket_upgrade,
+    cache_enabled: host.cache_enabled,
+    cache_static_only: host.cache_static_only ?? true,
+    cache_ttl: host.cache_ttl || '7d',
+    block_exploits: host.block_exploits,
+    // Host-level proxy settings
+    client_max_body_size: host.client_max_body_size || '',
+    proxy_max_temp_file_size: host.proxy_max_temp_file_size || '',
+    proxy_buffering: host.proxy_buffering || '',
+    proxy_request_buffering: host.proxy_request_buffering || '',
+    waf_enabled: host.waf_enabled,
+    waf_mode: (host.waf_mode as 'blocking' | 'detection') || 'blocking',
+    waf_paranoia_level: host.waf_paranoia_level || 1,
+    waf_anomaly_threshold: host.waf_anomaly_threshold || 5,
+    waf_use_global: host.waf_use_global ?? false,
+    advanced_config: host.advanced_config || '',
+    ddns_enabled: host.ddns_enabled ?? false,
+    ddns_provider_id: host.ddns_provider_id || undefined,
+    ddns_proxied: host.ddns_proxied ?? false,
+    enabled: host.enabled,
   }
 }

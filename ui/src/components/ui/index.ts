@@ -39,6 +39,7 @@ export { Meter, type MeterProps } from './Meter';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Pagination, type PaginationProps, type PaginationLabels } from './Pagination';
 export { Spinner, type SpinnerProps } from './Spinner';
+export { OverlaySpinner } from './OverlaySpinner';
 export { Skeleton } from './Skeleton';
 export { BrandMark, type BrandMarkProps } from './BrandMark';
 

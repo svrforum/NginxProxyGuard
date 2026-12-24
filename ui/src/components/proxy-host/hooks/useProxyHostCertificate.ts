@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { createCertificate, getCertificate } from '../../../api/certificates'
 import type { CreateCertificateRequest } from '../../../types/certificate'
-import type { CertificateState } from '../types'
+import type { CertMode, CertificateState } from '../types'
 
 /**
  * Default max wait time for certificate polling (2 minutes).
@@ -157,7 +157,7 @@ export function useProxyHostCertificate() {
 
   /** Build the aggregated CertificateState object expected by SSLTabContent. */
   function buildCertState(
-    mode: 'select' | 'create',
+    mode: CertMode,
     newCertData: CreateCertificateRequest,
   ): CertificateState {
     return {

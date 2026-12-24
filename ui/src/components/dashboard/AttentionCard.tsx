@@ -58,7 +58,7 @@ export default function AttentionCard() {
       kind: t('attention.kinds.down'),
       title: h.domain,
       detail: [t(`attention.reasons.${h.reason}`), h.backend, t('attention.since', { time: when(h.since) })].filter(Boolean).join(' · '),
-      to: `/proxy-hosts?q=${encodeURIComponent(h.domain)}`,
+      to: `/proxy-hosts/${h.proxy_host_id}`,
     })),
     ...(data.backup_failed
       ? [{ key: 'backup', tone: 'danger' as const, kind: t('attention.kinds.backup'), title: t('attention.backupFailed'), detail: when(data.backup_failed), to: '/settings/backups' }]

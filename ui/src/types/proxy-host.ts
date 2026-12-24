@@ -2,6 +2,22 @@ export type ProxyType = 'http' | 'stream'
 export type ForwardScheme = 'http' | 'https' | 'tcp' | 'udp'
 export type StreamProtocol = 'tcp' | 'udp'
 
+/** How the HTTPS of a web host stands. Absent while it is off. */
+export interface HostHTTPS {
+  /** waiting and failed: the site answers over HTTP. */
+  state: 'active' | 'waiting' | 'failed'
+  expires_at?: string
+  self_signed?: boolean
+  /** From Let's Encrypt's test service: browsers warn. */
+  test?: boolean
+  /** Why it failed; dns_missing also while it waits for the name to appear in DNS. */
+  code?: string
+  message?: string
+  next_retry?: string
+  /** Whether HTTP is sent to HTTPS is decided when the certificate arrives. */
+  redirect_pending?: boolean
+}
+
 export interface ProxyHost {
   id: string
   proxy_type: ProxyType
@@ -25,6 +41,7 @@ export interface ProxyHost {
   ssl_http2: boolean
   ssl_http3: boolean
   certificate_id?: string
+  https?: HostHTTPS
   allow_websocket_upgrade: boolean
   cache_enabled: boolean
   cache_static_only: boolean
@@ -114,6 +131,31 @@ export interface CreateProxyHostRequest {
   ddns_provider_id?: string
   ddns_proxied?: boolean
   enabled?: boolean
+  /** The host gets HTTPS by itself; not together with ssl_enabled or certificate_id. */
+  auto_https?: boolean
+}
+
+/** How a host with given names would get HTTPS. */
+export interface HTTPSPlan {
+  method: 'existing' | 'web' | 'dns' | 'self_signed' | 'none'
+  reason?: 'not_public' | 'needs_dns_provider' | 'private_address' | 'needs_permission'
+  certificate?: { id: string; name: string; expires_at?: string }
+  dns_provider?: { id: string; name: string }
+  tunnel?: boolean
+  staging?: boolean
+}
+
+/** What creating a web host would meet. */
+export interface ProxyHostPrecheck {
+  names: Array<{
+    name: string
+    valid: boolean
+    taken_by?: { kind: 'proxy' | 'redirect'; id: string }
+    /** False when public DNS has no address for the name; absent when unknown. */
+    resolves?: boolean
+  }>
+  https?: HTTPSPlan
+  backend?: { scheme: 'http' | 'https'; host: string; port: number; valid: boolean; answers: boolean }
 }
 
 export interface UpdateProxyHostRequest {

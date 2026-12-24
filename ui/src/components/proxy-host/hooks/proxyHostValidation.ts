@@ -1,5 +1,5 @@
 import type { CreateProxyHostRequest } from '../../../types/proxy-host'
-import type { FormErrors, TabType } from '../types'
+import type { CertMode, FormErrors, TabType } from '../types'
 
 const ipv4AddressPattern =
   /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/
@@ -19,7 +19,7 @@ function isValidStreamListenHost(host: string | undefined): boolean {
 export interface ProxyHostValidationInput {
   formData: CreateProxyHostRequest
   portInput: string
-  certMode: 'select' | 'create'
+  certMode: CertMode
   /**
    * i18n translator scoped to the `proxyHost` namespace.
    * Accepting a callable keeps this module free of any React dependency.

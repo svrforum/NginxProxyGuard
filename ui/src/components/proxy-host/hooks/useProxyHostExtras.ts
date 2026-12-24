@@ -5,6 +5,14 @@ import { api } from '../../../api/client'
 import type { CreateBotFilterRequest } from '../../../types/security'
 import type { BotFilterState, GeoDataState } from '../types'
 
+/** What blocks requests from cloud providers on a host. */
+export interface CloudState {
+  blocked_providers: string[]
+  challenge_mode: boolean
+  allow_search_bots: boolean
+  cloud_disable_global: boolean
+}
+
 /**
  * Maps the UI-only `disableGlobal` tri-state flag onto the API's
  * `disable_global` field and drops the UI-only key. Mirrors how the geo
@@ -19,226 +27,88 @@ function asError(err: unknown): Error {
   return err instanceof Error ? err : new Error(String(err))
 }
 
-/**
- * Why the geo restriction was not saved (#320): the domain limits answer 400,
- * so the form shows it rather than report success. Undefined when it was saved
- * or not sent.
- */
-interface GeoSaveResult {
-  geoError?: Error
-}
-
-/** Arguments required by {@link ProxyHostExtras.saveExtrasForCreate}. */
-interface SaveExtrasCreateArgs {
+interface SaveExtrasArgs {
   hostId: string
-  botFilterData: BotFilterState
-  geoData: GeoDataState
-  blockedCloudProviders: string[]
-  cloudProviderChallengeMode: boolean
-  cloudProviderAllowSearchBots: boolean
-  cloudDisableGlobal: boolean
-}
-
-/** Arguments required by {@link ProxyHostExtras.saveExtrasForUpdate}. */
-interface SaveExtrasUpdateArgs extends SaveExtrasCreateArgs {
+  /** Left out: unchanged, and not sent. */
+  botFilter?: BotFilterState
+  geo?: GeoDataState
+  cloud?: CloudState
   /**
-   * The pre-existing geo restriction for this host. We use this to
-   * decide whether to DELETE the restriction when the user has cleared
-   * all geo settings (vs. a host that never had one).
+   * The geo restriction as stored: cleared settings delete the record of a
+   * host that has one, and there is nothing to delete for one that never did.
    */
   existingGeoRestriction: Awaited<ReturnType<typeof getGeoRestriction>> | null | undefined
 }
 
+/** What could not be saved, by setting. */
+export interface ExtrasErrors {
+  botFilter?: Error
+  geo?: Error
+  cloud?: Error
+}
+
 /**
- * Hook that exposes two methods for saving the "extras" (bot filter,
- * geo restriction, cloud provider blocking). Each extra is saved with
- * `skip_reload=true` so the caller can issue a single nginx config
- * regenerate after all extras are applied.
- *
- * Behavior differs between create (only save what's enabled) and update
- * (always save all three, including delete-on-unset for geo).
+ * Saves the settings of a host that have endpoints of their own: bot filter,
+ * country rules and cloud providers. Each with `skip_reload=true`, so that the
+ * caller regenerates the config once for all of them.
  */
 export function useProxyHostExtras() {
   const queryClient = useQueryClient()
 
-  /**
-   * For the CREATE flow: a freshly-created host has no prior settings,
-   * so we only need to issue API calls for the extras that are actually
-   * set. Errors do NOT abort the flow — the primary host is already
-   * created, losing a bot filter write is recoverable. They are logged,
-   * except the geo restriction's, which is returned (#320).
-   *
-   * Runs all applicable calls in parallel.
-   *
-   * @returns savedAny: at least one extra was sent (so the caller
-   *          knows it needs to regenerate the nginx config afterwards).
-   */
-  async function saveExtrasForCreate({
-    hostId,
-    botFilterData,
-    geoData,
-    blockedCloudProviders,
-    cloudProviderChallengeMode,
-    cloudProviderAllowSearchBots,
-    cloudDisableGlobal,
-  }: SaveExtrasCreateArgs): Promise<GeoSaveResult & { savedAny: boolean }> {
-    const promises: Promise<unknown>[] = []
-    let geoError: Error | undefined
-
-    if (
-      botFilterData.enabled ||
-      botFilterData.custom_blocked_agents ||
-      botFilterData.custom_allowed_agents ||
-      botFilterData.disableGlobal === true
-    ) {
-      promises.push(
-        updateBotFilter(hostId, botFilterPayload(botFilterData), true).catch((err) =>
-          console.error('Failed to save bot filter:', err),
-        ),
+  async function saveGeo(hostId: string, geo: GeoDataState, existing: SaveExtrasArgs['existingGeoRestriction']) {
+    const blocks = geo.enabled && geo.countries.length > 0
+    // Domains alone keep the record too: deleting it deletes them (#320).
+    const allows = (geo.allowed_ips?.length ?? 0) > 0 || (geo.allowed_hostnames?.length ?? 0) > 0
+    if (blocks || allows || geo.disableGlobal === true) {
+      // A record for the host's own rules, its priority list, or an explicit
+      // "off here". Without it the host follows the default for all hosts, so
+      // "off" has to be stored.
+      await setGeoRestriction(
+        hostId,
+        {
+          mode: geo.mode,
+          countries: geo.countries,
+          allowed_ips: geo.allowed_ips,
+          // Left out until the record is read, which keeps the stored domains.
+          allowed_hostnames: geo.allowed_hostnames,
+          allow_private_ips: geo.allow_private_ips,
+          allow_search_bots: geo.allow_search_bots,
+          enabled: blocks,
+          challenge_mode: geo.challenge_mode,
+          disable_global: geo.disableGlobal === true,
+        },
+        true,
       )
+    } else if (existing?.id) {
+      // A host without a record reads back as defaults without an id.
+      await deleteGeoRestriction(hostId, true)
     }
-
-    if (
-      (geoData.enabled && geoData.countries.length > 0) ||
-      (geoData.allowed_ips?.length ?? 0) > 0 ||
-      (geoData.allowed_hostnames?.length ?? 0) > 0 ||
-      geoData.disableGlobal === true
-    ) {
-      promises.push(
-        setGeoRestriction(
-          hostId,
-          {
-            mode: geoData.mode,
-            countries: geoData.countries,
-            allowed_ips: geoData.allowed_ips,
-            allowed_hostnames: geoData.allowed_hostnames,
-            allow_private_ips: geoData.allow_private_ips,
-            allow_search_bots: geoData.allow_search_bots,
-            enabled: geoData.enabled && geoData.countries.length > 0,
-            challenge_mode: geoData.challenge_mode,
-            disable_global: geoData.disableGlobal === true,
-          },
-          true,
-        ).catch((err) => {
-          geoError = asError(err)
-        }),
-      )
-    }
-
-    if (
-      blockedCloudProviders.length > 0 ||
-      cloudProviderChallengeMode ||
-      cloudProviderAllowSearchBots ||
-      cloudDisableGlobal
-    ) {
-      promises.push(
-        api
-          .put(`/api/v1/proxy-hosts/${hostId}/blocked-cloud-providers?skip_reload=true`, {
-            blocked_providers: blockedCloudProviders,
-            challenge_mode: cloudProviderChallengeMode,
-            allow_search_bots: cloudProviderAllowSearchBots,
-            cloud_disable_global: cloudDisableGlobal,
-          })
-          .catch((err) => console.error('Failed to save blocked cloud providers:', err)),
-      )
-    }
-
-    if (promises.length === 0) return { savedAny: false }
-    await Promise.all(promises)
-    return { savedAny: true, geoError }
   }
 
-  /**
-   * For the UPDATE flow: always save all three extras in parallel. Geo
-   * restriction DELETEs when the user has cleared both country blocking
-   * and priority-allow IPs (but only if a record previously existed).
-   *
-   * Errors per-extra are not thrown — mirrors the original hook which
-   * rejected only on nginx regenerate failure (handled by caller). The
-   * bot filter's and the cloud providers' are logged; the geo
-   * restriction's is returned (#320).
-   */
-  async function saveExtrasForUpdate({
-    hostId,
-    botFilterData,
-    geoData,
-    blockedCloudProviders,
-    cloudProviderChallengeMode,
-    cloudProviderAllowSearchBots,
-    cloudDisableGlobal,
-    existingGeoRestriction,
-  }: SaveExtrasUpdateArgs): Promise<GeoSaveResult> {
-    let geoError: Error | undefined
-    const promises = [
-      // Bot filter (skip reload)
-      updateBotFilter(hostId, botFilterPayload(botFilterData), true)
+  async function saveExtras({ hostId, botFilter, geo, cloud, existingGeoRestriction }: SaveExtrasArgs): Promise<ExtrasErrors> {
+    const errors: ExtrasErrors = {}
+    if (botFilter) {
+      await updateBotFilter(hostId, botFilterPayload(botFilter), true)
         .then(() => queryClient.invalidateQueries({ queryKey: ['botFilter', hostId] }))
-        .catch((err) => console.error('Failed to save bot filter:', err)),
-
-      // Geo restriction (skip reload)
-      (async () => {
-        try {
-          const hasGeoBlocking = geoData.enabled && geoData.countries.length > 0
-          const hasPriorityAllowIPs = (geoData.allowed_ips?.length ?? 0) > 0
-          // Domains alone keep the record too: deleting it deletes them (#320).
-          const hasPriorityAllowDomains = (geoData.allowed_hostnames?.length ?? 0) > 0
-          const isDisableGlobal = geoData.disableGlobal === true
-
-          if (hasGeoBlocking || hasPriorityAllowIPs || hasPriorityAllowDomains || isDisableGlobal) {
-            // Persist a record for override (hasGeoBlocking), priority-allow
-            // IPs or domains, or an explicit "disable global" opt-out.
-            // Deleting instead would fall back to inherit, so "disable" must
-            // be stored.
-            await setGeoRestriction(
-              hostId,
-              {
-                mode: geoData.mode,
-                countries: geoData.countries,
-                allowed_ips: geoData.allowed_ips,
-                // Left out until the record is read, which keeps the stored domains.
-                allowed_hostnames: geoData.allowed_hostnames,
-                allow_private_ips: geoData.allow_private_ips,
-                allow_search_bots: geoData.allow_search_bots,
-                enabled: hasGeoBlocking,
-                challenge_mode: geoData.challenge_mode,
-                disable_global: isDisableGlobal,
-              },
-              true,
-            )
-          } else if (existingGeoRestriction?.id) {
-            // Inherit: no local geo, no opt-out → drop the record so the host
-            // falls back to the global default. A host without a record reads
-            // back as defaults without an id: nothing to delete.
-            await deleteGeoRestriction(hostId, true)
-          }
-          queryClient.invalidateQueries({ queryKey: ['geoRestriction', hostId] })
-        } catch (err) {
-          geoError = asError(err)
-        }
-      })(),
-
-      // Blocked cloud providers (skip reload)
-      api
-        .put(`/api/v1/proxy-hosts/${hostId}/blocked-cloud-providers?skip_reload=true`, {
-          blocked_providers: blockedCloudProviders,
-          challenge_mode: cloudProviderChallengeMode,
-          allow_search_bots: cloudProviderAllowSearchBots,
-          cloud_disable_global: cloudDisableGlobal,
-        })
-        .then(() =>
-          queryClient.invalidateQueries({ queryKey: ['blockedCloudProviders', hostId] }),
-        )
-        .catch((err) => console.error('Failed to save blocked cloud providers:', err)),
-    ]
-
-    await Promise.all(promises)
-    return { geoError }
+        .catch((err) => { errors.botFilter = asError(err) })
+    }
+    // The country rules and the cloud providers share a database row: one after
+    // the other, or the second writes back what the first has just changed.
+    if (geo) {
+      await saveGeo(hostId, geo, existingGeoRestriction)
+        .then(() => queryClient.invalidateQueries({ queryKey: ['geoRestriction', hostId] }))
+        .catch((err) => { errors.geo = asError(err) })
+    }
+    if (cloud) {
+      await api
+        .put(`/api/v1/proxy-hosts/${hostId}/blocked-cloud-providers?skip_reload=true`, cloud)
+        .then(() => queryClient.invalidateQueries({ queryKey: ['blockedCloudProviders', hostId] }))
+        .catch((err) => { errors.cloud = asError(err) })
+    }
+    return errors
   }
 
-  return {
-    saveExtrasForCreate,
-    saveExtrasForUpdate,
-  }
+  return { saveExtras }
 }
 
 /** Public return type, inferred. */

@@ -14,7 +14,10 @@
       "additionalDesc": "Saving bot filter, GeoIP and other settings...",
       "complete": "Complete",
       "completeDesc": "Proxy host saved successfully!"
-    }
+    },
+    "botFilterNotSaved": "Everything else was saved, but not the bot settings: {{detail}}",
+    "cloudNotSaved": "Everything else was saved, but not the cloud blocking: {{detail}}",
+    "httpsNotSaved": "Everything else was saved, but HTTPS could not be turned on: {{detail}}"
   },
   "list": {
     "title": "Proxy Hosts",
@@ -233,7 +236,12 @@
       "progressRequest": "Requesting the certificate...",
       "progressWaiting": "Waiting for the certificate...",
       "progressIssuing": "Issuing the certificate... ({{seconds}}s)",
-      "certificateTimeout": "The certificate was not issued within 2 minutes. Check its status under Certificates."
+      "certificateTimeout": "The certificate was not issued within 2 minutes. Check its status under Certificates.",
+      "automatic": "Automatic",
+      "automaticOnItsWay": "NPG gets the certificate. Its progress is shown above.",
+      "uncovered": "This certificate does not include {{names}}. Browsers warn on those names.",
+      "forceHttpsLater": "Once the certificate is there, NPG decides whether to send HTTP visitors to HTTPS.",
+      "forceHttpsProxy": "Sends HTTP visitors to HTTPS. If a proxy like Cloudflare is in front, check that its SSL mode is Full before turning this on."
     },
     "security": {
       "priorityAllowIPs": {
@@ -936,5 +944,121 @@
     "removeProviderHint": "Checked deletes the live DNS records at the provider too. Unchecked removes them from NPG only and leaves the public DNS records in place.",
     "providerCannotDelete": "This DNS provider does not support deleting records. They are removed from NPG only — delete them in the provider console yourself.",
     "providerUnknown": "The DNS provider list could not be loaded, so provider-side deletion cannot be offered. The records are removed from NPG only."
+  },
+  "add": {
+    "title": "Add host",
+    "cloneTitle": "Clone host",
+    "cloneFrom": "Copies the settings of {{name}}, except maintenance mode.",
+    "kind": "Kind",
+    "web": "Website",
+    "port": "TCP/UDP",
+    "domain": {
+      "label": "Domain",
+      "hint": "Separate several with commas."
+    },
+    "backend": {
+      "label": "Backend address",
+      "hint": "The IP and port your service runs on.",
+      "checking": "Checking.",
+      "answers": "It answers.",
+      "answersHttps": "This port speaks HTTPS. NPG will connect with https://.",
+      "silent": "No answer right now. If the address is right, you can add it anyway.",
+      "container": "Connects to the Docker container {{name}} and follows it when its IP changes."
+    },
+    "httpsOff": "Opens over HTTP only. You can turn HTTPS on later in the host's settings.",
+    "httpsIdle": "NPG finds a certificate or gets a new one.",
+    "overHttp": "The host is added over HTTP.",
+    "plan": {
+      "existing": "Uses your certificate ({{name}}, valid until {{date}}). The site opens over HTTPS at once.",
+      "existingNoDate": "Uses your certificate ({{name}}). The site opens over HTTPS at once.",
+      "existingUnnamed": "Uses a certificate that is already there. The site opens over HTTPS at once.",
+      "web": "Gets a new certificate. The site opens over HTTP until it is ready, then switches to HTTPS.",
+      "dns": "Gets a certificate by checking the domain at {{provider}}. This can take a few minutes.",
+      "tunnel": "You use Cloudflare Tunnel, so visitors see Cloudflare's certificate. NPG makes a self-signed one for its own side.",
+      "not_public": "This is not a public domain, so no certificate can be issued.",
+      "needs_dns_provider": "A wildcard (*) certificate needs a DNS provider.",
+      "private_address": "This domain points to a private address, so a certificate can only be obtained through a DNS provider.",
+      "needs_permission": "You may not get certificates.",
+      "staging": "This is a test certificate, so browsers will warn. Change it in Settings > SSL/ACME."
+    },
+    "notResolving": "{{name}} has no DNS record yet. Point it at this server's public IP.",
+    "ddns": "Also create the DNS record ({{provider}})",
+    "ddnsHint": "The record follows your public IP when it changes.",
+    "blocking": "The attack check blocks on all hosts, so it blocks on this one from the start.",
+    "stream": {
+      "name": "Name",
+      "protocol": "Protocol",
+      "port": "Incoming port",
+      "note": "Only IP bans apply to TCP/UDP."
+    },
+    "submit": "Add",
+    "setUpFirst": "Set up first",
+    "setUpFirstHint": "Creates the host switched off and opens its settings.",
+    "done": "{{name}} has been added",
+    "another": "Add another",
+    "settings": "Open settings",
+    "open": "Open site",
+    "openOwner": "Open",
+    "ready": {
+      "backend": "The backend answers.",
+      "backendSilent": "The backend does not answer yet.",
+      "backendSilentDetail": "Check the address and port, and that the service is running.",
+      "http": "It opens over HTTP.",
+      "httpDetail": "You can turn HTTPS on in the host's settings.",
+      "refused": "Saved, but nginx did not take the new configuration.",
+      "noPassword": "Do not enter a password on this site until HTTPS is ready.",
+      "atHome": "If it fails only at home, it may be your router. Try mobile data."
+    },
+    "error": {
+      "domainRequired": "Enter a domain.",
+      "domain": "Not a domain name: {{name}}",
+      "taken": "{{name}} is already in use.",
+      "redirect": "{{name}} is used by a redirect.",
+      "required": "Enter the backend address.",
+      "path": "Enter an IP or name and a port only. A path (/...) does not belong here.",
+      "invalid": "Not an address. Example: 192.168.0.10:3000",
+      "port": "The port is between 1 and 65535.",
+      "name": "Enter a name.",
+      "backendPort": "Add the backend's port. Example: 192.168.0.10:25565",
+      "container": "No running Docker container named {{name}} was found."
+    }
+  },
+  "https": {
+    "active": "Opens over HTTPS.",
+    "until": "The certificate is valid until {{date}}.",
+    "test": "This is a test certificate, so browsers warn.",
+    "selfSigned": "The certificate is self-signed, so browsers warn when they connect directly.",
+    "waiting": "HTTPS is on its way.",
+    "waitingDetail": "It usually takes under a minute and goes on when you close this. Until then the site opens over HTTP.",
+    "waitingDns": "Waiting for the domain's DNS record. Point it at this server's public IP and it goes on.",
+    "failed": "HTTPS could not be turned on. The site opens over HTTP for now.",
+    "nextTry": "NPG tries again at {{time}}.",
+    "retry": "Try again",
+    "throughDns": "Check it at {{provider}} instead",
+    "throughDnsAny": "Use a DNS provider",
+    "details": "Details",
+    "badge": {
+      "waiting": "HTTPS pending",
+      "failed": "HTTPS failed"
+    },
+    "cause": {
+      "dns_missing": "This domain has no DNS record. Point it at this server's public IP.",
+      "unreachable": "Port 80 of this server could not be reached from outside. Check the port forwarding on your router. If you cannot open port 80, use a DNS provider.",
+      "wrong_server": "The domain points to another server, or a proxy in front does not pass the check on. Check its DNS.",
+      "blocked": "The server behind this domain blocked the certificate authority (403). Check the blocklists and banned IPs.",
+      "front_https": "A proxy in front sends HTTP to HTTPS, so the check cannot finish. Use a DNS provider.",
+      "caa": "The CAA record of the domain does not allow Let's Encrypt.",
+      "dns_provider": "The record could not be written at the DNS provider. Check its token and permissions.",
+      "private_address": "The domain points to a private address. Use a DNS provider, or point it at a public IP.",
+      "rate_limited": "The certificate authority is not taking requests for now.",
+      "not_allowed": "The certificate authority does not issue certificates for this domain.",
+      "authority_unreachable": "The certificate authority could not be reached. Check this server's internet connection and DNS.",
+      "no_certificate": "No certificate is connected to this host.",
+      "other": "The certificate could not be obtained."
+    }
+  },
+  "open": {
+    "failed": "The host could not be opened",
+    "failedDetail": "It was deleted, or the server cannot be reached right now."
   }
 }

@@ -13,6 +13,7 @@ function useDebouncedSave<T>(
   enabled: boolean
 ) {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingRef = useRef<{ data: T } | null>(null)
   const initializedRef = useRef(false)
   const prevDataRef = useRef<string>('')
   // saveFn changes identity on every render (it closes over a mutation). As an
@@ -44,7 +45,9 @@ function useDebouncedSave<T>(
       clearTimeout(timeoutRef.current)
     }
 
+    pendingRef.current = { data }
     timeoutRef.current = setTimeout(() => {
+      pendingRef.current = null
       saveFnRef.current(data)
     }, delay)
 
@@ -54,6 +57,12 @@ function useDebouncedSave<T>(
       }
     }
   }, [data, delay, enabled])
+
+  // Leaving the tab before the timer runs saves what is waiting.
+  useEffect(() => () => {
+    if (pendingRef.current) saveFnRef.current(pendingRef.current.data)
+    pendingRef.current = null
+  }, [])
 }
 import type {
   CreateRateLimitRequest,

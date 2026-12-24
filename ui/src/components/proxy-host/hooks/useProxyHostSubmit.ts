@@ -1,20 +1,17 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import {
-  createProxyHost,
-  regenerateHostConfig,
-  updateProxyHost,
-} from '../../../api/proxy-hosts'
-import { ApiError, isNginxReloadRefusal } from '../../../api/client'
-import type { CreateProxyHostRequest, ProxyHost } from '../../../types/proxy-host'
+import { enableHostHTTPS, regenerateHostConfig, updateProxyHost } from '../../../api/proxy-hosts'
+import { ApiError } from '../../../api/client'
+import type { CreateProxyHostRequest, ProxyHost, UpdateProxyHostRequest } from '../../../types/proxy-host'
 import { isFormValid, normalizeDomains, validateProxyHostForm } from './proxyHostValidation'
 import { allowedAgentsSaveIssue } from '../tabs/security/allowedAgents'
 import { dnsNamesErrorsOf, type DnsNamesError } from '../../common/dns/dnsListField'
 import type { ProxyHostCertificate } from './useProxyHostCertificate'
 import type { ProxyHostExtras } from './useProxyHostExtras'
 import type { ProxyHostFormStateResult } from './useProxyHostFormState'
-import { announceHostAction, hostLabel, type HostActionEvent } from '../../proxy-host-list/hostActionStatus'
+import { hostChanges } from './hostChanges'
+import { hostHttpsKey } from '../../../hooks/useHostHttps'
 
 /** Save progress modal state. */
 export interface SaveProgressState {
@@ -22,22 +19,15 @@ export interface SaveProgressState {
   currentStep: number
   error: string | null
   errorDetails: string | null
-  /**
-   * Set when the host is saved but nginx refused to load it (409
-   * nginx_reload_rejected), or a create's geo restriction was not saved
-   * (#320): the modal stays open on the warning, and closing it closes the
-   * form, since the host exists.
-   */
-  warning?: string | null
-  warningDetails?: string | null
 }
 
 interface UseProxyHostSubmitArgs {
-  host: ProxyHost | null | undefined
+  host: ProxyHost
   state: ProxyHostFormStateResult
   cert: ProxyHostCertificate
   extras: ProxyHostExtras
-  onClose: () => void
+  /** Everything is saved and applied. */
+  onSaved: () => void
 }
 
 /** Request fields only a stream (TCP/UDP) host uses. */
@@ -66,21 +56,21 @@ const INITIAL_PROGRESS: SaveProgressState = {
  *
  *  1. Validation (fail → early return)
  *  2. Cert create + poll (when SSL on and certMode === 'create')
- *  3. POST / PUT the proxy host itself
- *  4. Fan-out additional settings saves (bot/geo/cloud w/ skip_reload=true)
+ *  3. PUT the host's fields that changed
+ *  4. Save the bot, country and cloud settings that changed (skip_reload=true)
  *  5. Single nginx config regenerate
- *  6. Close modal + invalidate queries
+ *  6. Get HTTPS for a host that asked for it by itself
+ *  7. Report, invalidate queries
  */
 export function useProxyHostSubmit({
   host,
   state,
   cert,
   extras,
-  onClose,
+  onSaved,
 }: UseProxyHostSubmitArgs) {
   const queryClient = useQueryClient()
   const { t } = useTranslation('proxyHost')
-  const isEditing = !!host
   const isStreamMode = state.formData.proxy_type === 'stream'
 
   const [saveProgress, setSaveProgress] = useState<SaveProgressState>(INITIAL_PROGRESS)
@@ -93,15 +83,11 @@ export function useProxyHostSubmit({
   // DDNS record menu does. (#219)
   const [ddnsConfirmOpen, setDdnsConfirmOpen] = useState(false)
 
-  /**
-   * Helper to close the progress modal after a short delay. The list behind
-   * then says what was saved (and brings a new host's row into view).
-   */
-  function closeProgressWithDelay(done: HostActionEvent, delay = 800) {
+  /** Closes the progress modal after a moment, and reports. */
+  function closeProgressWithDelay(delay = 800) {
     setTimeout(() => {
       setSaveProgress(INITIAL_PROGRESS)
-      onClose()
-      announceHostAction(done)
+      onSaved()
     }, delay)
   }
 
@@ -117,107 +103,13 @@ export function useProxyHostSubmit({
     }
   }
 
-  /**
-   * Steps 1-2 of a create, once the host is saved: the form's other settings,
-   * the regenerate that applies them, and closing. refusal is the 409 the
-   * create answered when nginx refused to load the saved host: the rest still
-   * runs, and the refusal is shown as a warning at the end.
-   */
-  async function finishCreate(hostId: string, proxyType: string | undefined, name: string, refusal?: ApiError) {
-    // Step 1: Additional settings
-    setSaveProgress((prev) => ({ ...prev, currentStep: 1 }))
-
-    const { savedAny, geoError } = proxyType === 'stream'
-      ? { savedAny: false, geoError: undefined }
-      : await extras.saveExtrasForCreate({
-        hostId,
-        botFilterData: state.botFilterData,
-        geoData: state.geoData,
-        blockedCloudProviders: state.blockedCloudProviders,
-        cloudProviderChallengeMode: state.cloudProviderChallengeMode,
-        cloudProviderAllowSearchBots: state.cloudProviderAllowSearchBots,
-        cloudDisableGlobal: state.cloudDisableGlobal,
-      })
-
-    let warning = refusal
-    if (savedAny) {
-      // Regenerate config for this specific host to apply additional settings
-      try {
-        await regenerateHostConfig(hostId)
-      } catch (err) {
-        // nginx refusing this one too leaves the settings saved as well.
-        if (!isNginxReloadRefusal(err)) {
-          if (refusal) queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
-          setSaveProgress((prev) => ({
-            ...prev,
-            ...errorToProgress(err, 'Failed to apply nginx config'),
-          }))
-          return
-        }
-        warning = err
-      }
-    }
-
-    // Step 2: Complete
-    queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
-    // The form is the only place a brand-new tag is typed, so the group
-    // panel's buckets go stale here unless it is invalidated too.
-    queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
-    if (geoError) {
-      // The host is live without the geo restriction it was created with, and
-      // Create again would only answer that the domain exists: say what was
-      // not saved. Closing it closes the form, as for the warning below (#320).
-      const reload = warning ? [t('saveProgress.reloadRejected'), warning.message, warning.details] : []
-      setSaveProgress((prev) => ({
-        ...prev,
-        currentStep: 1,
-        warning: t('saveProgress.geoNotSavedOnCreate', { detail: geoError.message }),
-        warningDetails: reload.filter(Boolean).join('\n\n') || null,
-      }))
-      return
-    }
-    if (warning) {
-      const warningDetails = [warning.message, warning.details].filter(Boolean).join('\n\n')
-      setSaveProgress((prev) => ({ ...prev, currentStep: 2, warning: t('saveProgress.reloadRejected'), warningDetails }))
-      return
-    }
-    setSaveProgress((prev) => ({ ...prev, currentStep: 2 }))
-    closeProgressWithDelay({ action: 'created', name, hostId })
-  }
-
-  // ───── Create mutation ──────────────────────────────────────────────
-  const createMutation = useMutation({
-    mutationFn: createProxyHost,
-    onMutate: () => {
-      // Step 0: Server processing (DB + config + test + reload)
-      setSaveProgress((prev) => ({ ...prev, currentStep: 0 }))
-    },
-    onSuccess: (newHost) => finishCreate(newHost.id, newHost.proxy_type, hostLabel(newHost)),
-    onError: async (error, data) => {
-      // Saved, but nginx refused to load it: finish the create with the
-      // saved host's id. A retry would answer that the domain exists.
-      if (isNginxReloadRefusal(error) && error.id) {
-        await finishCreate(error.id, data.proxy_type, hostLabel(data), error)
-        return
-      }
-      setSaveProgress((prev) => ({
-        ...prev,
-        ...errorToProgress(error, 'Failed to create proxy host'),
-      }))
-    },
-  })
-
   // ───── Update mutation ──────────────────────────────────────────────
-  const updateMutation = useMutation({
-    mutationFn: ({
-      id,
-      data,
-      ddnsRemoveProvider,
-    }: {
-      id: string
-      data: CreateProxyHostRequest
-      ddnsRemoveProvider?: boolean
-    }) => updateProxyHost(id, data, true, ddnsRemoveProvider),
+  const mutation = useMutation({
+    mutationFn: async ({ data, ddnsRemoveProvider, getHTTPS }: { data: UpdateProxyHostRequest; ddnsRemoveProvider?: boolean; getHTTPS: boolean }) => {
+      if (Object.keys(data).length === 0) return
+      const saved = await updateProxyHost(host.id, data, true, ddnsRemoveProvider)
+      state.markSaved(saved, getHTTPS ? { ssl_enabled: true } : undefined)
+    },
     onMutate: () => {
       // Step 0: Server processing (DB save, nginx deferred to regenerate)
       setSaveProgress((prev) => ({ ...prev, currentStep: 0 }))
@@ -225,26 +117,14 @@ export function useProxyHostSubmit({
     onSuccess: async (_, variables) => {
       // Step 1: Additional settings
       setSaveProgress((prev) => ({ ...prev, currentStep: 1 }))
-
-      let geoError: Error | undefined
-      if (variables.data.proxy_type !== 'stream') {
-        const result = await extras.saveExtrasForUpdate({
-          hostId: variables.id,
-          botFilterData: state.botFilterData,
-          geoData: state.geoData,
-          blockedCloudProviders: state.blockedCloudProviders,
-          cloudProviderChallengeMode: state.cloudProviderChallengeMode,
-          cloudProviderAllowSearchBots: state.cloudProviderAllowSearchBots,
-          cloudDisableGlobal: state.cloudDisableGlobal,
-          existingGeoRestriction: state.existingGeoRestriction,
-        })
-        geoError = result.geoError
-        if (geoError) setGeoNameErrors(dnsNamesErrorsOf(geoError, 'allowed_hostnames', state.geoData.allowed_hostnames))
-      }
+      const failed = variables.data.proxy_type === 'stream' || isStreamMode
+        ? {}
+        : await extras.saveExtras({ hostId: host.id, ...state.changedExtras, existingGeoRestriction: state.existingGeoRestriction })
+      if (failed.geo) setGeoNameErrors(dnsNamesErrorsOf(failed.geo, 'allowed_hostnames', state.geoData.allowed_hostnames))
 
       // Single nginx config generation + test + reload (all settings applied at once)
       try {
-        await regenerateHostConfig(variables.id)
+        await regenerateHostConfig(host.id)
       } catch (err) {
         setSaveProgress((prev) => ({
           ...prev,
@@ -252,24 +132,37 @@ export function useProxyHostSubmit({
         }))
         return
       }
+      let httpsError: unknown
+      if (variables.getHTTPS) {
+        await enableHostHTTPS(host.id)
+          .then((updated) => state.markSaved(updated))
+          .catch((err) => { httpsError = err })
+      }
+      queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
+      queryClient.invalidateQueries({ queryKey: hostHttpsKey(host.id) })
+      // An edit can add, rename or drop a tag, so the panel's counts move with
+      // it — invalidate the buckets alongside the list.
+      queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
 
-      if (geoError) {
-        // The rest is saved and applied. The form stays open on what the geo
-        // save refused, marked in its priority allow (#320).
-        queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
-        queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
-        const shown = { ...errorToProgress(geoError, ''), error: t('saveProgress.geoNotSaved', { detail: geoError.message }) }
-        setSaveProgress((prev) => ({ ...prev, ...shown }))
+      // The rest is saved and applied. The form stays open on what was refused;
+      // a domain the geo save refused is marked in its priority allow (#320).
+      if (httpsError) {
+        const reason = httpsError instanceof ApiError && httpsError.code ? t(`add.plan.${httpsError.code}`, { defaultValue: '' }) : ''
+        const detail = reason || (httpsError as Error).message
+        state.setErrors({ certificate_id: detail })
+        setSaveProgress((prev) => ({ ...prev, ...errorToProgress(httpsError, ''), error: t('saveProgress.httpsNotSaved', { detail }) }))
+        return
+      }
+      const first = failed.geo ?? failed.botFilter ?? failed.cloud
+      if (first) {
+        const what = failed.geo ? 'geoNotSaved' : failed.botFilter ? 'botFilterNotSaved' : 'cloudNotSaved'
+        setSaveProgress((prev) => ({ ...prev, ...errorToProgress(first, ''), error: t(`saveProgress.${what}`, { detail: first.message }) }))
         return
       }
 
       // Step 2: Complete
       setSaveProgress((prev) => ({ ...prev, currentStep: 2 }))
-      queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
-      // An edit can add, rename or drop a tag, so the panel's counts move with
-      // it — invalidate the buckets alongside the list.
-      queryClient.invalidateQueries({ queryKey: ['proxy-host-groups'] })
-      closeProgressWithDelay({ action: 'saved', name: hostLabel(variables.data) })
+      closeProgressWithDelay()
     },
     onError: (error) => {
       setSaveProgress((prev) => ({
@@ -279,10 +172,8 @@ export function useProxyHostSubmit({
     },
   })
 
-  const mutation = isEditing ? updateMutation : createMutation
-
   /** True when saving would drop this host's managed DDNS records. (#219) */
-  const ddnsOptOut = isEditing && !!host?.ddns_enabled && !state.formData.ddns_enabled
+  const ddnsOptOut = !!state.loaded.ddns_enabled && !state.formData.ddns_enabled
 
   // ───── Submit handler ──────────────────────────────────────────────
   async function handleSubmit(e: React.FormEvent) {
@@ -329,10 +220,9 @@ export function useProxyHostSubmit({
       return
     }
 
-    // The bot filter is saved after the host and a failure there is only
-    // logged, so a 400 for an unusable allowed-agent line would report success
-    // while dropping the whole bot-filter write, mode change included. Check it
-    // here, in any mode, by the server's rule (#313).
+    // The bot filter is saved after the host, so an unusable allowed-agent line
+    // would only be refused once the rest is saved. Check it here, in any mode,
+    // by the server's rule (#313).
     const badAllowed = isStreamMode ? null : allowedAgentsSaveIssue(
       state.botFilterData.custom_allowed_agents || '', state.existingBotFilter?.custom_allowed_agents || '', t)
     if (badAllowed) {
@@ -407,31 +297,25 @@ export function useProxyHostSubmit({
       }
     }
 
-    if (isEditing && host) {
-      // Manual edit of forward_host clears forward_container_name/network in
-      // form state (sets them to undefined). JSON.stringify omits undefined →
-      // backend's pointer-merge treats omitted as "no change", so the reconcile
-      // scheduler keeps overriding the user's manually-typed IP. Send explicit
-      // "" instead so the backend's "*req == "" → clear" semantic fires. Safe
-      // no-op when the host never had a container binding. (#151)
-      data.forward_container_name = data.forward_container_name ?? ''
-      data.forward_container_network = data.forward_container_network ?? ''
-      updateMutation.mutate({ id: host.id, data, ddnsRemoveProvider })
-    } else {
-      createMutation.mutate(data)
+    // HTTPS that NPG gets by itself: asked for once the rest is saved, when it
+    // was just switched on, or when the certificate on its way is for other names.
+    const getHTTPS =
+      !isStreamMode && !!data.ssl_enabled && state.certMode === 'auto' &&
+      (!state.loaded.ssl_enabled || domains.join() !== state.loaded.domain_names.join())
+    if (getHTTPS) {
+      data.ssl_enabled = state.loaded.ssl_enabled
+      data.ssl_force_https = state.loaded.ssl_force_https
+      data.certificate_id = state.loaded.certificate_id
     }
+
+    mutation.mutate({ data: hostChanges(state.loaded, data), ddnsRemoveProvider, getHTTPS })
 
     cert.setCertCreating(false)
   }
 
-  /**
-   * Close the save-progress modal (e.g. when the user dismisses an error).
-   * After a warning the host is saved, so the form closes too.
-   */
+  /** Close the save-progress modal (e.g. when the user dismisses an error). */
   function closeSaveProgress() {
-    const saved = !!saveProgress.warning
     setSaveProgress(INITIAL_PROGRESS)
-    if (saved) onClose()
   }
 
   return {

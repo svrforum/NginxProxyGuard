@@ -1,4 +1,5 @@
 import type { ProxyHost } from '../../../types/proxy-host'
+import { useHostHttps } from '../../../hooks/useHostHttps'
 import { useProxyHostFormState } from './useProxyHostFormState'
 import { useProxyHostCertificate } from './useProxyHostCertificate'
 import { useProxyHostExtras } from './useProxyHostExtras'
@@ -11,16 +12,14 @@ import { useProxyHostSubmit } from './useProxyHostSubmit'
  *  - {@link useProxyHostFormState}  – field values, setters, queries
  *  - {@link useProxyHostCertificate} – cert create + 2s polling
  *  - {@link useProxyHostExtras}     – bot/geo/cloud saves (skip_reload)
- *  - {@link useProxyHostSubmit}     – 6-step orchestrator
- *
- * The public API matches the original monolithic hook so
- * `ProxyHostForm.tsx` does not need to change.
+ *  - {@link useProxyHostSubmit}     – the save, step by step
  */
-export function useProxyHostForm(host: ProxyHost | null | undefined, onClose: () => void) {
-  const state = useProxyHostFormState(host)
+export function useProxyHostForm(host: ProxyHost, onSaved: () => void) {
+  const live = useHostHttps(host)
+  const state = useProxyHostFormState(host, live)
   const cert = useProxyHostCertificate()
   const extras = useProxyHostExtras()
-  const submit = useProxyHostSubmit({ host, state, cert, extras, onClose })
+  const submit = useProxyHostSubmit({ host, state, cert, extras, onSaved })
 
   // Domain list helpers — small inline operations on formData.domain_names
   const addDomain = () => {
@@ -54,9 +53,12 @@ export function useProxyHostForm(host: ProxyHost | null | undefined, onClose: ()
     setPortInput: state.setPortInput,
     errors: state.errors,
     setErrors: state.setErrors,
-    isEditing: state.isEditing,
+    dirty: state.dirty,
+    loaded: state.loaded,
+    live,
 
     // Certificate form + creation
+    mayGetHTTPS: state.mayGetHTTPS,
     certState,
     setCertMode: state.setCertMode,
     setNewCertData: state.setNewCertData,
@@ -96,7 +98,6 @@ export function useProxyHostForm(host: ProxyHost | null | undefined, onClose: ()
     countryCodes: state.countryCodes,
     // The stored geo restriction, for its priority allow domains' state (#320)
     existingGeoRestriction: state.existingGeoRestriction,
-    hydrationVersion: state.hydrationVersion,
 
     // Submit + progress
     mutation: submit.mutation,

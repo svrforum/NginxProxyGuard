@@ -1,9 +1,14 @@
 import { useId } from 'react'
-import type { CreateProxyHostRequest } from '../../../types/proxy-host'
+import { useQuery } from '@tanstack/react-query'
+import { precheckProxyHost } from '../../../api/proxy-hosts'
+import type { CreateProxyHostRequest, ProxyHost } from '../../../types/proxy-host'
 import type { CreateCertificateRequest } from '../../../types/certificate'
-import type { CertificateState } from '../types'
+import type { CertMode, CertificateState } from '../types'
 import { useTranslation } from 'react-i18next'
 import { usePermissions } from '../../../hooks/usePermissions'
+import { certificateCovers, isDomain } from '../../../utils/hostInput'
+import { planText } from '../../add-host/planText'
+import { HttpsStatus } from '../HttpsStatus'
 import { HelpTip } from '../../common/HelpTip'
 import { KeyTypeSelect } from '../../certificate/KeyTypeSelect'
 import {
@@ -31,10 +36,16 @@ interface DNSProvider {
 }
 
 interface SSLTabProps {
+  /** The host with its HTTPS as it stands now. */
+  live: ProxyHost
+  /** What is stored of the fields the form edits. */
+  stored: CreateProxyHostRequest
+  /** The role may have NPG obtain a certificate. */
+  mayGetHTTPS: boolean
   formData: CreateProxyHostRequest
   setFormData: React.Dispatch<React.SetStateAction<CreateProxyHostRequest>>
   certState: CertificateState
-  setCertMode: (mode: 'select' | 'create') => void
+  setCertMode: (mode: CertMode) => void
   setNewCertData: React.Dispatch<React.SetStateAction<CreateCertificateRequest>>
   errors: Record<string, string | undefined>
   availableCerts: Array<{
@@ -53,6 +64,9 @@ interface SSLTabProps {
 }
 
 export function SSLTabContent({
+  live,
+  stored,
+  mayGetHTTPS,
   formData,
   setFormData,
   certState,
@@ -63,12 +77,34 @@ export function SSLTabContent({
   pendingCerts,
   dnsProviders,
 }: SSLTabProps) {
-  const { t } = useTranslation('proxyHost')
+  const { t, i18n } = useTranslation('proxyHost')
   const fid = useId()
+  const active = live.https?.state === 'active'
+  const names = formData.domain_names.map((d) => d.trim()).filter(Boolean)
+  // Asked for on save: NPG has no certificate for this host yet.
+  const toCome = !stored.ssl_enabled || names.join() !== stored.domain_names.join()
   // Without certificate:read the list is not fetched: say so where the choice
   // would be. The host's certificate stays as it is on save.
   const canReadCerts = usePermissions().can('certificate:read')
   const { mode: certMode, data: newCertData, creating: certCreating, error: certError, success: certSuccess, progress: certProgress, elapsedTime: certElapsedTime } = certState
+
+  // The sentence of the add dialog. Asked by names, so an edited domain is planned for.
+  const { data: check } = useQuery({
+    queryKey: ['host-precheck', names.join(' ')],
+    queryFn: () => precheckProxyHost({ domain_names: names }),
+    enabled: !!formData.ssl_enabled && certMode === 'auto' && toCome && names.length > 0 && names.every((n) => isDomain(n.toLowerCase())),
+    staleTime: 20_000,
+    retry: false,
+  })
+  const chosen = availableCerts.find((cert) => cert.id === formData.certificate_id)
+  const uncovered = chosen ? names.filter((name) => !certificateCovers(chosen.domain_names, name)) : []
+  const modes: { value: CertMode; label: string }[] = [
+    // Only while there is no certificate at work: switching to one that is still
+    // to come would take HTTPS away from a site that has it.
+    ...(mayGetHTTPS && !active ? [{ value: 'auto' as const, label: t('form.ssl.automatic') }] : []),
+    { value: 'select', label: t('form.ssl.existingCertificate') },
+    { value: 'create', label: t('form.ssl.createCertificate') },
+  ]
 
   return (
     <>
@@ -94,7 +130,9 @@ export function SSLTabContent({
             }}
           />
         }
-      />
+      >
+        {active && formData.ssl_enabled && <HttpsStatus host={live} />}
+      </Section>
 
       {formData.ssl_enabled && (
         <>
@@ -111,10 +149,7 @@ export function SSLTabContent({
                 size="sm"
                 aria-label={t('form.ssl.certificate')}
                 value={certMode}
-                options={[
-                  { value: 'select', label: t('form.ssl.existingCertificate') },
-                  { value: 'create', label: `+ ${t('form.ssl.createCertificate')}` },
-                ]}
+                options={modes}
                 onChange={(mode) => {
                   setCertMode(mode)
                   if (mode === 'create') {
@@ -131,6 +166,13 @@ export function SSLTabContent({
               <>
                 <Notice>{t('common:noPermission')}</Notice>
                 {errors.certificate_id && <p className="text-caption text-danger">{errors.certificate_id}</p>}
+              </>
+            ) : certMode === 'auto' ? (
+              <>
+                <p aria-live="polite" className="text-sm text-fg-muted">
+                  {!toCome ? t('form.ssl.automaticOnItsWay') : check?.https ? planText(t, check.https, i18n.language) : t('add.httpsIdle')}
+                </p>
+                {errors.certificate_id && <p role="alert" className="text-caption text-danger">{errors.certificate_id}</p>}
               </>
             ) : certMode === 'select' ? (
               <>
@@ -154,6 +196,9 @@ export function SSLTabContent({
                     ))}
                   </Select>
                 </Field>
+                {uncovered.length > 0 && (
+                  <Notice tone="warning">{t('form.ssl.uncovered', { names: uncovered.join(', ') })}</Notice>
+                )}
                 {availableCerts.length === 0 && !pendingCerts.length && (
                   <Notice tone="warning">{t('form.ssl.noCertificate')}</Notice>
                 )}
@@ -315,14 +360,23 @@ export function SSLTabContent({
           {/* SSL Options */}
           <Section>
             <div className="grid gap-4 sm:grid-cols-2">
-              <OptionCheckbox
-                id={`${fid}-force-https`}
-                checked={formData.ssl_force_https ?? false}
-                onChange={(checked) => setFormData((prev) => ({ ...prev, ssl_force_https: checked }))}
-                title={t('form.ssl.forceHttps')}
-                titleExtra={<HelpTip contentKey="help.ssl.forceHttps" />}
-                description={t('form.ssl.forceHttpsDescription')}
-              />
+              {/* NPG decides about the redirect when the first certificate arrives. */}
+              {certMode === 'auto' && !stored.ssl_enabled ? (
+                <p className="text-caption text-fg-subtle">{t('form.ssl.forceHttpsLater')}</p>
+              ) : (
+                <OptionCheckbox
+                  id={`${fid}-force-https`}
+                  checked={formData.ssl_force_https ?? false}
+                  onChange={(checked) => setFormData((prev) => ({ ...prev, ssl_force_https: checked }))}
+                  title={t('form.ssl.forceHttps')}
+                  titleExtra={<HelpTip contentKey="help.ssl.forceHttps" />}
+                  description={
+                    live.https?.redirect_pending ? t('form.ssl.forceHttpsLater')
+                      : active && !stored.ssl_force_https ? t('form.ssl.forceHttpsProxy')
+                        : t('form.ssl.forceHttpsDescription')
+                  }
+                />
+              )}
               <OptionCheckbox
                 id={`${fid}-http2`}
                 checked={formData.ssl_http2 ?? false}

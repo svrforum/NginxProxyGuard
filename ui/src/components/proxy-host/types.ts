@@ -1,17 +1,15 @@
-import type { ProxyHost, CreateProxyHostRequest } from '../../types/proxy-host'
+import type { CreateProxyHostRequest } from '../../types/proxy-host'
 import type { CreateCertificateRequest } from '../../types/certificate'
 import type { CreateBotFilterRequest, CreateURIBlockRequest, URIBlockRule } from '../../types/security'
 import type { CreateGeoRestrictionRequest } from '../../types/access'
 
 export type TabType = 'basic' | 'ssl' | 'security' | 'performance' | 'advanced' | 'protection' | 'upstream'
 
-export interface ProxyHostFormProps {
-  host?: ProxyHost | null
-  onClose: () => void
-}
+/** Where a host's certificate comes from: NPG finds or obtains one, one that is there, or a new one set up by hand. */
+export type CertMode = 'auto' | 'select' | 'create'
 
 export interface CertificateState {
-  mode: 'select' | 'create'
+  mode: CertMode
   data: CreateCertificateRequest
   creating: boolean
   error: string | null
@@ -69,7 +67,7 @@ export interface SSLTabProps {
   formData: CreateProxyHostRequest
   setFormData: React.Dispatch<React.SetStateAction<CreateProxyHostRequest>>
   certState: CertificateState
-  setCertMode: (mode: 'select' | 'create') => void
+  setCertMode: (mode: CertMode) => void
   setNewCertData: React.Dispatch<React.SetStateAction<CreateCertificateRequest>>
   errors: FormErrors
   availableCerts: Array<{

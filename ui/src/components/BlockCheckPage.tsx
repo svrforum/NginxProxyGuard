@@ -50,7 +50,9 @@ const REASON_KEYS: Record<string, string> = {
 const BY_REQUEST = new Set(['waf', 'unrecorded', 'filter_subscription_ua', 'bot_filter', 'exploit_block', 'uri_block', 'rate_limit']);
 
 /** Where the setting behind a reason is changed. */
-function settingPath(kind: string, host: string): string | null {
+function settingPath(kind: string, host: string, hostId?: string): string | null {
+  const onHost = (tab?: string) =>
+    hostId ? `/proxy-hosts/${hostId}${tab ? `?tab=${tab}` : ''}` : `/proxy-hosts?q=${encodeURIComponent(host)}`;
   switch (kind) {
     case 'filter_subscription':
       return '/settings/filter-subscriptions';
@@ -60,9 +62,11 @@ function settingPath(kind: string, host: string): string | null {
     case 'geo_block':
     case 'cloud_provider_block':
     case 'cloud_provider_challenge':
+      return onHost('security');
     case 'maintenance':
+      return onHost('advanced');
     case 'host_disabled':
-      return `/proxy-hosts?q=${encodeURIComponent(host)}`;
+      return onHost();
     default:
       return null;
   }
@@ -264,7 +268,7 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
         <Section title={t('blockCheck.nowTitle')} description={country ? t('blockCheck.subject', { ip, country }) : ip}>
           <ul className="flex flex-col divide-y divide-subtle">
             {data.checks.map((c, i) => (
-              <CheckRow key={c.ban_id ?? `${c.kind}-${i}`} check={c} host={data.host} ip={ip} label={reason(c.kind)} country={country} />
+              <CheckRow key={c.ban_id ?? `${c.kind}-${i}`} check={c} host={data.host} hostId={data.host_id} ip={ip} label={reason(c.kind)} country={country} />
             ))}
           </ul>
         </Section>
@@ -325,7 +329,7 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
   );
 }
 
-function CheckRow({ check, host, ip, label, country }: { check: BlockCheck; host: string; ip: string; label: string; country: string }) {
+function CheckRow({ check, host, hostId, ip, label, country }: { check: BlockCheck; host: string; hostId?: string; ip: string; label: string; country: string }) {
   const { t, i18n } = useTranslation(['waf', 'common']);
   const { can } = usePermissions();
   const confirm = useConfirm();
@@ -367,7 +371,7 @@ function CheckRow({ check, host, ip, label, country }: { check: BlockCheck; host
     }
   })();
 
-  const path = settingPath(check.kind, host);
+  const path = settingPath(check.kind, host, hostId);
   const banID = check.ban_id;
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">

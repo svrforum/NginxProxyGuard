@@ -37,6 +37,11 @@ function destination(host: ProxyHost) {
     : `${host.forward_scheme}://${formatHostPort(host.forward_host, host.forward_port)}`;
 }
 
+/** Visitors can open it over HTTPS: a certificate that is still to come does not count. */
+function hasHTTPS(host: ProxyHost) {
+  return host.ssl_enabled && (!host.https || host.https.state === 'active');
+}
+
 const moreToggle = 'self-start rounded-badge text-caption font-medium text-accent hover:underline';
 
 /** Domains (links that open the site) or, for a stream host, the listener. */
@@ -46,6 +51,7 @@ export function HostNames({ host }: { host: ProxyHost }) {
   const all = host.domain_names ?? [];
   const visible = expanded ? all : all.slice(0, MAX_VISIBLE_DOMAINS);
   const off = !host.enabled;
+  const secure = hasHTTPS(host);
 
   const toggle = all.length > MAX_VISIBLE_DOMAINS && (
     <button type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} className={moreToggle}>
@@ -79,7 +85,7 @@ export function HostNames({ host }: { host: ProxyHost }) {
       {visible.map((domain, i) => (
         <a
           key={`${i}-${domain}`}
-          href={`${host.ssl_enabled ? 'https' : 'http'}://${domain}`}
+          href={`${secure ? 'https' : 'http'}://${domain}`}
           target="_blank"
           rel="noopener noreferrer"
           title={domain}
@@ -89,7 +95,7 @@ export function HostNames({ host }: { host: ProxyHost }) {
             off ? 'text-fg-subtle' : i === 0 ? 'text-fg' : 'text-fg-muted',
           )}
         >
-          {i === 0 && host.ssl_enabled && (
+          {i === 0 && secure && (
             <IconLock size={15} strokeWidth={2.2} className={off ? 'text-fg-subtle' : 'text-success'} />
           )}
           <span className="min-w-0 truncate">{domain}</span>
@@ -212,8 +218,10 @@ function features(host: ProxyHost, t: TFunction<'proxyHost'>, accessListName?: s
   // Blocking and detection-only used to differ only by badge colour; the mode is spelled out.
   const wafMode = waf.mode === 'blocking' ? t('form.waf.modeBlocking') : t('form.waf.modeDetection');
   const list: Feature[] = [];
-  if (host.ssl_enabled) list.push({ label: `SSL${host.ssl_http2 ? '+H2' : ''}${host.ssl_http3 ? '+H3' : ''}`, tab: 'ssl', title: hint });
-  if (host.ssl_http3) list.push({ label: 'QUIC', tab: 'ssl', title: hint });
+  if (hasHTTPS(host)) {
+    list.push({ label: `SSL${host.ssl_http2 ? '+H2' : ''}${host.ssl_http3 ? '+H3' : ''}`, tab: 'ssl', title: hint });
+    if (host.ssl_http3) list.push({ label: 'QUIC', tab: 'ssl', title: hint });
+  }
   if (waf.enabled) list.push({ label: `WAF · ${wafMode}`, tab: 'security', title: t('list.editWaf', { mode: wafMode }) });
   if (host.allow_websocket_upgrade) list.push({ label: 'WS', tab: 'performance', title: hint });
   if (host.cache_enabled) list.push({ label: 'Cache', tab: 'performance', title: hint });
@@ -289,6 +297,20 @@ export function HostState({ host, onEdit, className }: { host: ProxyHost; onEdit
           <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
           {host.enabled ? t('list.status.active') : t('list.status.disabled')}
         </span>
+      )}
+      {(host.https?.state === 'waiting' || host.https?.state === 'failed') && (
+        <button
+          type="button"
+          onClick={() => onEdit(host, 'ssl')}
+          title={t(`https.${host.https.state}`)}
+          data-https={host.https.state}
+          className={cx(
+            'inline-flex h-[22px] items-center gap-[5px] rounded-badge px-2 text-micro whitespace-nowrap hover:underline',
+            host.https.state === 'failed' ? 'bg-danger-subtle text-danger' : 'bg-chip text-fg-muted',
+          )}
+        >
+          {t(`https.badge.${host.https.state}`)}
+        </button>
       )}
       {host.maintenance_enabled && <Badge tone="warning">{t('list.status.maintenance')}</Badge>}
     </div>
