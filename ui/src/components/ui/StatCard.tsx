@@ -22,15 +22,15 @@ const valueTones = {
   danger: 'text-danger',
 } as const;
 
-/** Dashboard tile: label, big tabular number, caption. */
+/** Dashboard tile: label, big tabular number, caption. The colourful theme tints it, unless it has a tone. */
 export function StatCard({ label, value, unit, caption, badge, tone = 'default', className, ...rest }: StatCardProps) {
   return (
-    <Card {...rest} padding="none" className={cx('flex flex-col gap-1.5 px-[22px] py-5', className)}>
+    <Card {...rest} padding="none" className={cx('flex flex-col gap-1.5 px-[22px] py-5', tone === 'default' && 'hue-tile', className)}>
       <div className="flex items-center justify-between gap-2 text-sm leading-[1.4] font-medium text-fg-muted">
         <span className="min-w-0">{label}</span>
         {badge}
       </div>
-      <div className={cx('text-[1.75rem] leading-[1.2] font-bold tracking-[-0.02em] tabular-nums', valueTones[tone])}>
+      <div className={cx('hue-value text-[1.75rem] leading-[1.2] font-bold tracking-[-0.02em] tabular-nums', valueTones[tone])}>
         {value}
         {unit && (
           <small

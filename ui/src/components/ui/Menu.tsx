@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from './cx';
+import { IconCheck } from './icons';
 import { mergeRefs } from './mergeRefs';
 
 interface TriggerProps {
@@ -45,7 +46,7 @@ const GAP = 4;
 const MARGIN = 8;
 
 const enabledItems = (menu: HTMLElement | null) =>
-  Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
+  Array.from(menu?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? []);
 
 /**
  * Popover menu (role="menu"), rendered in a portal so overflow-hidden parents
@@ -204,22 +205,25 @@ export interface MenuItemProps extends Omit<ComponentPropsWithRef<'button'>, 'on
   icon?: ReactNode;
   /** Destructive action: danger text and icon. */
   danger?: boolean;
-  /** Called on click or Enter/Space; the menu then closes. */
+  /** Called on click or Enter/Space; the menu then closes, unless `checked` is set. */
   onSelect?: () => void;
+  /** One of several choices (role="menuitemradio"). The menu stays open, so they can be tried in turn. */
+  checked?: boolean;
 }
 
-export function MenuItem({ icon, danger = false, onSelect, onClick, className, children, ...rest }: MenuItemProps) {
+export function MenuItem({ icon, danger = false, onSelect, checked, onClick, className, children, ...rest }: MenuItemProps) {
   const close = useContext(MenuContext);
   return (
     <button
       {...rest}
       type="button"
-      role="menuitem"
+      role={checked === undefined ? 'menuitem' : 'menuitemradio'}
+      aria-checked={checked}
       tabIndex={-1}
       onClick={(e) => {
         onClick?.(e);
         if (e.defaultPrevented) return;
-        close?.();
+        if (checked === undefined) close?.();
         onSelect?.();
       }}
       className={cx(
@@ -236,6 +240,7 @@ export function MenuItem({ icon, danger = false, onSelect, onClick, className, c
         </span>
       )}
       <span className="min-w-0">{children}</span>
+      {checked && <IconCheck size={16} className="ms-auto shrink-0 text-accent" />}
     </button>
   );
 }

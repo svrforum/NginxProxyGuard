@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Colour themes: <html data-theme="…"> (theme.ts), each in light and dark.
+   A theme only repoints the role tokens of index.css, so no component knows
+   which one is on. The values keep the default's OKLCH lightness steps and move
+   the hue; every text pair measures 4.5:1 or more, control borders and focus
+   rings 3:1 or more. Red, amber and green keep meaning error, warning and
+   success in all of them, and no accent comes within 15 degrees of those hues.
+
+   Unlayered on purpose: these rules have to win over @layer base and utilities.
+   ========================================================================== */
+
+/* ---- Mint: teal */
+[data-theme="mint"] {
+  --bg-page: #f1f5f4;
+  --bg-hover: #f1f5f4;
+  --bg-control-on-surface: #f1f5f4;
+  --bg-chip-on-page: #e1e9e8;
+  --bg-chip-on-surface: #f1f5f4;
+  --bg-well-on-page: #e1e9e8;
+  --bg-well-on-surface: #f1f5f4;
+  --bg-control-hover: #e1e9e8;
+  --border-subtle: #e1e9e8;
+  --border-control: #7e8a88;
+  --bg-accent: #0d817a;
+  --bg-accent-hover: #056c66;
+  --bg-accent-subtle: #ecf9f7;
+  --text-accent: #06746d;
+  --border-accent: #0d817a;
+  --focus-ring: #0d817a;
+  --bg-data-1: #06726c;
+  --bg-data-2: #0ea199;
+  --bg-data-3: #73d7ce;
+}
+[data-theme="mint"].dark {
+  --bg-page: #0c1211;
+  --bg-surface: #161d1c;
+  --bg-raised: #202827;
+  --bg-hover: #1b2423;
+  --bg-control-on-page: #202827;
+  --bg-control-on-surface: #27302f;
+  --bg-chip-on-page: #202827;
+  --bg-chip-on-surface: #252e2d;
+  --bg-well-on-page: #161d1c;
+  --bg-well-on-surface: #0c1211;
+  --bg-control-hover: #313b3a;
+  --border-subtle: #252e2d;
+  --border-control: #6a7480;
+  --seg-thumb: #2a3432;
+  --bg-accent: #0d817a;
+  --bg-accent-hover: #056c66;
+  --bg-accent-subtle: #192b29;
+  --text-accent: #24bdb3;
+  --border-accent: #0d817a;
+  --focus-ring: #0d817a;
+  --bg-data-1: #73d7ce;
+  --bg-data-2: #20afa6;
+  --bg-data-3: #0d817a;
+}
+
+/* ---- Lilac: a quiet violet */
+[data-theme="lilac"] {
+  --bg-page: #f4f3f7;
+  --bg-hover: #f4f3f7;
+  --bg-control-on-surface: #f4f3f7;
+  --bg-chip-on-page: #e7e6ed;
+  --bg-chip-on-surface: #f4f3f7;
+  --bg-well-on-page: #e7e6ed;
+  --bg-well-on-surface: #f4f3f7;
+  --bg-control-hover: #e7e6ed;
+  --border-subtle: #e7e6ed;
+  --border-control: #878590;
+  --bg-accent: #7a5cd4;
+  --bg-accent-hover: #6842c5;
+  --bg-accent-subtle: #f5f4ff;
+  --text-accent: #6d46ce;
+  --border-accent: #7a5cd4;
+  --focus-ring: #7a5cd4;
+  --bg-data-1: #6842c5;
+  --bg-data-2: #8e7adc;
+  --bg-data-3: #c3b8fc;
+}
+[data-theme="lilac"].dark {
+  --bg-page: #111015;
+  --bg-surface: #1c1b21;
+  --bg-raised: #26252d;
+  --bg-hover: #222127;
+  --bg-control-on-page: #26252d;
+  --bg-control-on-surface: #2e2d34;
+  --bg-chip-on-page: #26252d;
+  --bg-chip-on-surface: #2c2a32;
+  --bg-well-on-page: #1c1b21;
+  --bg-well-on-surface: #111015;
+  --bg-control-hover: #393740;
+  --border-subtle: #2c2a32;
+  --border-control: #6a7480;
+  --seg-thumb: #313038;
+  --bg-accent: #7a5cd4;
+  --bg-accent-hover: #6842c5;
+  --bg-accent-subtle: #27223f;
+  --text-accent: #a69ae2;
+  --border-accent: #7a5cd4;
+  --focus-ring: #7a5cd4;
+  --bg-data-1: #c3b8fc;
+  --bg-data-2: #998bde;
+  --bg-data-3: #7a5cd4;
+}
+
+/* ---- Sunset: burnt orange on warm greys */
+[data-theme="sunset"] {
+  --bg-page: #f6f3f0;
+  --bg-hover: #f6f3f0;
+  --bg-control-on-surface: #f6f3f0;
+  --bg-chip-on-page: #ece5e0;
+  --bg-chip-on-surface: #f6f3f0;
+  --bg-well-on-page: #ece5e0;
+  --bg-well-on-surface: #f6f3f0;
+  --bg-control-hover: #ece5e0;
+  --border-subtle: #ece5e0;
+  --border-control: #8e857d;
+  --bg-accent: #bf4e0b;
+  --bg-accent-hover: #a24004;
+  --bg-accent-subtle: #fff3ee;
+  --text-accent: #a94304;
+  --border-accent: #bf4e0b;
+  --focus-ring: #bf4e0b;
+  --bg-data-1: #a24004;
+  --bg-data-2: #e35d0a;
+  --bg-data-3: #f7af90;
+}
+[data-theme="sunset"].dark {
+  --bg-page: #14100c;
+  --bg-surface: #201a16;
+  --bg-raised: #2c2520;
+  --bg-hover: #26201b;
+  --bg-control-on-page: #2c2520;
+  --bg-control-on-surface: #332c27;
+  --bg-chip-on-page: #2c2520;
+  --bg-chip-on-surface: #312a25;
+  --bg-well-on-page: #201a16;
+  --bg-well-on-surface: #14100c;
+  --bg-control-hover: #3e3731;
+  --border-subtle: #312a25;
+  --border-control: #6a7480;
+  --seg-thumb: #37302a;
+  --bg-accent: #bf4e0b;
+  --bg-accent-hover: #a24004;
+  --bg-accent-subtle: #382016;
+  --text-accent: #fb7c3f;
+  --border-accent: #bf4e0b;
+  --focus-ring: #bf4e0b;
+  --bg-data-1: #f7af90;
+  --bg-data-2: #f3681a;
+  --bg-data-3: #bf4e0b;
+}
+
+/* ---- Ink: no accent colour at all */
+[data-theme="ink"] {
+  --bg-page: #f3f4f4;
+  --bg-hover: #f3f4f4;
+  --bg-control-on-surface: #f3f4f4;
+  --bg-chip-on-page: #e6e7e8;
+  --bg-chip-on-surface: #f3f4f4;
+  --bg-well-on-page: #e6e7e8;
+  --bg-well-on-surface: #f3f4f4;
+  --bg-control-hover: #e6e7e8;
+  --border-subtle: #e6e7e8;
+  --border-control: #858789;
+  --bg-accent: #171f28;
+  --bg-accent-hover: #2f3a48;
+  --bg-accent-subtle: #f2f4f6;
+  --text-accent: #171f28;
+  --border-accent: #171f28;
+  --focus-ring: #171f28;
+  --bg-data-1: #2f3a48;
+  --bg-data-2: #646e7b;
+  --bg-data-3: #b0b6bf;
+  --bg-data-4: #d1d5db;
+}
+[data-theme="ink"].dark {
+  --bg-page: #101112;
+  --bg-surface: #1b1c1d;
+  --bg-raised: #252628;
+  --bg-hover: #212223;
+  --bg-control-on-page: #252628;
+  --bg-control-on-surface: #2d2e2f;
+  --bg-chip-on-page: #252628;
+  --bg-chip-on-surface: #2a2c2d;
+  --bg-well-on-page: #1b1c1d;
+  --bg-well-on-surface: #101112;
+  --bg-control-hover: #37393a;
+  --border-subtle: #2a2c2d;
+  --border-control: #737577;
+  --seg-thumb: #303133;
+  --bg-accent: #f2f4f6;
+  --bg-accent-hover: #d1d5db;
+  --bg-accent-subtle: #2f3a48;
+  --text-accent: #f2f4f6;
+  --border-accent: #f2f4f6;
+  --focus-ring: #f2f4f6;
+  --bg-data-1: #f2f4f6;
+  --bg-data-2: #b0b6bf;
+  --bg-data-3: #646e7b;
+  --text-on-accent: #171f28;
+}
+
+/* ---- Colorful: the default's blue, and a hue of its own for each menu section,
+   dashboard tile, feature badge and chart series. A hue never carries a meaning
+   alone: the label is always there. */
+[data-theme="colorful"] {
+  --hue-1: #0e63d0;
+  --hue-1-soft: #e7f1ff;
+  --hue-1-solid: #3b89f9;
+  --hue-2: #117083;
+  --hue-2-soft: #e0f4f9;
+  --hue-2-solid: #1c9cb5;
+  --hue-3: #117369;
+  --hue-3-soft: #e1f5f2;
+  --hue-3-solid: #1ca195;
+  --hue-4: #734bd7;
+  --hue-4-soft: #f0eefe;
+  --hue-4-solid: #8e79e0;
+  --hue-5: #aa3c88;
+  --hue-5-soft: #fbebf4;
+  --hue-5-solid: #d84fad;
+  --hue-6: #a64c0e;
+  --hue-6-soft: #fdece4;
+  --hue-6-solid: #d96617;
+  --bg-series-1: var(--hue-1-solid);
+  --bg-series-2: var(--hue-6-solid);
+  --bg-series-3: var(--hue-3-solid);
+}
+[data-theme="colorful"].dark {
+  --hue-1: #8eb6f1;
+  --hue-1-soft: #212c3c;
+  --hue-1-solid: #669ff3;
+  --hue-2: #51c6e0;
+  --hue-2-soft: #153036;
+  --hue-2-solid: #38afc8;
+  --hue-3: #51cbbd;
+  --hue-3-soft: #16312d;
+  --hue-3-solid: #39b4a7;
+  --hue-4: #b4ace3;
+  --hue-4-soft: #2b283b;
+  --hue-4-solid: #9f91df;
+  --hue-5: #e598c8;
+  --hue-5-soft: #372530;
+  --hue-5-solid: #e36fbc;
+  --hue-6: #f29c6f;
+  --hue-6-soft: #39261c;
+  --hue-6-solid: #ef7831;
+}
+[data-theme="colorful"] [data-hue="1"] { --hue: var(--hue-1); --hue-soft: var(--hue-1-soft); }
+[data-theme="colorful"] [data-hue="2"] { --hue: var(--hue-2); --hue-soft: var(--hue-2-soft); }
+[data-theme="colorful"] [data-hue="3"] { --hue: var(--hue-3); --hue-soft: var(--hue-3-soft); }
+[data-theme="colorful"] [data-hue="4"] { --hue: var(--hue-4); --hue-soft: var(--hue-4-soft); }
+[data-theme="colorful"] [data-hue="5"] { --hue: var(--hue-5); --hue-soft: var(--hue-5-soft); }
+[data-theme="colorful"] [data-hue="6"] { --hue: var(--hue-6); --hue-soft: var(--hue-6-soft); }
+[data-theme="colorful"] .hue-icon { color: var(--hue); }
+[data-theme="colorful"] .hue-badge { background-color: var(--hue-soft); color: var(--hue); }
+[data-theme="colorful"] .hue-badge:hover { background-color: color-mix(in oklab, var(--hue-soft) 88%, var(--hue)); }
+
+[data-theme="colorful"] .hue-tile:nth-child(6n + 1) { --hue: var(--hue-1); --hue-soft: var(--hue-1-soft); }
+[data-theme="colorful"] .hue-tile:nth-child(6n + 2) { --hue: var(--hue-2); --hue-soft: var(--hue-2-soft); }
+[data-theme="colorful"] .hue-tile:nth-child(6n + 3) { --hue: var(--hue-3); --hue-soft: var(--hue-3-soft); }
+[data-theme="colorful"] .hue-tile:nth-child(6n + 4) { --hue: var(--hue-4); --hue-soft: var(--hue-4-soft); }
+[data-theme="colorful"] .hue-tile:nth-child(6n + 5) { --hue: var(--hue-5); --hue-soft: var(--hue-5-soft); }
+[data-theme="colorful"] .hue-tile:nth-child(6n + 6) { --hue: var(--hue-6); --hue-soft: var(--hue-6-soft); }
+[data-theme="colorful"] .hue-tile {
+  background-color: var(--hue-soft);
+  /* fg-subtle is made for white cards; on a tint the caption steps up. */
+  --text-fg-subtle: var(--text-fg-muted);
+}
+[data-theme="colorful"] .hue-tile .hue-value { color: var(--hue); }
+
+/* ---- The dots of the theme menu. A theme's own rules above colour its dot. */
+.theme-swatch { background: var(--bg-accent); box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.12); }
+.theme-swatch[data-theme="default"] { --bg-accent: #096feb; }
+.theme-swatch[data-theme="colorful"] {
+  background: conic-gradient(#3b89f9 0 25%, #d96617 0 50%, #1ca195 0 75%, #d84fad 0);
+}
+.theme-swatch[data-theme="ink"] {
+  background: linear-gradient(135deg, #171f28 50%, #ffffff 50%);
+  box-shadow: inset 0 0 0 1px #818a95;
+}

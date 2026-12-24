@@ -32,8 +32,8 @@ export function Meter({ label, icon, value, valueText, detail, tone = 'accent', 
         className={cx(
           'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm',
           detail != null
-            ? '@[22rem]:grid-cols-[76px_minmax(0,1fr)_52px_minmax(0,104px)]'
-            : '@[15rem]:grid-cols-[76px_minmax(0,1fr)_52px]',
+            ? '@[22rem]:grid-cols-[76px_minmax(0,1fr)_minmax(52px,max-content)_minmax(0,104px)]'
+            : '@[15rem]:grid-cols-[76px_minmax(0,1fr)_minmax(52px,max-content)]',
         )}
       >
         <span id={labelId} className={cx('col-start-1 row-start-1 flex min-w-0 items-center gap-2 font-medium text-fg-muted', reset)}>

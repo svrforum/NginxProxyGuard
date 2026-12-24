@@ -4,6 +4,7 @@ import type { NavDialog } from '../../navigation';
 import { HeaderVersion } from '../header/InstanceHeader';
 import { accountRoleLabel } from '../settings/roleLabel';
 import { Button, IconButton, IconMoon, IconRefresh, IconSun } from '../ui';
+import { ThemeMenu } from './ThemeMenu';
 
 export interface SidebarFootProps {
   user: User;
@@ -21,7 +22,7 @@ export interface SidebarFootProps {
 
 /**
  * Three short rows, so the foot can stay pinned without crowding the tree:
- * Sync All; the account (with the theme toggle at its end); versions and logout.
+ * Sync All; the account (with the colours and dark mode at its end); versions and logout.
  * The language is chosen in Account settings and on the sign-in screens.
  */
 export function SidebarFoot({
@@ -81,6 +82,7 @@ export function SidebarFoot({
             </span>
           </span>
         </button>
+        <ThemeMenu className="max-lg:size-11" />
         {/* A toggle keeps one name ("Dark mode") and reports its state with aria-pressed;
             the tooltip says what a click does. The icon shows the mode a click switches to. */}
         <IconButton

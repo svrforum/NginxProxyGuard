@@ -139,6 +139,9 @@
   --background-color-data-2: var(--bg-data-2);
   --background-color-data-3: var(--bg-data-3);
   --background-color-data-4: var(--bg-data-4);
+  --background-color-series-1: var(--bg-series-1);
+  --background-color-series-2: var(--bg-series-2);
+  --background-color-series-3: var(--bg-series-3);
   --background-color-scrim: var(--scrim);
 
   --text-color-fg: var(--text-fg);
@@ -199,6 +202,10 @@
     --bg-data-2: #3789fd;
     --bg-data-3: #9ec5fe;
     --bg-data-4: #b0b6bf;
+    /* Unrelated series side by side; data-1 to -3 are steps of one quantity. */
+    --bg-series-1: var(--bg-data-1);
+    --bg-series-2: var(--bg-data-2);
+    --bg-series-3: var(--bg-data-3);
 
     --text-fg: #171f28;
     --text-fg-muted: #4a5563;

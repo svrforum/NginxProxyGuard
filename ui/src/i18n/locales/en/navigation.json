@@ -203,7 +203,17 @@
       "logs_audit": "who changed history",
       "logs_raw-files": "access.log download",
       "traffic": "statistics bandwidth",
-      "dashboard": "home status cpu memory"
+      "dashboard": "home status cpu memory",
+      "account": "theme color colour dark mode font language password two-factor 2fa sign out"
     }
+  },
+  "theme": {
+    "title": "Color theme",
+    "default": "Default",
+    "colorful": "Colorful",
+    "mint": "Mint",
+    "lilac": "Lilac",
+    "sunset": "Sunset",
+    "ink": "Ink"
   }
 }

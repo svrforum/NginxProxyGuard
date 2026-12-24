@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { THEMES, setTheme, useTheme, type Theme } from '../../theme';
 import { Select } from '../ui';
 
 // Font family options
@@ -21,7 +22,7 @@ interface LanguageFontTabProps {
   onFontFamilyChange: (fontFamily: string) => Promise<void>;
 }
 
-/** Two more cells of the account info grid: language and font. Both apply on change. */
+/** More cells of the account info grid: language, font and colour theme. All apply on change. */
 export function LanguageFontTab({
   currentLanguage,
   supportedLanguages,
@@ -34,6 +35,8 @@ export function LanguageFontTab({
   const { t } = useTranslation(['auth', 'navigation']);
   const languageId = useId();
   const fontId = useId();
+  const themeId = useId();
+  const theme = useTheme();
 
   return (
     <>
@@ -70,6 +73,18 @@ export function LanguageFontTab({
           {FONT_OPTIONS.map((font) => (
             <option key={font.value} value={font.value}>
               {currentLanguage === 'ko' ? font.labelKo : font.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="flex flex-col gap-1.5 rounded-control bg-well p-4">
+        <label htmlFor={themeId} className="text-caption text-fg-subtle">
+          {t('navigation:theme.title')}
+        </label>
+        <Select id={themeId} name="theme" size="sm" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+          {THEMES.map((name) => (
+            <option key={name} value={name}>
+              {t(`navigation:theme.${name}`)}
             </option>
           ))}
         </Select>

@@ -203,7 +203,17 @@
       "logs_audit": "변경 이력 누가 history",
       "logs_raw-files": "access.log 다운로드 download",
       "traffic": "통계 사용량 bandwidth",
-      "dashboard": "홈 상태 cpu 메모리 home"
+      "dashboard": "홈 상태 cpu 메모리 home",
+      "account": "테마 색 컬러 다크 모드 글꼴 폰트 언어 비밀번호 2단계 인증 로그아웃 theme color dark font 2fa"
     }
+  },
+  "theme": {
+    "title": "색 테마",
+    "default": "기본",
+    "colorful": "컬러풀",
+    "mint": "민트",
+    "lilac": "라일락",
+    "sunset": "노을",
+    "ink": "먹"
   }
 }

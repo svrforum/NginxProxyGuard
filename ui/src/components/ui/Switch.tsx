@@ -42,9 +42,10 @@ export function Switch({ checked, onChange, label, disabled, className, onClick,
       <span
         aria-hidden="true"
         className={cx(
-          'absolute top-[3px] left-[3px] size-5 rounded-full bg-white shadow-[0_1px_2px_oklch(0_0_0/0.25)]',
+          'absolute top-[3px] left-[3px] size-5 rounded-full shadow-[0_1px_2px_oklch(0_0_0/0.25)]',
           'transition-[translate] duration-150 ease-out motion-reduce:transition-none',
-          checked && 'translate-x-[18px]',
+          // What is legible on the accent; white in every theme but dark Ink, whose accent is white.
+          checked ? 'translate-x-[18px] bg-[var(--text-on-accent)]' : 'bg-white',
         )}
       />
     </button>

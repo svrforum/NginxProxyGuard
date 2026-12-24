@@ -12,7 +12,8 @@ export interface QuickPage {
 }
 
 /**
- * Every page the sidebar offers the role, in menu order. `translate` resolves
+ * Every page the sidebar offers the role, in menu order, then the account
+ * dialog, which holds language, font and theme. `translate` resolves
  * `navigation` keys; `quickSearch.keywords.<route>` holds what else a page is
  * looked for by, mostly settings on it whose name the menu does not show.
  */
@@ -22,7 +23,7 @@ export function quickPages(perms: NavPermissions, translate: (key: string) => st
     const text = translate(key)
     return text === key ? '' : text
   }
-  return NAV_SECTIONS.filter((s) => !s.visible || s.visible(perms)).flatMap((section): QuickPage[] => {
+  const pages = NAV_SECTIONS.filter((s) => !s.visible || s.visible(perms)).flatMap((section): QuickPage[] => {
     const name = translate(section.labelKey)
     const pages = visibleSubPages(section, perms)
     if (pages.length === 0) {
@@ -37,6 +38,7 @@ export function quickPages(perms: NavPermissions, translate: (key: string) => st
       keywords: page.route ? keywords(page.route) : 'api token',
     }))
   })
+  return [...pages, { id: 'account', label: translate('account.myAccount'), section: '', dialog: 'info', keywords: keywords('/account') }]
 }
 
 const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean)

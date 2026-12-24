@@ -228,6 +228,9 @@ function features(host: ProxyHost, t: TFunction<'proxyHost'>, accessListName?: s
   return list;
 }
 
+// One hue per tab of the form in the colourful theme (themes.css); grey otherwise.
+const tabHue: Partial<Record<TabType, number>> = { basic: 1, upstream: 2, ssl: 3, security: 4, protection: 5, performance: 6, advanced: 1 };
+
 /** Enabled features as grey badges; each opens the form on the tab that sets it. Null when there are none. */
 export function FeatureBadges({
   host,
@@ -251,7 +254,8 @@ export function FeatureBadges({
           type="button"
           onClick={() => onEdit(host, f.tab)}
           title={f.title}
-          className="inline-flex h-[22px] items-center rounded-badge bg-chip px-2 text-micro whitespace-nowrap text-fg-muted transition-[background-color,color] duration-150 ease-out hover:bg-control-hover hover:text-fg"
+          data-hue={tabHue[f.tab]}
+          className="hue-badge inline-flex h-[22px] items-center rounded-badge bg-chip px-2 text-micro whitespace-nowrap text-fg-muted transition-[background-color,color] duration-150 ease-out hover:bg-control-hover hover:text-fg"
         >
           {f.label}
         </button>

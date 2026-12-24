@@ -158,7 +158,7 @@ export default function HostHistoryCharts({ id, hidden }: { id: string; hidden: 
   }, [historyData?.data, i18n.language]);
 
   const pct = (value: number) => `${value.toFixed(1)}%`;
-  const [primary, secondary] = colors.data;
+  const [primary, secondary] = colors.series;
 
   return (
     <Card as="section" id={id} hidden={hidden} aria-label={t('hostResources.title')} className="flex flex-col gap-5">

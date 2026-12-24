@@ -16,9 +16,9 @@ export default function SecurityCard({ dashboard, links }: { dashboard?: Dashboa
   const { t } = useTranslation('dashboard');
   const blocked = dashboard?.blocked_requests_24h || 0;
   const parts = [
-    { key: 'waf', label: t('security.wafBlocked'), value: dashboard?.waf_blocked_24h || 0, swatch: 'bg-data-1' },
-    { key: 'rate', label: t('security.rateLimited'), value: dashboard?.rate_limited_24h || 0, swatch: 'bg-data-2' },
-    { key: 'bot', label: t('security.botsBlocked'), value: dashboard?.bot_blocked_24h || 0, swatch: 'bg-data-3' },
+    { key: 'waf', label: t('security.wafBlocked'), value: dashboard?.waf_blocked_24h || 0, swatch: 'bg-series-1' },
+    { key: 'rate', label: t('security.rateLimited'), value: dashboard?.rate_limited_24h || 0, swatch: 'bg-series-2' },
+    { key: 'bot', label: t('security.botsBlocked'), value: dashboard?.bot_blocked_24h || 0, swatch: 'bg-series-3' },
   ];
   // The WAF figure comes from ModSecurity's own rows and can count a request
   // another feature blocked first, so the parts may add up to more than the

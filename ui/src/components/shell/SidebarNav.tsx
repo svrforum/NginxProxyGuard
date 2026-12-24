@@ -87,7 +87,7 @@ export function SidebarNav({ onNavigate, onOpenDialog, drawer = false }: Sidebar
                 >
                   {({ isActive }) => (
                     <>
-                      <section.icon className={isActive ? 'text-accent' : 'text-fg-subtle'} />
+                      <section.icon data-hue={section.hue} className={cx('hue-icon', isActive ? 'text-accent' : 'text-fg-subtle')} />
                       <span className="truncate">{t(section.labelKey)}</span>
                     </>
                   )}
@@ -167,7 +167,7 @@ function SectionLabel({ section, open, current }: { section: NavSection; open: b
   const Chevron = open ? IconChevronDown : IconChevronRight;
   return (
     <>
-      <section.icon className={current ? 'text-accent' : 'text-fg-subtle'} />
+      <section.icon data-hue={section.hue} className={cx('hue-icon', current ? 'text-accent' : 'text-fg-subtle')} />
       <span className="truncate">{t(section.labelKey)}</span>
       <Chevron size={16} className="ms-auto text-fg-subtle" />
     </>

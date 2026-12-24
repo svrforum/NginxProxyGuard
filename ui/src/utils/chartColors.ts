@@ -10,6 +10,8 @@ import { useSyncExternalStore } from 'react'
 export interface ChartColors {
   /** Series shades, strongest first: --bg-data-1 … --bg-data-4 (data-4 is the grey "rest"). */
   data: readonly [string, string, string, string]
+  /** Series that are different things: --bg-series-1, -2. The data ramp, unless the theme has hues for them. */
+  series: readonly [string, string]
   accent: string
   success: string
   warning: string
@@ -30,6 +32,7 @@ export function chartColors(): ChartColors {
   const v = (name: string) => style.getPropertyValue(name).trim()
   return {
     data: [v('--bg-data-1'), v('--bg-data-2'), v('--bg-data-3'), v('--bg-data-4')],
+    series: [v('--bg-series-1'), v('--bg-series-2')],
     accent: v('--bg-accent'),
     success: v('--bg-success'),
     warning: v('--bg-warning'),
@@ -42,15 +45,16 @@ export function chartColors(): ChartColors {
   }
 }
 
-// The theme is the `dark` class on <html> (hooks/useDarkMode). Each caller of
-// useDarkMode keeps its own state, so the class itself is what is watched.
+// The theme is the `dark` class on <html> (hooks/useDarkMode) and its data-theme
+// (theme.ts). Each caller of useDarkMode keeps its own state, so the element
+// itself is what is watched.
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] })
   return () => observer.disconnect()
 }
 
-const currentTheme = () => (document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+const currentTheme = () => `${document.documentElement.dataset.theme} ${document.documentElement.classList.contains('dark') ? 'dark' : 'light'}`
 
 // One object per theme, so useSyncExternalStore sees a stable snapshot. Not
 // kept while the stylesheet has not supplied the variables yet (empty values).
@@ -65,7 +69,7 @@ function snapshot(): ChartColors {
   return colors
 }
 
-/** chartColors(), re-read whenever light/dark changes. */
+/** chartColors(), re-read whenever the theme or light/dark changes. */
 export function useChartColors(): ChartColors {
   return useSyncExternalStore(subscribe, snapshot)
 }

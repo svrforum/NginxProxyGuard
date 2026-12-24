@@ -32,7 +32,7 @@ export interface NavPermissions {
 export type NavPredicate = (perms: NavPermissions) => boolean
 
 /** A dialog a sub-page entry opens in place of a page: the account dialog's tab. */
-export type NavDialog = 'api-tokens'
+export type NavDialog = 'api-tokens' | 'info'
 
 export interface NavSubPage {
   /** The page wrapper's `subTab` value. */
@@ -72,6 +72,8 @@ export interface NavSection {
   basePath?: string
   labelKey: string
   icon: ComponentType<IconProps>
+  /** Hue of the icon in the colourful theme (themes.css). */
+  hue: 1 | 2 | 3 | 4 | 5 | 6
   visible: NavPredicate
   subPages?: NavSubPage[]
   /**
@@ -168,41 +170,42 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: 'main',
     sections: [
-      { key: 'dashboard', route: '/dashboard', basePath: '/dashboard', labelKey: 'menu.dashboard', icon: IconGrid, visible: area('dashboard') },
-      { key: 'traffic', route: '/traffic', basePath: '/traffic', labelKey: 'menu.traffic', icon: IconPulse, visible: (p) => p.can('dashboard:read') },
+      { key: 'dashboard', route: '/dashboard', basePath: '/dashboard', labelKey: 'menu.dashboard', icon: IconGrid, hue: 1, visible: area('dashboard') },
+      { key: 'traffic', route: '/traffic', basePath: '/traffic', labelKey: 'menu.traffic', icon: IconPulse, hue: 3, visible: (p) => p.can('dashboard:read') },
     ],
   },
   {
     key: 'hosts',
     labelKey: 'sidebar.groups.hosts',
     sections: [
-      { key: 'proxy-hosts', route: '/proxy-hosts', basePath: '/proxy-hosts', labelKey: 'menu.proxyHosts', icon: IconServer, visible: area('proxy'), writeArea: 'proxy' },
-      { key: 'redirects', route: '/redirects', basePath: '/redirects', labelKey: 'menu.redirects', icon: IconRedirect, visible: area('redirect'), writeArea: 'redirect' },
+      { key: 'proxy-hosts', route: '/proxy-hosts', basePath: '/proxy-hosts', labelKey: 'menu.proxyHosts', icon: IconServer, hue: 1, visible: area('proxy'), writeArea: 'proxy' },
+      { key: 'redirects', route: '/redirects', basePath: '/redirects', labelKey: 'menu.redirects', icon: IconRedirect, hue: 2, visible: area('redirect'), writeArea: 'redirect' },
     ],
   },
   {
     key: 'security',
     labelKey: 'sidebar.groups.security',
     sections: [
-      { key: 'blocking', route: '/waf/banned-ips', labelKey: 'sidebar.sections.blocking', icon: IconBan, visible: anyOf(BLOCKING_SUB_PAGES), subPages: BLOCKING_SUB_PAGES },
-      { key: 'waf', route: '/waf/settings', basePath: '/waf', labelKey: 'sidebar.sections.waf', icon: IconShield, visible: anyOf(WAF_SUB_PAGES), subPages: WAF_SUB_PAGES },
-      { key: 'global-defaults', route: '/waf/global-waf', labelKey: 'sidebar.sections.globalDefaults', icon: IconGlobe, visible: anyOf(GLOBAL_DEFAULT_SUB_PAGES), subPages: GLOBAL_DEFAULT_SUB_PAGES },
-      { key: 'access', route: '/access/lists', basePath: '/access', labelKey: 'menu.accessControl', icon: IconAccess, visible: area('access'), writeArea: 'access' },
-      { key: 'auth-providers', route: '/auth-providers', basePath: '/auth-providers', labelKey: 'menu.authProviders', icon: IconLock, visible: area('authprovider'), writeArea: 'authprovider' },
+      { key: 'blocking', route: '/waf/banned-ips', labelKey: 'sidebar.sections.blocking', icon: IconBan, hue: 5, visible: anyOf(BLOCKING_SUB_PAGES), subPages: BLOCKING_SUB_PAGES },
+      { key: 'waf', route: '/waf/settings', basePath: '/waf', labelKey: 'sidebar.sections.waf', icon: IconShield, hue: 4, visible: anyOf(WAF_SUB_PAGES), subPages: WAF_SUB_PAGES },
+      { key: 'global-defaults', route: '/waf/global-waf', labelKey: 'sidebar.sections.globalDefaults', icon: IconGlobe, hue: 3, visible: anyOf(GLOBAL_DEFAULT_SUB_PAGES), subPages: GLOBAL_DEFAULT_SUB_PAGES },
+      { key: 'access', route: '/access/lists', basePath: '/access', labelKey: 'menu.accessControl', icon: IconAccess, hue: 6, visible: area('access'), writeArea: 'access' },
+      { key: 'auth-providers', route: '/auth-providers', basePath: '/auth-providers', labelKey: 'menu.authProviders', icon: IconLock, hue: 2, visible: area('authprovider'), writeArea: 'authprovider' },
     ],
   },
   {
     key: 'operations',
     labelKey: 'sidebar.groups.operations',
     sections: [
-      { key: 'certificates', route: '/certificates/list', basePath: '/certificates', labelKey: 'menu.certificates', icon: IconCert, visible: area('certificate'), subPages: CERTIFICATE_SUB_PAGES },
-      { key: 'logs', route: '/logs/access', basePath: '/logs', labelKey: 'menu.logs', icon: IconLogs, visible: area('logs'), subPages: LOG_SUB_PAGES },
+      { key: 'certificates', route: '/certificates/list', basePath: '/certificates', labelKey: 'menu.certificates', icon: IconCert, hue: 3, visible: area('certificate'), subPages: CERTIFICATE_SUB_PAGES },
+      { key: 'logs', route: '/logs/access', basePath: '/logs', labelKey: 'menu.logs', icon: IconLogs, hue: 4, visible: area('logs'), subPages: LOG_SUB_PAGES },
       {
         key: 'settings',
         route: '/settings/global',
         basePath: '/settings',
         labelKey: 'menu.settings',
         icon: IconSettings,
+        hue: 6,
         // Shown when any of its pages is: a hand-kept area list once offered the
         // section to roles that could open none of them. (The API token entry is
         // a dialog, also reachable from the account name, so it does not count.)

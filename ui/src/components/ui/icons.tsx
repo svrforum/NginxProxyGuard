@@ -214,6 +214,13 @@ export const IconSun = createIcon(
 
 // Not in the reference sprite; drawn on the same grid for the shared components.
 export const IconMoon = createIcon('IconMoon', <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />);
+export const IconPalette = createIcon(
+  'IconPalette',
+  <>
+    <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.9-.8 1.9-1.8 0-1.2-1-1.6-1-2.7 0-.9.7-1.5 1.7-1.5h2.1a3.8 3.8 0 0 0 3.8-3.9c0-4-3.8-7.1-8.5-7.1z" />
+    <path d="M7.7 12h.01M9.8 8.3h.01M14.2 8.3h.01" />
+  </>,
+);
 export const IconCheck = createIcon('IconCheck', <path d="M5 12.5l4.5 4.5L19 7.5" />);
 export const IconInfo = createIcon(
   'IconInfo',
