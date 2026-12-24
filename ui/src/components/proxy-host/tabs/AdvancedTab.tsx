@@ -3,6 +3,7 @@ import type { CreateProxyHostRequest } from '../../../types/proxy-host'
 import { useTranslation } from 'react-i18next'
 import { HelpTip } from '../../common/HelpTip'
 import { MaintenanceSection } from './MaintenanceSection'
+import { MonitorSection } from './MonitorSection'
 import { Field, Section, Textarea } from '../../ui'
 
 interface AdvancedTabProps {
@@ -20,6 +21,8 @@ export function AdvancedTabContent({ formData, setFormData, hostId, isStream }: 
   return (
     <>
       {!isStream && <MaintenanceSection hostId={hostId} />}
+      {/* UDP has no connection to try. */}
+      {hostId && !(isStream && formData.stream_protocol === 'udp') && <MonitorSection hostId={hostId} />}
       <Section>
         <Field
           htmlFor={`${fid}-config`}

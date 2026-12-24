@@ -2021,6 +2021,11 @@ CREATE TABLE IF NOT EXISTS public.proxy_host_log_rules (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE IF NOT EXISTS public.proxy_host_monitor (
+    proxy_host_id uuid NOT NULL,
+    alerts boolean DEFAULT true NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public.proxy_host_maintenance (
     proxy_host_id uuid NOT NULL,
     enabled boolean DEFAULT false NOT NULL,
@@ -3019,6 +3024,8 @@ ALTER TABLE ONLY public.logs
     ADD CONSTRAINT logs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.proxy_host_log_rules
     ADD CONSTRAINT proxy_host_log_rules_pkey PRIMARY KEY (proxy_host_id);
+ALTER TABLE ONLY public.proxy_host_monitor
+    ADD CONSTRAINT proxy_host_monitor_pkey PRIMARY KEY (proxy_host_id);
 ALTER TABLE ONLY public.proxy_host_maintenance
     ADD CONSTRAINT proxy_host_maintenance_pkey PRIMARY KEY (proxy_host_id);
 ALTER TABLE ONLY public.proxy_hosts
@@ -3655,6 +3662,8 @@ ALTER TABLE ONLY public.proxy_hosts
     ADD CONSTRAINT proxy_hosts_auth_provider_id_fkey FOREIGN KEY (auth_provider_id) REFERENCES public.auth_providers(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.proxy_host_log_rules
     ADD CONSTRAINT proxy_host_log_rules_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.proxy_host_monitor
+    ADD CONSTRAINT proxy_host_monitor_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.proxy_host_maintenance
     ADD CONSTRAINT proxy_host_maintenance_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.rate_limits
@@ -5071,3 +5080,12 @@ CREATE TABLE IF NOT EXISTS public.maintenance_page (
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_page_singleton ON public.maintenance_page USING btree ((true));
+
+-- Host monitor: the hosts whose outages are not watched for.
+CREATE TABLE IF NOT EXISTS public.proxy_host_monitor (
+    proxy_host_id uuid NOT NULL,
+    alerts boolean DEFAULT true NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT proxy_host_monitor_pkey PRIMARY KEY (proxy_host_id),
+    CONSTRAINT proxy_host_monitor_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE
+);

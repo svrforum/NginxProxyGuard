@@ -155,5 +155,29 @@
     "hostLogs_other": "{{host}} 요청 {{count, number}}건 로그 보기",
     "ipLogs_other": "{{ip}} 요청 {{count, number}}건 로그 보기",
     "expiring_other": "만료 임박 인증서 {{count, number}}개 보기"
+  },
+  "attention": {
+    "title": "지금 볼 것",
+    "open": "열기",
+    "clear": "이상 없음. 호스트, 인증서, 자동 백업을 확인했습니다.",
+    "clearUnwatched": "인증서와 자동 백업에 이상이 없습니다. 호스트가 응답하는지는 확인되지 않았습니다.",
+    "since": "{{time}}부터",
+    "expired": "만료됨",
+    "expiresIn": "{{count}}일 뒤 만료",
+    "renewalFailed": "마지막 갱신 실패",
+    "issueFailed": "발급 실패. 사이트가 아직 HTTPS로 열리지 않습니다.",
+    "backupFailed": "마지막 자동 백업이 실패했습니다",
+    "surge": "최근 1시간 동안 {{formatted}}건을 차단했습니다",
+    "usual": "평소에는 시간당 {{formatted}}건입니다",
+    "kinds": {
+      "down": "응답 없음",
+      "certificate": "인증서",
+      "backup": "백업",
+      "blocks": "차단 급증"
+    },
+    "reasons": {
+      "backend_connect": "백엔드에 연결되지 않습니다",
+      "backend_gateway": "최근 응답이 모두 502·504입니다"
+    }
   }
 }

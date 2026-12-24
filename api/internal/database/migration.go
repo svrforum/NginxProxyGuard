@@ -2089,6 +2089,17 @@ END $$`,
 )`,
 		},
 		{
+			// Host monitor: the hosts whose outages are not watched for.
+			desc: "proxy_host_monitor",
+			sql: `CREATE TABLE IF NOT EXISTS public.proxy_host_monitor (
+    proxy_host_id uuid NOT NULL,
+    alerts boolean DEFAULT true NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT proxy_host_monitor_pkey PRIMARY KEY (proxy_host_id),
+    CONSTRAINT proxy_host_monitor_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE
+)`,
+		},
+		{
 			desc: "maintenance_page singleton (#419)",
 			sql:  `CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_page_singleton ON public.maintenance_page USING btree ((true))`,
 		},

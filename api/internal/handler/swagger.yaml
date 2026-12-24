@@ -1326,6 +1326,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Dashboard'
+  /dashboard/attention:
+    get:
+      tags: [Settings]
+      summary: What needs attention now
+      description: |
+        Hosts whose backend does not answer, certificates in use that expire
+        within 14 days or failed their last renewal, a last hour with far more
+        blocked requests than usual, and a failed automatic backup. All empty
+        means nothing to do; `monitoring` is false while the host monitor is
+        switched off or has just started. Certificates and the backup are left
+        out for a caller without certificate:read or backup:read.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: What needs attention
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  down_hosts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        proxy_host_id: { type: string }
+                        domain: { type: string }
+                        backend: { type: string, description: Left out without proxy:read }
+                        reason: { type: string, enum: [backend_connect, backend_gateway] }
+                        since: { type: string, format: date-time }
+                  certificates:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        domain: { type: string }
+                        expires_at: { type: string, format: date-time }
+                        failed: { type: boolean }
+                  blocks:
+                    type: object
+                    properties:
+                      last_hour: { type: integer }
+                      usual: { type: integer }
+                  backup_failed: { type: string, format: date-time }
+                  monitoring: { type: boolean }
+  /proxy-hosts/{proxyHostId}/monitor:
+    parameters:
+      - name: proxyHostId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Proxy Hosts]
+      summary: Whether the host's backend answers
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: The monitor's state for the host
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostMonitor'
+        '404':
+          description: No such proxy host
+    put:
+      tags: [Proxy Hosts]
+      summary: Watch the host for outages, or leave it alone
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alerts]
+              properties:
+                alerts: { type: boolean }
+      responses:
+        '200':
+          description: The monitor's state for the host
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostMonitor'
+        '400':
+          description: alerts is missing
+        '404':
+          description: No such proxy host
   /traffic/summary:
     get:
       tags: [Traffic]
@@ -16132,6 +16224,8 @@ components:
             - disk.space_recovered
             - dns_entry.review
             - dns_entry.apply_failed
+            - host.down
+            - host.recovered
         severity:
           type: string
           enum: [error, warning, info]
@@ -17996,6 +18090,20 @@ components:
           type: string
         count:
           type: integer
+    HostMonitor:
+      type: object
+      properties:
+        proxy_host_id: { type: string }
+        alerts:
+          type: boolean
+          description: false leaves the host out of the checks
+        watched:
+          type: boolean
+          description: The monitor has settled on a state
+        down: { type: boolean }
+        reason: { type: string, enum: [backend_connect, backend_gateway] }
+        since: { type: string, format: date-time }
+
     BlockCheckResult:
       type: object
       properties:

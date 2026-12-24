@@ -286,6 +286,11 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 		}
 		return nil, fmt.Errorf("failed to clone related configurations: %w", err)
 	}
+	if s.hostAlerts != nil {
+		if err := s.hostAlerts.CopyAlerts(ctx, sourceID, newHost.ID); err != nil {
+			log.Printf("[Clone] Failed to copy the outage alert switch: %v", err)
+		}
+	}
 	// The copied lists' domain names (#320) get the new host's scopes before
 	// its config is written.
 	s.syncClonedDNSNames(ctx, newHost.ID)
@@ -316,6 +321,13 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 
 	// Return fresh host data
 	return s.GetByID(ctx, newHost.ID)
+}
+
+// SetHostAlerts wires the store of the outage alert switch, for Clone.
+func (s *ProxyHostService) SetHostAlerts(store interface {
+	CopyAlerts(ctx context.Context, sourceID, targetID string) error
+}) {
+	s.hostAlerts = store
 }
 
 // SetDNSEntries wires the DNS entry service (#320): a clone hands the

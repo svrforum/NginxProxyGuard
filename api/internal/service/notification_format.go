@@ -66,7 +66,7 @@ func displayValue(key, value string) string {
 // codedFields carry comma-separated codes instead of prose, so a webhook
 // receiver can key off them; a person reading Discord, Telegram or plain text
 // gets them translated by displayValueIn.
-var codedFields = map[string]bool{"roles": true, "action": true}
+var codedFields = map[string]bool{"roles": true, "action": true, "reason": true}
 
 // displayValueIn renders a field in the channel's language. Most values are
 // language-neutral (a size, an address, a host) and pass through displayValue.
@@ -380,6 +380,15 @@ func SampleMessage(lang, eventKey string) model.RenderedMessage {
 		fields["detail"] = "71.9% · 128.7 GB / 188.0 GB"
 		fields["free"] = "50.3 GB"
 		fields["roles"] = "db,nginx_logs,backups,docker"
+	case "host.down":
+		severity = "error"
+		fields["host"] = "app.example.com"
+		fields["reason"] = model.HostDownConnect
+		fields["detail"] = "192.0.2.20:8080"
+	case "host.recovered":
+		severity = "resolved"
+		fields["host"] = "app.example.com"
+		fields["detail"] = "192.0.2.20:8080"
 	case "dns_entry.review":
 		severity = "warning"
 		fields["subject"] = "partner.example.com"

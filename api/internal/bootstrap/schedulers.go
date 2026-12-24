@@ -11,11 +11,13 @@ import (
 	"nginx-proxy-guard/internal/nginx"
 	"nginx-proxy-guard/internal/repository"
 	"nginx-proxy-guard/internal/scheduler"
+	"nginx-proxy-guard/internal/service"
 )
 
 // Schedulers bundles the background scheduler goroutines.
 type Schedulers struct {
 	Renewal            *scheduler.RenewalScheduler
+	HostMonitor        *scheduler.HostMonitorScheduler // nil when switched off
 	Partition          *scheduler.PartitionScheduler
 	LogRotate          *scheduler.LogRotateScheduler
 	Backup             *scheduler.BackupScheduler
@@ -127,6 +129,10 @@ func NewSchedulers(cfg *config.Config, db *database.DB, nginxManager *nginx.Mana
 		s.DNSEntries = scheduler.NewDNSEntryScheduler(svcs.DNSEntries)
 	}
 
+	if svcs.HostMonitor != nil {
+		s.HostMonitor = scheduler.NewHostMonitorScheduler(svcs.HostMonitor, service.HostMonitorInterval)
+	}
+
 	return s
 }
 
@@ -142,6 +148,7 @@ func (s *Schedulers) Start() {
 	s.NotifyDigest.Start()
 	s.ContainerReconcile.Start()
 	s.DDNS.Start()
+	s.HostMonitor.Start()
 	if s.DiskGuard != nil {
 		s.DiskGuard.Start()
 	}
@@ -163,6 +170,7 @@ func (s *Schedulers) Stop() {
 	s.NotifyDigest.Stop()
 	s.ContainerReconcile.Stop()
 	s.DDNS.Stop()
+	s.HostMonitor.Stop()
 	if s.DiskGuard != nil {
 		s.DiskGuard.Stop()
 	}

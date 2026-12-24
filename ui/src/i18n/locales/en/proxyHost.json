@@ -562,6 +562,12 @@
         "saveError": "Could not apply maintenance mode.",
         "turnedOn": "Maintenance mode is on.",
         "turnedOff": "Maintenance mode is off."
+      },
+      "monitor": {
+        "title": "Watch for outages",
+        "description": "Connects to the backend once a minute and says so on the dashboard and in notifications when it does not answer. Switch it off for a machine that is often off.",
+        "loadError": "Could not load the outage setting",
+        "down": "The backend has not answered since {{time}}."
       }
     },
     "waf": {

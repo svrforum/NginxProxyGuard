@@ -1,0 +1,96 @@
+import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { getAttention } from '../../api/host-monitor';
+import { DATE, HOUR_MINUTE, formatDateTime } from '../../utils/dateTime';
+import { OfferedLink } from '../common/OfferedLink';
+import { Badge, IconCheckCircle, Section } from '../ui';
+import { formatNumber } from './format';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+
+interface Row {
+  key: string;
+  tone: 'danger' | 'warning';
+  kind: string;
+  title: ReactNode;
+  detail: string;
+  to: string;
+}
+
+/**
+ * What needs the operator now, above every number: sites that do not answer,
+ * certificates about to expire, a failed backup, far more blocks than usual.
+ * With nothing to do it is one quiet line, so that its rows stand out.
+ */
+export default function AttentionCard() {
+  const { t, i18n } = useTranslation('dashboard');
+  const { data, dataUpdatedAt } = useQuery({ queryKey: ['attention'], queryFn: getAttention, refetchInterval: 60_000, retry: 1 });
+  if (!data) return null;
+
+  const when = (value: string) => formatDateTime(value, { ...DATE, ...HOUR_MINUTE }, i18n.language);
+  const rows: Row[] = [
+    ...data.down_hosts.map((h): Row => ({
+      key: `host-${h.proxy_host_id}`,
+      tone: 'danger',
+      kind: t('attention.kinds.down'),
+      title: h.domain,
+      detail: [t(`attention.reasons.${h.reason}`), h.backend, t('attention.since', { time: when(h.since) })].filter(Boolean).join(' · '),
+      to: `/proxy-hosts?q=${encodeURIComponent(h.domain)}`,
+    })),
+    ...(data.backup_failed
+      ? [{ key: 'backup', tone: 'danger' as const, kind: t('attention.kinds.backup'), title: t('attention.backupFailed'), detail: when(data.backup_failed), to: '/settings/backups' }]
+      : []),
+    ...data.certificates.map((c): Row => {
+      const days = c.expires_at ? Math.ceil((new Date(c.expires_at).getTime() - dataUpdatedAt) / DAY_MS) : undefined;
+      const expiry = days === undefined ? '' : days <= 0 ? t('attention.expired') : t('attention.expiresIn', { count: days });
+      return {
+        key: `cert-${c.id}`,
+        tone: days !== undefined && days <= 3 ? 'danger' : 'warning',
+        kind: t('attention.kinds.certificate'),
+        title: c.domain,
+        // Without an expiry date it was never issued: the site has no HTTPS yet.
+        detail: [c.failed ? t(expiry ? 'attention.renewalFailed' : 'attention.issueFailed') : '', expiry].filter(Boolean).join(' · '),
+        to: '/certificates/list',
+      };
+    }),
+    ...(data.blocks
+      ? [{
+          key: 'blocks',
+          tone: 'warning' as const,
+          kind: t('attention.kinds.blocks'),
+          title: t('attention.surge', { count: data.blocks.last_hour, formatted: formatNumber(data.blocks.last_hour) }),
+          detail: t('attention.usual', { count: data.blocks.usual, formatted: formatNumber(data.blocks.usual) }),
+          to: `/logs/access?${new URLSearchParams({ start_time: new Date(dataUpdatedAt - HOUR_MS).toISOString(), block_reason: 'blocked' })}`,
+        }]
+      : []),
+  ];
+
+  if (rows.length === 0) {
+    return (
+      <p role="status" data-testid="attention-clear" className="flex items-center gap-2 px-1 text-sm text-fg-muted">
+        <IconCheckCircle size={16} className="shrink-0 text-success" aria-hidden="true" />
+        {t(data.monitoring ? 'attention.clear' : 'attention.clearUnwatched')}
+      </p>
+    );
+  }
+  return (
+    <Section title={t('attention.title')} data-testid="attention">
+      <ul className="flex flex-col divide-y divide-subtle">
+        {rows.map((row) => (
+          <li key={row.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0">
+            <div className="min-w-0 flex-1 basis-60">
+              <p className="flex flex-wrap items-center gap-2">
+                <Badge tone={row.tone}>{row.kind}</Badge>
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere] text-fg">{row.title}</span>
+              </p>
+              {row.detail && <p className="mt-1 text-caption break-words text-fg-muted">{row.detail}</p>}
+            </div>
+            <OfferedLink to={row.to} className="text-sm">{t('attention.open')}</OfferedLink>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}

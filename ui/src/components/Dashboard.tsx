@@ -5,6 +5,7 @@ import { getDashboard, runSelfCheck, getContainerStats, getGeoIPStats } from '..
 import HostResourcesSection from './dashboard/HostResourcesSection';
 import HostHistoryCharts from './dashboard/HostHistoryCharts';
 import StorageAlertBanner from './dashboard/StorageAlertBanner';
+import AttentionCard from './dashboard/AttentionCard';
 import ContainerStatsSection from './dashboard/ContainerStatsSection';
 import SecurityCard from './dashboard/SecurityCard';
 import TopLists from './dashboard/TopLists';
@@ -146,6 +147,7 @@ export default function Dashboard() {
 
       {/* A disk filling up (D4): above the rest of the dashboard on purpose. */}
       <StorageAlertBanner storage={dashboard?.storage} />
+      <AttentionCard />
 
       {/* Traffic (24h): neutral numbers; colour only when the error rate is an alarm. */}
       <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4 @4xl:gap-4">

@@ -1954,6 +1954,14 @@
       "dns_entry.apply_failed": {
         "label": "Domain entry change not applied",
         "desc": "nginx did not take a change of domain entries. Removed addresses are reported at the first failure, because nginx still allows them; added addresses after 15 minutes. Fix the file the message names, or press Apply now in Settings → Domain entries (DDNS)."
+      },
+      "host.down": {
+        "label": "Site not answering",
+        "desc": "A host's backend has accepted no connection for three minutes, or answers only 502 and 504. One message per host; hosts that stop together share one. Switch it off per host on the Advanced tab of the host."
+      },
+      "host.recovered": {
+        "label": "Site answering again",
+        "desc": "The backend of a host that was not answering accepts connections again."
       }
     },
     "modes": {

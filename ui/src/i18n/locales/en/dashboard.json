@@ -161,5 +161,31 @@
     "ipLogs_other": "View logs of {{count, number}} requests from {{ip}}",
     "expiring_one": "View {{count, number}} certificate expiring soon",
     "expiring_other": "View {{count, number}} certificates expiring soon"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "open": "Open",
+    "clear": "All clear. Hosts, certificates and automatic backups were checked.",
+    "clearUnwatched": "Certificates and automatic backups are fine. Whether hosts answer is not known.",
+    "since": "since {{time}}",
+    "expired": "expired",
+    "expiresIn_one": "expires in {{count}} day",
+    "expiresIn_other": "expires in {{count}} days",
+    "renewalFailed": "last renewal failed",
+    "issueFailed": "Could not be issued. The site has no HTTPS yet.",
+    "backupFailed": "The last automatic backup failed",
+    "surge_one": "{{formatted}} request blocked in the last hour",
+    "surge_other": "{{formatted}} requests blocked in the last hour",
+    "usual": "Usually {{formatted}} an hour",
+    "kinds": {
+      "down": "Not answering",
+      "certificate": "Certificate",
+      "backup": "Backup",
+      "blocks": "More blocks"
+    },
+    "reasons": {
+      "backend_connect": "The backend accepts no connection",
+      "backend_gateway": "Every answer lately was 502 or 504"
+    }
   }
 }

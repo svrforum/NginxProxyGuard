@@ -37,6 +37,7 @@ type Services struct {
 	Settings           *service.SettingsService
 	GeoIP              *service.GeoIPService
 	BlockCheck         *service.BlockCheckService
+	HostMonitor        *service.HostMonitor // nil when switched off
 	CloudProvider      *service.CloudProviderService
 	GeoIPScheduler     *service.GeoIPScheduler
 	LogCollector       *service.LogCollector
@@ -121,6 +122,7 @@ func InitServices(
 	svcs.UserAdmin = service.NewUserAdminService(repos.User, repos.Role)
 	svcs.SSO = service.NewSSOService(repos.SSO, repos.User, repos.Role, svcs.Auth, svcs.Audit)
 	svcs.Notification = service.NewNotificationService(repos.Notification)
+	svcs.HostMonitor = newHostMonitor(repos, svcs.Notification, cfg.NginxContainer)
 	svcs.NotifyDispatcher = service.NewNotificationDispatcher(repos.Notification, svcs.Notification)
 
 	svcs.DockerStats = service.NewDockerStatsService()
@@ -269,6 +271,7 @@ func wireServiceCallbacks(svcs *Services, repos *Repositories) {
 	svcs.Security.SetSystemSettingsRepo(repos.SystemSettings)
 	// ProxyHost: resolve docker container-name targets to their current IP (#150).
 	svcs.ProxyHost.SetContainerResolver(svcs.DockerStats)
+	svcs.ProxyHost.SetHostAlerts(repos.HostMonitor)
 	// AuthProvider: same resolver for container-backed verify endpoints (#181).
 	svcs.AuthProvider.SetContainerResolver(svcs.DockerStats)
 	// ProxyHost: immediate first DDNS sync after a host opts in (#157 follow-up).

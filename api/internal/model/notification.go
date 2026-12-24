@@ -42,11 +42,9 @@ type EventDescriptor struct {
 // hour they belong in the digest and in ip.banned, which already means "this
 // address earned a ban". Also absent: update.available, because nothing checks
 // for updates in the background — UpdateChecker.Check is only ever called from
-// an HTTP handler; cert.expiring, because the daily digest already lists every
+// an HTTP handler; and cert.expiring, because the daily digest already lists every
 // certificate expiring within 30 days and a separate event would say the same
-// thing again; and host.unreachable, because the only per-host prober is
-// the on-demand one the UI calls — there is no background health check to hang
-// an event on. An event key that can never fire is worse than an absent one:
+// thing again. An event key that can never fire is worse than an absent one:
 // the operator ticks it and then waits for a message that will not come.
 var EventCatalogue = []EventDescriptor{
 	{Key: "cert.renewal_failed", Severity: "error"},
@@ -82,6 +80,10 @@ var EventCatalogue = []EventDescriptor{
 	// minutes.
 	{Key: "dns_entry.review", Severity: "warning"},
 	{Key: "dns_entry.apply_failed", Severity: "error"},
+	// Host monitor. Edge-triggered per host after three failed checks a minute
+	// apart; hosts that go down together share one message.
+	{Key: "host.down", Severity: "error"},
+	{Key: "host.recovered", Severity: "info"},
 }
 
 // SeverityOf returns the catalogue severity of an event, or "" for an unknown
