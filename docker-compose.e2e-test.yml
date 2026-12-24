@@ -99,6 +99,9 @@ services:
       NGINX_HTTPS_PORT: "18443"
       API_HOST_PORT: "19080"
       API_HOST: "127.0.0.1:19080"
+      # Nobody answers there: a test that turns HTTPS on by itself must not order
+      # certificates at Let's Encrypt.
+      ACME_DIRECTORY_URL: "https://127.0.0.1:9/directory"
       NPG_CANARY_INTERVAL: "5s"
       NPG_CANARY_BOOT_DELAY: "3s"
       # Raw log archive specs: a rotated file may move as soon as it exists.
