@@ -34,6 +34,25 @@ func resolveCloneContainerBinding(srcName, srcNetwork, reqName, reqNetwork *stri
 	return srcName, srcNetwork
 }
 
+// validateCloneRequest checks the names and the backend a clone is asked to have.
+func validateCloneRequest(req *model.CloneProxyHostRequest, names []string, stream bool) error {
+	for _, name := range names {
+		valid := model.ValidateDomainName(name)
+		if stream {
+			valid = model.ValidateStreamName(name)
+		}
+		if !valid {
+			return fmt.Errorf("invalid proxy name format: %s", name)
+		}
+	}
+	// The address of a container is looked up, whatever is sent with its name.
+	container := req.ForwardContainerName != nil && *req.ForwardContainerName != ""
+	if host := model.NormalizeForwardHost(req.ForwardHost); !container && host != "" && !model.ValidateHostnameOrIP(host) {
+		return fmt.Errorf("invalid forward_host format")
+	}
+	return validateForwardScheme(req.ForwardScheme)
+}
+
 // ErrCloneNotApplied is Clone's answer when nginx refused the clone's config
 // once its copied settings were in it. The clone is deleted again, so nothing
 // is left behind that the running config does not carry (#362); the error
@@ -68,6 +87,11 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 	}
 	if len(validDomains) == 0 {
 		return nil, fmt.Errorf("at least one valid domain name is required")
+	}
+	// What the request sets is checked as for a new host. What the source has
+	// was, or is older than the check.
+	if err := validateCloneRequest(req, validDomains, source.IsStream()); err != nil {
+		return nil, err
 	}
 
 	// Check for duplicate domains

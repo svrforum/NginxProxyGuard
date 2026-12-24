@@ -231,7 +231,21 @@ func (s *ProxyHostService) applyContainerTarget(ctx context.Context, containerNa
 	return ip, nil
 }
 
+// validateForwardScheme refuses what can be no scheme: it is written into the
+// host's nginx config.
+func validateForwardScheme(scheme string) error {
+	for _, c := range scheme {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') {
+			return fmt.Errorf("invalid forward_scheme: %q", scheme)
+		}
+	}
+	return nil
+}
+
 func normalizeCreateProxyHostRequest(req *model.CreateProxyHostRequest) error {
+	if err := validateForwardScheme(req.ForwardScheme); err != nil {
+		return err
+	}
 	tags, err := model.NormalizeTags(req.Tags)
 	if err != nil {
 		return err
@@ -630,6 +644,9 @@ func (s *ProxyHostService) prepareUpdateProxyHostRequest(ctx context.Context, id
 		if !validName {
 			return "", nil, fmt.Errorf("invalid proxy name format: %s", domain)
 		}
+	}
+	if err := validateForwardScheme(req.ForwardScheme); err != nil {
+		return "", nil, err
 	}
 	// Container-name targets resolve forward_host server-side, so the candidate
 	// value is already a resolved IP; validating it here is still correct. Only
