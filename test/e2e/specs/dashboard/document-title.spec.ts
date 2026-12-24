@@ -20,6 +20,6 @@ test.describe('Browser tab title', () => {
     // Without a reload: the sidebar's Logs section opens Access Logs.
     await page.getByTestId('app-sidebar').getByRole('link', { name: 'Logs', exact: true }).click();
     await expect(page).toHaveURL(/\/logs\/access/);
-    await expect(page).toHaveTitle(`Access Logs · ${site}`);
+    await expect(page).toHaveTitle(`Access log · ${site}`);
   });
 });

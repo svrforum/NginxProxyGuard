@@ -75,14 +75,9 @@ test.describe('GeoIP Global Settings', () => {
 
   test('should show license key configuration section', async ({ page }) => {
     await page.goto(ROUTES.settingsGeoip);
-    await page.waitForLoadState('networkidle');
 
-    // GeoIP requires MaxMind license key configuration.
-    // The page has a password input for the license key and text labels containing "MaxMind" or "License Key".
-    const hasLicenseInput = await page.locator('input[type="password"], input[type="text"]').count() > 0;
-    const hasMaxMindText = await page.locator('text=/MaxMind|License|license|라이선스/i').count() > 0;
-
-    expect(hasLicenseInput || hasMaxMindText).toBeTruthy();
+    // GeoIP needs a MaxMind account.
+    await expect(page.locator('main').getByText(/MaxMind/i).first()).toBeVisible();
   });
 });
 

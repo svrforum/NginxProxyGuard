@@ -60,7 +60,7 @@ test.describe('Proxy Host Sync', () => {
     await expect(syncModal).toBeVisible();
 
     // Wait for success indicator
-    await page.waitForSelector('text=/success|complete|synced/i', { timeout: TIMEOUTS.veryLong });
+    await page.waitForSelector('text=/has been applied again/i', { timeout: TIMEOUTS.veryLong });
   });
 
   test('should handle sync with no hosts', async ({ page }) => {

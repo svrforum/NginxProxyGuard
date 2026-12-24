@@ -87,7 +87,7 @@ test.describe('Cache with proxy buffering off', () => {
 
     const setAdvanced = async (config: string) => {
       await formPage.switchTab('advanced');
-      await page.locator('textarea.font-mono').fill(config);
+      await page.locator('textarea[id$="-config"]').fill(config);
       await formPage.switchTab('performance');
     };
 

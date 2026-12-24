@@ -31,8 +31,7 @@ test.describe('Fail2ban Integration', () => {
     test('should show banned IPs list', async () => {
       await wafPage.gotoBannedIps();
 
-      const listVisible = await wafPage.bannedIpList.isVisible();
-      expect(listVisible).toBeTruthy();
+      await expect(wafPage.bannedIpList).toBeVisible();
     });
 
     test('should display banned IP count', async () => {

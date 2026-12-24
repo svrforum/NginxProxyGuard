@@ -103,7 +103,9 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
     await listPage.clickHost(data.domain_names[0]);
     const writes: string[] = [];
     page.on('request', (r) => {
-      if (r.method() !== 'GET' && new URL(r.url()).pathname.startsWith('/api/')) writes.push(`${r.method()} ${r.url()}`);
+      // The list behind the form asks a few backends at a time whether they answer.
+      const { pathname } = new URL(r.url());
+      if (r.method() !== 'GET' && pathname.startsWith('/api/') && !pathname.startsWith('/api/v1/test/proxy-host/')) writes.push(`${r.method()} ${r.url()}`);
     });
     await formPage.setWAF('inherit');
 
