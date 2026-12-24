@@ -70,6 +70,24 @@ test.describe('Global fail2ban jail (#275)', () => {
     token = await apiHelper.getToken();
   });
 
+  // The jail counts connections the default server closes (444). A new install
+  // answers unknown domains with the welcome page instead.
+  let unknownDomains = 'allow';
+  test.beforeAll(async ({ playwright }) => {
+    const ctx = await playwright.request.newContext();
+    try {
+      const helper = new APIHelper(ctx);
+      await helper.login();
+      const headers = { Authorization: `Bearer ${await helper.getToken()}` };
+      const settings = await (await ctx.get(`${API}/api/v1/system-settings`, { headers })).json();
+      unknownDomains = settings.direct_ip_access_action || 'allow';
+      const res = await ctx.put(`${API}/api/v1/system-settings`, { headers, data: { direct_ip_access_action: 'block_444' } });
+      expect(res.ok()).toBe(true);
+    } finally {
+      await ctx.dispose();
+    }
+  });
+
   test.afterAll(async ({ playwright }) => {
     const ctx = await playwright.request.newContext();
     try {
@@ -84,7 +102,7 @@ test.describe('Global fail2ban jail (#275)', () => {
       for (const ip of [NO_PROXY_SCANNER_IP, FOLLOWER_IP]) await unban(ctx, auth, ip);
       await ctx.put(`${API}/api/v1/system-settings`, {
         headers: auth,
-        data: { trusted_proxy_cidrs: '' },
+        data: { trusted_proxy_cidrs: '', direct_ip_access_action: unknownDomains },
       });
     } finally {
       await ctx.dispose();

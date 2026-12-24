@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -126,6 +127,17 @@ func trimInvalidInputPrefix(err error) string {
 	return strings.TrimPrefix(err.Error(), model.ErrInvalidInput.Error()+": ")
 }
 
+// trustedProxiesRefused answers a refused list of proxies in front of NPG with
+// its code and the values in the sentence (model.TrustedProxyListError).
+func trustedProxiesRefused(c echo.Context, err error) error {
+	body := ErrorResponse{Error: trimInvalidInputPrefix(err)}
+	var refused *model.TrustedProxyListError
+	if errors.As(err, &refused) {
+		body.Code, body.Params = refused.Code, refused.Params
+	}
+	return c.JSON(http.StatusBadRequest, body)
+}
+
 func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 	var req model.UpdateSystemSettingsRequest
 	if err := c.Bind(&req); err != nil {
@@ -208,7 +220,7 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 	// rather than letting the render silently drop it (#278).
 	if req.TrustedProxyCIDRs != nil {
 		if err := model.ValidateTrustedProxyCIDRs(*req.TrustedProxyCIDRs); err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]string{"error": trimInvalidInputPrefix(err)})
+			return trustedProxiesRefused(c, err)
 		}
 	}
 	if req.TrustedProxyPreset != nil {
@@ -328,11 +340,11 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 			if h.globalSettingsRepo != nil && h.nginxManager != nil {
 				gs, err := h.globalSettingsRepo.Get(bgCtx)
 				if err != nil {
-					log.Printf("[SystemSettings] ERROR: trusted IPs change NOT fully applied — failed to load global settings for nginx.conf regen: %v (run Sync All to retry)", err)
+					log.Printf("[SystemSettings] ERROR: trusted IPs change NOT fully applied — failed to load global settings for nginx.conf regen: %v (press \"Apply everything again\" to retry)", err)
 					return
 				}
 				if err := h.nginxManager.GenerateMainNginxConfig(bgCtx, gs, trusted, trustedProxies); err != nil {
-					log.Printf("[SystemSettings] ERROR: trusted IPs change NOT fully applied — nginx.conf regeneration failed: %v (run Sync All to retry)", err)
+					log.Printf("[SystemSettings] ERROR: trusted IPs change NOT fully applied — nginx.conf regeneration failed: %v (press \"Apply everything again\" to retry)", err)
 					return
 				}
 			}
@@ -340,7 +352,7 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 				// SyncAllConfigs regenerates every host config and performs the
 				// test+reload, picking up the new nginx.conf at the same time.
 				if err := h.proxyHostService.SyncAllConfigs(bgCtx); err != nil {
-					log.Printf("[SystemSettings] ERROR: trusted IPs change NOT fully applied — host config sync failed: %v (run Sync All to retry)", err)
+					log.Printf("[SystemSettings] ERROR: trusted IPs change NOT fully applied — host config sync failed: %v (press \"Apply everything again\" to retry)", err)
 					return
 				}
 			} else if h.nginxManager != nil {
@@ -356,7 +368,7 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 			bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			defer cancel()
 			if err := h.proxyHostService.SyncAllConfigs(bgCtx); err != nil {
-				log.Printf("[SystemSettings] ERROR: bot list change NOT applied — host config sync failed: %v (run Sync All to retry)", err)
+				log.Printf("[SystemSettings] ERROR: bot list change NOT applied — host config sync failed: %v (press \"Apply everything again\" to retry)", err)
 				return
 			}
 			log.Printf("[SystemSettings] Bot list change applied to all host configs")

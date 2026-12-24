@@ -28,7 +28,7 @@ func TestDNSEntryEventsInCatalogue(t *testing.T) {
 }
 
 // Both recover under their own key, so each needs a recovery title, or the
-// headline reads "Resolved — domain entry change not applied". Nor may it
+// headline reads "Resolved — allowed domain change not applied". Nor may it
 // say "applied": apply_failed also clears when a newer change restarts the
 // wait or a removal hands the name to the revoke subject.
 func TestDNSEntryRecoveryHeadlines(t *testing.T) {
@@ -36,18 +36,18 @@ func TestDNSEntryRecoveryHeadlines(t *testing.T) {
 		for _, lang := range []string{LangEnglish, LangKorean} {
 			resolved := headline(lang, model.RenderedMessage{Event: key, Severity: "resolved", Fields: map[string]string{}})
 			if !strings.Contains(resolved, "✅") || strings.Contains(resolved, "applied") ||
-				strings.Contains(resolved, "needs review") || strings.Contains(resolved, "반영") ||
+				strings.Contains(resolved, "needs review") || strings.Contains(resolved, "적용") ||
 				strings.Contains(resolved, "검토 필요") {
 				t.Errorf("%s/%s recovery headline = %q", lang, key, resolved)
 			}
 		}
 	}
-	if h := headline(LangKorean, model.RenderedMessage{Event: "dns_entry.apply_failed", Severity: "error", Fields: map[string]string{}}); !strings.Contains(h, "도메인 항목 변경 미반영") {
+	if h := headline(LangKorean, model.RenderedMessage{Event: "dns_entry.apply_failed", Severity: "error", Fields: map[string]string{}}); !strings.Contains(h, "허용 도메인 변경 미적용") {
 		t.Errorf("failure headline = %q", h)
 	}
 	// "알림 해제" reads as notifications turned off; the alert is what ended.
-	if h := headline(LangKorean, model.RenderedMessage{Event: "dns_entry.apply_failed", Severity: "resolved", Fields: map[string]string{}}); !strings.Contains(h, "도메인 항목 경보 해제") {
-		t.Errorf("Korean recovery headline = %q, want 도메인 항목 경보 해제", h)
+	if h := headline(LangKorean, model.RenderedMessage{Event: "dns_entry.apply_failed", Severity: "resolved", Fields: map[string]string{}}); !strings.Contains(h, "허용 도메인 경보 해제") {
+		t.Errorf("Korean recovery headline = %q, want 허용 도메인 경보 해제", h)
 	}
 }
 

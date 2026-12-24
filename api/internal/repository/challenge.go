@@ -66,8 +66,8 @@ func (r *ChallengeRepository) GetConfig(ctx context.Context, proxyHostID *string
 			TokenValidity: 86400,
 			MinScore:      0.5,
 			ApplyTo:       "both",
-			PageTitle:     "Security Check",
-			PageMessage:   "Please complete the security check to continue.",
+			PageTitle:     model.DefaultChallengePageTitle,
+			PageMessage:   model.DefaultChallengePageMessage,
 			Theme:         "light",
 		}, nil
 	}
@@ -141,7 +141,7 @@ func (r *ChallengeRepository) UpsertConfig(ctx context.Context, proxyHostID *str
 			                               token_validity, min_score, apply_to, page_title, page_message, theme)
 			VALUES ($1, COALESCE($2, true), COALESCE($3, 'recaptcha_v2'), $4, $5,
 			        COALESCE($6, 86400), COALESCE($7, 0.5), COALESCE($8, 'both'),
-			        COALESCE($9, 'Security Check'), COALESCE($10, 'Please complete the security check to continue.'),
+			        COALESCE($9, '` + model.DefaultChallengePageTitle + `'), COALESCE($10, '` + model.DefaultChallengePageMessage + `'),
 			        COALESCE($11, 'light'))
 			RETURNING id, proxy_host_id, enabled, challenge_type, site_key, secret_key,
 			          token_validity, min_score, apply_to, page_title, page_message, theme,

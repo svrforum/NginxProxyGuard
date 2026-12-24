@@ -5,7 +5,7 @@ import { ContributingRules } from './ContributingRules';
 import { RequestURIBlock } from './RequestURIBlock';
 import type { Log } from '../../../types/log';
 import type { URIMatchType } from '../../../types/security';
-import { formatBytes, isUnrecordedBlock } from '../utils';
+import { formatBytes, isUnrecordedBlock, requestPath } from '../utils';
 import { fetchExploitRules } from '../../../api/exploit-rules';
 import { fetchWAFEventRules } from '../../../api/waf';
 import { matchedArgument } from './matchedArgument';
@@ -95,7 +95,7 @@ export function BlockURIForm({
     <ActionWell title={t('blockURI.title')}>
       {!proxyHostId && log.host && <p className="text-caption text-fg-muted">{t('blockURI.loadingHost')}</p>}
       <DetailItem label={t('blockURI.pattern')} mono>
-        {log.request_uri}
+        {requestPath(log)}
       </DetailItem>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t('blockURI.matchType')}>
@@ -247,7 +247,7 @@ export function DisableRuleForm({
       </Field>
       <p className="text-caption text-fg-muted">
         {isGlobalDisable
-          ? <span>{t('disableRule.globalNote', { ruleId: log.rule_id, defaultValue: `정책 ${log.rule_id}이(가) 모든 호스트에서 비활성화됩니다.` })}</span>
+          ? <span>{t('disableRule.globalNote', { ruleId: log.rule_id })}</span>
           : (
             <span>
               <Trans
@@ -292,7 +292,7 @@ const BOT_CATEGORY_KEY: Record<string, string> = {
 };
 
 function BlockReasonSummary({ log }: { log: Log }) {
-  const { t } = useTranslation('logs');
+  const { t } = useTranslation(['logs', 'exploitRules']);
   const { can, isLoading: permissionsLoading } = usePermissions();
   // The log stores the exploit rule's ID; its name lives in the rule list (#390).
   // Roles without waf:read keep seeing the ID alone.
@@ -306,7 +306,8 @@ function BlockReasonSummary({ log }: { log: Log }) {
 
   const ruleId = log.rule_id ? String(log.rule_id) : null;
   const exploitRule = log.block_reason === 'exploit_block' && log.exploit_rule && log.exploit_rule !== '-' ? log.exploit_rule : null;
-  const exploitRuleName = exploitRules?.categories?.flatMap((c) => c.rules ?? []).find((r) => r.id === exploitRule)?.name;
+  const storedName = exploitRules?.categories?.flatMap((c) => c.rules ?? []).find((r) => r.id === exploitRule)?.name;
+  const exploitRuleName = storedName && t(`exploitRules:rules.${storedName}.name`, { defaultValue: storedName });
   const hasDetails =
     (log.block_reason === 'waf' && ruleId) ||
     log.attack_type ||

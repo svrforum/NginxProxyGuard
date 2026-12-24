@@ -257,7 +257,8 @@
       "rejected": "nginx did not accept the new configuration and keeps the old one. Check the reason below.",
       "other": "Apply finished: {{outcome}}",
       "error": "Could not apply it: {{error}}"
-    }
+    },
+    "useDefault": "{{kind}} (default)"
   },
   "field": {
     "title": "Domains",

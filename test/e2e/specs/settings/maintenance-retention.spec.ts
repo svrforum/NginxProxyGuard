@@ -23,16 +23,16 @@ test.describe('Maintenance log retention', () => {
       await page.goto('/settings/maintenance');
       const row = page.getByRole('spinbutton', { name: 'Access, WAF and error logs' });
       await expect(row).toHaveValue(String(access));
-      await expect(page.getByText('The three are stored together and deleted together after this period.')).toBeVisible();
+      await expect(page.getByText('Stored together and deleted together.')).toBeVisible();
       await expect(page.getByRole('spinbutton', { name: 'WAF Events', exact: true })).toHaveCount(0);
       await expect(page.getByRole('spinbutton', { name: 'Error Logs', exact: true })).toHaveCount(0);
-      await expect(page.getByRole('spinbutton', { name: 'System Logs' })).toBeVisible();
-      await expect(page.getByRole('spinbutton', { name: 'Admin Audit' })).toBeVisible();
+      await expect(page.getByRole('spinbutton', { name: 'System log' })).toBeVisible();
+      await expect(page.getByRole('spinbutton', { name: 'Audit log' })).toBeVisible();
 
       // One day more than stored, so nothing becomes old enough to delete.
       await row.fill(String(access + 1));
       const put = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes('/api/v1/system-settings'));
-      await page.getByRole('button', { name: 'Save Changes' }).click();
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
       const body = (await put).postDataJSON() as Record<string, unknown>;
       expect(body).toEqual({ access_log_retention_days: access + 1 });
 

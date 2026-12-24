@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -81,6 +82,28 @@ func (h *SettingsHandler) GetGlobalSettings(c echo.Context) error {
 	return c.JSON(http.StatusOK, settings)
 }
 
+// settingsSaveError answers a failed save of the nginx settings. One that is
+// stored but did not reach nginx carries its code and what nginx said
+// (SettingsNotAppliedError).
+func settingsSaveError(c echo.Context, err error) error {
+	var notApplied *service.SettingsNotAppliedError
+	if errors.As(err, &notApplied) {
+		return c.JSON(http.StatusInternalServerError, ErrorResponse{
+			Error:   SafeErrorMessage(err),
+			Details: SafeErrorDetail(notApplied.Cause),
+			Code:    notApplied.Code,
+		})
+	}
+	return directInternalError(c, err)
+}
+
+// settingsStored reports whether a failed save is stored all the same, and so
+// belongs in the audit log.
+func settingsStored(err error) bool {
+	var notApplied *service.SettingsNotAppliedError
+	return reloadRefused(err) || errors.As(err, &notApplied)
+}
+
 func (h *SettingsHandler) UpdateGlobalSettings(c echo.Context) error {
 	var req model.UpdateGlobalSettingsRequest
 	if err := c.Bind(&req); err != nil {
@@ -92,12 +115,12 @@ func (h *SettingsHandler) UpdateGlobalSettings(c echo.Context) error {
 
 	settings, err := h.settingsService.UpdateGlobalSettings(c.Request().Context(), &req)
 	if err != nil {
-		if reloadRefused(err) {
+		if settingsStored(err) {
 			h.audit.LogSettingsUpdate(service.ContextWithAudit(c.Request().Context(), c), "전역 설정", map[string]interface{}{
 				"action": "update",
 			})
 		}
-		return directInternalError(c, err)
+		return settingsSaveError(c, err)
 	}
 
 	// Audit log
@@ -112,7 +135,7 @@ func (h *SettingsHandler) UpdateGlobalSettings(c echo.Context) error {
 func (h *SettingsHandler) ResetGlobalSettings(c echo.Context) error {
 	settings, err := h.settingsService.ResetGlobalSettings(c.Request().Context())
 	if err != nil {
-		if reloadRefused(err) {
+		if settingsStored(err) {
 			h.audit.LogSettingsUpdate(service.ContextWithAudit(c.Request().Context(), c), "전역 설정", map[string]interface{}{
 				"action": "reset",
 			})
@@ -141,13 +164,13 @@ func (h *SettingsHandler) ApplySettingsPreset(c echo.Context) error {
 		if err.Error() == "invalid preset: "+preset {
 			return c.JSON(http.StatusBadRequest, map[string]string{"error": "invalid preset"})
 		}
-		if reloadRefused(err) {
+		if settingsStored(err) {
 			h.audit.LogSettingsUpdate(service.ContextWithAudit(c.Request().Context(), c), "전역 설정", map[string]interface{}{
 				"action": "apply_preset",
 				"preset": preset,
 			})
 		}
-		return directInternalError(c, err)
+		return settingsSaveError(c, err)
 	}
 
 	// Audit log

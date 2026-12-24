@@ -29,7 +29,7 @@ const wafMode = (h: ProxyHost) => h.waf_effective?.mode ?? h.waf_mode;
 
 function ResultBadge({ result }: { result: WAFTestResult }) {
   const { t } = useTranslation('waf');
-  if (result.error) return <Badge title={result.error}>{t('tester.result.noAnswer')}</Badge>;
+  if (result.error) return <Badge title={result.error}>{t(result.code === 'refuses_anyway' ? 'tester.result.unclear' : 'tester.result.noAnswer')}</Badge>;
   // Blocked is what the test hopes for; an attack that passes needs attention.
   return result.blocked ? (
     <Badge tone="success" dot>{t('tester.result.blocked', { code: result.status_code })}</Badge>
@@ -266,7 +266,11 @@ export function WAFTester() {
         <ErrorBanner title={t('tester.requestFailed')} detail={testError || undefined} onDismiss={() => setTestError(null)} />
       )}
 
-      {unanswered.length > 0 && <ErrorBanner title={t('tester.unreachable')} detail={unanswered[0].error} />}
+      {unanswered.length > 0 && (
+        unanswered[0].code === 'refuses_anyway'
+          ? <ErrorBanner title={t('tester.refusesAnyway', { code: unanswered[0].status_code })} />
+          : <ErrorBanner title={t('tester.unreachable')} detail={targetUrl ? undefined : unanswered[0].error} />
+      )}
 
       {/* Results Summary: plain numbers, the tone sits on each result badge */}
       {totalTests > 0 && (

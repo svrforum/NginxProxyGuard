@@ -164,8 +164,10 @@ func TestUpdateKeepsInheritedWAFExclusions(t *testing.T) {
 // host gets the global ones); what matters is that they are fetched at all.
 func TestCreateKeepsInheritedWAFExclusions(t *testing.T) {
 	s, mock, modsec := newInheritWAFService(t)
-	mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
-	mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
+	for range 2 { // checked once more right before the host is stored
+		mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
+		mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
+	}
 	row := inheritingHostRow()
 	mock.ExpectQuery(`INSERT INTO proxy_hosts`).
 		WillReturnRows(sqlmock.NewRows(positionalColumns(len(row))).AddRow(row...))

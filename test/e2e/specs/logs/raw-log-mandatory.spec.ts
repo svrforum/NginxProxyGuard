@@ -5,17 +5,17 @@ test.describe('v2.17.1 raw log mandatory enforcement', () => {
     await page.goto('/logs/raw-files');
     await page.waitForLoadState('networkidle');
 
-    const notice = page.getByText(/Raw 로그 저장 항상 활성화|Raw Log Storage Always Enabled/);
+    const notice = page.getByText(/원본 로그는 항상 저장합니다|Raw logs are always saved/);
     await expect(notice).toBeVisible({ timeout: 10000 });
 
-    const desc = page.getByText(/raw 로그 저장은 항상 활성화됩니다|raw log storage is always enabled/);
+    const desc = page.getByText(/끌 수 없습니다|cannot be turned off/);
     await expect(desc).toBeVisible();
   });
 
   test('UI: no edit-able raw_log_enabled toggle remains on the page', async ({ page }) => {
     await page.goto('/logs/raw-files');
     await page.waitForLoadState('networkidle');
-    await page.getByText(/Raw 로그 저장 항상 활성화|Raw Log Storage Always Enabled/).waitFor({ state: 'visible' });
+    await page.getByText(/원본 로그는 항상 저장합니다|Raw logs are always saved/).waitFor({ state: 'visible' });
 
     const toggles = page.locator('label.cursor-pointer:has(input[type="checkbox"])');
     const count = await toggles.count();

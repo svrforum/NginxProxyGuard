@@ -446,7 +446,7 @@ test.describe('Domain entries in access lists (#320)', () => {
         .getListByName(partnerList.name)
         .getByRole('note')
         .filter({ hasText: /domains can skip the login|로그인을 건너뛸/i });
-      await expect(readerNote).toContainText(/applies to 1 host|로그인 호스트 1곳/i);
+      await expect(readerNote).toContainText(/use this list: 1|호스트 1개가/);
       await expect(readerNote).not.toContainText(host.domain);
     } finally {
       await session.close();
@@ -624,7 +624,7 @@ test.describe('Domain entries in access lists (#320)', () => {
     // A URL parser would turn "ü@evil.example" into "evil.example": it is refused as typed.
     await lists.addAllowedIp('ü@evil.example');
     await lists.saveButton.click();
-    await expect(lists.modal).toContainText(/without a scheme, port, path, % or @|스킴·포트·경로·%·@ 없이/);
+    await expect(lists.modal).toContainText(/without https|https:\/\/·포트/);
     expect(writes, 'requests that would save the list').toEqual([]);
     await lists.cancel();
   });
@@ -668,9 +668,9 @@ test.describe('Domain entries in access lists (#320)', () => {
     expect((await read()).check_interval_seconds).toBe(before.check_interval_seconds);
     // "Apply now" runs the applier once and says on the screen what nginx did.
     const notices: Record<string, RegExp> = {
-      accepted: /nginx loaded the domain entry files|nginx가 도메인 항목 파일을 읽었습니다/,
-      signalled: /nginx was told to reload the domain entry files|nginx에 도메인 항목 파일을 다시 읽으라고 보냈습니다/,
-      unconfirmed: /not confirmed yet that it took the files|파일을 읽었는지 아직 확인하지 못했습니다/,
+      accepted: /The allowed domains are applied|허용 도메인을 적용했습니다/,
+      signalled: /told to apply the allowed domains|적용하도록 요청했습니다/,
+      unconfirmed: /not confirmed yet|아직 확인하지 못했습니다/,
     };
     await page.goto(ROUTES.settingsDnsEntries);
     const applied = page.waitForResponse((res) => res.url().includes('/api/v1/dns-entries/apply') && res.request().method() === 'POST');
@@ -813,16 +813,16 @@ test.describe('Domain entries in access lists (#320)', () => {
     // With no channels yet the empty state repeats the header's button; the header's comes first.
     await page.getByRole('button', { name: /add channel|채널 추가/i }).first().click();
     const events = page.getByTestId('notify-event-list');
-    await expect(events).toContainText('Domain entry needs review');
-    await expect(events).toContainText('Domain entry change not applied');
+    await expect(events).toContainText('Allowed domain needs review');
+    await expect(events).toContainText('Allowed domain change not applied');
     await expect(page.getByTestId('notify-event-dns_entry.review-off')).toBeVisible();
     await expect(page.getByTestId('notify-event-dns_entry.apply_failed-off')).toBeVisible();
 
     await page.goto(ROUTES.logsAudit);
     const search = page.getByPlaceholder(/search|검색/i).first();
     await search.fill('dns_entry_confirmed');
-    await expect(page.getByText('Domain Entry Confirmed').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Domain allowed again').first()).toBeVisible({ timeout: 15_000 });
     await search.fill('dns_entry_settings_changed');
-    await expect(page.getByText('Domain Entry Settings Changed').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Allowed domain settings changed').first()).toBeVisible({ timeout: 15_000 });
   });
 });

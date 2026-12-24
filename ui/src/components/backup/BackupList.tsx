@@ -17,24 +17,26 @@ function StatusBadge({ status }: { status: string }) {
   }
 }
 
+/** Descriptions older versions gave their own backups, in English only. The row names their type. */
+const OWN_DESCRIPTIONS = ['Automated scheduled backup', 'Uploaded backup for restore'];
+
 interface BackupStatsCardsProps {
   totalBackups: number;
   totalSize: number;
   lastBackup?: string;
-  retentionDays?: number;
 }
 
-export function BackupStatsCards({ totalBackups, totalSize, lastBackup, retentionDays }: BackupStatsCardsProps) {
+export function BackupStatsCards({ totalBackups, totalSize, lastBackup }: BackupStatsCardsProps) {
   const { t, i18n } = useTranslation('settings');
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
       <StatCard label={t('backupManager.stats.totalBackups')} value={totalBackups || 0} />
       <StatCard label={t('backupManager.stats.totalSize')} value={formatBytes(totalSize || 0)} />
       <StatCard
+        className="max-md:col-span-2"
         label={t('backupManager.stats.lastBackup')}
         value={<span className="text-title-2">{lastBackup ? formatDate(lastBackup, i18n.language) : t('backupManager.stats.never')}</span>}
       />
-      <StatCard label={t('backupManager.stats.retention')} value={retentionDays || 30} unit={t('backupManager.stats.days')} />
     </div>
   );
 }
@@ -133,7 +135,9 @@ export function BackupList({
                 {backup.includes_certificates && <Badge>{t('backupManager.labels.certs')}</Badge>}
                 {backup.includes_database && <Badge>{t('backupManager.labels.database')}</Badge>}
               </div>
-              {backup.description && <p className="text-sm text-fg-muted">{backup.description}</p>}
+              {backup.description && !OWN_DESCRIPTIONS.includes(backup.description) && (
+                <p className="text-sm text-fg-muted">{backup.description}</p>
+              )}
               {backup.error_message && <p className="text-sm text-danger">{backup.error_message}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-1 self-center">

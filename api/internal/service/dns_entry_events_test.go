@@ -307,7 +307,7 @@ func TestDNSEventRevokeAlertOpensAndCloses(t *testing.T) {
 		msg.Fields["reason"] != "blocked" || msg.Fields["count"] != "1" {
 		t.Errorf("message = %s/%s %v", msg.Event, msg.Severity, msg.Fields)
 	}
-	if d := msg.Fields["detail"]; d != "nginx still allows addresses removed from 1 domain entry (a.example.com): nginx -t fails in proxy_host_1.conf." {
+	if d := msg.Fields["detail"]; d != "nginx still allows addresses removed from 1 allowed domain (a.example.com): nginx -t fails in proxy_host_1.conf." {
 		t.Errorf("detail = %q", d)
 	}
 	if len(h.audit.revokes) != 1 || !h.audit.revokes[0].blocked || h.audit.revokes[0].outcome != "blocked" ||
@@ -329,7 +329,7 @@ func TestDNSEventRevokeAlertOpensAndCloses(t *testing.T) {
 		t.Errorf("revoke audit rows = %+v, want a blocked=false row naming a.example.com", h.audit.revokes)
 	}
 	if len(h.logs.rows) != 2 || h.logs.rows[1].Level != repository.LevelInfo ||
-		h.logs.rows[1].Message != "nginx no longer allows the addresses removed from 1 domain entry (a.example.com)" {
+		h.logs.rows[1].Message != "nginx no longer allows the addresses removed from 1 allowed domain (a.example.com)" {
 		t.Errorf("system log rows = %+v, want an info row last", h.logs.rows)
 	}
 }
@@ -359,7 +359,7 @@ func TestDNSEventApplyAlertIsANotificationOnly(t *testing.T) {
 	}
 	msg := h.store.enqueued[0]
 	if msg.Severity != "error" || msg.Fields["subject"] != "apply" || msg.Fields["count"] != "1" ||
-		msg.Fields["detail"] != "Addresses added to 1 domain entry (partner.example.com) have waited more than 15 minutes for nginx." {
+		msg.Fields["detail"] != "Addresses added to 1 allowed domain (partner.example.com) have waited more than 15 minutes for nginx." {
 		t.Errorf("message = %s %v", msg.Severity, msg.Fields)
 	}
 	_ = h.rep.applyAlert(ctx, dnsApplyAlert{Subject: "apply"})
@@ -406,11 +406,11 @@ func TestDNSEventApplyingFailingAndWorkingAgain(t *testing.T) {
 		t.Fatalf("system log rows = %d, want 2", len(h.logs.rows))
 	}
 	if r := h.logs.rows[0]; r.Level != repository.LevelError ||
-		r.Message != "domain entry changes could not be applied: nginx -t fails in proxy_host_1.conf; NPG keeps retrying" ||
+		r.Message != "allowed domain changes could not be applied: nginx -t fails in proxy_host_1.conf; NPG keeps retrying" ||
 		!strings.Contains(string(r.Details), "host not found in upstream") {
 		t.Errorf("failing row = %+v", r)
 	}
-	if r := h.logs.rows[1]; r.Level != repository.LevelInfo || r.Message != "domain entry changes are applied again" {
+	if r := h.logs.rows[1]; r.Level != repository.LevelInfo || r.Message != "allowed domain changes are applied again" {
 		t.Errorf("recovery row = %+v", r)
 	}
 	if len(h.store.enqueued) != 0 {
@@ -475,7 +475,7 @@ func TestDNSEventApplyRecoverySaysOnlyWhatTheServiceCounted(t *testing.T) {
 	if len(h.store.enqueued) != 2 {
 		t.Fatalf("messages = %d, want the alert and its close", len(h.store.enqueued))
 	}
-	want := "No domain entry with only added addresses waiting for nginx was last changed more than 15 minutes ago."
+	want := "No allowed domain with only added addresses waiting for nginx was last changed more than 15 minutes ago."
 	if d := h.store.enqueued[1].Fields["detail"]; d != want {
 		t.Errorf("apply recovery detail = %q\nwant %q", d, want)
 	}

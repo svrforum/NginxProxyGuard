@@ -34,7 +34,7 @@ func TestDiscordAdapterPostsContent(t *testing.T) {
 		t.Fatalf("out=%v err=%v", out, err)
 	}
 	content, _ := got["content"].(string)
-	if !strings.Contains(content, "addresses banned") || !strings.Contains(content, "192.0.2.5") {
+	if !strings.Contains(content, "IPs banned") || !strings.Contains(content, "192.0.2.5") {
 		t.Fatalf("content = %q", content)
 	}
 	if _, hasEmbed := got["embeds"]; hasEmbed {

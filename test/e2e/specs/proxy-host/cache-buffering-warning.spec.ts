@@ -43,7 +43,7 @@ test.describe('Cache with proxy buffering off', () => {
 
     const warning = page.getByTestId('cache-buffering-warning');
     const buffering = page.locator('select').filter({
-      has: page.locator('option', { hasText: 'Off (stream directly)' }),
+      has: page.locator('option', { hasText: 'Off (sent as it arrives)' }),
     });
 
     // Cache off: nothing to warn about.
@@ -51,14 +51,14 @@ test.describe('Cache with proxy buffering off', () => {
     await expect(warning).toHaveCount(0);
 
     await page.getByRole('checkbox').first().check();
-    await expect(warning).toContainText('global settings');
+    await expect(warning).toContainText('nginx settings');
 
     await buffering.selectOption('on');
     await expect(warning).toHaveCount(0);
 
     await buffering.selectOption('off');
-    await expect(warning).toContainText('proxy settings below');
-    await expect(warning).not.toContainText('global settings');
+    await expect(warning).toContainText('needs it off for live video');
+    await expect(warning).not.toContainText('nginx settings');
   });
 
   test('says nothing while the global setting buffers', async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe('Cache with proxy buffering off', () => {
     const settings = page.waitForResponse((r) => r.url().endsWith('/api/v1/settings'));
     await page.getByRole('checkbox').first().check();
     await settings;
-    await expect(page.getByText('Cache behavior:')).toBeVisible();
+    await expect(page.getByText('How the cache works')).toBeVisible();
     await expect(page.getByTestId('cache-buffering-warning')).toHaveCount(0);
   });
 
@@ -93,11 +93,11 @@ test.describe('Cache with proxy buffering off', () => {
 
     // nginx reads on/off in any case.
     await setAdvanced('proxy_buffering Off;');
-    await expect(warning).toContainText('advanced config');
+    await expect(warning).toContainText('Advanced tab');
 
     // Inside another location it does not reach "location /".
     await setAdvanced('location /stream {\n    proxy_buffering off;\n}');
-    await expect(page.getByText('Cache behavior:')).toBeVisible();
+    await expect(page.getByText('How the cache works')).toBeVisible();
     await expect(warning).toHaveCount(0);
   });
 
@@ -107,6 +107,6 @@ test.describe('Cache with proxy buffering off', () => {
     const settingsPage = new GlobalSettingsPage(page);
     await settingsPage.goto();
     await settingsPage.gotoPerformanceTab();
-    await expect(page.getByText('hosts that have caching enabled store nothing')).toBeVisible();
+    await expect(page.getByText('hosts that have caching on store nothing')).toBeVisible();
   });
 });

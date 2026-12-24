@@ -104,11 +104,12 @@ func (r *RedirectHostRepository) List(ctx context.Context, page, perPage int) ([
 
 // redirectHostSearchCondition keeps the redirects whose source domains or
 // target contain $1, case-insensitively. The target is matched as the list
-// shows it (scheme://domain/path, "auto" shown as https), so a target copied
-// from the screen finds its row.
+// shows it (scheme://domain/path, "auto" shown as http(s)), so a target copied
+// from the screen finds its row. https:// finds an "auto" one too.
 const redirectHostSearchCondition = ` WHERE (array_to_string(domain_names, ' ') ILIKE $1 ESCAPE '\'
 	OR ((CASE WHEN forward_scheme = 'auto' THEN 'https' ELSE forward_scheme END)
-		|| '://' || forward_domain_name || COALESCE(forward_path, '')) ILIKE $1 ESCAPE '\')`
+		|| '://' || forward_domain_name || COALESCE(forward_path, '')) ILIKE $1 ESCAPE '\'
+	OR (forward_scheme = 'auto' AND ('http(s)://' || forward_domain_name || COALESCE(forward_path, '')) ILIKE $1 ESCAPE '\'))`
 
 // Search is List narrowed by search (GET /redirect-hosts?search=); the total
 // counts the matching redirects. An empty search lists every redirect. The

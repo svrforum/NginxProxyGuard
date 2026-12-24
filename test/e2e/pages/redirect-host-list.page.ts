@@ -117,7 +117,7 @@ export class RedirectHostListPage extends BasePage {
    * row, the named icon alone on a narrow one; only one of them is shown).
    */
   async clickHost(domain: string): Promise<void> {
-    await this.getHostByDomain(domain).getByRole('button', { name: /^(edit|편집)$/i }).click();
+    await this.getHostByDomain(domain).getByRole('button', { name: /^(edit|수정)$/i }).click();
     await this.page.getByRole('dialog').waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
   }
 
@@ -135,7 +135,7 @@ export class RedirectHostListPage extends BasePage {
    */
   async getHostTargetDomain(domain: string): Promise<string | null> {
     const hostCard = this.getHostByDomain(domain);
-    const targetLocator = hostCard.locator('text=/https?:\\/\\//').first();
+    const targetLocator = hostCard.locator('text=/http(s|\\(s\\))?:\\/\\//').first();
     return await targetLocator.textContent();
   }
 
@@ -144,7 +144,7 @@ export class RedirectHostListPage extends BasePage {
    */
   async deleteHost(domain: string): Promise<void> {
     const hostCard = this.getHostByDomain(domain);
-    await hostCard.getByRole('button', { name: /more actions|더보기/i }).click();
+    await hostCard.getByRole('button', { name: /more actions|더 보기/i }).click();
     await this.page.getByRole('menuitem', { name: /^(delete|삭제)$/i }).click();
     await acceptConfirm(this.page);
     await this.waitForHostsLoad();

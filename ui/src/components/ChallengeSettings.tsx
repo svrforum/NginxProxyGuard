@@ -15,6 +15,20 @@ import { usePermissions } from '../hooks/usePermissions';
 import { UnsavedGuard } from './shell/UnsavedGuard';
 import { withEdit } from '../utils/withEdit';
 
+/** What NPG stores while nobody chose a title or message. The page then shows its own in the visitor's language. */
+const UNTOUCHED = [
+  'Are you human?',
+  'Complete the check below to continue.',
+  'Security Check',
+  'Please complete the security check to continue.',
+];
+const ownText = (text: string) => (UNTOUCHED.includes(text) ? '' : text);
+const withOwnTexts = (config: ChallengeConfig): ChallengeConfig => ({
+  ...config,
+  page_title: ownText(config.page_title),
+  page_message: ownText(config.page_message),
+});
+
 /** A label with its help tip, for a Field. */
 function Label({ text, help }: { text: string; help: string }) {
   return (
@@ -36,6 +50,7 @@ export default function ChallengeSettings() {
   const { data: config, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['challengeConfig'],
     queryFn: getGlobalChallengeConfig,
+    select: withOwnTexts,
   });
 
   // Challenge stats are eventually-consistent counters — 5min cadence is
@@ -213,7 +228,7 @@ export default function ChallengeSettings() {
             <Field label={t('captcha.appearance.pageTitle')}>
               <Input
                 type="text"
-                value={getValue('page_title') ?? 'Security Check'}
+                value={getValue('page_title') ?? ''}
                 onChange={(e) => handleChange('page_title', e.target.value)}
                 placeholder={t('captcha.appearance.pageTitlePlaceholder')}
               />
@@ -227,7 +242,7 @@ export default function ChallengeSettings() {
           </div>
           <Field label={<Label text={t('captcha.appearance.message')} help={t('captcha.appearance.messageDesc')} />}>
             <Textarea
-              value={getValue('page_message') ?? 'Please complete the security check to continue.'}
+              value={getValue('page_message') ?? ''}
               onChange={(e) => handleChange('page_message', e.target.value)}
               rows={2}
               placeholder={t('captcha.appearance.messagePlaceholder')}

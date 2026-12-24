@@ -23,7 +23,10 @@
     "showCharts": "Charts",
     "hideCharts": "Hide",
     "noData": "No history data available yet. Data is collected every 30 seconds.",
-    "timeRange": "Time range"
+    "timeRange": "Time range",
+    "uptimeDays": "{{days}}d {{hours}}h {{minutes}}m",
+    "uptimeHours": "{{hours}}h {{minutes}}m",
+    "uptimeMinutes": "{{minutes}}m"
   },
   "containers": {
     "title": "Docker containers",
@@ -35,7 +38,9 @@
     "totalCpu": "Total CPU",
     "totalMemory": "Total memory",
     "cloudflareTunnel": "Cloudflare Tunnel",
-    "storage": "Storage"
+    "storage": "Storage",
+    "stateRunning": "Running",
+    "stateStopped": "Stopped"
   },
   "stats": {
     "blockedRequests": "Blocked requests",

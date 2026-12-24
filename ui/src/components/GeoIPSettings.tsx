@@ -35,9 +35,13 @@ import {
 } from './ui';
 import { usePermissions } from '../hooks/usePermissions';
 import { UnsavedGuard } from './shell/UnsavedGuard';
+import { errorWords } from '../utils/errorWords';
 import { withEdit } from '../utils/withEdit';
 
 const HISTORY_PER_PAGE = 10;
+
+/** How the history stores the one failure that is NPG's own: in English, whatever the language here. */
+const ACCOUNT_ID_FAILURE = 'MaxMind Account ID is missing or invalid';
 
 /** A label with its help tip, for a Field. */
 function Label({ text, help }: { text: string; help: string }) {
@@ -110,7 +114,8 @@ export default function GeoIPSettings() {
       }, 5000);
     },
     onError: (error: Error) => {
-      setSaveMessage({ type: 'error', text: t('system.geoip.updateFailed', { error: error.message }) });
+      const words = errorWords(error);
+      setSaveMessage({ type: 'error', text: t('system.geoip.updateFailed', { error: t(`system.geoip.errors.${words.code}`, words) }) });
       setTimeout(() => setSaveMessage(null), 5000);
     },
   });
@@ -156,20 +161,18 @@ export default function GeoIPSettings() {
   }
 
   const status = geoipStatus?.status;
-  const statusTone: BadgeTone = status === 'active' ? 'success' : status === 'error' ? 'danger' : status === 'updating' ? 'accent' : 'neutral';
+  const statusTone: BadgeTone = status === 'ok' ? 'success' : status === 'error' ? 'danger' : 'neutral';
   // A short state in the badge, the sentence beside it.
   const statusLabel =
-    status === 'active' ? t('common:status.active')
+    status === 'ok' ? t('common:status.active')
       : status === 'error' ? t('common:status.error')
-        : status === 'updating' ? t('common:status.processing')
-          : t('common:status.inactive');
+        : t('common:status.inactive');
   const statusText =
-    status === 'active' ? t('system.geoip.status.active') + (geoipStatus?.last_updated
+    status === 'ok' ? t('system.geoip.status.active') + (geoipStatus?.last_updated
       ? t('system.geoip.status.lastUpdated', { date: formatDateTime(geoipStatus.last_updated, DATE, i18n.language) })
       : '')
       : status === 'error' ? geoipStatus?.error_message || t('system.geoip.status.error')
-        : status === 'updating' ? t('system.geoip.status.updating')
-          : t('system.geoip.status.inactive');
+        : t('system.geoip.status.inactive');
 
   const historyTone = (s: GeoIPUpdateHistory['status']): BadgeTone =>
     s === 'success' ? 'success' : s === 'failed' ? 'danger' : s === 'running' ? 'warning' : 'neutral';
@@ -343,10 +346,15 @@ export default function GeoIPSettings() {
                           : t('system.geoip.history.pending')}
                   </Badge>
                 );
-                const duration = item.duration_ms ? `${(item.duration_ms / 1000).toFixed(1)}s` : '-';
-                const details = item.status === 'failed' && item.error_message ? (
-                  <span className="block truncate text-danger" title={item.error_message}>
-                    {item.error_message}
+                const duration = item.duration_ms
+                  ? t('system.geoip.history.seconds', { seconds: (item.duration_ms / 1000).toFixed(1) })
+                  : '-';
+                const failure = item.error_message?.startsWith(ACCOUNT_ID_FAILURE)
+                  ? t('system.geoip.errors.account_id_invalid')
+                  : item.error_message;
+                const details = item.status === 'failed' && failure ? (
+                  <span className="block truncate text-danger" title={failure}>
+                    {failure}
                   </span>
                 ) : item.country_db_size ? (
                   <span className="text-fg-muted">DB: {(item.country_db_size / 1024 / 1024).toFixed(1)}MB</span>

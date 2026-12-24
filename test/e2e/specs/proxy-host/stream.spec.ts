@@ -220,24 +220,10 @@ test.describe('Stream proxy hosts', () => {
     expect(result.error).toMatch(/port 5432 is not allowed/i);
   });
 
-  test('UI: BasicTab shows stream security notice when proxy_type=stream', async ({ page }) => {
-    await page.goto(ROUTES.proxyHosts);
-    await page.waitForLoadState('domcontentloaded');
-
-    // Click "Add Proxy Host" — opens the form modal
-    await page.getByRole('button', { name: /add|추가|new/i }).first().click();
-    await page.waitForTimeout(500);
-
-    // Click the Stream mode tile
-    await page.getByText(/TCP \/ UDP Stream/i).first().click();
-    await page.waitForTimeout(300);
-
-    // Notice must appear (English fallback covers both locales)
-    const notice = page.getByText(/Stream Mode Security Notice|Stream 모드 보안 안내/);
-    await expect(notice).toBeVisible({ timeout: 5000 });
-
-    const body = page.getByText(/ModSecurity \(WAF\)|ModSecurity\(WAF\)/);
-    await expect(body).toBeVisible();
+  test('UI: adding a TCP/UDP host says what protects it', async ({ page }) => {
+    await page.goto('/proxy-hosts/new');
+    await page.getByRole('radio', { name: 'TCP/UDP' }).click();
+    await expect(page.getByText('Only IP bans apply to TCP/UDP.')).toBeVisible();
   });
   // #392: a stream host's sessions are logged as log_type "stream" rows tied
   // to the host by the port they arrived on, and the list returns the port.

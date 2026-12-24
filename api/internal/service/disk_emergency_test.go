@@ -397,7 +397,7 @@ func TestDiskGuardEmergencyOnlyForDatabaseDisk(t *testing.T) {
 func TestDiskCriticalActionIsTranslated(t *testing.T) {
 	msg := SampleMessage(LangKorean, "disk.space_critical")
 	text := plainText(LangKorean, msg)
-	if !strings.Contains(text, "지난 로그 청크를 지금 압축합니다") || !strings.Contains(text, "조치") || strings.Contains(text, "emergency_compression") {
+	if !strings.Contains(text, "지난 로그를 지금 압축합니다") || !strings.Contains(text, "NPG가 하는 일") || strings.Contains(text, "emergency_compression") {
 		t.Errorf("ko text:\n%s", text)
 	}
 	if msg.Fields["action"] != "emergency_compression" {

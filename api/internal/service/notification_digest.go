@@ -198,7 +198,11 @@ func (d *Digest) TextFor(lang, dashboardURL string, pending []repository.DigestP
 		}
 		sort.Slice(reasons, func(i, j int) bool { return d.ByReason[reasons[i]] > d.ByReason[reasons[j]] })
 		for _, r := range reasons {
-			fmt.Fprintf(&b, "\n  %s: %s", r, formatCount(d.ByReason[r]))
+			name := lookupValueLabel(lang, "block_reason", r)
+			if name == "" {
+				name = r
+			}
+			fmt.Fprintf(&b, "\n  %s: %s", name, formatCount(d.ByReason[r]))
 		}
 	}
 

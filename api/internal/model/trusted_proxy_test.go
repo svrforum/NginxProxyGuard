@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -121,6 +122,41 @@ func TestValidateTrustedProxyCIDRs(t *testing.T) {
 	// listed next to private ones.
 	if err := ValidateTrustedProxyCIDRs("10.0.0.0/8\n240.0.0.0/4"); err == nil {
 		t.Error("a public oversized block must still be rejected alongside private ranges")
+	}
+}
+
+// A refused list carries a code and the values in its sentence, for a panel
+// that words it itself. The sentence is what API clients have always read.
+func TestTrustedProxyRefusalsAreCoded(t *testing.T) {
+	var many []string
+	for i := 0; i <= maxTrustedProxyEntries; i++ {
+		many = append(many, fmt.Sprintf("10.0.%d.%d", i/256, i%256))
+	}
+	for _, tc := range []struct {
+		raw, code string
+		params    map[string]string
+		message   string
+	}{
+		{"203.0.113.0/33", TrustedProxyCodeInvalidEntry, map[string]string{"entry": "203.0.113.0/33"},
+			`invalid trusted proxy entry "203.0.113.0/33": expected an IP address or CIDR range`},
+		{strings.Join(many, "\n"), TrustedProxyCodeTooManyEntries, map[string]string{"count": "257", "max": "256"},
+			"too many trusted proxy entries (257, max 256)"},
+		{"2000::/3", TrustedProxyCodeRangeTooWide, map[string]string{"entry": "2000::/3", "prefix": "29"},
+			`trusted proxy entry "2000::/3" is broader than /29 and would trust too much of the internet`},
+		{"0.0.0.0/0", TrustedProxyCodeEveryone, nil,
+			"trusted proxy entry 0.0.0.0/0 would trust every client"},
+		{"240.0.0.0/4", TrustedProxyCodeTooManyAddresses, map[string]string{"count": "268435456", "max": "4194304"},
+			"trusted proxy list covers 268435456 addresses (max 4194304). Trusting that much of the internet lets clients forge their own address"},
+	} {
+		err := ValidateTrustedProxyCIDRs(tc.raw)
+		var refused *TrustedProxyListError
+		if !errors.As(err, &refused) || !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("%s: error %v is no coded refusal", tc.code, err)
+			continue
+		}
+		if refused.Code != tc.code || !maps.Equal(refused.Params, tc.params) || err.Error() != ErrInvalidInput.Error()+": "+tc.message {
+			t.Errorf("%s: got %+v", tc.code, refused)
+		}
 	}
 }
 

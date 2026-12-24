@@ -18,7 +18,9 @@
     "botFilterNotSaved": "나머지는 저장했지만 봇 차단 설정은 저장하지 못했습니다: {{detail}}",
     "cloudNotSaved": "나머지는 저장했지만 클라우드 차단 설정은 저장하지 못했습니다: {{detail}}",
     "httpsNotSaved": "나머지는 저장했지만 HTTPS를 켜지 못했습니다: {{detail}}",
-    "applyFailed": "저장했지만 적용하지 못했습니다."
+    "applyFailed": "저장했지만 적용하지 못했습니다.",
+    "signInWaits": "로그인 설정도 저장하지 않았습니다. 로그인은 HTTPS가 켜져야 쓸 수 있습니다.",
+    "signInNotSaved": "나머지는 저장했지만 로그인 설정은 저장하지 못했습니다: {{detail}}"
   },
   "list": {
     "title": "프록시 호스트",
@@ -827,7 +829,9 @@
       "httpDetail": "HTTPS는 호스트 설정에서 켤 수 있습니다.",
       "refused": "저장했지만 nginx가 새 설정을 받아들이지 않았습니다.",
       "noPassword": "HTTPS가 준비될 때까지 이 사이트에서 비밀번호를 입력하지 마세요.",
-      "atHome": "집 안에서만 안 열리면 공유기 문제일 수 있습니다. 휴대폰 데이터로 열어 보세요."
+      "atHome": "집 안에서만 안 열리면 공유기 문제일 수 있습니다. 휴대폰 데이터로 열어 보세요.",
+      "udp": "nginx가 UDP 포트 {{port}}에서 받고 있습니다",
+      "udpDetail": "UDP는 연결이 없어 NPG가 백엔드의 응답을 확인할 수 없습니다. 쓰려는 앱으로 접속해 보세요."
     },
     "error": {
       "domainRequired": "도메인을 입력하세요.",

@@ -180,7 +180,8 @@ export default function CertificateList() {
   };
 
   const handleRenew = async (cert: Certificate) => {
-    if (await confirm({ title: t('messages.renewConfirm'), confirmLabel: t('list.renew') })) await order(cert);
+    const title = t('messages.renewConfirm', { name: cert.domain_names[0] ?? '' });
+    if (await confirm({ title, confirmLabel: t('list.renew') })) await order(cert);
   };
 
   // Renews a certificate, or orders one again that could not be obtained.

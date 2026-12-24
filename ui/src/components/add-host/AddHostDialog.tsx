@@ -57,6 +57,12 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
   const [listenPort, setListenPort] = useState('')
   const [errors, setErrors] = useState<Errors>({})
   const [created, setCreated] = useState<{ host: ProxyHost; refusal?: string; start: boolean } | null>(null)
+  const submitting = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const release = () => {
+    submitting.current = false
+    setBusy(false)
+  }
 
   const names = domainsOf(domains)
   const [settledNames, settleNames] = useSettled(names.join(' '))
@@ -78,8 +84,10 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
   const target = backendOf(settledBackend)
   const tryAddress = kind === 'web' && typeof target === 'object' && (!target.containerOnly || container) ? backendToTry(target, container) : ''
 
-  // A container typed by its name is followed like one picked from the list.
+  // A container typed by its name is followed like one picked from the list. A
+  // change of the text drops an answer that is still on its way.
   useEffect(() => {
+    if (backend !== settledBackend) return
     const typed = backendOf(settledBackend)
     if (typeof typed !== 'object' || container?.name === typed.host || !looksLikeContainer(typed)) return
     let current = true
@@ -89,7 +97,7 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
     return () => {
       current = false
     }
-  }, [settledBackend, container?.name, queryClient])
+  }, [backend, settledBackend, container?.name, queryClient])
 
   const clear = (field: FieldName) => setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev))
   const takenText = (list: typeof check): ReactNode => {
@@ -123,7 +131,8 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
     mutationFn: async (start: boolean) => {
       const b = backendOf(backend)
       if (typeof b !== 'object') throw new Error(t(`add.error.${b}`))
-      const bound = container ?? (looksLikeContainer(b) ? await findContainer(queryClient, b.host) : null)
+      const own = container && (container.name === b.host || container.ip === b.host) ? container : null
+      const bound = own ?? (looksLikeContainer(b) ? await findContainer(queryClient, b.host) : null)
       const forward = {
         forward_host: bound ? bound.ip : b.host,
         ...(bound && { forward_container_name: bound.name, forward_container_network: bound.network || undefined }),
@@ -170,6 +179,7 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
         if (text) fail({ domains: text })
       }
     },
+    onSettled: () => release(),
   })
 
   const finish = (host: ProxyHost, start: boolean, refusal?: string) => {
@@ -195,6 +205,11 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
   }
 
   const submit = async (start: boolean) => {
+    // Looking up a container takes a moment: a second click must not add the
+    // site twice.
+    if (submitting.current) return
+    submitting.current = true
+    setBusy(true)
     const found: Errors = {}
     if (kind === 'web') {
       const bad = names.find((n) => !isDomain(n))
@@ -210,8 +225,10 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
     if (typeof b === 'string') found.backend = t(`add.error.${b}`)
     else if (kind === 'port' && !b.port) found.backend = t('add.error.backendPort')
     else if (b.containerOnly && container?.name !== b.host && !(await findContainer(queryClient, b.host))) found.backend = t('add.error.container', { name: b.host })
-    if (Object.values(found).some(Boolean)) fail(found)
-    else create.mutate(start)
+    if (Object.values(found).some(Boolean)) {
+      release()
+      fail(found)
+    } else create.mutate(start)
   }
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -230,7 +247,7 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
       <UnsavedGuard when={dirty} />
       <ModalHeader
         titleId={titleId}
-        title={ready ? t('add.done', { name: names[0] ?? name.trim() }) : source ? t('add.cloneTitle') : t('add.title')}
+        title={ready ? t('add.done', { name: ready.host.domain_names[0] }) : source ? t('add.cloneTitle') : t('add.title')}
         onClose={onClose}
         closeLabel={t('common:buttons.close')}
       />
@@ -248,6 +265,10 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
             setContainer(null)
             setName('')
             setListenPort('')
+            setTimeout(() => {
+              const first = document.getElementById(`${fid}-${kind === 'web' ? 'domains' : 'name'}`)
+              if (first) focusField(first)
+            })
           }}
         />
       ) : (
@@ -377,12 +398,12 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
           </ModalBody>
           <ModalFooter>
             {!source && (
-              <Button variant="ghost" className="me-auto" title={t('add.setUpFirstHint')} disabled={create.isPending} onClick={() => void submit(false)}>
+              <Button variant="ghost" className="me-auto" title={t('add.setUpFirstHint')} disabled={busy} onClick={() => void submit(false)}>
                 {t('add.setUpFirst')}
               </Button>
             )}
             <Button onClick={onClose}>{t('common:buttons.cancel')}</Button>
-            <Button type="submit" variant="primary" loading={create.isPending}>{source ? t('actions.clone') : t('add.submit')}</Button>
+            <Button type="submit" variant="primary" loading={busy}>{source ? t('actions.clone') : t('add.submit')}</Button>
           </ModalFooter>
         </form>
       )}

@@ -264,7 +264,13 @@ func globalRateLimitRow(names ...string) *sqlmock.Rows {
 // (71 columns, in order), with the global trusted list.
 // TestExceptionSaveSettingsFixtureReadsBack keeps it in line.
 func settingsRow(trustedIPs string, trustedNames ...string) *sqlmock.Rows {
-	return rowOf(
+	return rowOf(settingsValues(trustedIPs, trustedNames...)...)
+}
+
+// settingsValues are settingsRow's values: [2] and [3] are the MaxMind license
+// key and account ID.
+func settingsValues(trustedIPs string, trustedNames ...string) []driver.Value {
+	return []driver.Value{
 		"00000000-0000-4000-8000-0000000005e1", // id
 		false, nil, nil, false, "", nil, nil,   // geoip
 		false, nil, false, false, int64(30), nil, nil, // acme
@@ -280,7 +286,7 @@ func settingsRow(trustedIPs string, trustedNames ...string) *sqlmock.Rows {
 		"",                                           // instance name
 		true, []byte(`{}`), "{}", "{}", []byte(`{}`), // system logs; DNS entry settings
 		exTime, exTime, // created_at, updated_at
-	)
+	}
 }
 
 // namesArg matches a text[] argument that holds exactly these names.
@@ -789,7 +795,7 @@ func TestCloneCopiesDomainsAndSyncsTheNewScopes(t *testing.T) {
 	clone[2], clone[42] = "{copy.example.com}", false
 	s.mock.ExpectQuery(`SELECT id, COALESCE\(proxy_type`).WithArgs(exHostID).WillReturnRows(exHostRow(exHostID, false)) // the handler's
 	s.mock.ExpectQuery(`SELECT id, COALESCE\(proxy_type`).WithArgs(exHostID).WillReturnRows(exHostRow(exHostID, false)) // the clone's
-	for i := 0; i < 2; i++ {                                                                                            // Clone's and Create's duplicate-domain checks
+	for i := 0; i < 3; i++ {                                                                                            // Clone's duplicate-domain check, and the two of Create
 		s.mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
 		s.mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
 	}

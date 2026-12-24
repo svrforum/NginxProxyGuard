@@ -37,10 +37,7 @@ export async function updateGlobalSettings(data: UpdateSettingsRequest): Promise
     headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({ error: 'Failed to update settings' }));
-    throw new Error(error.error || 'Failed to update settings');
-  }
+  if (!res.ok) throw await responseError(res, 'Failed to update settings');
   return res.json();
 }
 
@@ -49,7 +46,7 @@ export async function resetGlobalSettings(): Promise<GlobalSettings> {
     method: 'POST',
     headers: getAuthHeaders(),
   });
-  if (!res.ok) throw new Error('Failed to reset settings');
+  if (!res.ok) throw await responseError(res, 'Failed to reset settings');
   return res.json();
 }
 
@@ -66,7 +63,7 @@ export async function applySettingsPreset(preset: string): Promise<GlobalSetting
     method: 'POST',
     headers: getAuthHeaders(),
   });
-  if (!res.ok) throw new Error('Failed to apply preset');
+  if (!res.ok) throw await responseError(res, 'Failed to apply preset');
   return res.json();
 }
 
@@ -169,7 +166,15 @@ export async function deleteBackup(id: string): Promise<void> {
   if (!res.ok) throw new Error('Failed to delete backup');
 }
 
-export async function restoreBackup(id: string): Promise<{ status: string; message: string }> {
+/** The answer to a restore. A 206 "partial" is a success to fetch, so status is what tells. */
+export interface RestoreResult {
+  status: 'success' | 'partial' | 'failed';
+  message: string;
+  nginx_config_error?: string;
+  nginx_reload_error?: string;
+}
+
+export async function restoreBackup(id: string): Promise<RestoreResult> {
   const res = await fetch(`${API_BASE}/backups/${id}/restore`, {
     method: 'POST',
     headers: getAuthHeaders(),
@@ -220,7 +225,7 @@ export class UploadRestoreError extends Error {
   }
 }
 
-export async function uploadAndRestoreBackup(file: File): Promise<{ status: string; message: string; backup: Backup }> {
+export async function uploadAndRestoreBackup(file: File): Promise<{ result: RestoreResult; backup: Backup }> {
   const formData = new FormData();
   formData.append('backup', file);
 
@@ -327,10 +332,7 @@ export async function triggerGeoIPUpdate(force = false): Promise<{ status: strin
     headers: getAuthHeaders(),
     body: JSON.stringify({ force }),
   });
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({ error: 'Failed to trigger GeoIP update' }));
-    throw new Error(error.error || 'Failed to trigger GeoIP update');
-  }
+  if (!res.ok) throw await responseError(res, 'Failed to trigger GeoIP update');
   return res.json();
 }
 
@@ -361,15 +363,6 @@ export async function getGeoIPHistory(page = 1, perPage = 10): Promise<GeoIPHist
     headers: getAuthHeaders(),
   });
   if (!res.ok) throw new Error('Failed to fetch GeoIP update history');
-  return res.json();
-}
-
-export async function testACME(): Promise<{ acme_enabled: boolean; acme_email: string; acme_staging: boolean; status: string; message: string }> {
-  const res = await fetch(`${API_BASE}/system-settings/acme/test`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-  });
-  if (!res.ok) throw new Error('Failed to test ACME');
   return res.json();
 }
 

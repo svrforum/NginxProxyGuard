@@ -37,4 +37,7 @@ export interface TunnelStatus {
   connections: number
   catchall_state?: CatchallState
   catchall_detail?: string
+  /** Names the reason in catchall_detail, and what it is about; absent when it has no code. */
+  catchall_code?: string
+  catchall_value?: string
 }

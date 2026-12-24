@@ -133,7 +133,7 @@
   },
   "messages": {
     "deleteConfirm": "Delete this certificate?",
-    "renewConfirm": "Renew this certificate now?",
+    "renewConfirm": "Renew the certificate '{{name}}' now?",
     "loadError": "Could not load the certificates",
     "renewFailed": "Could not renew the certificate",
     "deleteFailed": "Could not delete the certificate",
@@ -301,7 +301,8 @@
     "inProgress": "Issuing the certificate…",
     "failed": "Could not issue the certificate. See the log above or the certificate list for the reason.",
     "logsUnavailable": "Could not load the log. Check the certificate list for the result.",
-    "pleaseWait": "Working…"
+    "pleaseWait": "Working…",
+    "logsFailed": "Could not load the log."
   },
   "renewal": {
     "title": "Certificate renewal",

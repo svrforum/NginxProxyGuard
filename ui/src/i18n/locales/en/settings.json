@@ -87,10 +87,7 @@
       "updateNow": "Update now",
       "updating": "Updating…",
       "view": "View",
-      "hide": "Hide",
-      "test": {
-        "testing": "Checking…"
-      }
+      "hide": "Hide"
     },
     "geoip": {
       "saveSuccess": "Saved.",
@@ -102,7 +99,6 @@
         "active": "The GeoIP database is in use.",
         "inactive": "To use country restriction, enter your MaxMind account ID and license key below and turn on GeoIP.",
         "error": "GeoIP database error",
-        "updating": "Updating the GeoIP database…",
         "lastUpdated": " (Updated: {{date}})",
         "countryDb": "Country DB",
         "asnDb": "ASN DB"
@@ -143,7 +139,12 @@
         "failed": "Failed",
         "running": "Running",
         "pending": "Pending",
-        "empty": "No update history yet"
+        "empty": "No update history yet",
+        "seconds": "{{seconds}}s"
+      },
+      "errors": {
+        "license_key_missing": "The MaxMind license key is missing. Enter it in Settings › GeoIP database.",
+        "account_id_invalid": "The MaxMind account ID is missing or not a number. Enter it in Settings › GeoIP database."
       }
     },
     "acme": {
@@ -168,11 +169,6 @@
         "daysBeforeHelp": "days before expiry",
         "help": "Recommended: 30 days (Let's Encrypt certificates are valid for 90 days)",
         "perCertificate": "Automatic renewal is switched on or off for each certificate. This sets when it happens."
-      },
-      "testButton": "Check the saved email",
-      "testResult": {
-        "ok": "An email address is saved. Issuing a certificate was not tested.",
-        "pending": "No email address is saved. Certificates are issued without one too."
       }
     },
     "botfilter": {
@@ -447,10 +443,10 @@
     },
     "appearance": {
       "title": "CAPTCHA page",
-      "pageTitle": "Browser tab title",
+      "pageTitle": "Page title",
       "theme": "Theme",
       "message": "Page message",
-      "messageDesc": "Visitors do not see this at present. The page shows its built-in text in their language.",
+      "messageDesc": "Shown above the CAPTCHA. A title or message you leave empty shows the built-in text in the visitor's language.",
       "pageTitlePlaceholder": "Are you human?",
       "themeLight": "Light",
       "themeDark": "Dark",
@@ -814,10 +810,6 @@
         "connectionReset": {},
         "info": {}
       },
-      "nginxConfNote": {
-        "title": "Note",
-        "description": "The settings below apply as soon as you save, too. nginx does not need a restart."
-      },
       "errorLogLevels": {
         "debug": "debug - all info (development)",
         "info": "info - general info",
@@ -834,9 +826,14 @@
       "applying": "Applying…",
       "tooltipPerformance": "Sets recommended values: 8192 connections per worker, keep-alive 30 seconds, 1000 requests per connection and more.",
       "confirmTitle": "Apply the recommended settings?",
-      "confirmBody": "The main values on the Worker, HTTP, Compression and HTTPS tabs change to the recommended ones and apply at once. The upload size and the timeouts stay as they are.",
+      "confirmBody": "The main values on the Worker, HTTP and Compression tabs change to the recommended ones and apply at once. The upload size and the timeouts stay as they are.",
       "applied": "Recommended settings applied.",
       "failed": "Could not apply the recommended settings"
+    },
+    "notApplied": {
+      "nginx_busy": "nginx was busy, so the new values are stored but not applied. Try again.",
+      "nginx_config_rejected": "nginx did not accept the new configuration and keeps the old one. Your values are stored; correct them and save again.",
+      "nginx_reload_rejected": "Saved, but nginx did not accept the new configuration. Check the reason below."
     }
   },
   "apiTokens": {
@@ -951,9 +948,7 @@
       "totalBackups": "Backups",
       "totalSize": "Total size",
       "lastBackup": "Last backup",
-      "retention": "Retention",
-      "never": "Never",
-      "days": "days"
+      "never": "Never"
     },
     "autoBackup": {
       "title": "Automatic backup settings",
@@ -1038,10 +1033,10 @@
       "downloadFailed": "Could not download the backup: {{error}}",
       "restoreSuccess": "The settings in the backup are restored. Refresh the page and check that your sites open.",
       "restoreFailed": "Could not restore the backup: {{error}}",
-      "uploadSuccess": "The settings in the backup are restored. Refresh the page and check that your sites open.",
       "uploadFailed": "Could not upload or restore the backup: {{error}}",
       "invalidFormat": "Invalid file format. Choose a .tar.gz backup file.",
-      "uploadTooLarge": "The file is over the upload limit (about 100 MB). On the server that made it, create a backup with the NPG settings only. They include the certificates."
+      "uploadTooLarge": "The file is over the upload limit (2 GB, or the limit of a proxy in front of this page). On the server that made it, create a backup with the NPG settings only. They include the certificates.",
+      "restorePartial": "The settings are restored, but some hosts were not applied. See why in Logs › System log."
     },
     "progress": {
       "title": "Creating the backup",
@@ -1089,6 +1084,14 @@
         "conflict": "Conflict",
         "invalid_remote": "Cloudflare settings error",
         "unreachable": "Cloudflare not reachable"
+      },
+      "reasons": {
+        "cleanup_no_credentials": "The last rule of the tunnel may still point to NPG, but the token to change it back is gone. Set it to http_status:404 in the Cloudflare dashboard.",
+        "last_rule_foreign": "The last rule of the tunnel points to {{value}}, so NPG left it alone. Set it to http_status:404 in the Cloudflare dashboard, and NPG takes over.",
+        "last_rule_hostname": "The last rule of the tunnel has a hostname, which Cloudflare does not allow there. Fix it in the Cloudflare dashboard first.",
+        "cleanup_failed": "The last rule of the tunnel still points to NPG. NPG tries again by itself: {{value}}",
+        "locally_managed": "This tunnel is set up in a file on the server that runs it (config_src=local), so NPG cannot change it. Create the tunnel in the Cloudflare dashboard.",
+        "last_rule_unreadable": "The last rule of the tunnel could not be read: {{value}}"
       }
     },
     "save": "Save",
@@ -1177,7 +1180,10 @@
         "connectionLimit": "If it is too low, normal visitors get a 503 error (limit_conn). Trusted IPs are not counted.",
         "requestLimit": "Images and CSS files count too. Extra requests get a 429 error (limit_req). Trusted IPs are not counted.",
         "bandwidthLimit": "Keeps a single download from using up your bandwidth (limit_rate)."
-      }
+      },
+      "access_log_strip_query": "While this is on, path rules for log collection do not apply, and Fail2ban (unknown domains) does not count requests that are not HTTP.",
+      "brotli_static": "Only used for files nginx sends itself (brotli_static).",
+      "brotli_min_length": "Very small responses do not get any smaller (brotli_min_length)."
     },
     "geoip": {
       "accountId": "The numeric ID shown on your MaxMind account page.",
@@ -1565,8 +1571,7 @@
       "richFormat": "Use the platform's own formatting",
       "richFormatHint": {
         "discord": "Sends a card with a title, a coloured bar and separate fields. Off sends plain text.",
-        "telegram": "Sends a bold title and highlighted values. Off sends plain text.",
-        "webhook": "Makes no difference for a webhook."
+        "telegram": "Sends a bold title and highlighted values. Off sends plain text."
       },
       "language": "Message language",
       "languageHint": "The language of alerts sent to this channel, chosen per channel and independent of the panel's own language.",
@@ -1738,7 +1743,14 @@
     "confirmTitle": "Save and apply the proxies in front?",
     "confirmBody": "This applies as soon as you save. A wrong range or header can block real visitors or let visitors fake their IP.",
     "confirmApply": "Save and apply",
-    "savedApplying": "Saved. It applies in a moment."
+    "savedApplying": "Saved. It applies in a moment.",
+    "errors": {
+      "proxy_entry_invalid": "\"{{entry}}\" is not an IP address or a range (CIDR).",
+      "proxy_entries_too_many": "too many entries: {{count}}, at most {{max}}.",
+      "proxy_range_too_wide": "\"{{entry}}\" is wider than /{{prefix}} and takes in too much of the internet.",
+      "proxy_range_everyone": "0.0.0.0/0 takes in every visitor.",
+      "proxy_addresses_too_many": "the list covers {{count}} addresses, at most {{max}} are allowed. With more, visitors can fake their IP."
+    }
   },
   "errorPages": {
     "description": "Replace the block page (403) and the error pages (502, 503, 504) NPG shows with your own HTML. They apply to every proxy host and to domains you have not added.",
@@ -1778,6 +1790,12 @@
       "previewTitle": "Maintenance page preview",
       "startFromBuiltin": "Start from the built-in page",
       "loadError": "Could not load the maintenance page"
+    },
+    "template": {
+      "403": "This request was blocked",
+      "502": "The site is not answering right now",
+      "503": "Not available right now",
+      "504": "The site is taking too long"
     }
   }
 }

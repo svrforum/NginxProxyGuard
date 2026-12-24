@@ -287,7 +287,8 @@ func (s *ChallengeService) CleanupExpiredTokens(ctx context.Context) (int, error
 	return s.repo.CleanupExpiredTokens(ctx)
 }
 
-// GenerateChallengePageData returns data for rendering challenge page
+// GenerateChallengePageData returns data for rendering challenge page.
+// page_title and page_message are the operator's own, "" for the built-in ones.
 func (s *ChallengeService) GenerateChallengePageData(ctx context.Context, proxyHostID *string, reason string) (map[string]interface{}, error) {
 	var config *model.ChallengeConfig
 	var err error
@@ -316,12 +317,13 @@ func (s *ChallengeService) GenerateChallengePageData(ctx context.Context, proxyH
 		}
 	}
 
+	pageTitle, pageMessage := config.OwnPageText()
 	return map[string]interface{}{
 		"site_key":            config.SiteKey,
 		"challenge_type":      config.ChallengeType,
 		"theme":               config.Theme,
-		"page_title":          config.PageTitle,
-		"page_message":        config.PageMessage,
+		"page_title":          pageTitle,
+		"page_message":        pageMessage,
 		"reason":              reason,
 		"proxy_host_id":       proxyHostID,
 		"error_page_language": errorPageLanguage,

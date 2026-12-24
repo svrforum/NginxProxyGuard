@@ -166,7 +166,7 @@ func (s *BackupScheduler) applySchedule(enabled bool, schedule string) bool {
 			if s.currentEntryID != 0 {
 				log.Printf("[BackupScheduler] Ignoring invalid cron schedule %q (%v); automatic backups keep running on %q", schedule, err, s.currentSchedule)
 			} else {
-				log.Printf("[BackupScheduler] Invalid cron schedule %q (%v); no automatic backup runs until the schedule is corrected in Settings > Backup", schedule, err)
+				log.Printf("[BackupScheduler] Invalid cron schedule %q (%v); no automatic backup runs until the schedule is corrected in Settings › Backups", schedule, err)
 			}
 		}
 		return false
@@ -222,7 +222,6 @@ func (s *BackupScheduler) runBackup() {
 		IncludesCertificates: true,
 		IncludesDatabase:     true,
 		BackupType:           "auto",
-		Description:          "Automated scheduled backup",
 		Status:               "in_progress",
 	}
 

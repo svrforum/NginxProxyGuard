@@ -165,7 +165,7 @@ func (s *DNSProviderService) TestConnection(ctx context.Context, req *model.Crea
 }
 
 // TestConnectionByID validates a STORED provider's credentials (read-only; no remote DNS change).
-// Used by the proxy-host config test. (#157 follow-up)
+// Used by the proxy-host config test (#157 follow-up) and by the provider form.
 func (s *DNSProviderService) TestConnectionByID(ctx context.Context, id string) error {
 	prov, err := s.repo.GetByID(ctx, id)
 	if err != nil {

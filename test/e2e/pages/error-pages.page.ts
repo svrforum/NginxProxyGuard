@@ -12,7 +12,7 @@ export class ErrorPagesPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.list = page.getByRole('list', { name: /error pages|에러 페이지/i });
+    this.list = page.getByRole('list', { name: /error pages|오류 페이지/i });
     this.dialog = page.getByRole('dialog');
   }
 
@@ -27,7 +27,7 @@ export class ErrorPagesPage extends BasePage {
   }
 
   async edit(status: number | 'maintenance'): Promise<void> {
-    await this.row(status).getByRole('button', { name: /^(Edit|편집):/ }).click();
+    await this.row(status).getByRole('button', { name: /^(Edit|수정):/ }).click();
     await expect(this.htmlField).toBeVisible();
   }
 

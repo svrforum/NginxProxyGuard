@@ -153,7 +153,7 @@ func dnsEventApplyNotice(a dnsApplyAlert) (string, map[string]string) {
 		if revoke {
 			return "nginx no longer allows the removed addresses.", fields
 		}
-		return fmt.Sprintf("No domain entry with only added addresses waiting for nginx was last changed more than %d minutes ago.",
+		return fmt.Sprintf("No allowed domain with only added addresses waiting for nginx was last changed more than %d minutes ago.",
 			int(dnsApplyAlertAfter/time.Minute)), fields
 	}
 	fields["count"] = strconv.Itoa(len(a.Names))
@@ -197,7 +197,7 @@ func dnsEventRunLog(failing bool, res nginx.DNSApplyResult) dnsEventLogEntry {
 	details := map[string]interface{}{"outcome": dnsEventPrintableOr(res.Outcome, "unknown")}
 	if !failing {
 		return dnsEventLogEntry{Level: repository.LevelInfo, Details: details,
-			Message: "domain entry changes are applied again"}
+			Message: "allowed domain changes are applied again"}
 	}
 	if f := dnsEventPrintable(res.BlockingFile); f != "" {
 		details["file"] = f
@@ -206,7 +206,7 @@ func dnsEventRunLog(failing bool, res nginx.DNSApplyResult) dnsEventLogEntry {
 		details["detail"] = res.Detail
 	}
 	return dnsEventLogEntry{Level: repository.LevelError, Details: details,
-		Message: "domain entry changes could not be applied: " + dnsEventOutcomePhrase(res.Outcome, res.BlockingFile) +
+		Message: "allowed domain changes could not be applied: " + dnsEventOutcomePhrase(res.Outcome, res.BlockingFile) +
 			"; NPG keeps retrying"}
 }
 
@@ -237,15 +237,15 @@ func dnsEventOutcomePhrase(outcome, file string) string {
 }
 
 // dnsEventEntries names a group of domain entries for a sentence:
-// "2 domain entries (a.example.com, b.example.com)", at most
+// "2 allowed domains (a.example.com, b.example.com)", at most
 // dnsEventNamesShown of them followed by "and n more".
 func dnsEventEntries(names []string) string {
 	if len(names) == 0 {
-		return "domain entries"
+		return "allowed domains"
 	}
-	noun := "domain entries"
+	noun := "allowed domains"
 	if len(names) == 1 {
-		noun = "domain entry"
+		noun = "allowed domain"
 	}
 	shown := names
 	if len(shown) > dnsEventNamesShown {

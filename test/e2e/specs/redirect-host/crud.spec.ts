@@ -389,7 +389,7 @@ test.describe('Redirect Host Status', () => {
     await listPage.goto();
     const toggle = listPage.getHostByDomain(testDomain).getByRole('switch');
     await toggle.click();
-    await expect(page.getByRole('alert').filter({ hasText: /update|업데이트/i })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: /could not save|저장하지 못했습니다/i })).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     expect(await listPage.isHostEnabled(testDomain)).toBe(true);
   });

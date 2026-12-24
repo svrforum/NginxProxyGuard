@@ -356,7 +356,8 @@
     "result": {
       "blocked": "차단됨 ({{code}})",
       "passed": "막히지 않음 ({{code}})",
-      "noAnswer": "응답 없음"
+      "noAnswer": "응답 없음",
+      "unclear": "알 수 없음"
     },
     "options": {
       "blocking": "(차단)",
@@ -413,7 +414,8 @@
         "kind": "프로토콜 공격",
         "name": "응답 헤더 끼워 넣기"
       }
-    }
+    },
+    "refusesAnyway": "이 사이트는 NPG가 보낸 평범한 요청도 막습니다(응답 코드 {{code}}). 접근 목록이나 IP 차단 때문이라 WAF가 막았는지는 알 수 없습니다."
   },
   "uriBlock": {
     "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",

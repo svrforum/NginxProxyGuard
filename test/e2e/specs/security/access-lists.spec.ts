@@ -213,7 +213,7 @@ test.describe('Access List Management', () => {
       await expect(card).toContainText(domain);
 
       // The delete question names the host, and cancelling keeps the list.
-      await card.getByRole('button', { name: /more actions|더보기/i }).click();
+      await card.getByRole('button', { name: /more actions|더 보기/i }).click();
       await page.getByRole('menuitem', { name: /^(delete|삭제)$/i }).click();
       const confirm = page.getByTestId('confirm-dialog');
       await expect(confirm).toContainText('1 host uses this list now:');

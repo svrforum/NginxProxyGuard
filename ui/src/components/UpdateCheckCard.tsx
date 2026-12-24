@@ -49,7 +49,7 @@ export default function UpdateCheckCard() {
       <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
         <div className="flex gap-1.5">
           <dt className="text-fg-muted">{t('system.update.currentVersion')}:</dt>
-          <dd className="font-semibold text-fg tabular-nums">v{data?.current_version ?? '...'}</dd>
+          <dd className="font-semibold text-fg tabular-nums">v{data?.current_version ?? '…'}</dd>
         </div>
         {data && !data.check_failed && data.latest_version && (
           <div className="flex gap-1.5">

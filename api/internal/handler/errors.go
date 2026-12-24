@@ -33,6 +33,9 @@ type ErrorResponse struct {
 	Details string `json:"details,omitempty"`
 	// Code names a failure the client can act on, e.g. nginx_reload_rejected.
 	Code string `json:"code,omitempty"`
+	// Params are the values in the sentence, for a client that words the code
+	// itself: the refused entry, a limit.
+	Params map[string]string `json:"params,omitempty"`
 	// ID is the id of what a create saved although it answers with an error:
 	// a proxy host created or cloned whose reload nginx refused
 	// (nginx_reload_rejected).

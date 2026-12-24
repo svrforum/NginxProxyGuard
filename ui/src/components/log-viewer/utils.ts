@@ -45,6 +45,9 @@ export function formatBytes(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
+/** The path of the request alone: nginx matches a blocked path without the query string. */
+export const requestPath = (log: Log) => (log.request_uri ?? '').split('?')[0];
+
 /**
  * A 403 NPG answered itself (no upstream) with no reason recorded. ModSecurity
  * blocks that way: it tags nothing in the access log, and the access line and

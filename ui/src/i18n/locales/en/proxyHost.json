@@ -18,7 +18,9 @@
     "botFilterNotSaved": "Everything else was saved, but not the bot settings: {{detail}}",
     "cloudNotSaved": "Everything else was saved, but not the cloud blocking: {{detail}}",
     "httpsNotSaved": "Everything else was saved, but HTTPS could not be turned on: {{detail}}",
-    "applyFailed": "Saved, but not applied."
+    "applyFailed": "Saved, but not applied.",
+    "signInWaits": "The sign-in was not saved either: it needs HTTPS.",
+    "signInNotSaved": "Everything else is saved, but not the sign-in: {{detail}}"
   },
   "list": {
     "title": "Proxy hosts",
@@ -832,7 +834,9 @@
       "httpDetail": "You can turn HTTPS on in the host's settings.",
       "refused": "Saved, but nginx did not take the new configuration.",
       "noPassword": "Do not enter a password on this site until HTTPS is ready.",
-      "atHome": "If it fails only at home, it may be your router. Try mobile data."
+      "atHome": "If it fails only at home, it may be your router. Try mobile data.",
+      "udp": "nginx listens on UDP port {{port}}",
+      "udpDetail": "UDP has no connection NPG could check, so try it with the app you want to use."
     },
     "error": {
       "domainRequired": "Enter a domain.",

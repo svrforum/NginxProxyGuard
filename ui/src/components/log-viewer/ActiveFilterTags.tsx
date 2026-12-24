@@ -66,7 +66,16 @@ export function ActiveFilterTags({ filter, onRemove, onReset, canReset = false }
     };
     tags.push({ key: 'bot_category', label: t('filters.botCategory'), value: botCategoryLabels[filter.bot_category] || filter.bot_category });
   }
-  if (filter.sort_by && filter.sort_by !== 'timestamp') tags.push({ key: 'sort_by', label: t('filters.sortBy'), value: filter.sort_by });
+  if (filter.sort_by && filter.sort_by !== 'timestamp') {
+    const sortLabels: Record<string, string> = {
+      'body_bytes_sent': t('sort.size'),
+      'request_time': t('sort.requestTime'),
+      'status_code': t('sort.statusCode'),
+      'client_ip': t('sort.clientIp'),
+      'host': t('sort.host'),
+    };
+    tags.push({ key: 'sort_by', label: t('filters.sortBy'), value: sortLabels[filter.sort_by] || filter.sort_by });
+  }
 
   // Exclude filters (shown in the danger tone; the label says "exclude")
   if (filter.exclude_ips?.length) tags.push({ key: 'exclude_ips', label: t('filters.excludeIps'), value: filter.exclude_ips.join(', '), isExclude: true });

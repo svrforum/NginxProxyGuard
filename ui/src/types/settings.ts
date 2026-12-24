@@ -557,7 +557,8 @@ export interface UpdateSystemSettingsRequest {
 
 export interface GeoIPStatus {
   enabled: boolean;
-  status: 'active' | 'inactive' | 'updating' | 'error';
+  /** ok (both databases are there and in use), disabled or error. */
+  status: string;
   country_db: boolean;
   asn_db: boolean;
   last_updated?: string;

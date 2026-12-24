@@ -87,10 +87,7 @@
       "updateNow": "지금 업데이트",
       "updating": "업데이트하는 중…",
       "view": "보기",
-      "hide": "숨기기",
-      "test": {
-        "testing": "확인하는 중…"
-      }
+      "hide": "숨기기"
     },
     "geoip": {
       "saveSuccess": "저장했습니다.",
@@ -102,7 +99,6 @@
         "active": "GeoIP 데이터베이스를 쓰고 있습니다.",
         "inactive": "국가 제한을 쓰려면 아래에 MaxMind 계정 ID와 라이선스 키를 넣고 GeoIP를 켜세요.",
         "error": "GeoIP 데이터베이스 오류",
-        "updating": "GeoIP 데이터베이스를 업데이트하는 중…",
         "lastUpdated": " (업데이트: {{date}})",
         "countryDb": "국가 DB",
         "asnDb": "ASN DB"
@@ -143,7 +139,12 @@
         "failed": "실패",
         "running": "진행 중",
         "pending": "대기 중",
-        "empty": "아직 업데이트 이력이 없습니다"
+        "empty": "아직 업데이트 이력이 없습니다",
+        "seconds": "{{seconds}}초"
+      },
+      "errors": {
+        "license_key_missing": "MaxMind 라이선스 키가 없습니다. 설정 › GeoIP 데이터베이스에서 넣으세요.",
+        "account_id_invalid": "MaxMind 계정 ID가 없거나 숫자가 아닙니다. 설정 › GeoIP 데이터베이스에서 넣으세요."
       }
     },
     "acme": {
@@ -168,11 +169,6 @@
         "daysBeforeHelp": "일 전",
         "help": "권장: 30일 (Let's Encrypt 인증서는 90일 유효)",
         "perCertificate": "자동 갱신은 인증서마다 켜고 끕니다. 여기서는 언제 갱신할지만 정합니다."
-      },
-      "testButton": "저장된 이메일 확인",
-      "testResult": {
-        "ok": "이메일 주소가 저장되어 있습니다. 발급이 되는지는 확인하지 않았습니다.",
-        "pending": "저장된 이메일 주소가 없습니다. 인증서는 이메일 없이도 발급됩니다."
       }
     },
     "botfilter": {
@@ -447,11 +443,11 @@
     },
     "appearance": {
       "title": "CAPTCHA 페이지",
-      "pageTitle": "브라우저 탭 제목",
+      "pageTitle": "페이지 제목",
       "theme": "테마",
       "message": "페이지 메시지",
-      "messageDesc": "지금은 방문자에게 보이지 않습니다. 페이지는 방문자의 언어로 된 기본 문구를 보여 줍니다.",
-      "pageTitlePlaceholder": "사람인지 확인",
+      "messageDesc": "CAPTCHA 위에 표시할 문구입니다. 제목이나 문구를 비워 두면 방문자의 언어로 된 기본 문구가 나옵니다.",
+      "pageTitlePlaceholder": "사람인지 확인합니다",
       "themeLight": "밝게",
       "themeDark": "어둡게",
       "messagePlaceholder": "계속하려면 아래 확인을 마치세요."
@@ -814,10 +810,6 @@
         "connectionReset": {},
         "info": {}
       },
-      "nginxConfNote": {
-        "title": "참고",
-        "description": "아래 설정도 저장하면 바로 적용됩니다. nginx를 재시작할 필요가 없습니다."
-      },
       "errorLogLevels": {
         "debug": "debug - 모든 정보 (개발용)",
         "info": "info - 일반 정보",
@@ -834,9 +826,14 @@
       "applying": "적용하는 중…",
       "tooltipPerformance": "권장값으로 바꿉니다(워커당 연결 8192개, 연결 유지 30초, 연결당 요청 1000개 등).",
       "confirmTitle": "권장 설정을 적용할까요?",
-      "confirmBody": "\"워커\", \"HTTP\", \"압축\", \"HTTPS\" 탭의 주요 값이 권장값으로 바뀌고 바로 적용됩니다. 업로드 크기와 타임아웃은 그대로입니다.",
+      "confirmBody": "\"워커\", \"HTTP\", \"압축\" 탭의 주요 값이 권장값으로 바뀌고 바로 적용됩니다. 업로드 크기와 타임아웃은 그대로입니다.",
       "applied": "권장 설정을 적용했습니다.",
       "failed": "권장 설정을 적용하지 못했습니다"
+    },
+    "notApplied": {
+      "nginx_busy": "nginx가 바빠서 새 값이 저장만 되고 적용되지 않았습니다. 다시 시도하세요.",
+      "nginx_config_rejected": "nginx가 새 설정을 받아들이지 않아 예전 설정을 계속 씁니다. 넣은 값은 저장되어 있으니 고쳐서 다시 저장하세요.",
+      "nginx_reload_rejected": "저장했지만 nginx가 새 설정을 받아들이지 않았습니다. 아래 이유를 확인하세요."
     }
   },
   "apiTokens": {
@@ -951,9 +948,7 @@
       "totalBackups": "백업 수",
       "totalSize": "총 크기",
       "lastBackup": "마지막 백업",
-      "retention": "보관 기간",
-      "never": "없음",
-      "days": "일"
+      "never": "없음"
     },
     "autoBackup": {
       "title": "자동 백업 설정",
@@ -1038,10 +1033,10 @@
       "downloadFailed": "백업을 내려받지 못했습니다: {{error}}",
       "restoreSuccess": "백업의 설정을 복원했습니다. 페이지를 새로고침하고 사이트가 열리는지 확인하세요.",
       "restoreFailed": "복원하지 못했습니다: {{error}}",
-      "uploadSuccess": "백업의 설정을 복원했습니다. 페이지를 새로고침하고 사이트가 열리는지 확인하세요.",
       "uploadFailed": "백업을 업로드하거나 복원하지 못했습니다: {{error}}",
       "invalidFormat": "잘못된 파일 형식입니다. .tar.gz 백업 파일을 선택하세요.",
-      "uploadTooLarge": "파일이 업로드 한도(약 100MB)보다 큽니다. 백업을 만든 서버에서 \"NPG 설정\"만 넣어 다시 백업하세요. 인증서도 그 안에 들어 있습니다."
+      "uploadTooLarge": "파일이 업로드 한도(2GB, 앞에 프록시가 있으면 그 프록시의 한도)보다 큽니다. 백업을 만든 서버에서 \"NPG 설정\"만 넣어 다시 백업하세요. 인증서도 그 안에 들어 있습니다.",
+      "restorePartial": "설정은 복원했지만 일부 호스트가 적용되지 않았습니다. 로그 › 시스템 로그에서 이유를 확인하세요."
     },
     "progress": {
       "title": "백업을 만드는 중",
@@ -1089,6 +1084,14 @@
         "conflict": "충돌",
         "invalid_remote": "Cloudflare 설정 오류",
         "unreachable": "Cloudflare 연결 안 됨"
+      },
+      "reasons": {
+        "cleanup_no_credentials": "터널의 마지막 규칙이 아직 NPG로 되어 있을 수 있지만, 되돌릴 토큰이 없습니다. Cloudflare 대시보드에서 http_status:404로 바꾸세요.",
+        "last_rule_foreign": "터널의 마지막 규칙이 다른 곳({{value}})을 가리켜 NPG가 바꾸지 않았습니다. Cloudflare 대시보드에서 http_status:404로 바꾸면 NPG가 이어서 설정합니다.",
+        "last_rule_hostname": "터널의 마지막 규칙에 도메인이 들어 있습니다. Cloudflare 대시보드에서 먼저 고치세요.",
+        "cleanup_failed": "터널의 마지막 규칙이 아직 NPG로 되어 있습니다. NPG가 다시 시도합니다: {{value}}",
+        "locally_managed": "이 터널은 서버의 파일로 설정된 터널(config_src=local)이라 NPG가 바꿀 수 없습니다. Cloudflare 대시보드에서 터널을 만드세요.",
+        "last_rule_unreadable": "터널의 마지막 규칙을 읽지 못했습니다: {{value}}"
       }
     },
     "save": "저장",
@@ -1177,7 +1180,10 @@
         "connectionLimit": "너무 낮으면 정상 방문자도 503 오류를 봅니다(limit_conn). 신뢰 IP는 세지 않습니다.",
         "requestLimit": "이미지와 CSS 파일까지 셉니다. 넘친 요청은 429 오류가 납니다(limit_req). 신뢰 IP는 세지 않습니다.",
         "bandwidthLimit": "다운로드 하나가 회선을 다 쓰지 못하게 합니다(limit_rate)."
-      }
+      },
+      "access_log_strip_query": "켜면 로그 수집 규칙의 경로 규칙이 적용되지 않고, Fail2ban (모르는 도메인)이 HTTP가 아닌 요청을 세지 않습니다.",
+      "brotli_static": "nginx가 직접 보내는 파일에만 쓰입니다(brotli_static).",
+      "brotli_min_length": "너무 작은 응답은 압축해도 줄어들지 않습니다(brotli_min_length)."
     },
     "geoip": {
       "accountId": "MaxMind 계정 페이지에 나오는 숫자 ID입니다.",
@@ -1565,8 +1571,7 @@
       "richFormat": "플랫폼에 맞춘 서식 사용",
       "richFormatHint": {
         "discord": "제목과 색 막대, 항목이 있는 카드로 보냅니다. 끄면 글자만 보냅니다.",
-        "telegram": "제목을 굵게, 값을 돋보이게 보냅니다. 끄면 글자만 보냅니다.",
-        "webhook": "웹훅에서는 켜도 꺼도 같습니다."
+        "telegram": "제목을 굵게, 값을 돋보이게 보냅니다. 끄면 글자만 보냅니다."
       },
       "language": "메시지 언어",
       "languageHint": "이 채널로 가는 알림의 언어입니다. 화면 언어와 별개로 채널마다 정할 수 있습니다.",
@@ -1738,7 +1743,14 @@
     "confirmTitle": "앞단 프록시 설정을 저장하고 적용할까요?",
     "confirmBody": "저장하면 바로 적용됩니다. 대역이나 헤더가 틀리면 정상 방문자가 막히거나, 방문자가 자기 IP를 속일 수 있습니다.",
     "confirmApply": "저장하고 적용",
-    "savedApplying": "저장했습니다. 곧 적용됩니다."
+    "savedApplying": "저장했습니다. 곧 적용됩니다.",
+    "errors": {
+      "proxy_entry_invalid": "\"{{entry}}\": IP나 대역(CIDR)이 아닙니다.",
+      "proxy_entries_too_many": "항목이 너무 많습니다({{count}}개, 최대 {{max}}개).",
+      "proxy_range_too_wide": "\"{{entry}}\": /{{prefix}}보다 넓어 인터넷의 너무 많은 주소가 들어갑니다.",
+      "proxy_range_everyone": "0.0.0.0/0에는 모든 방문자가 들어갑니다.",
+      "proxy_addresses_too_many": "목록의 주소가 {{count}}개로 너무 많습니다(최대 {{max}}개). 이보다 넓으면 방문자가 자기 IP를 속일 수 있습니다."
+    }
   },
   "errorPages": {
     "description": "NPG가 보여 주는 차단 페이지(403)와 오류 페이지(502·503·504)를 원하는 HTML로 바꿉니다. 모든 프록시 호스트와 등록하지 않은 도메인에 적용됩니다.",
@@ -1778,6 +1790,12 @@
       "previewTitle": "점검 페이지 미리보기",
       "startFromBuiltin": "기본 페이지로 시작",
       "loadError": "점검 페이지를 불러오지 못했습니다"
+    },
+    "template": {
+      "403": "요청이 차단되었습니다",
+      "502": "사이트가 잠시 응답하지 않습니다",
+      "503": "지금은 이용할 수 없습니다",
+      "504": "사이트의 응답이 너무 늦습니다"
     }
   }
 }

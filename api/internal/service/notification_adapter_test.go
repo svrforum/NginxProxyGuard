@@ -109,7 +109,7 @@ func TestWebhookAdapterBuildsTheEnvelope(t *testing.T) {
 	}
 	// text is the human line; a receiver keys off fields rather than parsing it.
 	text, _ := got["text"].(string)
-	if !strings.Contains(text, "addresses banned") || !strings.Contains(text, "192.0.2.5") {
+	if !strings.Contains(text, "IPs banned") || !strings.Contains(text, "192.0.2.5") {
 		t.Fatalf("text = %q", text)
 	}
 	fields, _ := got["fields"].(map[string]any)

@@ -14,7 +14,7 @@ import { useProxyHostSubmit } from './useProxyHostSubmit'
  *  - {@link useProxyHostExtras}     – bot/geo/cloud saves (skip_reload)
  *  - {@link useProxyHostSubmit}     – the save, step by step
  */
-export function useProxyHostForm(host: ProxyHost, onSaved: () => void) {
+export function useProxyHostForm(host: ProxyHost, onSaved: (name: string) => void) {
   const live = useHostHttps(host)
   const state = useProxyHostFormState(host, live)
   const cert = useProxyHostCertificate()
@@ -65,6 +65,9 @@ export function useProxyHostForm(host: ProxyHost, onSaved: () => void) {
     certCreating: cert.certCreating,
     pendingCertId: cert.pendingCertId,
     closeCertLogModal: cert.closeCertLogModal,
+
+    // Bot, country and cloud settings that could not be read
+    unread: state.unread,
 
     // Bot filter
     botFilterData: state.botFilterData,

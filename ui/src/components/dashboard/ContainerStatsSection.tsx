@@ -137,8 +137,8 @@ export default function ContainerStatsSection({ containerStats }: {
                   <span className="min-w-0 truncate font-semibold text-fg" title={container.container_name}>
                     {container.container_name}
                   </span>
-                  <Badge tone={running ? 'success' : 'danger'} dot>
-                    {container.status}
+                  <Badge tone={running ? 'success' : 'danger'} dot title={container.status}>
+                    {running ? t('containers.stateRunning') : t('containers.stateStopped')}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm @xl:grid-cols-2 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,1.1fr)_minmax(0,1.1fr)]">

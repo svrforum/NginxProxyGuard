@@ -173,7 +173,8 @@
       "logs_raw-files": "access.log 다운로드 download 원본 파일 raw",
       "traffic": "통계 사용량 bandwidth",
       "dashboard": "홈 상태 cpu 메모리 home",
-      "account": "테마 색 컬러 다크 모드 글꼴 폰트 언어 비밀번호 2단계 인증 로그아웃 theme color dark font 2fa"
+      "account": "테마 색 컬러 다크 모드 글꼴 폰트 언어 비밀번호 2단계 인증 로그아웃 theme color dark font 2fa",
+      "certificates_history": "인증서 이력 발급 실패 갱신 기록"
     }
   },
   "theme": {

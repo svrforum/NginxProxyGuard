@@ -26,9 +26,9 @@ const CODE_WORD: Record<number, string> = {
   308: 'form.redirectCodePermanent',
 };
 
-/** Where a request ends up, as nginx builds it: "auto" shows as https, `$uri` marks a kept path. */
+/** Where a request ends up, as nginx builds it: "auto" keeps the visitor's own protocol, `$uri` marks a kept path. */
 function redirectTarget(host: RedirectHost): string {
-  const scheme = host.forward_scheme === 'auto' ? 'https' : host.forward_scheme;
+  const scheme = host.forward_scheme === 'auto' ? 'http(s)' : host.forward_scheme;
   let url = `${scheme}://${host.forward_domain_name}`;
   if (host.forward_path) url += host.forward_path;
   if (host.preserve_path) url += '$uri';
@@ -99,8 +99,8 @@ function RedirectHostRowImpl({
           {host.redirect_code}
           {codeWord && ` · ${t(codeWord)}`}
         </Badge>
-        {host.ssl_enabled && <Badge>SSL</Badge>}
-        {host.block_exploits && <Badge>Exploits</Badge>}
+        {host.ssl_enabled && <Badge>HTTPS</Badge>}
+        {host.block_exploits && <Badge>{t('form.blockExploits')}</Badge>}
       </div>
 
       <span

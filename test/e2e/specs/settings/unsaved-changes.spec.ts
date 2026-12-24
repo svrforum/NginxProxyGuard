@@ -38,7 +38,7 @@ test.describe('Unsaved changes', () => {
     await expect(page.getByText('No logs found')).toHaveCount(0);
 
     await page.unroute(logs);
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('Could not load the logs')).toHaveCount(0);
   });
 });

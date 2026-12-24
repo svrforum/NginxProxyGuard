@@ -7,6 +7,7 @@ import { ResultNotice } from './ResultNotice'
 import { useActionResult } from './useActionResult'
 import { Button, Card, ErrorBanner, Field, Notice, PageHeader, Section, Select, Skeleton, Textarea, useConfirm } from '../ui'
 import { UnsavedGuard } from '../shell/UnsavedGuard'
+import { errorWords } from '../../utils/errorWords'
 
 const REAL_IP_HEADERS = ['X-Forwarded-For', 'X-Real-IP', 'CF-Connecting-IP', 'True-Client-IP']
 
@@ -54,8 +55,10 @@ export default function TrustedProxySettings() {
       setResult({ type: 'success', text: t('trustedProxies.savedApplying') })
       queryClient.invalidateQueries({ queryKey: ['systemSettings'] })
     },
-    onError: (e: unknown) =>
-      setResult({ type: 'error', text: t('trustedProxies.saveFailed', { error: e instanceof Error ? e.message : String(e) }) }),
+    onError: (e: unknown) => {
+      const words = errorWords(e)
+      setResult({ type: 'error', text: t('trustedProxies.saveFailed', { error: t(`trustedProxies.errors.${words.code}`, words) }) })
+    },
   })
 
   const dirty =

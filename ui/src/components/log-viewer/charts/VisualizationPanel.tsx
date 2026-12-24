@@ -10,7 +10,7 @@ export const VisualizationPanel = memo(function VisualizationPanel({
   logType,
   isLoading
 }: VisualizationPanelProps) {
-  const { t } = useTranslation('logs');
+  const { t } = useTranslation(['logs', 'waf']);
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-2 py-8 text-fg-muted">
@@ -39,7 +39,7 @@ export const VisualizationPanel = memo(function VisualizationPanel({
   })) || [];
 
   const topRulesData = stats.top_rule_ids?.map(r => ({
-    label: `${r.rule_id}: ${r.message?.slice(0, 30) || 'Unknown'}`,
+    label: `${r.rule_id}: ${r.message?.slice(0, 30) || t('waf:policyManager.noDescription')}`,
     value: r.count
   })) || [];
 

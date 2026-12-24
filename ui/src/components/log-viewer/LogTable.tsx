@@ -45,7 +45,7 @@ const accessWidths: Record<AccessColumnKey, number> = {
   method: 72,
   uri: FLEX_MIN,
   status: 56,
-  block: 88,
+  block: 104,
   size: 68,
   responseTime: 88,
   upstream: 136,
@@ -141,7 +141,7 @@ export function LogTable({
       : logType === 'error'
         ? 150 + 84 + 136 + FLEX_MIN
         : logType === 'modsec'
-          ? 150 + 120 + 136 + 68 + 72 + 150 + 140 + 84
+          ? 150 + 120 + 136 + 68 + 72 + 150 + 140 + 140
           : 150 + HOST_MIN + 72 + 180 + 56 + 76 + 72 + 150;
 
   return (
@@ -180,7 +180,7 @@ export function LogTable({
               {th(t('table.columns.ruleId'), 72)}
               {th(t('table.columns.ruleMessage'))}
               {th(t('table.columns.path'), '18%')}
-              {th(t('table.columns.action'), 84)}
+              {th(t('table.columns.action'), 140)}
             </tr>
           )}
           {logType === 'error' && (

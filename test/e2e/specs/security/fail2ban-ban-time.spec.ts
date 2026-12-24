@@ -57,7 +57,7 @@ test.describe('Fail2ban ban time (#425)', () => {
       route.request().method() === 'GET' ? route.fulfill({ status: 500, body: '{}' }) : route.continue());
     await page.reload();
     const failed = page.getByRole('row').filter({ hasText: domain });
-    await expect(failed.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(failed.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(failed.getByRole('switch')).toHaveCount(0);
     expect(await banTime()).toBe(0);
   });

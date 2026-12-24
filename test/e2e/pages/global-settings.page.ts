@@ -61,13 +61,13 @@ export class GlobalSettingsPage extends BasePage {
     super(page);
 
     // Page elements
-    this.pageTitle = page.locator('h1, h2').filter({ hasText: /global.*setting|general.*setting/i }).first();
+    this.pageTitle = page.locator('h1, h2').filter({ hasText: /nginx settings|nginx 설정/i }).first();
     // Must not be /save|apply/ — the screen's first button is the "Apply
     // recommended" preset, so that pattern clicked a preset (behind a confirm
     // Playwright auto-dismisses) and never saved anything. Match the save
     // label itself, in both languages, including its pending text.
     this.saveButton = page.locator('button')
-      .filter({ hasText: /save changes|변경사항 저장|saving\.\.\.|저장 중/i })
+      .filter({ hasText: /^(save|saving…|저장|저장하는 중…)$/i })
       .first();
     this.resetButton = page.locator('button').filter({ hasText: /reset|default/i }).first();
 
@@ -121,15 +121,15 @@ export class GlobalSettingsPage extends BasePage {
     this.captchaSecretKeyInput = page.locator('input[name*="secret_key"], input[placeholder*="secret"]').first();
 
     // Proxy Buffering Settings - SettingField wraps each with div.group
-    // "Proxy Buffering" (en) / "프록시 버퍼링" (ko) - exclude the "Request" variant
+    // "Proxy buffering" (en) / "프록시 버퍼링" (ko) - exclude the "request" variant
     this.proxyBufferingSelect = page.locator('div.group').filter({
-      has: page.locator('label', { hasText: /Proxy Buffering|프록시 버퍼링/ }),
+      has: page.locator('label', { hasText: /Proxy buffering|프록시 버퍼링/i }),
     }).filter({
-      hasNot: page.locator('label', { hasText: /Request|요청/ }),
+      hasNot: page.locator('label', { hasText: /request|요청/i }),
     }).locator('select').first();
-    // "Proxy Request Buffering" (en) / "프록시 요청 버퍼링" (ko)
+    // "Proxy request buffering" (en) / "프록시 요청 버퍼링" (ko)
     this.proxyRequestBufferingSelect = page.locator('div.group').filter({
-      has: page.locator('label', { hasText: /Proxy Request Buffering|프록시 요청 버퍼링/ }),
+      has: page.locator('label', { hasText: /Proxy request buffering|프록시 요청 버퍼링/i }),
     }).locator('select').first();
 
     // Status messages

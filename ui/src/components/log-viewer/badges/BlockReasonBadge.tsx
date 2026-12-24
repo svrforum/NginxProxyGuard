@@ -21,13 +21,21 @@ const reasonKeys: Record<string, string> = {
   filter_subscription: 'reasons.filterSubscription',
 };
 
+const categoryKeys: Record<string, string> = {
+  bad_bot: 'bots.badBot',
+  ai_bot: 'bots.aiBot',
+  suspicious: 'bots.suspicious',
+  search_engine: 'bots.searchEngine',
+  custom: 'bots.custom',
+};
+
 /** Every block reason is the same danger badge; the word says which one. */
 export function BlockReasonBadge({ reason, category }: BlockReasonBadgeProps) {
   const { t } = useTranslation('logs');
   if (!reason || reason === 'none') return null;
 
   const label = reasonKeys[reason] ? t(reasonKeys[reason]) : reason;
-  const categoryLabel = category ? ` (${category.replace('_', ' ')})` : '';
+  const categoryLabel = category ? ` (${categoryKeys[category] ? t(categoryKeys[category]) : category})` : '';
 
   return (
     <Badge tone="danger" title={`${label}${categoryLabel}`}>

@@ -187,6 +187,30 @@ func (s *SettingsService) RegenerateMainNginxConfig(ctx context.Context) error {
 	return s.nginxManager.GenerateMainNginxConfig(ctx, settings, s.loadTrustedIPConfig(ctx), s.loadTrustedProxies(ctx))
 }
 
+// Codes of a SettingsNotAppliedError.
+const (
+	SettingsNginxBusy     = "nginx_busy"
+	SettingsNginxRejected = "nginx_config_rejected"
+)
+
+// SettingsNotAppliedError is the error of a save of the nginx settings that is
+// stored while nginx keeps its old nginx.conf. Code says why, for a panel that
+// has its own words for it, and Cause is what went wrong, such as nginx's own
+// lines. Error() is the sentence API clients know.
+type SettingsNotAppliedError struct {
+	Code  string
+	Cause error
+}
+
+func (e *SettingsNotAppliedError) Error() string {
+	if e.Code == SettingsNginxBusy {
+		return "settings saved but not applied yet — nginx was busy; they take effect on the next reload: " + e.Cause.Error()
+	}
+	return "settings saved but nginx rejected the new config: " + e.Cause.Error()
+}
+
+func (e *SettingsNotAppliedError) Unwrap() error { return e.Cause }
+
 func (s *SettingsService) UpdateGlobalSettings(ctx context.Context, req *model.UpdateGlobalSettingsRequest) (*model.GlobalSettings, error) {
 	settings, err := s.settingsRepo.Update(ctx, req)
 	if err != nil {
@@ -211,10 +235,10 @@ func (s *SettingsService) UpdateGlobalSettings(ctx context.Context, req *model.U
 		// nginx never saw.
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			log.Printf("[SettingsService] nginx.conf regeneration did not run: %v", err)
-			return settings, fmt.Errorf("settings saved but not applied yet — nginx was busy; they take effect on the next reload: %w", err)
+			return settings, &SettingsNotAppliedError{Code: SettingsNginxBusy, Cause: err}
 		}
 		log.Printf("[SettingsService] nginx.conf regeneration rejected: %v", err)
-		return settings, fmt.Errorf("settings saved but nginx rejected the new config: %w", err)
+		return settings, &SettingsNotAppliedError{Code: SettingsNginxRejected, Cause: err}
 	}
 
 	// Regenerate default server config if direct IP access action changed
@@ -285,6 +309,13 @@ func (s *SettingsService) ResetGlobalSettings(ctx context.Context) (*model.Globa
 		log.Printf("[SettingsService] Warning: failed to regenerate nginx.conf after reset: %v", err)
 	}
 
+	// Direct IP access and IPv6 are back at their defaults too. Both come
+	// before the hosts, whose listen lines follow the IPv6 setting.
+	s.nginxManager.SetEnableIPv6(settings.EnableIPv6)
+	if err := s.nginxManager.GenerateDefaultServerConfig(ctx, settings.DirectIPAccessAction); err != nil {
+		log.Printf("[SettingsService] Warning: failed to regenerate default server config after global settings reset: %v", err)
+	}
+
 	// Regenerate all proxy host configs to apply default global settings
 	// A refused reload is the reset's answer unless the last reload is taken,
 	// as in UpdateGlobalSettings.
@@ -333,22 +364,31 @@ func (s *SettingsService) ApplySettingsPreset(ctx context.Context, preset string
 	}
 
 	req := &model.UpdateGlobalSettingsRequest{
-		WorkerProcesses:        &presetConfig.WorkerProcesses,
-		WorkerConnections:      &presetConfig.WorkerConnections,
-		MultiAccept:            &presetConfig.MultiAccept,
-		Sendfile:               &presetConfig.Sendfile,
-		TCPNopush:              &presetConfig.TCPNopush,
-		TCPNodelay:             &presetConfig.TCPNodelay,
-		KeepaliveTimeout:       &presetConfig.KeepaliveTimeout,
-		KeepaliveRequests:      &presetConfig.KeepaliveRequests,
-		ServerTokens:           &presetConfig.ServerTokens,
-		GzipEnabled:            &presetConfig.GzipEnabled,
-		GzipCompLevel:          &presetConfig.GzipCompLevel,
-		BrotliEnabled:          &presetConfig.BrotliEnabled,
-		BrotliCompLevel:        &presetConfig.BrotliCompLevel,
-		SSLProtocols:           presetConfig.SSLProtocols,
-		SSLPreferServerCiphers: &presetConfig.SSLPreferServerCiphers,
-		SSLECDHCurve:           presetConfig.SSLECDHCurve,
+		ServerTokens: &presetConfig.ServerTokens,
+		SSLProtocols: presetConfig.SSLProtocols,
+		SSLECDHCurve: presetConfig.SSLECDHCurve,
+	}
+	// The security preset says nothing about performance: its zeros are no wish
+	// for no connections and no compression.
+	if presetConfig.WorkerConnections > 0 {
+		req.WorkerProcesses = &presetConfig.WorkerProcesses
+		req.WorkerConnections = &presetConfig.WorkerConnections
+		req.MultiAccept = &presetConfig.MultiAccept
+		req.Sendfile = &presetConfig.Sendfile
+		req.TCPNopush = &presetConfig.TCPNopush
+		req.TCPNodelay = &presetConfig.TCPNodelay
+		req.KeepaliveTimeout = &presetConfig.KeepaliveTimeout
+		req.KeepaliveRequests = &presetConfig.KeepaliveRequests
+		req.GzipEnabled = &presetConfig.GzipEnabled
+		req.GzipCompLevel = &presetConfig.GzipCompLevel
+		req.BrotliEnabled = &presetConfig.BrotliEnabled
+		req.BrotliCompLevel = &presetConfig.BrotliCompLevel
+	}
+
+	// A preset that does not mention it leaves it at false, which is not a
+	// wish to switch it off.
+	if presetConfig.SSLPreferServerCiphers {
+		req.SSLPreferServerCiphers = &presetConfig.SSLPreferServerCiphers
 	}
 
 	// Route through UpdateGlobalSettings so the preset triggers the same

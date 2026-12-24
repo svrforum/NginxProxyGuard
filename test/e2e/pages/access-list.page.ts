@@ -269,7 +269,7 @@ export class AccessListPage extends BasePage {
    * Click on list to edit: the row's Edit button (icon and word on a wide row, the named icon on a narrow one).
    */
   async clickList(name: string): Promise<void> {
-    await this.getListByName(name).getByRole('button', { name: /^(edit|편집)$/i }).click();
+    await this.getListByName(name).getByRole('button', { name: /^(edit|수정)$/i }).click();
     await this.modal.waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
   }
 
@@ -278,7 +278,7 @@ export class AccessListPage extends BasePage {
    */
   async deleteList(name: string): Promise<void> {
     const list = this.getListByName(name);
-    await list.getByRole('button', { name: /more actions|더보기/i }).click();
+    await list.getByRole('button', { name: /more actions|더 보기/i }).click();
     await this.page.getByRole('menuitem', { name: /^(delete|삭제)$/i }).click();
     await acceptConfirm(this.page);
     await expect(list).toHaveCount(0, { timeout: TIMEOUTS.medium });

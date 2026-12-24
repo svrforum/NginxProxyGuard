@@ -1,10 +1,12 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
 
+	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/internal/service"
 )
 
@@ -25,7 +27,9 @@ func (h *ChallengeHandler) GetChallengePage(c echo.Context) error {
 	data, err := h.svc.GenerateChallengePageData(c.Request().Context(), proxyHostPtr, reason)
 	if err != nil {
 		if err == service.ErrChallengeDisabled {
-			return c.HTML(http.StatusForbidden, `<!DOCTYPE html><html><head><title>Access Denied</title></head><body><h1>Access Denied</h1><p>Your request has been blocked.</p></body></html>`)
+			return c.HTML(http.StatusForbidden, `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Blocked</title></head><body>`+
+				`<div lang="ko"><h1>차단되었습니다</h1><p>이 사이트의 보안 설정이 이 요청을 막았습니다.</p></div>`+
+				`<h1>Blocked</h1><p>The security settings of this site stopped this request.</p></body></html>`)
 		}
 		return c.HTML(http.StatusInternalServerError, `<!DOCTYPE html><html><head><title>Error</title></head><body><h1>Error</h1><p>An error occurred.</p></body></html>`)
 	}
@@ -40,9 +44,20 @@ func generateChallengePageHTML(data map[string]interface{}) string {
 	siteKey := data["site_key"].(string)
 	challengeType := data["challenge_type"].(string)
 	theme := data["theme"].(string)
-	pageTitle := data["page_title"].(string)
-	pageMessage := data["page_message"].(string)
 	reason := data["reason"].(string)
+
+	// The operator's own title and message show in every language. The script
+	// gets them as JSON, which is safe inside <script>: json.Marshal escapes
+	// <, > and &. An empty one leaves the built-in text of the visitor's
+	// language; until the script runs that is the English one.
+	pageTitle, pageMessage := data["page_title"].(string), data["page_message"].(string)
+	ownTexts, _ := json.Marshal(map[string]string{"title": pageTitle, "message": pageMessage})
+	if pageTitle == "" {
+		pageTitle = model.DefaultChallengePageTitle
+	}
+	if pageMessage == "" {
+		pageMessage = model.DefaultChallengePageMessage
+	}
 
 	proxyHostID := ""
 	if v, ok := data["proxy_host_id"].(*string); ok && v != nil {
@@ -157,7 +172,7 @@ func generateChallengePageHTML(data map[string]interface{}) string {
             color: var(--text-fg);
             text-wrap: balance;
         }
-        p.message { margin: 8px 0 0; color: var(--text-fg-muted); text-wrap: balance; }
+        p.message { margin: 8px 0 0; color: var(--text-fg-muted); text-wrap: balance; white-space: pre-line; }
         /* Runs edge to edge of the card, so a 304px widget fits a 304px card. */
         .widget { display: flex; justify-content: center; margin: 24px -24px 0; }
         #recaptcha-v3-notice { padding: 0 24px; font-size: 13px; line-height: 1.5; color: var(--text-fg-muted); }
@@ -246,26 +261,29 @@ func generateChallengePageHTML(data map[string]interface{}) string {
         // i18n translations
         const i18n = {
             ko: {
-                title: '보안 확인',
-                message: '계속하려면 아래 보안 확인을 완료해주세요.',
-                verifying: '확인 중...',
-                success: '인증 완료! 이동 중...',
-                error: '인증에 실패했습니다. 다시 시도해주세요.',
-                networkError: '서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.',
-                footer: '이 보안 확인은 자동화된 접근으로부터 보호합니다.',
-                manualRedirect: '자동 이동되지 않으면 여기를 클릭하세요'
+                title: '사람인지 확인합니다',
+                message: '계속하려면 아래 확인을 마치세요.',
+                verifying: '확인하는 중…',
+                success: '확인했습니다. 이동하는 중…',
+                error: '확인하지 못했습니다. 다시 시도하세요.',
+                networkError: '서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.',
+                footer: '자동 프로그램의 접속을 막기 위한 확인입니다.',
+                manualRedirect: '저절로 넘어가지 않으면 여기를 누르세요'
             },
             en: {
-                title: 'Security Check',
-                message: 'Please complete the security check below to continue.',
-                verifying: 'Verifying...',
-                success: 'Verified! Redirecting...',
-                error: 'Verification failed. Please try again.',
-                networkError: 'Cannot reach the server. Please try again in a moment.',
-                footer: 'This security check helps protect against automated access.',
-                manualRedirect: 'Click here if you are not redirected automatically'
+                title: 'Are you human?',
+                message: 'Complete the check below to continue.',
+                verifying: 'Checking…',
+                success: 'Done. Taking you to the site…',
+                error: 'That did not work. Try again.',
+                networkError: 'Cannot reach the server. Try again in a moment.',
+                footer: 'This check keeps automated programs out.',
+                manualRedirect: 'Click here if nothing happens'
             }
         };
+
+        // The operator's own title and message, '' for the built-in ones.
+        const ownTexts = ` + string(ownTexts) + `;
 
         // Admin-configured global default ('auto' | 'ko' | 'en'), injected by the server.
         const adminDefaultLang = '` + escapeJS(errorPageLanguage) + `';
@@ -299,10 +317,11 @@ func generateChallengePageHTML(data map[string]interface{}) string {
         }
 
         function t(key) {
-            return i18n[currentLang][key] || i18n['en'][key] || key;
+            return ownTexts[key] || i18n[currentLang][key] || i18n['en'][key] || key;
         }
 
         function updateTexts() {
+            document.title = t('title') + ' - Nginx Proxy Guard';
             document.getElementById('title').textContent = t('title');
             document.getElementById('message').textContent = t('message');
             document.getElementById('footer-text').textContent = t('footer');

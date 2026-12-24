@@ -241,7 +241,7 @@ func TestDNSAnApplyCutShortIsNoFailure(t *testing.T) {
 		}
 		failing := false
 		for _, row := range logs.rows {
-			failing = failing || (row.Level == repository.LevelError && strings.HasPrefix(row.Message, "domain entry changes could not be applied"))
+			failing = failing || (row.Level == repository.LevelError && strings.HasPrefix(row.Message, "allowed domain changes could not be applied"))
 		}
 		if !failing {
 			t.Errorf("system log rows = %+v, want the apply loop logged failing at ERROR", logs.rows)

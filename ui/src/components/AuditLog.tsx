@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { getAuthHeaders } from '../api/auth'
+import { auditAction, auditName, auditType } from '../utils/auditText'
 import { formatDateTime } from '../utils/dateTime'
 import { MethodBadge, StatusCodeBadge } from './log-viewer/badges'
 import { StatStrip } from './log-viewer/StatStrip'
@@ -130,11 +131,11 @@ export default function AuditLog() {
     enabled: activeTab === 'admin',
   })
 
-  // API token logs query
+  // API token logs query. The other tab needs it too: its total is in the tiles.
+  const tokenOffset = activeTab === 'api-token' ? offset : 0
   const { data: apiTokenData, isLoading: apiTokenLoading } = useQuery({
-    queryKey: ['api-token-logs', offset],
-    queryFn: () => fetchAPITokenLogs(limit, offset),
-    enabled: activeTab === 'api-token',
+    queryKey: ['api-token-logs', tokenOffset],
+    queryFn: () => fetchAPITokenLogs(limit, tokenOffset),
   })
 
   const handleTabChange = (tab: TabType) => {
@@ -148,11 +149,7 @@ export default function AuditLog() {
   const currentPage = Math.floor(offset / limit) + 1
   const searching = activeTab === 'admin' && !!search
 
-  const actionLabel = (log: AuditLog) => t(`audit.actions.${log.action}`, { defaultValue: log.action_label })
-  const target = (log: AuditLog) =>
-    log.resource_name
-      ? `${log.resource_name}${log.resource_type ? ` · ${log.resource_type}` : ''}`
-      : log.resource_type || '-'
+  const target = (log: AuditLog) => [auditName(log, t), auditType(log, t)].filter(Boolean).join(' · ') || '-'
 
   // Wide screens get a table; a phone gets the same entries as stacked rows,
   // so nothing is cut off at 390px and no row needs sideways scrolling.
@@ -183,20 +180,20 @@ export default function AuditLog() {
               </div>
             </td>
             <td className="min-w-0">
-              <div className="truncate text-label text-fg" title={actionLabel(log)}>{actionLabel(log)}</div>
+              <div className="truncate text-label text-fg" title={auditAction(log, t)}>{auditAction(log, t)}</div>
               <ActionBadge action={log.action} />
             </td>
             <td className="min-w-0">
-              {log.resource_name ? (
+              {auditName(log, t) ? (
                 <>
-                  <div className="truncate text-sm text-fg" title={log.resource_name}>{log.resource_name}</div>
+                  <div className="truncate text-sm text-fg" title={auditName(log, t)}>{auditName(log, t)}</div>
                   <div className="truncate text-caption text-fg-subtle" title={log.resource_id}>
-                    {log.resource_type}
+                    {auditType(log, t)}
                     {log.resource_id && ` • ${log.resource_id.slice(0, 8)}...`}
                   </div>
                 </>
               ) : log.resource_type ? (
-                <span className="text-sm text-fg-muted">{log.resource_type}</span>
+                <span className="text-sm text-fg-muted">{auditType(log, t)}</span>
               ) : (
                 <span className="text-fg-subtle">-</span>
               )}
@@ -213,7 +210,7 @@ export default function AuditLog() {
       {auditData?.logs?.map((log) => (
         <li key={log.id} className="flex min-w-0 flex-col gap-1 border-t border-subtle px-5 py-3 first:border-t-0">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-label text-fg" title={actionLabel(log)}>{actionLabel(log)}</span>
+            <span className="min-w-0 flex-1 truncate text-label text-fg" title={auditAction(log, t)}>{auditAction(log, t)}</span>
             <span className="shrink-0 text-caption text-fg-subtle" title={formatDateTime(log.created_at)}>
               {formatRelativeTime(log.created_at)}
             </span>

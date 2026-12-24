@@ -229,7 +229,7 @@ test.describe('Auto backup schedule', () => {
     const field = page.getByLabel(/Backup Schedule/i);
     await expect(field).toBeVisible({ timeout: TIMEOUTS.medium });
     await field.fill('every night');
-    await page.getByRole('button', { name: /^Save Changes$/ }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.getByText(/Auto backup cannot run on this schedule/)).toBeVisible();
     await expect(field).toHaveValue('every night');

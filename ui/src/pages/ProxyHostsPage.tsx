@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { fetchProxyHost } from '../api/proxy-hosts'
 import { ProxyHostList } from '../components/ProxyHostList'
-import { announceHostAction, hostLabel } from '../components/proxy-host-list/hostActionStatus'
+import { announceHostAction } from '../components/proxy-host-list/hostActionStatus'
 import type { TabType } from '../components/proxy-host/types'
 import { Button, ModalFooter, ModalHeader, ModalShell, OverlaySpinner } from '../components/ui'
 import type { ProxyHost } from '../types/proxy-host'
@@ -80,7 +80,7 @@ export default function ProxyHostsPage() {
                     tab={(new URLSearchParams(location.search).get('tab') as TabType) || 'basic'}
                     onTabChange={(tab) => open(id, tab, true)}
                     onClose={close}
-                    onSaved={() => announceHostAction({ action: 'saved', name: hostLabel(host) })}
+                    onSaved={(name) => announceHostAction({ action: 'saved', name })}
                   />
                 )
               }

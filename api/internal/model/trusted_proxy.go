@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/big"
 	"net"
+	"strconv"
 	"strings"
 )
 
@@ -154,15 +155,47 @@ func ParseTrustedProxyCIDRs(raw string) (valid, invalid []string) {
 	return valid, invalid
 }
 
+// Codes of a TrustedProxyListError.
+const (
+	TrustedProxyCodeInvalidEntry     = "proxy_entry_invalid"      // params: entry
+	TrustedProxyCodeTooManyEntries   = "proxy_entries_too_many"   // params: count, max
+	TrustedProxyCodeRangeTooWide     = "proxy_range_too_wide"     // params: entry, prefix
+	TrustedProxyCodeEveryone         = "proxy_range_everyone"     // no params
+	TrustedProxyCodeTooManyAddresses = "proxy_addresses_too_many" // params: count, max
+)
+
+// TrustedProxyListError is a refused list of proxies in front of NPG. Code and
+// Params, the values in the sentence, let the panel say it in its own words;
+// Message is the sentence API clients know.
+type TrustedProxyListError struct {
+	Code    string
+	Params  map[string]string
+	Message string
+}
+
+func (e *TrustedProxyListError) Error() string { return ErrInvalidInput.Error() + ": " + e.Message }
+
+// Unwrap makes errors.Is(err, ErrInvalidInput) match.
+func (e *TrustedProxyListError) Unwrap() error { return ErrInvalidInput }
+
 // ValidateTrustedProxyCIDRs rejects a list nginx could not use, and one that
-// would trust so much of the internet that the header becomes forgeable.
+// would trust so much of the internet that the header becomes forgeable. A
+// refusal is a *TrustedProxyListError.
 func ValidateTrustedProxyCIDRs(raw string) error {
 	valid, invalid := ParseTrustedProxyCIDRs(raw)
 	if len(invalid) > 0 {
-		return fmt.Errorf("%w: invalid trusted proxy entry %q: expected an IP address or CIDR range", ErrInvalidInput, invalid[0])
+		return &TrustedProxyListError{
+			Code:    TrustedProxyCodeInvalidEntry,
+			Params:  map[string]string{"entry": invalid[0]},
+			Message: fmt.Sprintf("invalid trusted proxy entry %q: expected an IP address or CIDR range", invalid[0]),
+		}
 	}
 	if len(valid) > maxTrustedProxyEntries {
-		return fmt.Errorf("%w: too many trusted proxy entries (%d, max %d)", ErrInvalidInput, len(valid), maxTrustedProxyEntries)
+		return &TrustedProxyListError{
+			Code:    TrustedProxyCodeTooManyEntries,
+			Params:  map[string]string{"count": strconv.Itoa(len(valid)), "max": strconv.Itoa(maxTrustedProxyEntries)},
+			Message: fmt.Sprintf("too many trusted proxy entries (%d, max %d)", len(valid), maxTrustedProxyEntries),
+		}
 	}
 	total := new(big.Int)
 	for _, entry := range valid {
@@ -173,13 +206,19 @@ func ValidateTrustedProxyCIDRs(raw string) error {
 			// /29); anything shorter is a slice of the internet, and rejecting
 			// only the literal ::/0 would wave through ::/1.
 			if !ipv6PrefixAtLeast(entry, minIPv6TrustedPrefix) {
-				return fmt.Errorf("%w: trusted proxy entry %q is broader than /%d and would trust too much of the internet",
-					ErrInvalidInput, entry, minIPv6TrustedPrefix)
+				return &TrustedProxyListError{
+					Code:    TrustedProxyCodeRangeTooWide,
+					Params:  map[string]string{"entry": entry, "prefix": strconv.Itoa(minIPv6TrustedPrefix)},
+					Message: fmt.Sprintf("trusted proxy entry %q is broader than /%d and would trust too much of the internet", entry, minIPv6TrustedPrefix),
+				}
 			}
 			continue
 		}
 		if entry == "0.0.0.0/0" {
-			return fmt.Errorf("%w: trusted proxy entry 0.0.0.0/0 would trust every client", ErrInvalidInput)
+			return &TrustedProxyListError{
+				Code:    TrustedProxyCodeEveryone,
+				Message: "trusted proxy entry 0.0.0.0/0 would trust every client",
+			}
 		}
 		// Private, loopback, link-local and CGNAT space does not count against
 		// the budget. The budget exists to stop an operator trusting a slice of
@@ -194,8 +233,12 @@ func ValidateTrustedProxyCIDRs(raw string) error {
 		total.Add(total, big.NewInt(ipv4AddressCount(entry)))
 	}
 	if total.Cmp(big.NewInt(maxTrustedProxyAddresses)) > 0 {
-		return fmt.Errorf("%w: trusted proxy list covers %s addresses (max %d). Trusting that much of the internet lets clients forge their own address",
-			ErrInvalidInput, total.String(), maxTrustedProxyAddresses)
+		return &TrustedProxyListError{
+			Code:   TrustedProxyCodeTooManyAddresses,
+			Params: map[string]string{"count": total.String(), "max": strconv.Itoa(maxTrustedProxyAddresses)},
+			Message: fmt.Sprintf("trusted proxy list covers %s addresses (max %d). Trusting that much of the internet lets clients forge their own address",
+				total.String(), maxTrustedProxyAddresses),
+		}
 	}
 	return nil
 }

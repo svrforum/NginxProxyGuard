@@ -26,7 +26,7 @@ import (
 // container in which nginx -t passes and a reload is signalled. With
 // NPG_FAKE_NGINX=refuse nginx keeps its worker and its log has the [emerg]
 // line of a port in use. With accept, each reload starts a new worker. With
-// broken, the reload signal fails.
+// broken, the reload signal fails. With invalid, nginx -t does.
 const fakeNginxDocker = `#!/bin/sh
 state="$NPG_FAKE_NGINX_STATE/reloads"
 case "$1" in
@@ -38,6 +38,10 @@ logs)
 exec)
 	case "$3" in
 	nginx)
+		if [ "$4" = -t ] && [ "$NPG_FAKE_NGINX" = invalid ]; then
+			echo 'nginx: [emerg] unknown directive "bogus" in /etc/nginx/nginx.conf:12' >&2
+			exit 1
+		fi
 		if [ "$4" = -s ]; then
 			if [ "$NPG_FAKE_NGINX" = broken ]; then
 				echo "Error response from daemon: container is restarting" >&2

@@ -81,7 +81,8 @@ export async function deleteDNSProvider(id: string): Promise<void> {
   }
 }
 
-export async function testDNSProvider(data: CreateDNSProviderRequest): Promise<{ success: boolean; error?: string }> {
+/** Tests the credentials of the form, or with an id alone the stored ones of that provider. */
+export async function testDNSProvider(data: CreateDNSProviderRequest | { id: string }): Promise<{ success: boolean; error?: string }> {
   try {
     const response = await fetch(`${API_BASE}/dns-providers/test`, {
       method: 'POST',

@@ -74,12 +74,6 @@ export default function DNSProviderForm({ provider, onClose, onSuccess }: DNSPro
     setTestResult(null)
     setTestError('')
     setError('')
-
-    if (hasExistingCredentials && !credentialsModified) {
-      setTestResult('success')
-      return
-    }
-
     setIsTesting(true)
 
     const data: CreateDNSProviderRequest = {
@@ -90,7 +84,8 @@ export default function DNSProviderForm({ provider, onClose, onSuccess }: DNSPro
     }
 
     try {
-      const result = await testDNSProvider(data)
+      // Nothing typed: the API tests the credentials it has stored.
+      const result = await testDNSProvider(provider && hasExistingCredentials && !credentialsModified ? { id: provider.id } : data)
       if (result.success) {
         setTestResult('success')
       } else {

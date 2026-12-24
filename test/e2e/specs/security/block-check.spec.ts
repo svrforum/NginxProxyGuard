@@ -80,16 +80,16 @@ test('the support code of the block page leads to the WAF rule, which is excepte
     await page.locator('input[name="question"]').fill(`${domain} ${code.toLowerCase().replace('-', ' ')}`);
     await expect(async () => {
       await page.getByRole('button', { name: 'Check', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Allow it' }).first()).toBeVisible({ timeout: 2000 });
+      await expect(page.getByRole('button', { name: 'Add exception' }).first()).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 40000 });
     await expect(page).toHaveURL(new RegExp(`ip=${client}`));
     await expect(page.getByText('argument content').first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'Allow it' }).first().click();
+    await page.getByRole('button', { name: 'Add exception' }).first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByTestId('disable-scope-value')).toHaveValue('content');
-    await dialog.getByRole('button', { name: /^Disable/ }).last().click();
-    await expect(dialog.getByText(/is now skipped for content/)).toBeVisible();
+    await dialog.getByRole('button', { name: /^Turn off/ }).last().click();
+    await expect(dialog.getByText(/is now off for content/)).toBeVisible();
     await dialog.getByRole('button', { name: /close/i }).first().click();
     await expect(page.getByText('Exception added').first()).toBeVisible();
     await expect.poll(status, { timeout: 30000 }).toBeGreaterThan(403);

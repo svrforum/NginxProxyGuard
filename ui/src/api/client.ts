@@ -53,8 +53,10 @@ export class ApiError extends Error {
    * own row.
    */
   field?: string
+  /** The values in the server's sentence, for a screen that words the code itself. */
+  params?: Record<string, string>
 
-  constructor(message: string, status: number, details?: string, code?: string, id?: string, field?: string) {
+  constructor(message: string, status: number, details?: string, code?: string, id?: string, field?: string, params?: Record<string, string>) {
     super(message)
     this.name = 'ApiError'
     this.status = status
@@ -62,6 +64,7 @@ export class ApiError extends Error {
     this.code = code
     this.id = id
     this.field = field
+    this.params = params
   }
 }
 
@@ -82,9 +85,9 @@ export function isNginxReloadRefusal(err: unknown): err is ApiError {
  */
 export async function responseError(response: Response, fallback: string): Promise<ApiError> {
   const body = (await response.json().catch(() => null)) as
-    | { error?: string; details?: string; code?: string; field?: string }
+    | { error?: string; details?: string; code?: string; field?: string; params?: Record<string, string> }
     | null
-  return new ApiError(body?.error || fallback, response.status, body?.details, body?.code, undefined, body?.field)
+  return new ApiError(body?.error || fallback, response.status, body?.details, body?.code, undefined, body?.field, body?.params)
 }
 
 export async function handleResponse<T>(response: Response): Promise<T> {
@@ -133,8 +136,8 @@ export async function handleResponse<T>(response: Response): Promise<T> {
         required ? `Required permission: ${required}` : details
       )
     }
-    const body = errorData as { code?: string; id?: string; field?: string } | null
-    throw new ApiError(message, response.status, details, body?.code, body?.id, body?.field)
+    const body = errorData as { code?: string; id?: string; field?: string; params?: Record<string, string> } | null
+    throw new ApiError(message, response.status, details, body?.code, body?.id, body?.field, body?.params)
   }
   // Handle empty responses (204 No Content)
   if (response.status === 204) {

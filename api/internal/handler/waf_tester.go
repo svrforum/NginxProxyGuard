@@ -6,12 +6,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"slices"
 	"time"
+
+	"nginx-proxy-guard/internal/service"
 )
 
 type WAFTestHandler struct {
@@ -47,8 +50,10 @@ type WAFTestResult struct {
 	Blocked     bool   `json:"blocked"`
 	ResponseTime int64  `json:"response_time_ms"`
 	Description string `json:"description"`
-	// Error is why no answer came. Such a test says nothing about the WAF.
+	// Error is why the test says nothing about the WAF: no answer came, or the
+	// site refuses a harmless request too (Code no_answer, refuses_anyway).
 	Error string `json:"error,omitempty"`
+	Code  string `json:"code,omitempty"`
 }
 
 type attackPattern struct {
@@ -119,7 +124,9 @@ var attackPatterns = map[string]attackPattern{
 // names a host, NPG's own nginx, over HTTPS if it has a certificate for that name.
 type wafTestTarget struct {
 	base   *url.URL
+	own    bool   // NPG's own nginx
 	host   string // Host header; empty for the one of base
+	mark   string // keeps the requests from getting NPG banned
 	client *http.Client
 }
 
@@ -127,8 +134,8 @@ const wafTestTimeout = 10 * time.Second
 
 func (h *WAFTestHandler) target(ctx context.Context, address, host string) (*wafTestTarget, error) {
 	tlsConfig := &tls.Config{InsecureSkipVerify: true} // self-signed certificates
-	t := &wafTestTarget{host: host}
-	if address == "" {
+	t := &wafTestTarget{host: host, own: address == "", mark: service.NewAttackTestMark()}
+	if t.own {
 		tlsConfig.ServerName = host
 		t.base = &url.URL{Scheme: "http", Host: h.nginxHTTP}
 		dialer := tls.Dialer{NetDialer: &net.Dialer{Timeout: 5 * time.Second}, Config: tlsConfig}
@@ -167,6 +174,7 @@ func (t *wafTestTarget) fire(ctx context.Context, attackType string, pattern att
 		req.Host = t.host
 	}
 	req.Header.Set("User-Agent", "NPG attack test")
+	req.Header.Set("Referer", "https://"+t.mark+".invalid/")
 	if pattern.Header != "" && pattern.HeaderValue != "" {
 		req.Header.Set(pattern.Header, pattern.HeaderValue)
 	}
@@ -180,7 +188,14 @@ func (t *wafTestTarget) fire(ctx context.Context, attackType string, pattern att
 		Description:  pattern.Description,
 	}
 	if err != nil {
-		result.Error = SafeErrorDetail(err)
+		// What stands at an address somebody typed is not for everybody who may
+		// change the WAF: a closed port and a machine that is not there read alike.
+		result.Code, result.Error = "no_answer", "No answer from this address"
+		if t.own {
+			result.Error = SafeErrorDetail(err)
+		} else {
+			log.Printf("[WAFTest] No answer: %v", err)
+		}
 		return result, nil
 	}
 	defer resp.Body.Close()
@@ -188,6 +203,25 @@ func (t *wafTestTarget) fire(ctx context.Context, attackType string, pattern att
 	result.StatusCode = resp.StatusCode
 	result.Blocked = resp.StatusCode == 403 || resp.StatusCode == 406 || resp.StatusCode == 429
 	return result, nil
+}
+
+// silent sends a harmless request first and returns why attacks would tell
+// nothing about the WAF, nil when they would.
+func (t *wafTestTarget) silent(ctx context.Context) (*WAFTestResult, error) {
+	first, err := t.fire(ctx, "", attackPattern{})
+	if err != nil || first.Error == "" && !first.Blocked {
+		return nil, err
+	}
+	if first.Blocked {
+		first.Blocked, first.Code = false, "refuses_anyway"
+		first.Error = fmt.Sprintf("The site answers a harmless request from NPG with %d as well", first.StatusCode)
+	}
+	return first, nil
+}
+
+// unanswered is the result of an attack that was not sent.
+func (t *wafTestTarget) unanswered(attackType string, why *WAFTestResult) *WAFTestResult {
+	return &WAFTestResult{AttackType: attackType, TestURL: t.base.String(), Description: attackPatterns[attackType].Description, StatusCode: why.StatusCode, Error: why.Error, Code: why.Code}
 }
 
 func (h *WAFTestHandler) Test(w http.ResponseWriter, r *http.Request) {
@@ -212,7 +246,15 @@ func (h *WAFTestHandler) Test(w http.ResponseWriter, r *http.Request) {
 		httpJSONError(w, fmt.Sprintf("Invalid target URL: %v", err), http.StatusBadRequest)
 		return
 	}
-	result, err := target.fire(r.Context(), req.AttackType, pattern)
+	var result *WAFTestResult
+	why, err := target.silent(r.Context())
+	if err == nil {
+		if why != nil {
+			result = target.unanswered(req.AttackType, why)
+		} else {
+			result, err = target.fire(r.Context(), req.AttackType, pattern)
+		}
+	}
 	if err != nil {
 		httpJSONErrorWithDetails(w, "Failed to create request", http.StatusInternalServerError, SafeErrorDetail(err))
 		return
@@ -274,20 +316,21 @@ func (h *WAFTestHandler) TestAll(w http.ResponseWriter, r *http.Request) {
 	}
 	slices.Sort(types)
 	results := make([]*WAFTestResult, 0, len(types))
-	for i, attackType := range types {
-		result, err := target.fire(r.Context(), attackType, attackPatterns[attackType])
-		if err != nil {
+	why, err := target.silent(r.Context())
+	if err != nil {
+		httpJSONErrorWithDetails(w, "Failed to create request", http.StatusInternalServerError, SafeErrorDetail(err))
+		return
+	}
+	for _, attackType := range types {
+		if why != nil {
+			results = append(results, target.unanswered(attackType, why))
 			continue
 		}
-		results = append(results, result)
-		// Nobody there: the others would each wait as long for the same answer.
-		if i == 0 && result.Error != "" {
-			for _, rest := range types[1:] {
-				results = append(results, &WAFTestResult{AttackType: rest, TestURL: target.base.String(), Description: attackPatterns[rest].Description, Error: result.Error})
-			}
-			break
+		if result, err := target.fire(r.Context(), attackType, attackPatterns[attackType]); err == nil {
+			results = append(results, result)
 		}
 	}
+
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(results)

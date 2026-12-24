@@ -109,7 +109,8 @@
     "excludeStatusCodes": "Hide status codes",
     "excludeStatusCodesHelp": "Hides requests with these status codes. Most blocked requests are 403, so 403 hides them too.",
     "remove": "Remove",
-    "statusCodeTooMany": "At most {{max}} codes. Use a range such as 4xx instead."
+    "statusCodeTooMany": "At most {{max}} codes. Use a range such as 4xx instead.",
+    "searchAccess": "Search host, IP, path or User-Agent…"
   },
   "presets": {
     "label": "Saved filters",
@@ -334,7 +335,8 @@
     "cancel": "Cancel",
     "success": "{{ip}} is banned.",
     "successGlobal": "{{ip}} is banned on all hosts.",
-    "failed": "Could not ban the IP: {{error}}"
+    "failed": "Could not ban the IP: {{error}}",
+    "defaultReason": "Banned from the log: {{path}}"
   },
   "bannedPanel": {
     "banned": "Banned now",
@@ -369,7 +371,8 @@
     "cancel": "Cancel",
     "success": "The path is blocked on this host.",
     "failed": "Could not block the path: {{error}}",
-    "loadingHost": "Loading the host…"
+    "loadingHost": "Loading the host…",
+    "defaultDescription": "Blocked from the log"
   },
   "stats": {
     "total": "Total",
@@ -546,7 +549,21 @@
       "dns_entries_env_disabled": "Allowed domains off by environment",
       "dns_entry_settings_changed": "Allowed domain settings changed",
       "dns_entries_changed": "Allowed domains changed",
-      "exploit_rules_updated": "Exploit blocking rules edited"
+      "exploit_rules_updated": "Exploit blocking rules edited",
+      "proxy_host_enabled": "Proxy host on",
+      "proxy_host_disabled": "Proxy host off",
+      "user_email_changed": "User email changed",
+      "user_login_failed": "Sign-in failed",
+      "totp_failed": "2FA code rejected",
+      "ip_ban_duration_changed": "Ban duration changed",
+      "ip_bulk_unbanned": "Several IPs unbanned",
+      "filter_subscription_created": "Blocklist subscription added",
+      "filter_subscription_updated": "Blocklist subscription edited",
+      "filter_subscription_deleted": "Blocklist subscription deleted",
+      "filter_subscription_refreshed": "Blocklist downloaded again",
+      "filter_subscription_catalog_subscribe": "Blocklists subscribed from the catalog",
+      "log_rules_enabled": "Log collection rules saved (on)",
+      "log_rules_disabled": "Log collection rules saved (off)"
     },
     "tabs": {
       "admin": "Admin activity",
@@ -587,6 +604,56 @@
       "minutesAgo": "{{count}}m ago",
       "hoursAgo": "{{count}}h ago",
       "daysAgo": "{{count}}d ago"
+    },
+    "resources": {
+      "proxy_host": "Proxy host",
+      "redirect_host": "Redirect host",
+      "certificate": "Certificate",
+      "access_list": "Access list",
+      "user": "User",
+      "role": "Role",
+      "api_token": "API token",
+      "backup": "Backup",
+      "settings": "Settings",
+      "waf": "WAF",
+      "exploit_rules": "Exploit blocking",
+      "upstream": "Load balancing",
+      "geo_restriction": "Country restriction",
+      "rate_limit": "Rate limit",
+      "bot_filter": "Bot blocking",
+      "security_headers": "Security headers",
+      "uri_block": "Blocked paths",
+      "global_uri_block": "Blocked paths",
+      "fail2ban": "Fail2ban",
+      "maintenance": "Maintenance mode",
+      "host_monitor": "Outage checks",
+      "log_rules": "Log collection rules",
+      "banned_ip": "Banned IP",
+      "filter_subscription": "Blocklist subscription",
+      "dns_entry": "Allowed domain"
+    },
+    "names": {
+      "nginx": "nginx settings",
+      "system": "System settings",
+      "systemLogs": "System log collection",
+      "geoip": "GeoIP database",
+      "rawLogs": "Raw logs",
+      "rawCopies": "Delete raw copies in old logs",
+      "errorPages": "Error pages",
+      "maintenancePage": "Maintenance page",
+      "captcha": "CAPTCHA",
+      "cloud": "Cloud blocking",
+      "waf": "Attack check (WAF)",
+      "allowedDomains": "Allowed domain settings",
+      "channelAdded": "Notification channel added",
+      "channelEdited": "Notification channel edited",
+      "channelDeleted": "Notification channel deleted",
+      "ssoAdded": "SSO provider added",
+      "ssoEdited": "SSO provider edited",
+      "ssoDeleted": "SSO provider deleted",
+      "allHosts": "All hosts",
+      "severalHosts": "Several hosts",
+      "unknownDomains": "Unknown domains"
     }
   },
   "system": {

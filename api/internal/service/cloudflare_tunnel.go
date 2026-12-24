@@ -63,7 +63,7 @@ type CloudflareTunnelService struct {
 	// status: it costs a Cloudflare API round trip, so Status() serves the
 	// cache and refreshes it in the background when stale.
 	catchallState      string
-	catchallDetail     string
+	catchallReason     error
 	catchallAt         time.Time
 	catchallRefreshing bool
 }
@@ -355,11 +355,12 @@ func (s *CloudflareTunnelService) catchallWantService() string {
 	return "https://localhost:" + s.nginx.GetHTTPSPort()
 }
 
-// setCatchallStatus stores the state served by Status().
-func (s *CloudflareTunnelService) setCatchallStatus(state, detail string) {
+// setCatchallStatus stores the state served by Status() and the reason for it,
+// nil when there is nothing to say.
+func (s *CloudflareTunnelService) setCatchallStatus(state string, reason error) {
 	s.mu.Lock()
 	s.catchallState = state
-	s.catchallDetail = detail
+	s.catchallReason = reason
 	s.catchallAt = time.Now()
 	s.mu.Unlock()
 }
@@ -374,7 +375,7 @@ func (s *CloudflareTunnelService) convergeCatchallLocked(ctx context.Context, t 
 
 	// Nothing to apply and nothing of ours to clean up: done.
 	if !wantApply && ownService == "" {
-		s.setCatchallStatus("", "")
+		s.setCatchallStatus("", nil)
 		return nil
 	}
 	// Removal needs the API too; if the tokens are gone (mode switched off and
@@ -383,7 +384,8 @@ func (s *CloudflareTunnelService) convergeCatchallLocked(ctx context.Context, t 
 		if wantApply {
 			return errors.New("invalid api token: managed mode requires both the connector token and a Cloudflare API token")
 		}
-		s.setCatchallStatus(CatchallUnreachable, "NPG's catch-all rule may still be set on the tunnel, but the credentials to remove it were cleared. Restore it to http_status:404 in the Cloudflare dashboard if needed.")
+		s.setCatchallStatus(CatchallUnreachable, &TunnelError{Code: TunnelCleanupNoCredentials,
+			message: "NPG's catch-all rule may still be set on the tunnel, but the credentials to remove it were cleared. Restore it to http_status:404 in the Cloudflare dashboard if needed."})
 		log.Printf("[CloudflareTunnel] catch-all cleanup skipped: credentials cleared while rule %q may remain", ownService)
 		return nil
 	}
@@ -397,14 +399,14 @@ func (s *CloudflareTunnelService) convergeCatchallLocked(ctx context.Context, t 
 		// Full preflight only on the write path: verifies token permission,
 		// tunnel existence, account match and remote management in one call.
 		if _, err := s.cf.preflight(ctx, id, t.APIToken); err != nil {
-			s.setCatchallStatus(CatchallUnreachable, err.Error())
+			s.setCatchallStatus(CatchallUnreachable, err)
 			return err
 		}
 	}
 
 	cfg, err := s.cf.getConfig(ctx, id, t.APIToken)
 	if err != nil {
-		s.setCatchallStatus(CatchallUnreachable, err.Error())
+		s.setCatchallStatus(CatchallUnreachable, err)
 		if !wantApply {
 			// Turning off must not be blocked by an unreachable API — the
 			// leftover rule stays recorded and cleanup retries later.
@@ -417,12 +419,12 @@ func (s *CloudflareTunnelService) convergeCatchallLocked(ctx context.Context, t 
 	if wantApply {
 		state, changed, resultService, aerr := applyCatchall(cfg, ownService, s.catchallWantService())
 		if aerr != nil {
-			s.setCatchallStatus(state, aerr.Error())
+			s.setCatchallStatus(state, aerr)
 			return nil // broken remote config is a state, not a save failure
 		}
 		if changed {
 			if perr := s.cf.putConfig(ctx, id, t.APIToken, cfg); perr != nil {
-				s.setCatchallStatus(CatchallUnreachable, perr.Error())
+				s.setCatchallStatus(CatchallUnreachable, perr)
 				return perr
 			}
 			log.Printf("[CloudflareTunnel] catch-all rule applied (service %s)", resultService)
@@ -431,13 +433,14 @@ func (s *CloudflareTunnelService) convergeCatchallLocked(ctx context.Context, t 
 			if rerr := s.repo.SetCatchallAppliedService(ctx, resultService); rerr != nil {
 				return rerr
 			}
-			s.setCatchallStatus(CatchallApplied, "")
+			s.setCatchallStatus(CatchallApplied, nil)
 		} else {
-			detail := "the tunnel's last ingress rule is managed by someone else (" + resultService + "); NPG will not overwrite it. Set it back to http_status:404 in the Cloudflare dashboard to let NPG take over."
-			if state == CatchallInvalidRemote {
-				detail = "the tunnel's last ingress rule carries a hostname, which violates Cloudflare's own catch-all contract; fix the ingress in the dashboard first."
+			reason := errLastRuleHostname
+			if state != CatchallInvalidRemote {
+				reason = &TunnelError{Code: TunnelLastRuleForeign, Value: resultService,
+					message: "the tunnel's last ingress rule is managed by someone else (" + resultService + "); NPG will not overwrite it. Set it back to http_status:404 in the Cloudflare dashboard to let NPG take over."}
 			}
-			s.setCatchallStatus(state, detail)
+			s.setCatchallStatus(state, reason)
 			log.Printf("[CloudflareTunnel] catch-all not applied: %s", state)
 		}
 		return nil
@@ -450,12 +453,13 @@ func (s *CloudflareTunnelService) convergeCatchallLocked(ctx context.Context, t 
 	// catchall_applied_service remains set.
 	state, changed, rerr := removeCatchall(cfg, ownService, s.catchallWantService())
 	if rerr != nil {
-		s.setCatchallStatus(state, rerr.Error())
+		s.setCatchallStatus(state, rerr)
 		return nil
 	}
 	if changed {
 		if perr := s.cf.putConfig(ctx, id, t.APIToken, cfg); perr != nil {
-			s.setCatchallStatus(CatchallUnreachable, "NPG's catch-all rule could not be removed yet: "+perr.Error())
+			s.setCatchallStatus(CatchallUnreachable, &TunnelError{Code: TunnelCleanupFailed, Value: perr.Error(),
+				message: "NPG's catch-all rule could not be removed yet: " + perr.Error()})
 			log.Printf("[CloudflareTunnel] catch-all removal failed (will retry): %v", perr)
 			return nil
 		}
@@ -464,9 +468,14 @@ func (s *CloudflareTunnelService) convergeCatchallLocked(ctx context.Context, t 
 	if err := s.repo.SetCatchallAppliedService(ctx, ""); err != nil {
 		return err
 	}
-	s.setCatchallStatus("", "")
+	s.setCatchallStatus("", nil)
 	return nil
 }
+
+// errLastRuleHostname: the remote configuration is broken in a way only the
+// dashboard can mend.
+var errLastRuleHostname = &TunnelError{Code: TunnelLastRuleHostname,
+	message: "the tunnel's last ingress rule carries a hostname, which violates Cloudflare's own catch-all contract; fix the ingress in the dashboard first."}
 
 const catchallStatusTTL = 60 * time.Second
 
@@ -493,7 +502,7 @@ func (s *CloudflareTunnelService) refreshCatchallStatus(parent context.Context) 
 	}
 	relevant := t.Mode == "managed" || t.CatchallAppliedService != ""
 	if !relevant {
-		s.setCatchallStatus("", "") // plain token mode, nothing of ours anywhere
+		s.setCatchallStatus("", nil) // plain token mode, nothing of ours anywhere
 		return
 	}
 	if t.Token == "" || t.APIToken == "" {
@@ -501,12 +510,12 @@ func (s *CloudflareTunnelService) refreshCatchallStatus(parent context.Context) 
 	}
 	id, derr := decodeConnectorToken(t.Token)
 	if derr != nil {
-		s.setCatchallStatus(CatchallUnreachable, derr.Error())
+		s.setCatchallStatus(CatchallUnreachable, derr)
 		return
 	}
 	cfg, gerr := s.cf.getConfig(ctx, id, t.APIToken)
 	if gerr != nil {
-		s.setCatchallStatus(CatchallUnreachable, gerr.Error())
+		s.setCatchallStatus(CatchallUnreachable, gerr)
 		return
 	}
 	state, lastService, cerr := classifyLastRule(cfg.Ingress, t.CatchallAppliedService, s.catchallWantService())
@@ -527,19 +536,20 @@ func (s *CloudflareTunnelService) refreshCatchallStatus(parent context.Context) 
 		return // converge recorded the fresh state
 	}
 
-	detail := ""
-	if cerr != nil {
-		detail = cerr.Error()
+	reason := cerr
+	if cerr == nil && state == CatchallInvalidRemote {
+		reason = errLastRuleHostname
 	} else if state == CatchallConflict {
 		if !t.CatchallEnabled {
 			// The operator is not asking for a catch-all; a foreign last rule
 			// is simply the dashboard's business, not a conflict to wave about.
-			state, detail = "", ""
+			state = ""
 		} else {
-			detail = "the tunnel's last ingress rule is managed by someone else (" + lastService + ")"
+			reason = &TunnelError{Code: TunnelLastRuleForeign, Value: lastService,
+				message: "the tunnel's last ingress rule is managed by someone else (" + lastService + ")"}
 		}
 	}
-	s.setCatchallStatus(state, detail)
+	s.setCatchallStatus(state, reason)
 }
 
 // attachCatchallStatus adds the managed-mode fields to a status response and
@@ -556,7 +566,13 @@ func (s *CloudflareTunnelService) attachCatchallStatus(st *model.TunnelStatus, t
 	}
 	s.mu.Lock()
 	st.CatchallState = s.catchallState
-	st.CatchallDetail = s.catchallDetail
+	if s.catchallReason != nil {
+		st.CatchallDetail = s.catchallReason.Error()
+		var coded *TunnelError
+		if errors.As(s.catchallReason, &coded) {
+			st.CatchallCode, st.CatchallValue = coded.Code, coded.Value
+		}
+	}
 	stale := time.Since(s.catchallAt) > catchallStatusTTL
 	kick := stale && !s.catchallRefreshing
 	if kick {

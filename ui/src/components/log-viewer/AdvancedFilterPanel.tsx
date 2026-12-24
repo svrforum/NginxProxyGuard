@@ -301,7 +301,8 @@ export function AdvancedFilterPanel({ filter, onFilterChange, logType, onClose }
                 <option value="">{t('filters.allRequests')}</option>
                 <option value="blocked">{t('filters.blockedAny')}</option>
                 <option value="none">{t('reasons.none')}</option>
-                <option value="waf">{t('reasons.waf')}</option>
+                {/* Only WAF events carry it; a filter saved with it still shows it. */}
+                {localFilter.block_reason === 'waf' && <option value="waf">{t('reasons.waf')}</option>}
                 <option value="bot_filter">{t('reasons.botFilter')}</option>
                 <option value="rate_limit">{t('reasons.rateLimit')}</option>
                 <option value="geo_block">{t('reasons.geoBlock')}</option>

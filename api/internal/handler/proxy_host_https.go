@@ -167,7 +167,7 @@ func (h *ProxyHostHandler) EnableHTTPS(c echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return badRequestError(c, "Invalid request body")
 	}
-	ctx := c.Request().Context()
+	ctx := service.ContextWithAudit(c.Request().Context(), c)
 	host, err := h.autoHTTPS.Enable(ctx, c.Param("id"), req.DNSProviderID, authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite))
 	var none *service.NoHTTPSError
 	switch {
@@ -181,12 +181,15 @@ func (h *ProxyHostHandler) EnableHTTPS(c echo.Context) error {
 		return notFoundError(c, "Proxy host")
 	case errors.Is(err, model.ErrInvalidInput):
 		return badRequestError(c, trimInvalidInputPrefix(err))
-	case err != nil && reloadRefused(err):
+	case err != nil && reloadRefused(err): // stored all the same
+		if host != nil {
+			h.audit.LogProxyHostUpdate(ctx, host.DomainNames, map[string]interface{}{"id": host.ID, "https": "enabled"})
+		}
 		return reloadRejectedWithID(c, "turn HTTPS on", err, c.Param("id"))
 	case err != nil:
 		return internalError(c, "turn HTTPS on", err)
 	}
-	h.audit.LogProxyHostUpdate(service.ContextWithAudit(ctx, c), host.DomainNames, map[string]interface{}{"id": host.ID, "https": "enabled"})
+	h.audit.LogProxyHostUpdate(ctx, host.DomainNames, map[string]interface{}{"id": host.ID, "https": "enabled"})
 	if saved, err := h.service.GetByID(ctx, host.ID); err == nil && saved != nil {
 		host = saved
 	}

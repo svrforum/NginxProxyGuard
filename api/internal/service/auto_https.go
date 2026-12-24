@@ -33,6 +33,7 @@ type AutoHTTPS struct {
 	dns      *repository.DNSProviderRepository
 	tunnel   *repository.CloudflareTunnelRepository
 	settings *repository.SystemSettingsRepository
+	audit    *AuditService // set with SetAudit
 
 	published publishedFunc // nil: see CertificateService.published
 	// seen keeps what was published for a name for a minute: the screen asks
@@ -59,6 +60,10 @@ func NewAutoHTTPS(hosts *ProxyHostService, certs *CertificateService, certRepo *
 	}
 	return a
 }
+
+// SetAudit has every certificate that is ordered recorded, with the user the
+// context names (ContextWithAudit).
+func (a *AutoHTTPS) SetAudit(audit *AuditService) { a.audit = audit }
 
 // Published returns a name's addresses in public DNS, asked of its zone's own
 // servers (dnsentry.Published). known is false when that was not found out.
@@ -483,6 +488,9 @@ func (a *AutoHTTPS) obtain(ctx context.Context, host *model.ProxyHost, cert *mod
 	}
 	if cert == nil {
 		return
+	}
+	if a.audit != nil {
+		_ = a.audit.LogCertificateCreate(ctx, cert.DomainNames, cert.Provider)
 	}
 	id, managed := host.ID, host.DDNSEnabled
 	go func() {

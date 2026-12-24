@@ -125,6 +125,27 @@ var ErrCFUnreachable = errors.New("could not reach the Cloudflare API")
 // anonymous 500 "internal error".
 var ErrCFRefused = errors.New("the Cloudflare API refused the request")
 
+// Codes of a TunnelError.
+const (
+	TunnelLocallyManaged       = "locally_managed"
+	TunnelCleanupNoCredentials = "cleanup_no_credentials"
+	TunnelCleanupFailed        = "cleanup_failed"        // value: the error
+	TunnelLastRuleForeign      = "last_rule_foreign"     // value: its service
+	TunnelLastRuleHostname     = "last_rule_hostname"
+	TunnelLastRuleUnreadable   = "last_rule_unreadable"  // value: the error
+)
+
+// TunnelError is an error of the managed mode that the panel has its own words
+// for: Code names it and Value is what the sentence is about. Error() is the
+// sentence API clients know.
+type TunnelError struct {
+	Code    string
+	Value   string
+	message string
+}
+
+func (e *TunnelError) Error() string { return e.message }
+
 func (c *cfTunnelClient) do(ctx context.Context, method, path, apiToken string, body []byte) (*cfEnvelope, int, error) {
 	var rdr io.Reader
 	if body != nil {
@@ -199,7 +220,8 @@ func (c *cfTunnelClient) preflight(ctx context.Context, id *connectorIdentity, a
 		return nil, fmt.Errorf("unexpected tunnel details shape: %v", err)
 	}
 	if det.ConfigSrc != "" && det.ConfigSrc != "cloudflare" {
-		return nil, errors.New("invalid tunnel configuration: this tunnel is locally managed (config_src=local); the catch-all can only be managed on a remotely-managed tunnel")
+		return nil, &TunnelError{Code: TunnelLocallyManaged,
+			message: "invalid tunnel configuration: this tunnel is locally managed (config_src=local); the catch-all can only be managed on a remotely-managed tunnel"}
 	}
 	return &det, nil
 }
@@ -315,7 +337,8 @@ func classifyLastRule(ingress []json.RawMessage, ownService, wantService string)
 	}
 	var last ingressRuleView
 	if uerr := json.Unmarshal(ingress[len(ingress)-1], &last); uerr != nil {
-		return CatchallInvalidRemote, "", fmt.Errorf("the tunnel's last ingress rule could not be parsed: %v", uerr)
+		return CatchallInvalidRemote, "", &TunnelError{Code: TunnelLastRuleUnreadable, Value: uerr.Error(),
+			message: fmt.Sprintf("the tunnel's last ingress rule could not be parsed: %v", uerr)}
 	}
 	if last.Hostname != "" {
 		// Cloudflare's own contract requires a hostname-less final rule; a

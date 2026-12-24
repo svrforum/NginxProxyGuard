@@ -109,7 +109,8 @@
     "excludeStatusCodes": "숨길 상태 코드",
     "excludeStatusCodesHelp": "이 상태 코드의 요청을 숨깁니다. 차단된 요청은 대부분 403이라 403을 넣으면 함께 숨겨집니다.",
     "remove": "빼기",
-    "statusCodeTooMany": "코드는 {{max}}개까지 넣을 수 있습니다. 4xx처럼 범위를 쓰세요."
+    "statusCodeTooMany": "코드는 {{max}}개까지 넣을 수 있습니다. 4xx처럼 범위를 쓰세요.",
+    "searchAccess": "호스트, IP, 경로, User-Agent 검색…"
   },
   "presets": {
     "label": "저장한 필터",
@@ -334,7 +335,8 @@
     "cancel": "취소",
     "success": "{{ip}} IP를 차단했습니다.",
     "successGlobal": "{{ip}} IP를 모든 호스트에서 차단했습니다.",
-    "failed": "차단하지 못했습니다: {{error}}"
+    "failed": "차단하지 못했습니다: {{error}}",
+    "defaultReason": "로그에서 차단: {{path}}"
   },
   "bannedPanel": {
     "banned": "차단 중",
@@ -368,7 +370,8 @@
     "cancel": "취소",
     "success": "이 호스트에서 경로를 차단했습니다.",
     "failed": "경로를 차단하지 못했습니다: {{error}}",
-    "loadingHost": "호스트 정보를 불러오는 중…"
+    "loadingHost": "호스트 정보를 불러오는 중…",
+    "defaultDescription": "로그에서 차단"
   },
   "stats": {
     "total": "전체",
@@ -544,7 +547,21 @@
       "dns_entries_env_disabled": "허용 도메인이 환경 변수로 꺼짐",
       "dns_entry_settings_changed": "허용 도메인 설정 변경",
       "dns_entries_changed": "허용 도메인 목록 변경",
-      "exploit_rules_updated": "취약점 공격 차단 규칙 수정"
+      "exploit_rules_updated": "취약점 공격 차단 규칙 수정",
+      "proxy_host_enabled": "프록시 호스트 켜기",
+      "proxy_host_disabled": "프록시 호스트 끄기",
+      "user_email_changed": "사용자 이메일 변경",
+      "user_login_failed": "로그인 실패",
+      "totp_failed": "2FA 확인 실패",
+      "ip_ban_duration_changed": "IP 차단 기간 변경",
+      "ip_bulk_unbanned": "IP 여러 개 차단 해제",
+      "filter_subscription_created": "차단 목록 구독 추가",
+      "filter_subscription_updated": "차단 목록 구독 수정",
+      "filter_subscription_deleted": "차단 목록 구독 삭제",
+      "filter_subscription_refreshed": "차단 목록 새로 받기",
+      "filter_subscription_catalog_subscribe": "추천 차단 목록 구독",
+      "log_rules_enabled": "로그 수집 규칙 저장 (켜짐)",
+      "log_rules_disabled": "로그 수집 규칙 저장 (꺼짐)"
     },
     "tabs": {
       "admin": "관리자 활동",
@@ -585,6 +602,56 @@
       "minutesAgo": "{{count}}분 전",
       "hoursAgo": "{{count}}시간 전",
       "daysAgo": "{{count}}일 전"
+    },
+    "resources": {
+      "proxy_host": "프록시 호스트",
+      "redirect_host": "리다이렉트 호스트",
+      "certificate": "인증서",
+      "access_list": "접근 목록",
+      "user": "사용자",
+      "role": "역할",
+      "api_token": "API 토큰",
+      "backup": "백업",
+      "settings": "설정",
+      "waf": "WAF",
+      "exploit_rules": "취약점 공격 차단",
+      "upstream": "로드 밸런싱",
+      "geo_restriction": "국가 제한",
+      "rate_limit": "요청 수 제한",
+      "bot_filter": "봇 차단",
+      "security_headers": "보안 헤더",
+      "uri_block": "차단 경로",
+      "global_uri_block": "차단 경로",
+      "fail2ban": "Fail2ban",
+      "maintenance": "점검 모드",
+      "host_monitor": "상태 확인",
+      "log_rules": "로그 수집 규칙",
+      "banned_ip": "차단된 IP",
+      "filter_subscription": "차단 목록 구독",
+      "dns_entry": "허용 도메인"
+    },
+    "names": {
+      "nginx": "nginx 설정",
+      "system": "시스템 설정",
+      "systemLogs": "시스템 로그 수집",
+      "geoip": "GeoIP 데이터베이스",
+      "rawLogs": "원본 로그",
+      "rawCopies": "오래된 로그의 원문 사본 삭제",
+      "errorPages": "오류 페이지",
+      "maintenancePage": "점검 페이지",
+      "captcha": "CAPTCHA",
+      "cloud": "클라우드 차단",
+      "waf": "공격 검사 (WAF)",
+      "allowedDomains": "허용 도메인 설정",
+      "channelAdded": "알림 채널 추가",
+      "channelEdited": "알림 채널 수정",
+      "channelDeleted": "알림 채널 삭제",
+      "ssoAdded": "SSO 제공자 추가",
+      "ssoEdited": "SSO 제공자 수정",
+      "ssoDeleted": "SSO 제공자 삭제",
+      "allHosts": "모든 호스트",
+      "severalHosts": "여러 호스트",
+      "unknownDomains": "모르는 도메인"
     }
   },
   "system": {

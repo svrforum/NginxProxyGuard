@@ -79,7 +79,7 @@ func (h *NotificationHandler) List(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{
 		"data":     channels,
 		"events":   model.EventCatalogue,
-		"timezone": map[string]any{"name": zone, "offset_minutes": offset / 60},
+		"timezone": map[string]any{"channel": zone, "offset_minutes": offset / 60},
 	})
 }
 
@@ -109,7 +109,7 @@ func (h *NotificationHandler) Create(c echo.Context) error {
 	maskChannel(created)
 	if h.audit != nil {
 		_ = h.audit.LogSettingsUpdate(service.ContextWithAudit(ctx, c),
-			"notification_channel_created", map[string]any{"name": created.Name, "type": created.Type})
+			"notification_channel_created", map[string]any{"channel": created.Name, "type": created.Type})
 	}
 	return c.JSON(http.StatusCreated, created)
 }
@@ -152,7 +152,7 @@ func (h *NotificationHandler) Update(c echo.Context) error {
 	maskChannel(updated)
 	if h.audit != nil {
 		_ = h.audit.LogSettingsUpdate(service.ContextWithAudit(ctx, c),
-			"notification_channel_updated", map[string]any{"name": updated.Name, "type": updated.Type})
+			"notification_channel_updated", map[string]any{"channel": updated.Name, "type": updated.Type})
 	}
 	return c.JSON(http.StatusOK, updated)
 }

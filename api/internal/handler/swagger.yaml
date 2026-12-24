@@ -2653,7 +2653,8 @@ paths:
       summary: Test DNS provider credentials
       description: |
         Validates a credential set without storing it — the body is the *create*
-        payload, not a provider id, so this can be called before the provider exists.
+        payload, so this can be called before the provider exists. A body with only
+        the `id` of a provider tests the credentials stored for it.
       security:
         - BearerAuth: []
       requestBody:
@@ -2661,7 +2662,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateDNSProvider'
+              oneOf:
+                - $ref: '#/components/schemas/CreateDNSProvider'
+                - type: object
+                  required: [id]
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
       responses:
         '200':
           description: Credentials valid
@@ -2698,10 +2706,11 @@ paths:
           description: |
             Keeps the redirects whose source domains or target contain this text,
             case-insensitively. The target is matched as the list shows it,
-            `scheme://domain/path` with `auto` shown as `https`. `%`, `_` and `\`
-            are matched literally. Surrounding spaces are ignored; the total and
-            page count describe the matches. More than 255 characters, a control
-            character or text that is not UTF-8 is a 400.
+            `scheme://domain/path` with `auto` shown as `http(s)`; `https` finds
+            such a target too. `%`, `_` and `\` are matched literally. Surrounding
+            spaces are ignored; the total and page count describe the matches. More
+            than 255 characters, a control character or text that is not UTF-8 is a
+            400.
           schema:
             type: string
             maxLength: 255
@@ -5256,8 +5265,8 @@ paths:
       description: |
         Deletes the settings row and inserts a fresh one, so every global nginx
         setting reverts to its database column default. Then regenerates
-        `nginx.conf`, all proxy host configs and all enabled redirect host
-        configs and reloads nginx. Takes no request body.
+        `nginx.conf`, the default server, all proxy host configs and all
+        enabled redirect host configs and reloads nginx. Takes no request body.
 
         Failures in any of those regeneration steps are logged, not returned —
         a 200 means the database was reset, not that nginx necessarily reloaded
@@ -5312,7 +5321,8 @@ paths:
         connections, `multi_accept`, `sendfile`, `tcp_nopush`, `tcp_nodelay`,
         keepalive timeout and requests, `server_tokens`, gzip enabled and
         compression level, brotli enabled and compression level, `ssl_protocols`,
-        `ssl_prefer_server_ciphers` and `ssl_ecdh_curve`. Every other setting
+        `ssl_ecdh_curve`, and `ssl_prefer_server_ciphers` when the preset turns
+        it on. Every other setting
         keeps its current value — including fields the preset table itself
         defines (`use_epoll`, the proxy buffer sizes, the `open_file_cache`
         group, `gzip_min_length`, `brotli_static`, `client_max_body_size`, the
@@ -7714,7 +7724,8 @@ paths:
         Multipart upload of a `.tar.gz` produced by this system. The file is stored as a
         new backup row (backup_type "uploaded"), its SHA-256 recorded, and the restore
         runs synchronously before the response is written. Returns 206 when the restore
-        was partial.
+        was partial. The API has no size limit of its own; the panel's nginx accepts
+        up to 2 GB.
       security:
         - BearerAuth: []
       requestBody:
@@ -12637,7 +12648,12 @@ components:
           description: "The request field a 400 is about, by its position in the request (access lists: items[2].address; exception lists: allowed_hostnames[1], exception_ips[0], global_trusted_ips[3] for the fourth line, whitelist_ips)."
         code:
           type: string
-          description: "Machine-readable reason, when there is one. nginx_reload_rejected (409): the change is saved, but the running nginx refused to load it; details holds nginx's message. Access list rules (400, with field): hostname_needs_kind, deny_hostname, duplicate_hostname, deny_all_with_hostname, legacy_not_in_list, limit, or the code of a domain name rule. Exception lists (URI block exceptions, priority allow, rate limit exceptions, global trusted list; 400, with field): hostname_in_ip_field (a domain name in an IP field; error names the field that takes it), limit, or the code of a domain name rule. POST /access-lists/{id}/dns-confirm and the exception lists' dns-confirm routes: not_in_list, not_in_review (400); lookup_unavailable, observation_changed (409)."
+          description: "Machine-readable reason, when there is one. nginx_reload_rejected (409): the change is saved, but the running nginx refused to load it; details holds nginx's message. Access list rules (400, with field): hostname_needs_kind, deny_hostname, duplicate_hostname, deny_all_with_hostname, legacy_not_in_list, limit, or the code of a domain name rule. Exception lists (URI block exceptions, priority allow, rate limit exceptions, global trusted list; 400, with field): hostname_in_ip_field (a domain name in an IP field; error names the field that takes it), limit, or the code of a domain name rule. POST /access-lists/{id}/dns-confirm and the exception lists' dns-confirm routes: not_in_list, not_in_review (400); lookup_unavailable, observation_changed (409). Global settings (500): nginx_busy, nginx_config_rejected; the values are stored, nginx keeps its old configuration, and details holds the reason. Proxies in front of NPG (400): proxy_entry_invalid, proxy_entries_too_many, proxy_range_too_wide, proxy_range_everyone, proxy_addresses_too_many. Cloudflare Tunnel (400): locally_managed. GeoIP update (400): license_key_missing, account_id_invalid."
+        params:
+          type: object
+          additionalProperties:
+            type: string
+          description: "The values in the sentence of a code: entry, prefix, count and max for the proxies in front of NPG."
         id:
           type: string
           format: uuid
@@ -14575,8 +14591,10 @@ components:
             and `challenge_mode` on cloud-provider blocking.
         page_title:
           type: string
+          description: Shown on the CAPTCHA page as it is, in every language. Empty, or a default nobody changed, leaves the page's own title in the visitor's language.
         page_message:
           type: string
+          description: Shown above the CAPTCHA, by the same rule as `page_title`.
         theme:
           type: string
           enum: [light, dark]
@@ -15593,6 +15611,13 @@ components:
         catchall_detail:
           type: string
           description: Operator-readable explanation for conflict/invalid_remote/unreachable
+        catchall_code:
+          type: string
+          enum: [locally_managed, cleanup_no_credentials, cleanup_failed, last_rule_foreign, last_rule_hostname, last_rule_unreadable]
+          description: Names the reason in `catchall_detail`; omitted for a detail without a code
+        catchall_value:
+          type: string
+          description: What the code is about, such as the service of a foreign last rule or an error; omitted when there is nothing to name
     GlobalURIBlock:
       type: object
       description: |
@@ -20086,7 +20111,11 @@ components:
           description: True for status 403, 406 or 429.
         error:
           type: string
-          description: Why no answer came. Such a test says nothing about the WAF. Absent otherwise.
+          description: Why the test says nothing about the WAF. Absent otherwise.
+        code:
+          type: string
+          enum: [no_answer, refuses_anyway]
+          description: With `error`, no answer came, or the site refuses a harmless request from NPG as well.
         response_time_ms:
           type: integer
           format: int64

@@ -27,7 +27,7 @@ interface UseProxyHostSubmitArgs {
   cert: ProxyHostCertificate
   extras: ProxyHostExtras
   /** Everything is saved and applied. */
-  onSaved: () => void
+  onSaved: (name: string) => void
 }
 
 /** Request fields only a stream (TCP/UDP) host uses. */
@@ -84,10 +84,10 @@ export function useProxyHostSubmit({
   const [ddnsConfirmOpen, setDdnsConfirmOpen] = useState(false)
 
   /** Closes the progress modal after a moment, and reports. */
-  function closeProgressWithDelay(delay = 800) {
+  function closeProgressWithDelay(name: string, delay = 800) {
     setTimeout(() => {
       setSaveProgress(INITIAL_PROGRESS)
-      onSaved()
+      onSaved(name)
     }, delay)
   }
 
@@ -105,10 +105,10 @@ export function useProxyHostSubmit({
 
   // ───── Update mutation ──────────────────────────────────────────────
   const mutation = useMutation({
-    mutationFn: async ({ data, ddnsRemoveProvider, getHTTPS }: { data: UpdateProxyHostRequest; ddnsRemoveProvider?: boolean; getHTTPS: boolean }) => {
+    mutationFn: async ({ data, ddnsRemoveProvider, getHTTPS, signIn }: { data: UpdateProxyHostRequest; ddnsRemoveProvider?: boolean; getHTTPS: boolean; signIn?: UpdateProxyHostRequest }) => {
       if (Object.keys(data).length === 0) return
       const saved = await updateProxyHost(host.id, data, true, ddnsRemoveProvider)
-      state.markSaved(saved, getHTTPS ? { ssl_enabled: true } : undefined)
+      state.markSaved(saved, getHTTPS ? { ssl_enabled: true, ...signIn } : undefined)
     },
     onMutate: () => {
       // Step 0: Server processing (DB save, nginx deferred to regenerate)
@@ -133,10 +133,16 @@ export function useProxyHostSubmit({
         return
       }
       let httpsError: unknown
+      let signInError: unknown
       if (variables.getHTTPS) {
         await enableHostHTTPS(host.id)
-          .then((updated) => state.markSaved(updated))
+          .then((updated) => state.markSaved(updated, variables.signIn))
           .catch((err) => { httpsError = err })
+        if (variables.signIn && !httpsError) {
+          await updateProxyHost(host.id, variables.signIn)
+            .then((updated) => state.markSaved(updated))
+            .catch((err) => { signInError = err })
+        }
       }
       queryClient.invalidateQueries({ queryKey: ['proxy-hosts'] })
       queryClient.invalidateQueries({ queryKey: hostHttpsKey(host.id) })
@@ -150,7 +156,12 @@ export function useProxyHostSubmit({
         const reason = httpsError instanceof ApiError && httpsError.code ? t(`add.plan.${httpsError.code}`, { defaultValue: '' }) : ''
         const detail = reason || (httpsError as Error).message
         state.setErrors({ certificate_id: detail })
-        setSaveProgress((prev) => ({ ...prev, ...errorToProgress(httpsError, ''), error: t('saveProgress.httpsNotSaved', { detail }) }))
+        const error = [t('saveProgress.httpsNotSaved', { detail }), variables.signIn && t('saveProgress.signInWaits')].filter(Boolean).join(' ')
+        setSaveProgress((prev) => ({ ...prev, ...errorToProgress(httpsError, ''), error }))
+        return
+      }
+      if (signInError) {
+        setSaveProgress((prev) => ({ ...prev, ...errorToProgress(signInError, ''), error: t('saveProgress.signInNotSaved', { detail: (signInError as Error).message }) }))
         return
       }
       const first = failed.geo ?? failed.botFilter ?? failed.cloud
@@ -162,7 +173,7 @@ export function useProxyHostSubmit({
 
       // Step 2: Complete
       setSaveProgress((prev) => ({ ...prev, currentStep: 2 }))
-      closeProgressWithDelay()
+      closeProgressWithDelay(variables.data.domain_names?.[0] ?? host.domain_names[0])
     },
     onError: (error) => {
       setSaveProgress((prev) => ({
@@ -302,13 +313,26 @@ export function useProxyHostSubmit({
     const getHTTPS =
       !isStreamMode && !!data.ssl_enabled && state.certMode === 'auto' &&
       (!state.loaded.ssl_enabled || domains.join() !== state.loaded.domain_names.join())
-    if (getHTTPS) {
-      data.ssl_enabled = state.loaded.ssl_enabled
-      data.ssl_force_https = state.loaded.ssl_force_https
+    if (!isStreamMode && state.certMode === 'auto') {
+      // The certificate is NPG's business here, whatever was picked before the
+      // choice went back to automatic.
       data.certificate_id = state.loaded.certificate_id
     }
+    const first = getHTTPS && !state.loaded.ssl_enabled
+    if (first) {
+      data.ssl_enabled = false
+      data.ssl_force_https = state.loaded.ssl_force_https
+    }
+    let changes = hostChanges(state.loaded, data)
+    let signIn: UpdateProxyHostRequest | undefined
+    if (first && changes.auth_provider_id) {
+      // Authelia and Authentik are refused without HTTPS: the sign-in follows it.
+      const { auth_provider_id, auth_bypass_paths, ...rest } = changes
+      signIn = { auth_provider_id, ...(auth_bypass_paths && { auth_bypass_paths }) }
+      changes = rest
+    }
 
-    mutation.mutate({ data: hostChanges(state.loaded, data), ddnsRemoveProvider, getHTTPS })
+    mutation.mutate({ data: changes, ddnsRemoveProvider, getHTTPS, signIn })
 
     cert.setCertCreating(false)
   }

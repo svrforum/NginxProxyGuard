@@ -1,15 +1,11 @@
-const TITLES: Record<number, string> = {
-  403: 'Access denied',
-  502: 'Bad gateway',
-  503: 'Service unavailable',
-  504: 'Gateway timeout',
-};
-
-/** A plain starting point for a custom page: inline style, no script (#335). */
-export function errorPageTemplate(status: number): string {
-  const title = TITLES[status] ?? 'Error';
+/**
+ * A plain starting point for a custom page: inline style, no script (#335). It
+ * is in the operator's language, because without a script it cannot follow the
+ * visitor's.
+ */
+export function errorPageTemplate(status: number, title: string, language: string): string {
   return `<!doctype html>
-<html lang="en">
+<html lang="${language}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

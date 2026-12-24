@@ -333,7 +333,7 @@ async function openHostForm(page: Page, hostId: string, domain: string): Promise
 /** Opens a host's dialog on the URI block screen; returns its domain field. */
 async function openURIBlockDialog(page: Page, domain: string) {
   await page.goto(ROUTES.wafUriBlocks);
-  await page.getByRole('tab', { name: 'Per-Host Rules' }).click();
+  await page.getByRole('tab', { name: 'Per host' }).click();
   // The host filter above the table lists the same name as an option.
   await page.getByRole('table').getByText(domain, { exact: true }).click();
   const field = page.getByTestId('dns-hostnames-field');
@@ -607,7 +607,7 @@ test.describe('Domains in the four exception lists (#320)', () => {
 
     const field = await openURIBlockDialog(page, host.domain);
     await expect(field.getByTestId('dns-exception-skipped')).toHaveText(
-      /Advanced Config asks for a login \(auth_basic or auth_request\), so its domain exceptions are not applied/,
+      /Advanced tab asks for a login \(auth_basic or auth_request\), so its domain exceptions are not applied/,
     );
     await expect(field.locator(`[data-testid="dns-name-chip"][data-hostname="${EXEMPT}"]`)).toBeVisible();
   });
@@ -778,7 +778,7 @@ test.describe('Domains in the four exception lists (#320)', () => {
     const put = page.waitForResponse(
       (r) => r.request().method() === 'PUT' && new URL(r.url()).pathname === '/api/v1/system-settings',
     );
-    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     expect((await put).status()).toBe(200);
     const moved = await getJSON(request, '/api/v1/system-settings');
     expect(moved.global_trusted_ips).toBe(STATIC_TRUSTED_IP);
@@ -871,8 +871,8 @@ test.describe('Domains in the four exception lists (#320)', () => {
     try {
       await session.page.goto('/settings/dns-entries');
       const row = session.page.locator(`[data-testid="dns-overview-row"][data-hostname="${EXEMPT}"]`);
-      await expect(row).toContainText('Global trusted');
-      await expect(row).toContainText('3 other place(s)');
+      await expect(row).toContainText('Trusted IPs');
+      await expect(row).toContainText('Other places: 3');
     } finally {
       await session.close();
     }

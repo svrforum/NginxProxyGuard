@@ -46,6 +46,10 @@ func (h *CloudflareTunnelHandler) Update(c echo.Context) error {
 		// and the settings may already be persisted (the converge step runs
 		// after the upsert; startup retries it).
 		if strings.HasPrefix(err.Error(), "invalid ") {
+			var coded *service.TunnelError
+			if errors.As(err, &coded) {
+				return c.JSON(http.StatusBadRequest, ErrorResponse{Error: scrubbedClientText(err.Error()), Code: coded.Code})
+			}
 			return badRequestError(c, err.Error())
 		}
 		if errors.Is(err, service.ErrCFUnreachable) {

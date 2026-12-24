@@ -48,13 +48,33 @@ func TestDigestRendersCounts(t *testing.T) {
 		t.Fatalf("total missing:\n%s", text)
 	}
 	// Reasons are ordered by weight, so the biggest problem is read first.
-	waf := strings.Index(text, "waf: 100")
-	bot := strings.Index(text, "bot_filter: 30")
+	waf := strings.Index(text, "Attack check (WAF): 100")
+	bot := strings.Index(text, "Bot: 30")
 	if waf < 0 || bot < 0 || waf > bot {
 		t.Fatalf("reasons not ordered by count:\n%s", text)
 	}
 	if !strings.Contains(text, "192.0.2.5 — 80") {
 		t.Fatalf("top blocked address missing:\n%s", text)
+	}
+}
+
+// The summary calls each reason what the log screens call it, in the language
+// of the channel. A reason of a newer version, without a name yet, keeps its
+// code.
+func TestDigestNamesTheReasons(t *testing.T) {
+	d := &Digest{BlockedTotal: 15, ByReason: map[string]int64{"geo_block": 12, "cloud_provider_challenge": 2, "new_reason": 1}}
+	for lang, want := range map[string]string{
+		LangEnglish: "\n  Country: 12\n  Cloud (CAPTCHA): 2\n  new_reason: 1",
+		LangKorean:  "\n  국가 제한: 12\n  클라우드 차단 (CAPTCHA): 2\n  new_reason: 1",
+	} {
+		if text := d.TextFor(lang, "", nil); !strings.Contains(text, want) {
+			t.Errorf("%s summary has no %q:\n%s", lang, want, text)
+		}
+	}
+	for _, reason := range model.BlockReasons {
+		if reason != string(model.BlockReasonNone) && lookupValueLabel(LangKorean, "block_reason", reason) == "" {
+			t.Errorf("%s has no name in the summary", reason)
+		}
 	}
 }
 
@@ -110,6 +130,25 @@ func TestMessagesFollowTheChannelLanguage(t *testing.T) {
 	// An unknown language falls back rather than rendering keys.
 	if fb := SampleMessage("fr", "cert.renewal_failed"); !strings.Contains(fb.Text, "certificate renewal failed") {
 		t.Fatalf("unknown language did not fall back:\n%s", fb.Text)
+	}
+}
+
+// Why a sign-in was refused is a sentence for a person and a code for a
+// webhook.
+func TestSignInReasonsAreTranslated(t *testing.T) {
+	for _, code := range []string{
+		"no_local_account", "no_verified_email", "not_on_allowlist", "required_group",
+		"required_group_claim_missing", "role_not_mapped", "role_sync_failed", "locked_out",
+	} {
+		msg := model.RenderedMessage{Event: "sso.login_refused", Severity: "warning", Fields: map[string]string{"reason": code}}
+		for _, lang := range []string{LangEnglish, LangKorean} {
+			if text := plainText(lang, msg); strings.Contains(text, code) {
+				t.Errorf("%s message shows the code:\n%s", lang, text)
+			}
+		}
+		if msg.Fields["reason"] != code {
+			t.Errorf("the field lost its code: %q", msg.Fields["reason"])
+		}
 	}
 }
 

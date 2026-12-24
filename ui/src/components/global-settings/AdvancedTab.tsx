@@ -234,12 +234,6 @@ export default function AdvancedTab({ getStringValue, getNumberValue, getBoolVal
           </div>
         </div>
 
-        {/* Warning for nginx.conf level settings */}
-        <Notice tone="info">
-          <p className="font-semibold">{t('global.advanced.nginxConfNote.title')}</p>
-          <p className="mt-1">{t('global.advanced.nginxConfNote.description')}</p>
-        </Notice>
-
         {/* Reset Timedout Connection */}
         <CheckboxField
           settingKey="reset_timedout_connection"

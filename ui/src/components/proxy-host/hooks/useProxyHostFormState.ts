@@ -10,7 +10,7 @@ import { usePermissions } from '../../../hooks/usePermissions'
 import { api } from '../../../api/client'
 import type { ProxyHost, CreateProxyHostRequest } from '../../../types/proxy-host'
 import type { CreateCertificateRequest } from '../../../types/certificate'
-import type { BotFilterState, CertMode, FormErrors, GeoDataState } from '../types'
+import type { BotFilterState, CertMode, FormErrors, GeoDataState, UnreadSettings } from '../types'
 import type { CloudState } from './useProxyHostExtras'
 import { savableAllowedIPs } from '../tabs/security/priorityAllowEntries'
 import { dnsNeedsPolling } from '../../common/dns/dnsName'
@@ -130,7 +130,7 @@ export function useProxyHostFormState(host: ProxyHost, live: ProxyHost) {
     enabled: mayRead('dnsprovider'),
   })
 
-  const { data: existingBotFilter } = useQuery({
+  const { data: existingBotFilter, isError: botFilterFailed, refetch: readBotFilter } = useQuery({
     queryKey: ['botFilter', host.id],
     queryFn: () => getBotFilter(host.id),
   })
@@ -155,16 +155,16 @@ export function useProxyHostFormState(host: ProxyHost, live: ProxyHost) {
   // Always load geo restriction record when editing — Priority Allow IPs
   // are stored here and must rehydrate on reopen even when the GeoIP DB is
   // not active. (Country selection UI still gates on isGeoIPAvailable.)
-  const { data: existingGeoRestriction } = useQuery({
+  const { data: existingGeoRestriction, isError: geoFailed, refetch: readGeo } = useQuery({
     queryKey: ['geoRestriction', host.id],
-    queryFn: () => getGeoRestriction(host.id).catch(() => null),
+    queryFn: () => getGeoRestriction(host.id),
     // Only while a priority allow domain waits for its answer or for nginx
     // (#320); the hydration below ignores a refetch that only moves that state.
     refetchInterval: (query) =>
       dnsNeedsPolling(query.state.data?.allowed_hostname_status ?? []) ? DNS_POLL_MS : false,
   })
 
-  const { data: existingCloudProviderSettings } = useQuery({
+  const { data: existingCloudProviderSettings, isError: cloudFailed, refetch: readCloud } = useQuery({
     queryKey: ['blockedCloudProviders', host.id],
     queryFn: async () => {
       const response = await api.get<{
@@ -181,6 +181,14 @@ export function useProxyHostFormState(host: ProxyHost, live: ProxyHost) {
       }
     },
   })
+
+  // Settings that could not be read: the form shows no fields for them, as an
+  // edit of what it does not know would be lost.
+  const unread: UnreadSettings = {
+    botFilter: botFilterFailed && storedExtras.botFilter === undefined ? () => void readBotFilter() : undefined,
+    geo: geoFailed && storedExtras.geo === undefined ? () => void readGeo() : undefined,
+    cloud: cloudFailed && storedExtras.cloud === undefined ? () => void readCloud() : undefined,
+  }
 
   // ───── Derived data ──────────────────────────────────────────────────
   const availableCerts = certificates?.filter((c) => c.status === 'issued') ?? []
@@ -299,6 +307,7 @@ export function useProxyHostFormState(host: ProxyHost, live: ProxyHost) {
     dirty,
     markSaved,
     changedExtras,
+    unread,
     loaded,
     formData,
     setFormData,

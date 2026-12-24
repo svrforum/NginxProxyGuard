@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { testProxyHost } from '../../api/proxy-hosts'
@@ -22,10 +23,14 @@ export function HostReady({ host: created, refusal, onClose, onOpenSettings, onA
   const host = useHostHttps(created)
   const stream = host.proxy_type === 'stream'
   const secure = host.https?.state === 'active'
+  const udp = stream && host.stream_protocol === 'udp'
+  const card = useRef<HTMLDivElement>(null)
+  // The form that had the focus is gone.
+  useEffect(() => card.current?.focus({ preventScroll: true }), [])
   const { data: test } = useQuery({
     queryKey: ['new-host-backend', host.id],
     queryFn: () => testProxyHost(host.id),
-    enabled: !(stream && host.stream_protocol === 'udp'),
+    enabled: !udp,
     retry: false,
     refetchInterval: (query) => (query.state.data?.status === 'ok' ? false : 10_000),
   })
@@ -34,8 +39,9 @@ export function HostReady({ host: created, refusal, onClose, onOpenSettings, onA
   return (
     <>
       <ModalBody>
-        <div className="surface flex flex-col gap-5 rounded-section bg-surface p-5" data-testid="host-ready">
+        <div ref={card} tabIndex={-1} className="surface flex flex-col gap-5 rounded-section bg-surface p-5 outline-none" data-testid="host-ready">
           {refusal && <StatusLine tone="warning" title={t('add.ready.refused')} raw={refusal} />}
+          {udp && <StatusLine tone="info" title={t('add.ready.udp', { port: host.stream_listen_port })} detail={t('add.ready.udpDetail')} />}
           {test && (
             test.status === 'ok'
               ? <StatusLine tone="success" title={t('add.ready.backend')} />

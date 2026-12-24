@@ -129,7 +129,7 @@ export function LogToolbar({
         ? t('filters.searchError')
         : logType === 'stream'
           ? t('filters.searchStream')
-          : t('filters.uriPlaceholder');
+          : t('filters.searchAccess');
 
   return (
     <>

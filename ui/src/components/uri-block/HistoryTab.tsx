@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { auditName } from '../../utils/auditText';
 import { DATE_TIME, formatDateTime } from '../../utils/dateTime';
 import { MatchTypeBadge } from './RuleRow';
 import { Badge, Card, DataTable, EmptyState, ErrorBanner, IconLogs, Pagination, Skeleton, type BadgeTone } from '../ui';
@@ -40,6 +41,7 @@ interface HistoryTabProps {
 
 export function HistoryTab({ historyLoading, historyData, historyError, onRetry, page, perPage, total, onPageChange }: HistoryTabProps) {
   const { t, i18n } = useTranslation(['waf', 'common']);
+  const { t: tAudit } = useTranslation('logs');
   const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   const actionOf = (entry: URIBlockHistoryEntry): { label: string; tone: BadgeTone } => {
@@ -84,7 +86,7 @@ export function HistoryTab({ historyLoading, historyData, historyError, onRetry,
         <tbody>
           {historyData.map((entry) => {
             const action = actionOf(entry);
-            const host = entry.details?.host || entry.details?.name;
+            const host = entry.details?.host || auditName({ ...entry, action_label: '', resource_name: entry.details?.name }, tAudit);
             const time = formatDateTime(entry.created_at, DATE_TIME, i18n.language);
             const user = entry.username || entry.user_email || '-';
             const pattern = (entry.details?.pattern || entry.details?.match_type) && (

@@ -45,7 +45,7 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
     await page.goto(ROUTES.wafGlobalWaf);
 
     // The default's on/off switch; its inner fields then appear.
-    const enableToggle = page.getByRole('switch', { name: 'Global WAF' });
+    const enableToggle = page.getByRole('switch', { name: 'Attack check (WAF)' });
     await enableToggle.waitFor({ state: 'visible' });
     await enableToggle.click();
 
@@ -107,14 +107,14 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
     });
     await formPage.setWAF('inherit');
 
-    await expect(formPage.wafCard).toContainText('Global default: On (detection mode)');
-    const link = formPage.wafCard.getByRole('link', { name: /Global defaults › WAF/ });
+    await expect(formPage.wafCard).toContainText('Default: On (log only)');
+    const link = formPage.wafCard.getByRole('link', { name: /Host defaults › Attack check \(WAF\)/ });
     await expect(link).toHaveAttribute('href', ROUTES.wafGlobalWaf);
     await expect(link).toHaveAttribute('target', '_blank');
 
     // Override hides it: the host's own settings apply then.
     await formPage.setWAF('override');
-    await expect(formPage.wafCard).not.toContainText('Global default:');
+    await expect(formPage.wafCard).not.toContainText('Default:');
 
     expect(writes).toEqual([]);
     await formPage.cancel();
@@ -163,7 +163,7 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
   test('global rate-limit manager: enabling persists (UI → API)', async ({ page }) => {
     await page.goto(ROUTES.wafGlobalRateLimit);
 
-    const enableToggle = page.getByRole('switch', { name: 'Global Rate Limit' });
+    const enableToggle = page.getByRole('switch', { name: 'Rate limit' });
     await enableToggle.waitFor({ state: 'visible' });
     await enableToggle.click();
 

@@ -44,13 +44,15 @@ interface ProxyHostFormProps {
   onTabChange: (tab: TabType) => void
   onClose: () => void
   /** Everything is saved and applied; the form closes. */
-  onSaved: () => void
+  /** name: the host's first domain as it is now stored. */
+  onSaved: (name: string) => void
 }
 
 /** The settings of a host. Leaving with edits asks first (UnsavedGuard); changing tabs does not. */
 export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: ProxyHostFormProps) {
   const { t } = useTranslation(['proxyHost', 'common'])
-  const [done, setDone] = useState(false)
+  // The saved host's name, once it is saved.
+  const [done, setDone] = useState('')
 
   const {
     // State
@@ -101,6 +103,7 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
     geoipStatus,
     countryCodes,
     existingGeoRestriction,
+    unread,
 
     // Mutations
     mutation,
@@ -123,14 +126,14 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
     addDomain,
     removeDomain,
     updateDomain,
-  } = useProxyHostForm(host, () => setDone(true))
+  } = useProxyHostForm(host, setDone)
 
   // Once the guard below has let go: closing would ask about the saved edits.
   const finish = useRef(() => {})
   useEffect(() => {
     finish.current = () => {
       onClose()
-      onSaved()
+      if (done) onSaved(done)
     }
   })
   useEffect(() => {
@@ -159,18 +162,10 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
   const titleId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
 
-  // ESC to close. ModalShell and every dialog opened over the form listen for
-  // ESC on document, so ESC in the DDNS confirm, the save progress, the
-  // upstream delete confirm or the container picker would dismiss it AND
-  // close the form. Only the topmost dialog acts on the key: the save
-  // progress modal closes the form itself once the host is saved, and on an
+  // The save progress closes the form itself once the host is saved, and on an
   // error it returns to the form with the edits intact.
   const closeOnEscape = () => {
-    if (ddnsConfirmOpen || saveProgress.isOpen) return
-    const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
-    const own = rootRef.current?.closest('[role="dialog"]')
-    if (own && dialogs[dialogs.length - 1] !== own) return
-    onClose()
+    if (!ddnsConfirmOpen && !saveProgress.isOpen) onClose()
   }
 
   // A TCP/UDP host has two tabs, and an address may name one that is not there.
@@ -310,6 +305,7 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
 
                 {activeTab === 'security' && !isStream && (
                   <SecurityTabContent
+                    unread={unread}
                     hostId={host.id}
                     formData={formData}
                     setFormData={setFormData}

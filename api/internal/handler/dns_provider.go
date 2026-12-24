@@ -144,16 +144,25 @@ func (h *DNSProviderHandler) Delete(c echo.Context) error {
 	return c.NoContent(http.StatusNoContent)
 }
 
-// Test handles POST /api/v1/dns-providers/test
+// Test handles POST /api/v1/dns-providers/test. An id without credentials
+// tests the stored ones, which no response ever contains.
 func (h *DNSProviderHandler) Test(c echo.Context) error {
-	var req model.CreateDNSProviderRequest
+	var req struct {
+		model.CreateDNSProviderRequest
+		ID string `json:"id"`
+	}
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": "invalid request body",
 		})
 	}
 
-	err := h.service.TestConnection(c.Request().Context(), &req)
+	var err error
+	if req.ID != "" && len(req.Credentials) == 0 {
+		err = h.service.TestConnectionByID(c.Request().Context(), req.ID)
+	} else {
+		err = h.service.TestConnection(c.Request().Context(), &req.CreateDNSProviderRequest)
+	}
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]interface{}{
 			"error":   scrubbedClientText(err.Error()),

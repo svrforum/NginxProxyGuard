@@ -5,7 +5,7 @@ import { Select } from '../ui';
 
 // Font family options
 const FONT_OPTIONS = [
-  { value: 'system', label: 'System Default', labelKo: '시스템 기본' },
+  { value: 'system', label: 'System default', labelKo: '시스템 기본' },
   { value: 'gowun-batang', label: 'Gowun Batang', labelKo: '고운 바탕' },
   { value: 'noto-sans-kr', label: 'Noto Sans KR', labelKo: 'Noto Sans KR' },
   { value: 'pretendard', label: 'Pretendard', labelKo: 'Pretendard' },

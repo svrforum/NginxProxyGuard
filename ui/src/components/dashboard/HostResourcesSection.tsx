@@ -1,16 +1,17 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { StorageStatus } from '../../types/storage';
 import { Button, Card, CardHeader, IconBox, IconCpu, IconPulse, IconServer, Meter, cx } from '../ui';
 import { diskTone, formatBytes, formatUsedTotal, toneFill, toneText, usageTone } from './format';
 
-function formatUptime(seconds: number): string {
+function formatUptime(seconds: number, t: TFunction): string {
   if (!seconds || seconds === 0) return '-';
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  if (days > 0) return `${days}d ${hours}h ${mins}m`;
-  if (hours > 0) return `${hours}h ${mins}m`;
-  return `${mins}m`;
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days > 0) return t('hostResources.uptimeDays', { days, hours, minutes });
+  if (hours > 0) return t('hostResources.uptimeHours', { hours, minutes });
+  return t('hostResources.uptimeMinutes', { minutes });
 }
 
 function usedTotal(used: number, total: number) {
@@ -63,7 +64,7 @@ export default function HostResourcesSection({
   const meta = [
     systemHealth.hostname,
     systemHealth.platform && <span key="platform" className="capitalize">{systemHealth.platform}</span>,
-    systemHealth.uptime_seconds > 0 && `${t('hostResources.uptime')}: ${formatUptime(systemHealth.uptime_seconds)}`,
+    systemHealth.uptime_seconds > 0 && `${t('hostResources.uptime')}: ${formatUptime(systemHealth.uptime_seconds, t)}`,
   ].filter(Boolean);
 
   return (

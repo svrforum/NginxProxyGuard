@@ -96,15 +96,17 @@ func (h *SystemSettingsHandler) UpdateGeoIPDatabases(c echo.Context) error {
 	}
 
 	if licenseKey == "" {
-		return c.JSON(http.StatusBadRequest, map[string]string{
-			"error": "MaxMind license key not configured. Please set it in System Settings.",
+		return c.JSON(http.StatusBadRequest, ErrorResponse{
+			Error: "MaxMind license key not configured. Please set it in System Settings.",
+			Code:  "license_key_missing",
 		})
 	}
 	// geoipupdate 7.x requires a numeric Account ID too — reject early with a clear
 	// message so a missing/invalid Account ID isn't mistaken for a bad license key. (#184)
 	if !service.ValidMaxMindAccountID(accountID) {
-		return c.JSON(http.StatusBadRequest, map[string]string{
-			"error": "MaxMind Account ID is missing or invalid. geoipupdate needs both a numeric Account ID and a License Key — set the Account ID in System Settings → GeoIP.",
+		return c.JSON(http.StatusBadRequest, ErrorResponse{
+			Error: "MaxMind Account ID is missing or invalid. geoipupdate needs both a numeric Account ID and a License Key — set the Account ID in System Settings → GeoIP.",
+			Code:  "account_id_invalid",
 		})
 	}
 

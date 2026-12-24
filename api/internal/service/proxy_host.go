@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
 
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/metrics"
@@ -101,6 +102,7 @@ type ProxyHostService struct {
 	containerResolver      ContainerResolver          // Optional: resolves docker container name → IP (#150)
 	redirectHostRepo       redirectHostsByCertificate // Optional: certificate fan-out to redirect hosts (wired in bootstrap)
 	dns                    dnsScopeSyncer             // Optional: DNS entry service, for a clone's domain names (SetDNSEntries, #320)
+	addMu                  sync.Mutex                 // one new host at a time: its domains are checked and taken in one step
 }
 
 func NewProxyHostService(
@@ -806,8 +808,17 @@ func (s *ProxyHostService) create(ctx context.Context, req *model.CreateProxyHos
 		return nil, err
 	}
 
-	// Create in database
+	// Create in database. Two requests for one domain may both have passed the
+	// check above, while the address of a container was looked up.
+	s.addMu.Lock()
+	if model.NormalizeProxyType(req.ProxyType) != model.ProxyTypeStream {
+		if err := s.checkDomainsFree(ctx, req.DomainNames, nil); err != nil {
+			s.addMu.Unlock()
+			return nil, err
+		}
+	}
 	host, err := s.repo.Create(ctx, req)
+	s.addMu.Unlock()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create proxy host: %w", err)
 	}

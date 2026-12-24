@@ -357,7 +357,8 @@
     "result": {
       "blocked": "Blocked ({{code}})",
       "passed": "Not blocked ({{code}})",
-      "noAnswer": "No answer"
+      "noAnswer": "No answer",
+      "unclear": "Not known"
     },
     "options": {
       "blocking": "(blocking)",
@@ -414,7 +415,8 @@
         "kind": "Protocol attack",
         "name": "An injected response header"
       }
-    }
+    },
+    "refusesAnyway": "This site blocks harmless requests from NPG as well (status {{code}}), because of an access list or a ban for example. The test cannot tell whether the WAF blocks anything."
   },
   "uriBlock": {
     "discardConfirm": "Discard your unsaved changes and close?",

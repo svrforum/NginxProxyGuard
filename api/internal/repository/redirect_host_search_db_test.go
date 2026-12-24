@@ -9,7 +9,7 @@ import (
 )
 
 // The redirect host search matches a source domain or the target as the list
-// shows it (scheme://domain/path, "auto" as https), case-insensitively, with
+// shows it (scheme://domain/path, "auto" as http(s)), case-insensitively, with
 // LIKE wildcards taken literally; the total counts the matches and paging
 // applies to them.
 func TestRedirectHostSearchAgainstTheDatabase(t *testing.T) {
@@ -31,6 +31,8 @@ func TestRedirectHostSearchAgainstTheDatabase(t *testing.T) {
 		{"www.old", []string{"old.example.com"}},            // a second source domain
 		{"store.example.org", []string{"shop.example.net"}}, // the target domain
 		{"https://new.example.com", []string{"old.example.com"}},
+		{"http(s)://new.example.com", []string{"old.example.com"}}, // as the list shows "auto"
+		{"http(s)://store", nil},                                   // a fixed protocol is shown as it is
 		{"http://store", []string{"shop.example.net"}},
 		{"/sale", []string{"shop.example.net"}}, // the target path
 		{"BLOG.example", []string{"Blog.Example.com"}},

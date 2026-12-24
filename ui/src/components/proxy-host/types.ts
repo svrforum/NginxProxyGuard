@@ -28,6 +28,13 @@ export interface BotFilterState extends CreateBotFilterRequest {
   disableGlobal?: boolean
 }
 
+/** For settings of a host that could not be read: reads them again. */
+export interface UnreadSettings {
+  botFilter?: () => void
+  geo?: () => void
+  cloud?: () => void
+}
+
 export interface GeoDataState extends CreateGeoRestrictionRequest {
   enabled: boolean
   /**

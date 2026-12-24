@@ -132,7 +132,7 @@
   },
   "messages": {
     "deleteConfirm": "이 인증서를 삭제할까요?",
-    "renewConfirm": "이 인증서를 지금 갱신할까요?",
+    "renewConfirm": "'{{name}}' 인증서를 지금 갱신할까요?",
     "loadError": "인증서를 불러오지 못했습니다",
     "renewFailed": "인증서를 갱신하지 못했습니다",
     "deleteFailed": "인증서를 삭제하지 못했습니다",
@@ -299,7 +299,8 @@
     "inProgress": "인증서를 발급하는 중…",
     "failed": "인증서를 발급하지 못했습니다. 원인은 위 로그와 인증서 목록에서 확인하세요.",
     "logsUnavailable": "로그를 불러오지 못했습니다. 결과는 인증서 목록에서 확인하세요.",
-    "pleaseWait": "기다리는 중…"
+    "pleaseWait": "기다리는 중…",
+    "logsFailed": "로그를 불러오지 못했습니다."
   },
   "renewal": {
     "title": "인증서 갱신",

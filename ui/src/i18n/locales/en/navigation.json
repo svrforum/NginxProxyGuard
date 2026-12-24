@@ -173,7 +173,8 @@
       "logs_raw-files": "access.log download raw files",
       "traffic": "statistics bandwidth",
       "dashboard": "home status cpu memory",
-      "account": "theme color colour dark mode font language password two-factor 2fa sign out"
+      "account": "theme color colour dark mode font language password two-factor 2fa sign out",
+      "certificates_history": "certificate history failed renewal"
     }
   },
   "theme": {

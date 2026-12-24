@@ -78,4 +78,9 @@ type TunnelStatus struct {
 	Connections    int    `json:"connections"`
 	CatchallState  string `json:"catchall_state,omitempty"`
 	CatchallDetail string `json:"catchall_detail,omitempty"`
+	// CatchallCode names the reason in CatchallDetail, and CatchallValue is
+	// what it is about (a service URL, an error), so that the panel can say it
+	// in its own words. Both are empty for a detail that has no code.
+	CatchallCode  string `json:"catchall_code,omitempty"`
+	CatchallValue string `json:"catchall_value,omitempty"`
 }

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -20,6 +21,15 @@ func TestValidMaxMindAccountID(t *testing.T) {
 		if got := ValidMaxMindAccountID(in); got != want {
 			t.Errorf("ValidMaxMindAccountID(%q) = %v, want %v", in, got, want)
 		}
+	}
+}
+
+// The update history stores this sentence, and the GeoIP page knows it by its
+// start to show its own (ACCOUNT_ID_FAILURE in GeoIPSettings.tsx).
+func TestGeoIPUpdateRefusesAnUnusableAccountID(t *testing.T) {
+	err := (&GeoIPScheduler{}).runGeoIPUpdate(context.Background(), "key", "me@example.com")
+	if err == nil || !strings.HasPrefix(err.Error(), "MaxMind Account ID is missing or invalid") {
+		t.Errorf("error %v", err)
 	}
 }
 

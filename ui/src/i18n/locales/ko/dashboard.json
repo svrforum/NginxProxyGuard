@@ -23,7 +23,10 @@
     "showCharts": "차트",
     "hideCharts": "숨기기",
     "noData": "아직 기록된 데이터가 없습니다. 데이터는 30초마다 수집됩니다.",
-    "timeRange": "시간 범위"
+    "timeRange": "시간 범위",
+    "uptimeDays": "{{days}}일 {{hours}}시간 {{minutes}}분",
+    "uptimeHours": "{{hours}}시간 {{minutes}}분",
+    "uptimeMinutes": "{{minutes}}분"
   },
   "containers": {
     "title": "Docker 컨테이너",
@@ -35,7 +38,9 @@
     "totalCpu": "전체 CPU",
     "totalMemory": "전체 메모리",
     "cloudflareTunnel": "Cloudflare Tunnel",
-    "storage": "저장 공간"
+    "storage": "저장 공간",
+    "stateRunning": "실행 중",
+    "stateStopped": "멈춤"
   },
   "stats": {
     "blockedRequests": "차단된 요청",

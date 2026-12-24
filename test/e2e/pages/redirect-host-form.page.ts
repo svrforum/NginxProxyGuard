@@ -22,7 +22,6 @@ export class RedirectHostFormPage {
   readonly forwardDomainInput: Locator;
   readonly redirectCodeSelect: Locator;
   readonly preservePathToggle: Locator;
-  readonly enabledToggle: Locator;
 
   // SSL options
   readonly sslEnabledToggle: Locator;
@@ -56,9 +55,6 @@ export class RedirectHostFormPage {
     }).first().or(
       page.locator('label').filter({ hasText: /preserve.*path|keep.*path|원본.*경로/i }).locator('input, button[role="switch"]')
     );
-    this.enabledToggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({
-      has: page.locator('text=/enabled|active/i'),
-    }).first();
 
     // SSL options
     this.sslEnabledToggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({
@@ -149,18 +145,6 @@ export class RedirectHostFormPage {
 
       if (isChecked !== enable) {
         await toggle.click();
-      }
-    }
-  }
-
-  /**
-   * Toggle enabled state.
-   */
-  async toggleEnabled(enable: boolean): Promise<void> {
-    if (await this.enabledToggle.isVisible()) {
-      const isChecked = await this.enabledToggle.isChecked().catch(() => false);
-      if (isChecked !== enable) {
-        await this.enabledToggle.click();
       }
     }
   }

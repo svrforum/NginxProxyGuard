@@ -1,6 +1,7 @@
 package model
 
 import (
+	"strings"
 	"time"
 )
 
@@ -20,6 +21,32 @@ type ChallengeConfig struct {
 	Theme        string    `json:"theme"` // light, dark
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// The title and message stored when nobody chose others. The CAPTCHA page does
+// not show them: it has its own in the visitor's language (OwnPageText). The
+// settings page (ChallengeSettings.tsx) lists the same four texts, to show an
+// empty field for them.
+const (
+	DefaultChallengePageTitle   = "Are you human?"
+	DefaultChallengePageMessage = "Complete the check below to continue."
+
+	// What older versions stored, and what the columns default to.
+	oldChallengePageTitle   = "Security Check"
+	oldChallengePageMessage = "Please complete the security check to continue."
+)
+
+// OwnPageText returns the operator's title and message for the CAPTCHA page.
+// Each is "" while it is blank or a default nobody changed.
+func (c *ChallengeConfig) OwnPageText() (title, message string) {
+	title, message = strings.TrimSpace(c.PageTitle), strings.TrimSpace(c.PageMessage)
+	if title == DefaultChallengePageTitle || title == oldChallengePageTitle {
+		title = ""
+	}
+	if message == DefaultChallengePageMessage || message == oldChallengePageMessage {
+		message = ""
+	}
+	return title, message
 }
 
 // ChallengeConfigRequest for creating/updating challenge config

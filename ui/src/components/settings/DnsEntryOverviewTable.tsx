@@ -49,11 +49,13 @@ export default function DnsEntryOverviewTable({ entries, canConfirm, onConfirm }
   const [scrollerRef, overflows] = useOverflowsX<HTMLDivElement>();
   // "Access list: A", "Priority allow: host.example.com". A global list's use
   // has no name (owner "global") and the global trusted list's no owner, so
-  // their chips carry the kind alone (#320).
+  // their chips carry the kind alone (#320). The blocked paths of all hosts
+  // apply to every host; the other two global lists are only defaults.
   const labelOfUse = (use: DNSEntryUse) => {
     const kind = t(`overview.useKinds.${use.kind}`, { defaultValue: use.kind });
     if (use.owner_name) return t('overview.use', { kind, name: use.owner_name });
-    return use.owner_id === 'global' ? t('overview.useGlobal', { kind }) : kind;
+    if (use.owner_id !== 'global') return kind;
+    return t(use.kind === 'uri_block' ? 'overview.useGlobal' : 'overview.useDefault', { kind });
   };
 
   // The table scrolls sideways inside its card when the card is narrower than

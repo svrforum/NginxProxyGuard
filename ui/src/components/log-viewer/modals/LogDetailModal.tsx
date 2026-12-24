@@ -25,6 +25,7 @@ import { StreamLogBody } from './StreamLogBody';
 import { LogRawBlock, ErrorMessageBlock, ViewAccessLogButton } from './LogRawBlock';
 import { RequestURIBlock } from './RequestURIBlock';
 import { LogTypeBadge } from '../badges';
+import { requestPath } from '../utils';
 import { ModalShell } from '../../common/ModalShell';
 import { Button, IconBan, ModalBody, ModalHeader, Notice, Section } from '../../ui';
 
@@ -129,7 +130,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled, startWithExc
       }
       const banData: { ip_address: string; reason?: string; ban_time?: number; proxy_host_id?: string } = {
         ip_address: log.client_ip,
-        reason: banReason || `Banned from log viewer - ${log.request_uri || 'N/A'}`,
+        reason: banReason || t('banIP.defaultReason', { path: log.request_uri || '-' }),
         ban_time: banDuration,
       };
       // Only add proxy_host_id if it's a per-host ban (not global)
@@ -165,9 +166,9 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled, startWithExc
         throw new Error('Missing URI');
       }
       return addURIBlockRule(proxyHostId, {
-        pattern: log.request_uri,
+        pattern: requestPath(log),
         match_type: uriMatchType,
-        description: uriDescription || `Blocked from log viewer`,
+        description: uriDescription || t('blockURI.defaultDescription'),
         enabled: true,
       });
     },

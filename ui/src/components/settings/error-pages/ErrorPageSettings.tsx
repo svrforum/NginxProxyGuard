@@ -19,7 +19,7 @@ import { HtmlPageRow } from './HtmlPageRow';
  * same way.
  */
 export default function ErrorPageSettings() {
-  const { t } = useTranslation(['settings', 'navigation']);
+  const { t, i18n } = useTranslation(['settings', 'navigation']);
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const canWrite = can('settings:write');
@@ -43,7 +43,7 @@ export default function ErrorPageSettings() {
         placeholder: t('errorPages.placeholder'),
         previewTitle: t('errorPages.previewTitle', { status }),
         startLabel: t('errorPages.useTemplate'),
-        startHtml: errorPageTemplate(status),
+        startHtml: errorPageTemplate(status, t(`errorPages.template.${status}`), i18n.language),
         queryKey: 'error-pages',
         save: (html) => saveErrorPage(status, html),
         reset: () => resetErrorPage(status),

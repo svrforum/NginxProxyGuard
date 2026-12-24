@@ -128,7 +128,7 @@ func TestCloneFinishesTheCopyWhenNginxRefusesTheReload(t *testing.T) {
 	clone := savedHostRow(cloneID, "http", "copy.example.com", 0)
 	mock.ExpectQuery(`SELECT id, COALESCE\(proxy_type`).WithArgs(sourceID).
 		WillReturnRows(sqlmock.NewRows(positionalColumns(len(source))).AddRow(source...))
-	for i := 0; i < 2; i++ { // Clone's and Create's duplicate-domain checks
+	for i := 0; i < 3; i++ { // Clone's duplicate-domain check, and the two of Create
 		mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
 		mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
 	}

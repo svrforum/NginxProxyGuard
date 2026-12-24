@@ -27,6 +27,7 @@ import {
   type BadgeTone,
 } from '../ui'
 import { UnsavedGuard } from '../shell/UnsavedGuard'
+import { errorWords } from '../../utils/errorWords'
 
 const stateTone: Record<TunnelStatus['state'], BadgeTone> = {
   disabled: 'neutral',
@@ -99,7 +100,10 @@ export default function CloudflareTunnelSettings() {
       setCatchallEdit(null)
       setResult({ type: 'success', text: t('messages.saveSuccess') })
     },
-    onError: (error: Error) => setResult({ type: 'error', text: `${t('messages.saveFailed')}: ${error.message}` }),
+    onError: (error: Error) => {
+      const words = errorWords(error)
+      setResult({ type: 'error', text: `${t('messages.saveFailed')}: ${t(`cloudflareTunnel.mode.reasons.${words.code}`, words)}` })
+    },
   })
 
   const effEnabled = enabledEdit ?? settings?.enabled ?? false
@@ -310,7 +314,14 @@ export default function CloudflareTunnelSettings() {
             {/* Warning lives OUTSIDE the managed-only block: after switching back
                 to token mode a leftover rule's cleanup status must stay visible. */}
             {(catchallState === 'conflict' || catchallState === 'invalid_remote' || catchallState === 'unreachable') &&
-              status?.catchall_detail && <Notice tone="warning">{status.catchall_detail}</Notice>}
+              status?.catchall_detail && (
+                <Notice tone="warning">
+                  {t(`cloudflareTunnel.mode.reasons.${status.catchall_code || 'unknown'}`, {
+                    value: status.catchall_value,
+                    defaultValue: status.catchall_detail,
+                  })}
+                </Notice>
+              )}
           </Section>
         </fieldset>
 

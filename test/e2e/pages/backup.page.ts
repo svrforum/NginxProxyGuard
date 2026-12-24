@@ -199,7 +199,7 @@ export class BackupPage extends BasePage {
   async deleteBackup(namePattern: string): Promise<void> {
     const backup = this.getBackupByName(namePattern);
     // Delete sits in the row's "More actions" menu and asks through the app's dialog.
-    await backup.getByRole('button', { name: /more actions|더보기/i }).click();
+    await backup.getByRole('button', { name: /more actions|더 보기/i }).click();
     await this.page.getByRole('menuitem', { name: /delete|삭제/i }).click();
     await acceptConfirm(this.page);
     await this.page.waitForLoadState('networkidle');

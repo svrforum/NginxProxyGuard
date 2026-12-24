@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, useId } from 'react'
+import { useState, useEffect, useCallback, useId, type ReactNode } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CreateProxyHostRequest } from '../../../types/proxy-host'
-import type { BotFilterState, GeoDataState } from '../types'
+import type { BotFilterState, GeoDataState, UnreadSettings } from '../types'
 import type { CreateFail2banRequest } from '../../../types/security'
 import { WAFSettings } from './security/WAFSettings'
 import { BotFilterSettings } from './security/BotFilterSettings'
@@ -19,10 +19,11 @@ import { usePermissions } from '../../../hooks/usePermissions'
 import { DnsLoginBypassWarning } from '../../common/dns/DnsLoginBypassWarning'
 import { advancedConfigHasAuth } from '../../common/dns/advancedConfigAuth'
 import type { DnsNamesError } from '../../common/dns/dnsListField'
-import { Field, IconChevronRight, Notice, Section, Select, Spinner, Switch } from '../../ui'
+import { ErrorBanner, Field, IconChevronRight, Notice, Section, Select, Spinner, Switch } from '../../ui'
 import { OptionCheckbox } from '../OptionCheckbox'
 
 interface SecurityTabProps {
+  unread: UnreadSettings
   hostId?: string
   formData: CreateProxyHostRequest
   setFormData: React.Dispatch<React.SetStateAction<CreateProxyHostRequest>>
@@ -63,6 +64,7 @@ interface SecurityTabProps {
 }
 
 export function SecurityTabContent({
+  unread,
   hostId,
   formData,
   setFormData,
@@ -177,23 +179,25 @@ export function SecurityTabContent({
       {/* Priority Allow IPs - Always visible at the top */}
       <CollapsibleSection
         title={t('form.security.priorityAllowIPs.title')}
-        summary={registered > 0 ? t('form.security.priorityAllowIPs.registeredCount', { count: registered }) : t('common:status.off')}
+        summary={unread.geo ? t('common:messages.loadingError') : registered > 0 ? t('form.security.priorityAllowIPs.registeredCount', { count: registered }) : t('common:status.off')}
       >
-        <PriorityAllowIPs
-          allowedIPsInput={allowedIPsInput}
-          setAllowedIPsInput={setAllowedIPsInput}
-          geoData={geoData}
-          setGeoData={setGeoData}
-          domains={{
-            statuses: geoRestriction?.allowed_hostname_status,
-            ignored: geoRestriction?.allowed_ips_ignored,
-            canWrite: can('proxy:write'),
-            // A new host has no saved domain, so nothing to confirm yet.
-            onConfirm: (req) => confirmProxyHostDNS(hostId ?? '', req),
-            onRefetch: () => queryClient.invalidateQueries({ queryKey: ['geoRestriction', hostId] }),
-            errors: priorityAllowErrors,
-          }}
-        />
+        <Unread retry={unread.geo}>
+          <PriorityAllowIPs
+            allowedIPsInput={allowedIPsInput}
+            setAllowedIPsInput={setAllowedIPsInput}
+            geoData={geoData}
+            setGeoData={setGeoData}
+            domains={{
+              statuses: geoRestriction?.allowed_hostname_status,
+              ignored: geoRestriction?.allowed_ips_ignored,
+              canWrite: can('proxy:write'),
+              // A new host has no saved domain, so nothing to confirm yet.
+              onConfirm: (req) => confirmProxyHostDNS(hostId ?? '', req),
+              onRefetch: () => queryClient.invalidateQueries({ queryKey: ['geoRestriction', hostId] }),
+              errors: priorityAllowErrors,
+            }}
+          />
+        </Unread>
       </CollapsibleSection>
 
       {/* Block Exploits */}
@@ -333,48 +337,60 @@ export function SecurityTabContent({
       {/* Bot Filter Settings */}
       <CollapsibleSection
         title={t('form.security.botFilter.title')}
-        summary={modeLabel(botFilterData.enabled ? 'override' : botFilterData.disableGlobal ? 'disable' : 'inherit')}
+        summary={unread.botFilter ? t('common:messages.loadingError') : modeLabel(botFilterData.enabled ? 'override' : botFilterData.disableGlobal ? 'disable' : 'inherit')}
       >
-        <BotFilterSettings botFilterData={botFilterData} setBotFilterData={setBotFilterData} />
+        <Unread retry={unread.botFilter}>
+          <BotFilterSettings botFilterData={botFilterData} setBotFilterData={setBotFilterData} />
+        </Unread>
       </CollapsibleSection>
 
       {/* GeoIP Settings */}
       <CollapsibleSection
         title={t('form.security.geoip.title')}
         summary={
-          geoAvailable
+          unread.geo ? t('common:messages.loadingError') : geoAvailable
             ? modeLabel(geoData.enabled ? 'override' : geoData.disableGlobal ? 'disable' : 'inherit')
             : t('form.security.geoip.notAvailable')
         }
       >
-        <GeoIPSettings
-          geoData={geoData}
-          setGeoData={setGeoDataWithLock}
-          geoSearchTerm={geoSearchTerm}
-          setGeoSearchTerm={setGeoSearchTerm}
-          geoipStatus={geoipStatus}
-          countryCodes={countryCodes}
-        />
+        <Unread retry={unread.geo}>
+          <GeoIPSettings
+            geoData={geoData}
+            setGeoData={setGeoDataWithLock}
+            geoSearchTerm={geoSearchTerm}
+            setGeoSearchTerm={setGeoSearchTerm}
+            geoipStatus={geoipStatus}
+            countryCodes={countryCodes}
+          />
+        </Unread>
       </CollapsibleSection>
 
       {/* Cloud Provider Blocking */}
       <CollapsibleSection
         title={t('form.security.cloudProvider.title')}
-        summary={modeLabel(blockedCloudProviders.length > 0 ? 'override' : cloudDisableGlobal ? 'disable' : 'inherit')}
+        summary={unread.cloud ? t('common:messages.loadingError') : modeLabel(blockedCloudProviders.length > 0 ? 'override' : cloudDisableGlobal ? 'disable' : 'inherit')}
       >
-        <CloudProviderBlocking
-          blockedProviders={blockedCloudProviders}
-          setBlockedProviders={setBlockedCloudProviders}
-          challengeMode={cloudProviderChallengeMode}
-          setChallengeMode={setCloudChallengeWithLock}
-          allowSearchBots={cloudProviderAllowSearchBots}
-          setAllowSearchBots={setCloudProviderAllowSearchBots}
-          cloudDisableGlobal={cloudDisableGlobal}
-          setCloudDisableGlobal={setCloudDisableGlobal}
-        />
+        <Unread retry={unread.cloud}>
+          <CloudProviderBlocking
+            blockedProviders={blockedCloudProviders}
+            setBlockedProviders={setBlockedCloudProviders}
+            challengeMode={cloudProviderChallengeMode}
+            setChallengeMode={setCloudChallengeWithLock}
+            allowSearchBots={cloudProviderAllowSearchBots}
+            setAllowSearchBots={setCloudProviderAllowSearchBots}
+            cloudDisableGlobal={cloudDisableGlobal}
+            setCloudDisableGlobal={setCloudDisableGlobal}
+          />
+        </Unread>
       </CollapsibleSection>
     </>
   )
+}
+
+/** The fields of a section, or that its settings could not be read. */
+function Unread({ retry, children }: { retry?: () => void; children: ReactNode }) {
+  const { t } = useTranslation('common')
+  return retry ? <ErrorBanner title={t('messages.loadingError')} onRetry={retry} /> : children
 }
 
 /** The WAF's tri-state, as WAFSettings derives it. */

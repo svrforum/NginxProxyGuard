@@ -109,7 +109,7 @@ func (h *ProxyHostHandler) Create(c echo.Context) error {
 	var host *model.ProxyHost
 	var err error
 	if req.AutoHTTPS {
-		host, err = h.autoHTTPS.CreateHost(c.Request().Context(), &req, authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite))
+		host, err = h.autoHTTPS.CreateHost(service.ContextWithAudit(c.Request().Context(), c), &req, authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite))
 	} else {
 		host, err = h.service.Create(c.Request().Context(), &req)
 	}
@@ -486,7 +486,7 @@ func (h *ProxyHostHandler) Clone(c echo.Context) error {
 	var host *model.ProxyHost
 	var err error
 	if req.AutoHTTPS {
-		host, err = h.autoHTTPS.CloneHost(c.Request().Context(), id, &req, authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite))
+		host, err = h.autoHTTPS.CloneHost(service.ContextWithAudit(c.Request().Context(), c), id, &req, authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite))
 	} else {
 		host, err = h.service.Clone(c.Request().Context(), id, &req)
 	}

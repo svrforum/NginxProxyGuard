@@ -42,7 +42,7 @@ export class DnsProviderPage extends BasePage {
 
     // Page elements
     this.pageTitle = page.locator('h1, h2').filter({ hasText: /dns.*provider/i }).first();
-    this.addProviderButton = page.locator('button').filter({ hasText: /add\s*provider|create\s*provider/i }).first();
+    this.addProviderButton = page.locator('button').filter({ hasText: /add dns provider|dns 제공자 추가/i }).first();
     this.providerList = page.locator('main ul').filter({ has: page.getByTestId('dns-provider-row') }).first();
     // One list, one row per provider (DNSProviderList's ProviderRow).
     this.providerItems = page.getByTestId('dns-provider-row');

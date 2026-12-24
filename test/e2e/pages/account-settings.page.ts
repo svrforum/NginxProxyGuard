@@ -78,8 +78,8 @@ export class AccountSettingsPage extends BasePage {
     this.twoFactorToggle = page.locator('input[type="checkbox"], button[role="switch"]').filter({
       has: page.locator('text=/two.*factor|2fa/i'),
     }).first();
-    this.setupTwoFactorButton = page.locator('button').filter({ hasText: /setup|enable.*2fa|enable.*two/i }).first();
-    this.disableTwoFactorButton = page.locator('button').filter({ hasText: /disable.*2fa|disable.*two/i }).first();
+    this.setupTwoFactorButton = page.locator('button').filter({ hasText: /turn on 2fa|2단계 인증 켜기/i }).first();
+    this.disableTwoFactorButton = page.locator('button').filter({ hasText: /turn off 2fa|2단계 인증 끄기/i }).first();
     this.qrCodeImage = page.locator('img[alt*="QR"], svg[class*="qr"], canvas').first();
     this.verificationCodeInput = page.locator('input[placeholder*="code"], input[name*="verification"], input[maxlength="6"]').first();
     this.verifyCodeButton = page.locator('button').filter({ hasText: /verify|confirm/i }).first();
@@ -217,7 +217,7 @@ export class AccountSettingsPage extends BasePage {
     if (await this.disableTwoFactorButton.isVisible()) {
       await this.disableTwoFactorButton.click();
       // May need to confirm
-      const confirmBtn = this.page.locator('button').filter({ hasText: /confirm|yes|disable/i }).last();
+      const confirmBtn = this.page.locator('button').filter({ hasText: /turn off 2fa|2단계 인증 끄기/i }).last();
       if (await confirmBtn.isVisible()) {
         await confirmBtn.click();
       }

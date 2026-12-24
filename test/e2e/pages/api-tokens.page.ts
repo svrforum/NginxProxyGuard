@@ -65,7 +65,7 @@ export class ApiTokensPage extends BasePage {
     this.addTokenButton = this.createTokenToggleButton; // Alias
 
     // Form fields (visible when create form is shown)
-    this.nameInput = page.locator('input[placeholder="My API Token"], input[placeholder*="API Token"]').first();
+    this.nameInput = page.locator('input[placeholder="My API token"], input[placeholder*="API token"]').first();
     // Submit button is also "Create Token" text but is type="submit" inside the form
     this.createSubmitButton = page.locator('form button[type="submit"]').first();
     this.cancelButton = page.locator('form button[type="button"]').filter({ hasText: /cancel/i }).first();
@@ -296,8 +296,8 @@ export class ApiTokensPage extends BasePage {
    */
   async revokeToken(name: string): Promise<void> {
     const tokenRow = this.getTokenByName(name);
-    // Match both English "Revoke" and Korean "비활성화"
-    const revokeBtn = tokenRow.locator('button').filter({ hasText: /revoke|비활성화/i }).first();
+    // Match both English "Revoke" and Korean "폐기"
+    const revokeBtn = tokenRow.locator('button').filter({ hasText: /revoke|폐기/i }).first();
 
     await revokeBtn.click();
     await acceptConfirm(this.page);
@@ -313,7 +313,7 @@ export class ApiTokensPage extends BasePage {
    */
   async deleteToken(name: string): Promise<void> {
     const tokenRow = this.getTokenByName(name);
-    await tokenRow.getByRole('button', { name: /more actions|더보기/i }).click();
+    await tokenRow.getByRole('button', { name: /more actions|더 보기/i }).click();
     // Match both English "Delete" and Korean "삭제"
     await this.page.getByRole('menuitem', { name: /delete|삭제/i }).click();
     await acceptConfirm(this.page);

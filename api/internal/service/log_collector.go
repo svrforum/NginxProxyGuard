@@ -951,7 +951,7 @@ func (c *LogCollector) handleAccessLine(ctx context.Context, line string) {
 	// exemption walks the list for the client as nginx had it at the line's
 	// time, not when the line is read seconds later (a line without a
 	// readable time has the time it is read); what it cannot judge counts.
-	if c.fail2ban != nil && logReq.ClientIP != "" && logReq.StatusCode >= 400 && !c.isTrustedIP(ctx, logReq.ClientIP) {
+	if c.fail2ban != nil && logReq.ClientIP != "" && logReq.StatusCode >= 400 && !IsAttackTest(logReq.HTTPReferer) && !c.isTrustedIP(ctx, logReq.ClientIP) {
 		if logReq.ProxyHostID != "" {
 			if c.fail2banExemption == nil || !accessPhaseDenial(logReq) ||
 				!c.fail2banExemption.ExemptAccessDenial(ctx, logReq.ProxyHostID, logReq.ClientIP, logReq.Timestamp) {
@@ -1008,7 +1008,7 @@ func (c *LogCollector) handleModSecLine(ctx context.Context, line string, at tim
 	// Detection mode still never bans: observing must not enforce. Rules the
 	// operator deliberately excluded do not count either.
 	if c.wafAutoBan != nil && logReq.ClientIP != "" &&
-		logReq.WAFEngineBlocking && logReq.ActionTaken != "excluded" &&
+		logReq.WAFEngineBlocking && logReq.ActionTaken != "excluded" && !IsAttackTest(line) &&
 		!c.isTrustedIP(ctx, logReq.ClientIP) {
 		c.wafAutoBan.RecordWAFEvent(ctx, logReq.ClientIP, logReq.Host, logReq.RuleID, logReq.RuleMessage, at)
 	}

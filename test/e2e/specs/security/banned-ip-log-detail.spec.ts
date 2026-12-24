@@ -63,21 +63,21 @@ test.describe('Banned IP in the log detail', () => {
 
     let dialog = await openDetail();
     await expect(dialog.getByText(REASON)).toBeVisible();
-    await expect(dialog.getByText('Global ban')).toBeVisible();
+    await expect(dialog.getByText('Banned on all hosts')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Ban this IP' })).toHaveCount(0);
 
     // The link opens the list on the ban's tab, searched for the address.
     await dialog.getByRole('link', { name: 'View in Banned IPs' }).click();
     await expect(page).toHaveURL(new RegExp(`/waf/banned-ips\\?tab=global&search=${BANNED.replace(/\./g, '\\.')}$`));
     await expect(page.getByRole('dialog', { name: 'Log Details' })).toHaveCount(0);
-    await expect(page.getByRole('searchbox', { name: 'Search IP addresses...' })).toHaveValue(BANNED);
+    await expect(page.getByRole('searchbox', { name: 'Search IP addresses…' })).toHaveValue(BANNED);
     await expect(page.getByRole('button', { name: BANNED })).toBeVisible();
 
     // Unban from the detail, with the list's question.
     dialog = await openDetail();
     await dialog.getByRole('button', { name: 'Unban' }).click();
     const question = page.getByTestId('confirm-dialog');
-    await expect(question).toContainText(`Are you sure you want to unban ${BANNED}`);
+    await expect(question).toContainText(`Unban ${BANNED}?`);
     await question.getByTestId('confirm-dialog-accept').click();
     await expect(dialog.getByText(`Unbanned ${BANNED}.`)).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Ban this IP' })).toBeVisible();
@@ -114,7 +114,7 @@ test.describe('Banned IP in the log detail', () => {
     await page.goto(`/logs/access?host=${encodeURIComponent(domain)}&client_ip=${client}`);
     await page.getByRole('row').filter({ hasText: '/ban-range' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Log Details' });
-    await expect(dialog.getByText('No active ban names this address.', { exact: false })).toBeVisible();
+    await expect(dialog.getByText('No ban names this IP now.', { exact: false })).toBeVisible();
     await expect(dialog.getByRole('link', { name: 'View in Banned IPs' })).toHaveAttribute('href', '/waf/banned-ips');
     await expect(dialog.getByRole('button', { name: 'Unban' })).toHaveCount(0);
   });

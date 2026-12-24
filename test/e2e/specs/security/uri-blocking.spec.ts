@@ -39,7 +39,7 @@ test.describe('URI Blocking', () => {
       await wafPage.gotoUriBlocks();
 
       // The global rules card opens the page; the per-host table sits on its own tab.
-      await expect(wafPage.page.getByRole('main').getByRole('region', { name: 'Global URI Blocking' })).toBeVisible();
+      await expect(wafPage.page.getByRole('main').getByRole('region', { name: 'Blocked on all hosts' })).toBeVisible();
     });
 
     test('should show add URI block button', async () => {

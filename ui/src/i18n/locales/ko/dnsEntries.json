@@ -256,7 +256,8 @@
       "rejected": "nginx가 새 설정을 받아들이지 않아 이전 설정을 그대로 씁니다. 아래 이유를 확인하세요.",
       "other": "적용 결과: {{outcome}}",
       "error": "적용하지 못했습니다: {{error}}"
-    }
+    },
+    "useDefault": "{{kind}} (기본값)"
   },
   "field": {
     "title": "도메인",

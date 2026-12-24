@@ -302,6 +302,13 @@ func (r *GlobalSettingsRepository) Update(ctx context.Context, req *model.Update
 			enable_ipv6 = COALESCE($68, enable_ipv6),
 			access_log_strip_query = COALESCE($69, access_log_strip_query),
 			worker_shutdown_timeout = COALESCE($70, worker_shutdown_timeout),
+			brotli_static = COALESCE($71, brotli_static),
+			open_file_cache_enabled = COALESCE($72, open_file_cache_enabled),
+			open_file_cache_max = COALESCE($73, open_file_cache_max),
+			open_file_cache_inactive = CASE WHEN $74 != '' THEN $74 ELSE open_file_cache_inactive END,
+			open_file_cache_valid = CASE WHEN $75 != '' THEN $75 ELSE open_file_cache_valid END,
+			open_file_cache_min_uses = COALESCE($76, open_file_cache_min_uses),
+			open_file_cache_errors = COALESCE($77, open_file_cache_errors),
 			updated_at = NOW()
 	`
 
@@ -347,6 +354,13 @@ func (r *GlobalSettingsRepository) Update(ctx context.Context, req *model.Update
 		req.EnableIPv6,
 		req.AccessLogStripQuery,
 		req.WorkerShutdownTimeout,
+		req.BrotliStatic,
+		req.OpenFileCacheEnabled,
+		req.OpenFileCacheMax,
+		req.OpenFileCacheInactive,
+		req.OpenFileCacheValid,
+		req.OpenFileCacheMinUses,
+		req.OpenFileCacheErrors,
 	)
 	if err != nil {
 		return nil, err
