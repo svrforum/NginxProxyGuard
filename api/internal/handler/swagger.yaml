@@ -1335,7 +1335,7 @@ paths:
         within 14 days or failed their last renewal, a last hour with far more
         blocked requests than usual, and a failed automatic backup. All empty
         means nothing to do; `monitoring` is false while the host monitor is
-        switched off or has just started. Certificates and the backup are left
+        switched off, has just started or cannot check. Certificates and the backup are left
         out for a caller without certificate:read or backup:read.
       security:
         - BearerAuth: []
@@ -1347,6 +1347,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  proxy_down: { type: string, format: date-time, description: nginx does not run since then, so no site answers }
                   down_hosts:
                     type: array
                     items:
@@ -18096,7 +18097,9 @@ components:
         proxy_host_id: { type: string }
         alerts:
           type: boolean
-          description: false leaves the host out of the checks
+          description: >-
+            Whether the host is checked. Web hosts are unless switched off, TCP
+            hosts are not unless switched on.
         watched:
           type: boolean
           description: The monitor has settled on a state

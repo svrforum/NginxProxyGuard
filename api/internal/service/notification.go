@@ -197,23 +197,29 @@ func (s *NotificationService) EmitTransitions(ctx context.Context, eventKey stri
 	names := make([]string, len(changed))
 	for i, it := range changed {
 		names[i] = it.Label
-		if err := s.store.SetState(ctx, eventKey, it.Subject, it.Label, want, it.Detail); err != nil {
-			return err
-		}
 	}
 	key, severity := eventKey, "error"
 	if !failing {
-		if key = recoveryKeyFor(eventKey); key == "" {
-			return nil
-		}
-		severity = "resolved"
+		key, severity = recoveryKeyFor(eventKey), "resolved"
 	}
 	shown := names
 	if len(shown) > 10 {
 		shown = append(append([]string{}, names[:10]...), "…")
 	}
-	return s.fanOut(ctx, key, s.buildPayload(key, severity, fmt.Sprintf("%s +%d", names[0], len(names)-1), strings.Join(shown, ", "),
-		map[string]string{"count": strconv.Itoa(len(names))}))
+	// The message first: when the states cannot be recorded, the next round says
+	// it again instead of never.
+	if key != "" {
+		if err := s.fanOut(ctx, key, s.buildPayload(key, severity, fmt.Sprintf("%s +%d", names[0], len(names)-1), strings.Join(shown, ", "),
+			map[string]string{"count": strconv.Itoa(len(names))})); err != nil {
+			return err
+		}
+	}
+	for _, it := range changed {
+		if err := s.store.SetState(ctx, eventKey, it.Subject, it.Label, want, it.Detail); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ResolveQuietly marks a subject healthy without telling anyone. DiskGuard uses

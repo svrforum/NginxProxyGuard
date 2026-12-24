@@ -170,12 +170,12 @@ func (r *BackupRepository) ImportAllData(ctx context.Context, data *model.Export
 		}
 	}
 
-	// Import the hosts the monitor leaves alone
-	for _, id := range data.UnwatchedHosts {
-		if newID, ok := proxyHostIDMap[id]; ok {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO proxy_host_monitor (proxy_host_id, alerts) VALUES ($1, false)
-				ON CONFLICT (proxy_host_id) DO UPDATE SET alerts = false`, newID); err != nil {
-				return nil, fmt.Errorf("failed to import an unwatched host: %w", err)
+	// Import the hosts' outage alert switches
+	for _, m := range data.HostMonitor {
+		if newID, ok := proxyHostIDMap[m.ProxyHostID]; ok {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO proxy_host_monitor (proxy_host_id, alerts) VALUES ($1, $2)
+				ON CONFLICT (proxy_host_id) DO UPDATE SET alerts = EXCLUDED.alerts`, newID, m.Alerts); err != nil {
+				return nil, fmt.Errorf("failed to import an outage alert switch: %w", err)
 			}
 		}
 	}

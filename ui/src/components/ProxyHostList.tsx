@@ -66,6 +66,7 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const [searchInput, setSearchInput] = useState(searchQuery)  // For controlled input
   const [currentPage, setCurrentPage] = useState(1)
   const writtenQuery = useRef(searchQuery)
+  const seenQuery = useRef(searchQuery)
   const setSearchQuery = useCallback((value: string) => {
     writtenQuery.current = value
     setSearchParams((prev) => {
@@ -82,14 +83,19 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
 
   // Debounce search input
   useEffect(() => {
-    // A link or back/forward changed the address: the box follows it.
-    if (searchQuery !== writtenQuery.current) {
-      writtenQuery.current = searchQuery
-      setSearchInput(searchQuery)
-      setCurrentPage(1)
-      return
+    // A link or back/forward changed the address: the box follows it. The
+    // address follows the box a moment late, which must not undo what was
+    // typed meanwhile.
+    if (searchQuery !== seenQuery.current) {
+      seenQuery.current = searchQuery
+      if (searchQuery !== writtenQuery.current) {
+        writtenQuery.current = searchQuery
+        setSearchInput(searchQuery)
+        setCurrentPage(1)
+        return
+      }
     }
-    if (searchInput === searchQuery) return
+    if (searchInput === writtenQuery.current) return
     const timer = setTimeout(() => setSearchQuery(searchInput), 300)
     return () => clearTimeout(timer)
   }, [searchInput, searchQuery, setSearchQuery])

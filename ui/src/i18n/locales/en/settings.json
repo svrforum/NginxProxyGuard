@@ -1957,7 +1957,7 @@
       },
       "host.down": {
         "label": "Site not answering",
-        "desc": "A host's backend has accepted no connection for three minutes, or answers only 502 and 504. One message per host; hosts that stop together share one. Switch it off per host on the Advanced tab of the host."
+        "desc": "A host's backend has accepted no connection for three minutes, or answers only 502 and 504. Also sent when nginx itself has stopped. Hosts that stop together share one message. Switch it off per host, or on for a TCP host, on the Advanced tab of the host."
       },
       "host.recovered": {
         "label": "Site answering again",

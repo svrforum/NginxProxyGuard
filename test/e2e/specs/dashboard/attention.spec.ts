@@ -28,7 +28,7 @@ test.describe('Dashboard attention', () => {
 
       body = calm;
       await page.goto('/dashboard');
-      await expect(page.getByTestId('attention-clear')).toContainText('All clear');
+      await expect(page.getByTestId('attention-clear')).toContainText('All clear. Checked: hosts, certificates, automatic backups.');
       await expect(card).toHaveCount(0);
     } finally {
       await api.deleteProxyHost(host.id!);

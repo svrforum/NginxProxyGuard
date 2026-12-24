@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAttention } from '../../api/host-monitor';
+import { usePermissions } from '../../hooks/usePermissions';
 import { DATE, HOUR_MINUTE, formatDateTime } from '../../utils/dateTime';
 import { OfferedLink } from '../common/OfferedLink';
-import { Badge, IconCheckCircle, Section } from '../ui';
+import { Badge, Button, IconCheckCircle, Notice, Section } from '../ui';
 import { formatNumber } from './format';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,15 +23,30 @@ interface Row {
 /**
  * What needs the operator now, above every number: sites that do not answer,
  * certificates about to expire, a failed backup, far more blocks than usual.
- * With nothing to do it is one quiet line, so that its rows stand out.
+ * With nothing to do it is one quiet line, so that its rows stand out. The line
+ * names what was checked: a role may not see all of it.
  */
 export default function AttentionCard() {
-  const { t, i18n } = useTranslation('dashboard');
-  const { data, dataUpdatedAt } = useQuery({ queryKey: ['attention'], queryFn: getAttention, refetchInterval: 60_000, retry: 1 });
-  if (!data) return null;
+  const { t, i18n } = useTranslation(['dashboard', 'common']);
+  const { can } = usePermissions();
+  const { data, dataUpdatedAt, isError, refetch } = useQuery({ queryKey: ['attention'], queryFn: getAttention, refetchInterval: 60_000, retry: 1 });
+  if (!data) {
+    return isError ? (
+      <Notice
+        role="alert"
+        tone="warning"
+        action={<Button size="sm" variant="secondary" onClick={() => refetch()}>{t('common:buttons.retry')}</Button>}
+      >
+        {t('attention.loadFailed')}
+      </Notice>
+    ) : null;
+  }
 
   const when = (value: string) => formatDateTime(value, { ...DATE, ...HOUR_MINUTE }, i18n.language);
   const rows: Row[] = [
+    ...(data.proxy_down
+      ? [{ key: 'proxy', tone: 'danger' as const, kind: t('attention.kinds.down'), title: t('attention.proxyDown'), detail: `${t('attention.reasons.proxy_stopped')} · ${t('attention.since', { time: when(data.proxy_down) })}`, to: '/logs/system' }]
+      : []),
     ...data.down_hosts.map((h): Row => ({
       key: `host-${h.proxy_host_id}`,
       tone: 'danger',
@@ -68,10 +84,18 @@ export default function AttentionCard() {
   ];
 
   if (rows.length === 0) {
+    const checked = [
+      data.monitoring && t('attention.checked.hosts'),
+      can('certificate:read') && t('attention.checked.certificates'),
+      can('backup:read') && t('attention.checked.backups'),
+    ].filter(Boolean);
     return (
-      <p role="status" data-testid="attention-clear" className="flex items-center gap-2 px-1 text-sm text-fg-muted">
-        <IconCheckCircle size={16} className="shrink-0 text-success" aria-hidden="true" />
-        {t(data.monitoring ? 'attention.clear' : 'attention.clearUnwatched')}
+      <p role="status" data-testid="attention-clear" className="flex items-start gap-2 px-1 text-sm text-fg-muted">
+        <IconCheckCircle size={16} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
+        <span>
+          {checked.length > 0 && t('attention.clear', { checked: checked.join(', ') })}{' '}
+          {!data.monitoring && t('attention.unwatched')}
+        </span>
       </p>
     );
   }

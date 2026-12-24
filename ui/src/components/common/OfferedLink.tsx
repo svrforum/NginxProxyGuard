@@ -23,7 +23,7 @@ interface OfferedLinkProps {
  */
 export function OfferedLink({ to, children, className, onNavigate }: OfferedLinkProps) {
   const perms = usePermissions();
-  if (isPathOffered(to, perms) === false) {
+  if (isPathOffered(to.split(/[?#]/)[0], perms) === false) {
     return <span className={cx('font-semibold text-fg-muted', className)}>{children}</span>;
   }
 

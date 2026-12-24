@@ -6,6 +6,7 @@ import "time"
 const (
 	HostDownConnect = "backend_connect" // nothing accepts a connection
 	HostDownGateway = "backend_gateway" // it does, but every answer lately was a 502 or 504
+	HostDownProxy   = "proxy_stopped"   // nginx itself does not run: no site answers
 )
 
 // HostMonitor is what the monitor knows about one host, and whether its
@@ -13,6 +14,7 @@ const (
 type HostMonitor struct {
 	ProxyHostID string `json:"proxy_host_id"`
 	// Alerts off: the host is not watched, for a machine that is often off.
+	// On unless switched off for web hosts, off unless switched on for TCP.
 	Alerts bool `json:"alerts"`
 	// Watched: the monitor has settled on a state. UDP hosts, hosts in
 	// maintenance and disabled ones are not watched.
@@ -22,11 +24,14 @@ type HostMonitor struct {
 	Since   *time.Time `json:"since,omitempty"` // when the failure was first seen
 }
 
-// HostAnswers is what the proxied answers of the last minutes say about a host.
+// HostAnswers is what visitors' requests of the last minutes say about a host's
+// backend.
 type HostAnswers struct {
-	Failing     bool // at least five, every one a 502 or 504
-	Good        bool // one was something else
-	GoodJustNow bool // and that recently
+	Failing        bool // at least five, and nginx got an answer to none
+	FailingJustNow bool // the latest of them a moment ago
+	Good           bool // the backend answered one
+	GoodJustNow    bool // a moment ago
+	Partial        bool // the host's log rules leave requests out
 }
 
 // UpdateHostMonitorRequest switches a host's alerts.
@@ -60,11 +65,13 @@ type BlockSurge struct {
 
 // Attention is what the dashboard shows first. All empty means nothing to do.
 type Attention struct {
+	// ProxyDown: nginx does not run since then, so no site answers.
+	ProxyDown    *time.Time      `json:"proxy_down,omitempty"`
 	DownHosts    []DownHost      `json:"down_hosts"`
 	Certificates []AttentionCert `json:"certificates"`
 	Blocks       *BlockSurge     `json:"blocks,omitempty"`
 	BackupFailed *time.Time      `json:"backup_failed,omitempty"`
-	// Monitoring: false while the monitor is switched off or has not finished
-	// its first round, so "nothing down" is not claimed.
+	// Monitoring: false while the monitor is switched off, has just started or
+	// cannot check, so "nothing down" is not claimed.
 	Monitoring bool `json:"monitoring"`
 }

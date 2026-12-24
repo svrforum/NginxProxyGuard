@@ -9,7 +9,7 @@ import { Notice, Section, Switch } from '../../ui'
  * Whether the host is watched for outages. Applied at once rather than with the
  * form, like maintenance mode next to it.
  */
-export function MonitorSection({ hostId }: { hostId: string }) {
+export function MonitorSection({ hostId, isStream = false }: { hostId: string; isStream?: boolean }) {
   const { t, i18n } = useTranslation(['proxyHost', 'common'])
   const queryClient = useQueryClient()
   const canWrite = usePermissions().can('proxy:write')
@@ -25,10 +25,10 @@ export function MonitorSection({ hostId }: { hostId: string }) {
   return (
     <Section
       title={t('form.advanced.monitor.title')}
-      description={t('form.advanced.monitor.description')}
+      description={t(isStream ? 'form.advanced.monitor.descriptionTcp' : 'form.advanced.monitor.description')}
       action={
         <Switch
-          checked={data?.alerts ?? true}
+          checked={data?.alerts ?? !isStream}
           aria-label={t('form.advanced.monitor.title')}
           title={!canWrite ? t('common:noPermission') : undefined}
           disabled={!canWrite || !data || toggle.isPending}

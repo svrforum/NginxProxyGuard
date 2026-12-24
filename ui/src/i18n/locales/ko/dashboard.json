@@ -159,8 +159,7 @@
   "attention": {
     "title": "지금 볼 것",
     "open": "열기",
-    "clear": "이상 없음. 호스트, 인증서, 자동 백업을 확인했습니다.",
-    "clearUnwatched": "인증서와 자동 백업에 이상이 없습니다. 호스트가 응답하는지는 확인되지 않았습니다.",
+    "clear": "이상 없음. 확인한 것: {{checked}}.",
     "since": "{{time}}부터",
     "expired": "만료됨",
     "expiresIn": "{{count}}일 뒤 만료",
@@ -177,7 +176,16 @@
     },
     "reasons": {
       "backend_connect": "백엔드에 연결되지 않습니다",
-      "backend_gateway": "최근 응답이 모두 502·504입니다"
-    }
+      "backend_gateway": "최근 응답이 모두 502·504입니다",
+      "proxy_stopped": "nginx가 실행되고 있지 않습니다"
+    },
+    "checked": {
+      "hosts": "호스트",
+      "certificates": "인증서",
+      "backups": "자동 백업"
+    },
+    "unwatched": "호스트가 응답하는지는 지금 알 수 없습니다.",
+    "loadFailed": "지금 볼 것이 있는지 확인하지 못했습니다.",
+    "proxyDown": "모든 사이트"
   }
 }

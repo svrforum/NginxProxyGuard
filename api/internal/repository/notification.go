@@ -312,19 +312,16 @@ func (r *NotificationRepository) SetSubjectLabel(ctx context.Context, eventKey, 
 // row would stay 'failing' and appear in every daily summary (#436). Rows are
 // keyed by the subject's id; nothing links the tables, so every delete path
 // (single delete, error cleanup, host delete, backup restore) is covered here
-// rather than in each of them. A host counts as gone while it is switched off,
-// in maintenance or left out of the checks: the monitor closes its state then,
-// unless the API was restarted in between.
+// rather than in each of them. A host counts as gone while it is not checked:
+// the monitor closes its state then, unless the API was restarted in between.
+// "nginx" is the monitor's subject for nginx itself.
 const orphanStatePredicate = `
 	(event_key = 'cert.renewal_failed'
 	 AND NOT EXISTS (SELECT 1 FROM certificates c WHERE c.id::text = notification_state.subject))
 	OR (event_key = 'ddns.sync_failed'
 	 AND NOT EXISTS (SELECT 1 FROM ddns_records d WHERE d.id::text = notification_state.subject))
-	OR (event_key = 'host.down'
-	 AND NOT EXISTS (SELECT 1 FROM proxy_hosts p
-	   WHERE p.id::text = notification_state.subject AND p.enabled
-	     AND NOT EXISTS (SELECT 1 FROM proxy_host_monitor m WHERE m.proxy_host_id = p.id AND NOT m.alerts)
-	     AND NOT EXISTS (SELECT 1 FROM proxy_host_maintenance x WHERE x.proxy_host_id = p.id AND x.enabled)))`
+	OR (event_key = 'host.down' AND subject <> 'nginx'
+	 AND NOT EXISTS (SELECT 1 FROM proxy_hosts p WHERE p.id::text = notification_state.subject AND ` + watchedHostSQL + `))`
 
 // ForgetEvent removes every recorded state of an event that is no longer
 // checked for.

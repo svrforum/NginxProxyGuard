@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"fmt"
-	"slices"
 	"time"
 
 	"nginx-proxy-guard/internal/model"
@@ -59,15 +58,10 @@ func (r *BackupRepository) ExportAllData(ctx context.Context) (*model.ExportData
 	export.HostMaintenance = hostMaintenance
 	export.MaintenancePage = maintenancePage
 
-	// Export the hosts the monitor leaves alone
-	muted, err := NewHostMonitorRepository(r.db).MutedHostIDs(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to export unwatched hosts: %w", err)
+	// Export the hosts' outage alert switches
+	if export.HostMonitor, err = NewHostMonitorRepository(r.db).Alerts(ctx); err != nil {
+		return nil, fmt.Errorf("failed to export outage alert switches: %w", err)
 	}
-	for id := range muted {
-		export.UnwatchedHosts = append(export.UnwatchedHosts, id)
-	}
-	slices.Sort(export.UnwatchedHosts)
 
 	// Export Redirect Hosts
 	redirectHosts, err := r.exportRedirectHosts(ctx)

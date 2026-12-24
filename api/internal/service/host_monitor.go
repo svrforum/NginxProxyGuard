@@ -18,6 +18,9 @@ const (
 	eventHostDown      = "host.down"
 	eventHostRecovered = "host.recovered"
 
+	// proxySubject is what an outage of nginx itself is recorded under.
+	proxySubject = "nginx"
+
 	// One check a minute: three in a row say down, two say up again. A restart
 	// of an app or a lost packet stays below that.
 	HostMonitorInterval = time.Minute
@@ -32,7 +35,7 @@ type hostMonitorHosts interface {
 }
 
 type hostMonitorStore interface {
-	MutedHostIDs(ctx context.Context) (map[string]bool, error)
+	WatchedHostIDs(ctx context.Context) (map[string]bool, error)
 	RecentAnswers(ctx context.Context) (map[string]model.HostAnswers, error)
 	Outages(ctx context.Context) (map[string]time.Time, error)
 }
@@ -42,27 +45,35 @@ type hostMonitorNotifier interface {
 	ResolveQuietly(ctx context.Context, eventKey, subject string) error
 }
 
+// HostMonitorDeps are what the monitor needs from the rest of the API.
+type HostMonitorDeps struct {
+	Hosts     hostMonitorHosts
+	Store     hostMonitorStore
+	Notifier  hostMonitorNotifier
+	Upstreams func(ctx context.Context, hostID string) (*model.Upstream, error)
+	// ProxyRuns reports whether nginx runs; known is false when nobody can say.
+	ProxyRuns func(ctx context.Context) (runs, known bool)
+	// Dial reports whether the backend accepts a connection the way nginx makes one.
+	Dial func(ctx context.Context, host string, port int) bool
+	// Answers reports whether a request for the site gets anything but a 502 or
+	// 504 from the backend.
+	Answers func(ctx context.Context, scheme, domain, host string, port int) bool
+}
+
 // HostMonitor connects to the backend of every host once a minute and tells the
 // notification channels when one stops answering and when it is back. It only
-// opens a TCP connection: a request a minute would fill the backend's own log.
-// The one exception is a host that accepts connections but answered nothing but
-// 502 or 504: without visitors only a request can tell that it is back.
+// opens a connection: a request a minute would fill the backend's own log. What
+// visitors get outranks that test, both ways; only when their answers were all
+// failures and do not say whether that is still so, one request is sent.
 type HostMonitor struct {
-	hosts       hostMonitorHosts
-	store       hostMonitorStore
-	upstreams   func(ctx context.Context, hostID string) ([]model.UpstreamServer, error)
-	maintenance func(ctx context.Context) (map[string]bool, error)
-	notifier    hostMonitorNotifier
-	// dial reports whether the backend accepts a connection the way nginx makes
-	// one; ready whether nginx runs, without which nothing can be said.
-	dial  func(ctx context.Context, host string, port int) bool
-	ready func(ctx context.Context) bool
-	// answers reports whether an HTTP request gets anything but a 502 or 504.
-	answers func(ctx context.Context, scheme, domain, host string, port int) bool
+	d HostMonitorDeps
 
-	mu     sync.RWMutex
-	states map[string]*hostState
-	rounds int
+	mu        sync.RWMutex
+	states    map[string]*hostState
+	proxy     hostState
+	rounds    int
+	lastRound time.Time
+	blind     bool // nobody could say whether nginx runs
 }
 
 type hostState struct {
@@ -75,61 +86,39 @@ type hostState struct {
 	recovered       bool      // up after an outage, not since the start
 }
 
-// HostMonitorDeps are what the monitor needs from the rest of the API.
-type HostMonitorDeps struct {
-	Hosts       hostMonitorHosts
-	Store       hostMonitorStore
-	Upstreams   func(ctx context.Context, hostID string) ([]model.UpstreamServer, error)
-	Maintenance func(ctx context.Context) (map[string]bool, error)
-	Notifier    hostMonitorNotifier
-	Dial        func(ctx context.Context, host string, port int) bool
-	Ready       func(ctx context.Context) bool
-	Answers     func(ctx context.Context, scheme, domain, host string, port int) bool
-}
-
 func NewHostMonitor(d HostMonitorDeps) *HostMonitor {
-	return &HostMonitor{
-		hosts: d.Hosts, store: d.Store, upstreams: d.Upstreams, maintenance: d.Maintenance,
-		notifier: d.Notifier, dial: d.Dial, ready: d.Ready, answers: d.Answers, states: map[string]*hostState{},
-	}
+	return &HostMonitor{d: d, states: map[string]*hostState{}, proxy: hostState{domain: proxySubject}}
 }
 
 // Tick runs one round of checks.
 func (m *HostMonitor) Tick(ctx context.Context) {
-	if !m.ready(ctx) {
-		return // every backend behind nginx's network would look down
+	if err := m.resume(ctx); err != nil {
+		log.Printf("[HostMonitor] Skipped a round: %v", err)
+		return
+	}
+	if !m.checkProxy(ctx) {
+		return // every backend would look down from an nginx that is not there
 	}
 	watched, err := m.watchedHosts(ctx)
 	if err != nil {
 		log.Printf("[HostMonitor] Skipped a round: %v", err)
 		return
 	}
-	answers, err := m.store.RecentAnswers(ctx)
+	answers, err := m.d.Store.RecentAnswers(ctx)
 	if err != nil {
 		log.Printf("[HostMonitor] Skipped a round: %v", err)
 		return
 	}
-	if err := m.resume(ctx, watched); err != nil {
-		log.Printf("[HostMonitor] Skipped a round: %v", err)
-		return
-	}
-	up := m.connectAll(ctx, watched)
-	for id, a := range answers {
-		// Visitors get through, whatever the connection test says: the Advanced
-		// Config may send them somewhere else.
-		up[id] = up[id] || a.GoodJustNow
-	}
-	stillFailing := map[string]bool{}
-	for id, w := range m.unconfirmed(watched, up, answers) {
-		stillFailing[id] = !m.anyAnswers(ctx, w)
-	}
+	connects := m.connectAll(ctx, watched)
+	asked := m.askAll(ctx, m.doubtful(watched, connects, answers))
 	if ctx.Err() != nil {
+		log.Printf("[HostMonitor] Gave up on a round that took too long (%d hosts)", len(watched))
 		return
 	}
 
 	now := time.Now()
 	m.mu.Lock()
-	dropped := []string{}
+	var dropped []string
 	for id, s := range m.states {
 		if _, ok := watched[id]; !ok {
 			if s.down {
@@ -145,21 +134,28 @@ func (m *HostMonitor) Tick(ctx context.Context) {
 			m.states[id] = s
 		}
 		s.domain, s.backend = w.domain, w.backend
-		reason := ""
-		if !up[id] {
-			reason = model.HostDownConnect
-		} else if answers[id].Failing || stillFailing[id] {
-			reason = model.HostDownGateway
+		a := answers[id]
+		answered, wasAsked := asked[id]
+		if w.placeholder && !a.Good && !failingForSure(a) && (a.Failing || s.down) {
+			continue // there is no backend to ask, and nothing else says how it is now
 		}
-		s.record(reason, now)
+		switch {
+		case !connects[id] && !a.GoodJustNow:
+			s.record(model.HostDownConnect, now)
+		case failingForSure(a) || wasAsked && !answered:
+			s.record(model.HostDownGateway, now)
+		default:
+			s.record("", now)
+		}
 	}
 	m.rounds++
+	m.lastRound = now
 	down, back := m.pending(true), m.pending(false)
 	m.mu.Unlock()
 
-	// Switched off, muted or put into maintenance: no longer down, and not back either.
+	// Switched off or put into maintenance: no longer down, and not back either.
 	for _, id := range dropped {
-		if err := m.notifier.ResolveQuietly(ctx, eventHostDown, id); err != nil {
+		if err := m.d.Notifier.ResolveQuietly(ctx, eventHostDown, id); err != nil {
 			log.Printf("[HostMonitor] Could not close the failure of host %s: %v", id, err)
 		}
 	}
@@ -167,54 +163,69 @@ func (m *HostMonitor) Tick(ctx context.Context) {
 	m.announce(ctx, false, back)
 }
 
+// failingForSure: visitors get nothing but 502 and 504 right now. A host whose
+// log rules leave requests out may store its failures only.
+func failingForSure(a model.HostAnswers) bool {
+	return a.Failing && a.FailingJustNow && !a.Partial
+}
+
+// checkProxy records whether nginx runs and reports whether hosts can be
+// checked.
+func (m *HostMonitor) checkProxy(ctx context.Context) bool {
+	runs, known := m.d.ProxyRuns(ctx)
+	m.mu.Lock()
+	if m.blind != !known {
+		m.blind = !known
+		if m.blind {
+			log.Printf("[HostMonitor] Docker does not say whether nginx runs; hosts are not checked until it does")
+		} else {
+			log.Printf("[HostMonitor] Checking hosts again")
+		}
+	}
+	if !known {
+		m.mu.Unlock()
+		return false
+	}
+	reason := ""
+	if !runs {
+		reason = model.HostDownProxy
+	}
+	m.proxy.record(reason, time.Now())
+	var items []Transition
+	down := m.proxy.down
+	if m.proxy.settled && !m.proxy.announced {
+		items = []Transition{{Subject: proxySubject, Label: proxySubject, Reason: m.proxy.reason}}
+	}
+	m.mu.Unlock()
+	m.announce(ctx, down, items)
+	return runs
+}
+
 // resume takes over the outages announced before a restart, so that they keep
 // their start and are not taken for new ones, nor for over without a look.
-func (m *HostMonitor) resume(ctx context.Context, watched map[string]watchedHost) error {
+func (m *HostMonitor) resume(ctx context.Context) error {
 	m.mu.RLock()
-	started := m.rounds > 0
+	started := m.rounds > 0 || m.proxy.fails+m.proxy.oks > 0 || len(m.states) > 0
 	m.mu.RUnlock()
 	if started {
 		return nil
 	}
-	outages, err := m.store.Outages(ctx)
+	outages, err := m.d.Store.Outages(ctx)
 	if err != nil {
 		return err
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for id, since := range outages {
-		if _, ok := watched[id]; ok {
-			m.states[id] = &hostState{fails: hostDownAfter, settled: true, down: true, announced: true, since: since}
+	for subject, since := range outages {
+		s := hostState{fails: hostDownAfter, settled: true, down: true, announced: true, since: since}
+		if subject == proxySubject {
+			s.domain, s.reason = proxySubject, model.HostDownProxy
+			m.proxy = s
+		} else {
+			m.states[subject] = &s
 		}
 	}
 	return nil
-}
-
-// unconfirmed returns the hosts that are down although their backend accepts
-// connections, and that no visitor has reached since.
-func (m *HostMonitor) unconfirmed(watched map[string]watchedHost, up map[string]bool, answers map[string]model.HostAnswers) map[string]watchedHost {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	out := map[string]watchedHost{}
-	for id, w := range watched {
-		s := m.states[id]
-		if s == nil || !s.down || s.reason == model.HostDownConnect || !up[id] || answers[id].Good || w.scheme == "" {
-			continue
-		}
-		out[id] = w
-	}
-	return out
-}
-
-func (m *HostMonitor) anyAnswers(ctx context.Context, w watchedHost) bool {
-	for _, target := range w.targets {
-		host, portText, _ := net.SplitHostPort(target)
-		port, _ := strconv.Atoi(portText)
-		if m.answers(ctx, w.scheme, w.domain, host, port) {
-			return true
-		}
-	}
-	return false
 }
 
 func (s *hostState) record(reason string, now time.Time) {
@@ -256,7 +267,7 @@ func (m *HostMonitor) announce(ctx context.Context, down bool, items []Transitio
 	}
 	// The notifier compares with what it recorded, so a host that was already
 	// down before a restart is not announced twice, and its recovery is.
-	if err := m.notifier.EmitTransitions(ctx, eventHostDown, down, items); err != nil {
+	if err := m.d.Notifier.EmitTransitions(ctx, eventHostDown, down, items); err != nil {
 		log.Printf("[HostMonitor] Could not record %d host state(s), trying again next round: %v", len(items), err)
 		return
 	}
@@ -264,6 +275,9 @@ func (m *HostMonitor) announce(ctx context.Context, down bool, items []Transitio
 	defer m.mu.Unlock()
 	for _, it := range items {
 		s := m.states[it.Subject]
+		if it.Subject == proxySubject {
+			s = &m.proxy
+		}
 		if s == nil || s.down != down {
 			continue
 		}
@@ -279,31 +293,28 @@ func (m *HostMonitor) announce(ctx context.Context, down bool, items []Transitio
 type watchedHost struct {
 	domain  string
 	backend string // what a message calls the targets
-	scheme  string // http or https; empty for a stream
-	// host:port; one that answers is enough. None when the Advanced Config
-	// replaces "location /": the forward address may then be a placeholder,
-	// and only the visitors' answers count.
+	scheme  string // http or https; empty for a TCP host
+	// host:port; one that answers is enough
 	targets []string
+	// placeholder: the Advanced Config answers visitors itself or sends them
+	// elsewhere, so the targets are not tried and only their answers count.
+	placeholder bool
 }
 
 func (m *HostMonitor) watchedHosts(ctx context.Context) (map[string]watchedHost, error) {
-	muted, err := m.store.MutedHostIDs(ctx)
-	if err != nil {
-		return nil, err
-	}
-	maintenance, err := m.maintenance(ctx)
+	ids, err := m.d.Store.WatchedHostIDs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	watched := map[string]watchedHost{}
 	for page := 1; ; page++ {
-		hosts, total, err := m.hosts.List(ctx, page, 200, "", "", "", model.ProxyHostListFilter{})
+		hosts, total, err := m.d.Hosts.List(ctx, page, 200, "", "", "", model.ProxyHostListFilter{})
 		if err != nil {
 			return nil, err
 		}
 		for i := range hosts {
 			h := &hosts[i]
-			if !h.Enabled || muted[h.ID] || maintenance[h.ID] || len(h.DomainNames) == 0 {
+			if !ids[h.ID] || len(h.DomainNames) == 0 {
 				continue
 			}
 			if h.IsStream() && model.NormalizeStreamProtocol(h.StreamProtocol) != model.StreamProtocolTCP {
@@ -312,14 +323,20 @@ func (m *HostMonitor) watchedHosts(ctx context.Context) (map[string]watchedHost,
 			w := watchedHost{domain: h.DomainNames[0]}
 			if !h.IsStream() {
 				w.scheme = h.ForwardScheme
+				w.placeholder = nginx.AdvancedConfigReplacesBackend(h.AdvancedConfig)
 			}
-			servers, err := m.upstreams(ctx, h.ID)
+			upstream, err := m.d.Upstreams(ctx, h.ID)
 			if err != nil {
 				return nil, err
 			}
-			for _, s := range servers {
-				if !s.IsDown {
-					w.targets = append(w.targets, net.JoinHostPort(model.NormalizeForwardHost(s.Address), strconv.Itoa(s.Port)))
+			if upstream != nil {
+				for _, s := range upstream.Servers {
+					if !s.IsDown {
+						w.targets = append(w.targets, net.JoinHostPort(model.NormalizeForwardHost(s.Address), strconv.Itoa(s.Port)))
+					}
+				}
+				if len(w.targets) > 0 && w.scheme != "" && upstream.Scheme != "" {
+					w.scheme = upstream.Scheme
 				}
 			}
 			if len(w.targets) == 0 {
@@ -327,9 +344,6 @@ func (m *HostMonitor) watchedHosts(ctx context.Context) (map[string]watchedHost,
 			}
 			if w.backend = w.targets[0]; len(w.targets) > 1 {
 				w.backend = fmt.Sprintf("%s +%d", w.targets[0], len(w.targets)-1)
-			}
-			if !h.IsStream() && nginx.HasCustomLocationRootInConfig(h.AdvancedConfig) {
-				w.targets = nil
 			}
 			watched[h.ID] = w
 		}
@@ -340,47 +354,109 @@ func (m *HostMonitor) watchedHosts(ctx context.Context) (map[string]watchedHost,
 }
 
 // connectAll tries every distinct backend once and says which hosts have one
-// that answers.
+// that accepts a connection. A placeholder is not tried and counts as one.
 func (m *HostMonitor) connectAll(ctx context.Context, watched map[string]watchedHost) map[string]bool {
-	answers := map[string]bool{}
+	var checks []probe
+	for _, w := range watched {
+		if !w.placeholder {
+			for _, target := range w.targets {
+				checks = append(checks, probe{target: target})
+			}
+		}
+	}
+	accepts := runProbes(checks, func(p probe) bool {
+		host, port := splitTarget(p.target)
+		return m.d.Dial(ctx, host, port)
+	})
+	out := map[string]bool{}
+	for id, w := range watched {
+		out[id] = w.placeholder
+		for _, target := range w.targets {
+			out[id] = out[id] || accepts[probe{target: target}]
+		}
+	}
+	return out
+}
+
+// doubtful returns the hosts whose backend accepts connections while the
+// visitors' answers leave open whether it works: failures that are over a
+// moment ago or are only part of the story, or an outage nobody visited since.
+func (m *HostMonitor) doubtful(watched map[string]watchedHost, connects map[string]bool, answers map[string]model.HostAnswers) map[string]watchedHost {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	out := map[string]watchedHost{}
+	for id, w := range watched {
+		a, s := answers[id], m.states[id]
+		if w.scheme == "" || w.placeholder || !connects[id] || a.Good || failingForSure(a) {
+			continue
+		}
+		if a.Failing || s != nil && s.down && s.reason != model.HostDownConnect {
+			out[id] = w
+		}
+	}
+	return out
+}
+
+// askAll sends one request to the backends of the given hosts and says which
+// hosts got an answer.
+func (m *HostMonitor) askAll(ctx context.Context, hosts map[string]watchedHost) map[string]bool {
+	var checks []probe
+	for _, w := range hosts {
+		for _, target := range w.targets {
+			checks = append(checks, probe{w.scheme, w.domain, target})
+		}
+	}
+	works := runProbes(checks, func(p probe) bool {
+		host, port := splitTarget(p.target)
+		return m.d.Answers(ctx, p.scheme, p.domain, host, port)
+	})
+	out := map[string]bool{}
+	for id, w := range hosts {
+		out[id] = false
+		for _, target := range w.targets {
+			out[id] = out[id] || works[probe{w.scheme, w.domain, target}]
+		}
+	}
+	return out
+}
+
+type probe struct{ scheme, domain, target string }
+
+// runProbes runs each distinct probe once, a few at a time.
+func runProbes(probes []probe, run func(probe) bool) map[probe]bool {
+	results := make(map[probe]bool, len(probes))
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, hostMonitorParallel)
-	for _, w := range watched {
-		for _, target := range w.targets {
-			mu.Lock()
-			_, seen := answers[target]
-			if !seen {
-				answers[target] = false
-			}
-			mu.Unlock()
-			if seen {
-				continue
-			}
-			wg.Add(1)
-			slots <- struct{}{}
-			go func() {
-				defer func() { <-slots; wg.Done() }()
-				host, portText, _ := net.SplitHostPort(target)
-				port, _ := strconv.Atoi(portText)
-				if m.dial(ctx, host, port) {
-					mu.Lock()
-					answers[target] = true
-					mu.Unlock()
-				}
-			}()
+	for _, p := range probes {
+		mu.Lock()
+		_, seen := results[p]
+		if !seen {
+			results[p] = false
 		}
+		mu.Unlock()
+		if seen {
+			continue
+		}
+		wg.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer func() { <-slots; wg.Done() }()
+			if run(p) {
+				mu.Lock()
+				results[p] = true
+				mu.Unlock()
+			}
+		}()
 	}
 	wg.Wait()
+	return results
+}
 
-	up := map[string]bool{}
-	for id, w := range watched {
-		up[id] = len(w.targets) == 0
-		for _, target := range w.targets {
-			up[id] = up[id] || answers[target]
-		}
-	}
-	return up
+func splitTarget(target string) (host string, port int) {
+	host, portText, _ := net.SplitHostPort(target)
+	port, _ = strconv.Atoi(portText)
+	return host, port
 }
 
 // Status returns what is known about one host.
@@ -391,7 +467,7 @@ func (m *HostMonitor) Status(hostID string) model.HostMonitor {
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	if s := m.states[hostID]; s != nil && s.settled {
+	if s := m.states[hostID]; s != nil && s.settled && m.fresh() {
 		out.Watched, out.Down, out.Reason = true, s.down, s.reason
 		if s.down {
 			since := s.since
@@ -401,20 +477,33 @@ func (m *HostMonitor) Status(hostID string) model.HostMonitor {
 	return out
 }
 
-// Down returns the hosts that do not answer, the longest first, and whether
-// the monitor has watched long enough to say so.
-func (m *HostMonitor) Down() (hosts []model.DownHost, monitoring bool) {
+// Down returns the hosts that do not answer, the longest first, whether that is
+// known at present, and since when nginx itself does not run.
+func (m *HostMonitor) Down() (hosts []model.DownHost, monitoring bool, proxyDown *time.Time) {
 	hosts = []model.DownHost{}
 	if m == nil {
-		return hosts, false
+		return hosts, false, nil
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	if m.proxy.down {
+		since := m.proxy.since
+		return hosts, false, &since
+	}
+	if !m.fresh() {
+		return hosts, false, nil
+	}
 	for id, s := range m.states {
 		if s.settled && s.down {
 			hosts = append(hosts, model.DownHost{ProxyHostID: id, Domain: s.domain, Backend: s.backend, Reason: s.reason, Since: s.since})
 		}
 	}
 	sort.Slice(hosts, func(i, j int) bool { return hosts[i].Since.Before(hosts[j].Since) })
-	return hosts, m.rounds >= hostDownAfter
+	return hosts, m.rounds >= hostDownAfter, nil
+}
+
+// fresh reports whether the last round is recent enough to speak of the
+// present. The caller holds the lock.
+func (m *HostMonitor) fresh() bool {
+	return time.Since(m.lastRound) < 5*HostMonitorInterval
 }

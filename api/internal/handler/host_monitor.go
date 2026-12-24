@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"log"
 	"net/http"
 	"strings"
 
@@ -31,13 +32,23 @@ func NewHostMonitorHandler(repo *repository.HostMonitorRepository, monitor *serv
 	return &HostMonitorHandler{repo: repo, monitor: monitor, hosts: hosts, audit: audit}
 }
 
-func (h *HostMonitorHandler) reply(c echo.Context, hostID string) error {
-	muted, err := h.repo.MutedHostIDs(c.Request().Context())
+func (h *HostMonitorHandler) reply(c echo.Context, host *model.ProxyHost) error {
+	switches, err := h.repo.Alerts(c.Request().Context())
 	if err != nil {
 		return databaseError(c, "get host monitor", err)
 	}
-	status := h.monitor.Status(hostID)
-	status.Alerts = !muted[hostID]
+	alerts := !host.IsStream()
+	for _, s := range switches {
+		if s.ProxyHostID == host.ID {
+			alerts = s.Alerts
+		}
+	}
+	// Switched off, the last round's result is no longer the host's state.
+	status := model.HostMonitor{ProxyHostID: host.ID}
+	if alerts {
+		status = h.monitor.Status(host.ID)
+	}
+	status.Alerts = alerts
 	return c.JSON(http.StatusOK, status)
 }
 
@@ -50,7 +61,7 @@ func (h *HostMonitorHandler) Get(c echo.Context) error {
 	if host == nil {
 		return notFoundError(c, "Proxy host")
 	}
-	return h.reply(c, host.ID)
+	return h.reply(c, host)
 }
 
 // Update handles PUT /proxy-hosts/:proxyHostId/monitor.
@@ -71,7 +82,7 @@ func (h *HostMonitorHandler) Update(c echo.Context) error {
 		return databaseError(c, "save host monitor", err)
 	}
 	h.audit.LogSecurityFeatureUpdate(service.ContextWithAudit(ctx, c), "host_monitor", strings.Join(host.DomainNames, ", "), *req.Alerts, nil)
-	return h.reply(c, host.ID)
+	return h.reply(c, host)
 }
 
 // Attention handles GET /dashboard/attention. The route asks for
@@ -80,11 +91,24 @@ func (h *HostMonitorHandler) Update(c echo.Context) error {
 func (h *HostMonitorHandler) Attention(c echo.Context) error {
 	ctx := c.Request().Context()
 	may := func(permission string) bool { return authMiddleware.HasPermissionFromContext(c, permission) }
-	out := model.Attention{Certificates: []model.AttentionCert{}}
-	out.DownHosts, out.Monitoring = h.monitor.Down()
-	if !may(model.PermissionProxyRead) {
-		for i := range out.DownHosts {
-			out.DownHosts[i].Backend = ""
+	out := model.Attention{DownHosts: []model.DownHost{}, Certificates: []model.AttentionCert{}}
+	down, monitoring, proxyDown := h.monitor.Down()
+	out.Monitoring, out.ProxyDown = monitoring, proxyDown
+	if len(down) > 0 {
+		// A host switched off, put into maintenance or deleted since the last
+		// round is no longer down.
+		watched, err := h.repo.WatchedHostIDs(ctx)
+		if err != nil {
+			return databaseError(c, "list the hosts to check", err)
+		}
+		for _, d := range down {
+			if !watched[d.ProxyHostID] {
+				continue
+			}
+			if !may(model.PermissionProxyRead) {
+				d.Backend = ""
+			}
+			out.DownHosts = append(out.DownHosts, d)
 		}
 	}
 	var err error
@@ -98,11 +122,10 @@ func (h *HostMonitorHandler) Attention(c echo.Context) error {
 			return databaseError(c, "check the last automatic backup", err)
 		}
 	}
-	last, usual, err := h.repo.BlockCounts(ctx)
-	if err != nil {
-		return databaseError(c, "count blocked requests", err)
-	}
-	if last >= blockSurgeMin && last >= blockSurgeFactor*usual {
+	// A trouble with the logs must not hide a site that is down.
+	if last, usual, known, err := h.repo.BlockCounts(ctx); err != nil {
+		log.Printf("[Dashboard] Could not count the blocked requests of the last hour: %v", err)
+	} else if known && last >= blockSurgeMin && last >= blockSurgeFactor*usual {
 		out.Blocks = &model.BlockSurge{LastHour: last, Usual: usual}
 	}
 	return c.JSON(http.StatusOK, out)

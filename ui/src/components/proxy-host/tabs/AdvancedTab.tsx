@@ -22,7 +22,7 @@ export function AdvancedTabContent({ formData, setFormData, hostId, isStream }: 
     <>
       {!isStream && <MaintenanceSection hostId={hostId} />}
       {/* UDP has no connection to try. */}
-      {hostId && !(isStream && formData.stream_protocol === 'udp') && <MonitorSection hostId={hostId} />}
+      {hostId && !(isStream && formData.stream_protocol === 'udp') && <MonitorSection hostId={hostId} isStream={isStream} />}
       <Section>
         <Field
           htmlFor={`${fid}-config`}

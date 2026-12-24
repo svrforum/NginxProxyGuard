@@ -209,8 +209,8 @@ type ExportData struct {
 	// Maintenance mode of the hosts that have it set (#419). nil in older
 	// backups; then every restored host is out of maintenance.
 	HostMaintenance []HostMaintenanceExport `json:"host_maintenance,omitempty"`
-	// Hosts whose outages are not watched for, by ID.
-	UnwatchedHosts []string `json:"unwatched_hosts,omitempty"`
+	// The outage alert switch of the hosts that have it set.
+	HostMonitor []HostMonitorExport `json:"host_monitor,omitempty"`
 	// The shared maintenance page (#419). Absent in older backups: a restore
 	// of one leaves the current page alone. Present with html "", the restore
 	// goes back to the built-in page.
@@ -303,6 +303,12 @@ type HostMaintenanceExport struct {
 	ProxyHostID string `json:"proxy_host_id"`
 	Enabled     bool   `json:"enabled"`
 	HTML        string `json:"html,omitempty"`
+}
+
+// HostMonitorExport is a host's outage alert switch.
+type HostMonitorExport struct {
+	ProxyHostID string `json:"proxy_host_id"`
+	Alerts      bool   `json:"alerts"`
 }
 
 // MaintenancePageExport is the shared maintenance page (#419).

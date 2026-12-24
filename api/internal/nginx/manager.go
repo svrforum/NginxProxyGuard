@@ -512,6 +512,13 @@ func HasCustomLocationRootInConfig(advancedConfig string) bool {
 	return customLocationRootRe.MatchString(advancedConfig)
 }
 
+// AdvancedConfigReplacesBackend reports whether the Advanced Config answers the
+// host's visitors itself or sends them elsewhere, so that the host's forward
+// address may be a placeholder.
+func AdvancedConfigReplacesBackend(advancedConfig string) bool {
+	return HasCustomLocationRootInConfig(advancedConfig) || advancedConfigHasTopLevel(advancedConfig, "return")
+}
+
 // advancedConfigHasTopLevel reports whether advancedConfig uses the directive
 // name at its top level, outside every block. Comments and quoted strings are
 // skipped. Advanced Config is pasted into a server block, so a top-level

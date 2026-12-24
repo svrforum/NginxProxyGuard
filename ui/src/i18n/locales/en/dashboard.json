@@ -165,8 +165,7 @@
   "attention": {
     "title": "Needs attention",
     "open": "Open",
-    "clear": "All clear. Hosts, certificates and automatic backups were checked.",
-    "clearUnwatched": "Certificates and automatic backups are fine. Whether hosts answer is not known.",
+    "clear": "All clear. Checked: {{checked}}.",
     "since": "since {{time}}",
     "expired": "expired",
     "expiresIn_one": "expires in {{count}} day",
@@ -185,7 +184,16 @@
     },
     "reasons": {
       "backend_connect": "The backend accepts no connection",
-      "backend_gateway": "Every answer lately was 502 or 504"
-    }
+      "backend_gateway": "Every answer lately was 502 or 504",
+      "proxy_stopped": "nginx is not running"
+    },
+    "checked": {
+      "hosts": "hosts",
+      "certificates": "certificates",
+      "backups": "automatic backups"
+    },
+    "unwatched": "Whether hosts answer is not known right now.",
+    "loadFailed": "Could not check whether anything needs attention.",
+    "proxyDown": "All sites"
   }
 }

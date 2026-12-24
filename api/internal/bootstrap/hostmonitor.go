@@ -3,7 +3,6 @@ package bootstrap
 import (
 	"context"
 	"crypto/tls"
-	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -14,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/internal/service"
 )
 
@@ -30,16 +28,12 @@ func newHostMonitor(repos *Repositories, notifier *service.NotificationService, 
 		return nil
 	}
 	return service.NewHostMonitor(service.HostMonitorDeps{
-		Hosts:       repos.ProxyHost,
-		Store:       repos.HostMonitor,
-		Maintenance: repos.Maintenance.EnabledHostIDs,
-		Notifier:    notifier,
-		Upstreams: func(ctx context.Context, hostID string) ([]model.UpstreamServer, error) {
-			u, err := repos.Upstream.GetByProxyHostID(ctx, hostID)
-			if err != nil || u == nil {
-				return nil, err
-			}
-			return u.Servers, nil
+		Hosts:     repos.ProxyHost,
+		Store:     repos.HostMonitor,
+		Notifier:  notifier,
+		Upstreams: repos.Upstream.GetByProxyHostID,
+		ProxyRuns: func(ctx context.Context) (runs, known bool) {
+			return containerRuns(ctx, nginxContainer)
 		},
 		Dial: func(ctx context.Context, host string, port int) bool {
 			portText := strconv.Itoa(port)
@@ -57,32 +51,41 @@ func newHostMonitor(repos *Repositories, notifier *service.NotificationService, 
 		},
 		Answers: func(ctx context.Context, scheme, domain, host string, port int) bool {
 			url := fmt.Sprintf("%s://%s", scheme, net.JoinHostPort(host, strconv.Itoa(port)))
+			code := 0
 			if !forwardHostIsLoopback(host) {
-				if code, alive := requestUpstream(ctx, url, domain); alive {
-					return code != http.StatusBadGateway && code != http.StatusGatewayTimeout
-				}
+				code = requestUpstream(ctx, url, domain)
 			}
-			code := probeUpstreamViaNginx(ctx, nginxContainer, url)
+			if code == 0 {
+				code = probeUpstreamViaNginx(ctx, nginxContainer, url)
+			}
 			return code > 0 && code != http.StatusBadGateway && code != http.StatusGatewayTimeout
-		},
-		Ready: func(ctx context.Context) bool {
-			ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-			defer cancel()
-			return exec.CommandContext(ctx, "docker", "exec", nginxContainer, "true").Run() == nil
 		},
 	})
 }
 
-// requestUpstream sends one HEAD request under the site's name. alive is false
-// when nothing answered; a server that refuses the TLS handshake did.
-func requestUpstream(ctx context.Context, url, domain string) (code int, alive bool) {
+// containerRuns asks Docker about a container. known is false when Docker
+// itself does not answer; a container that was removed does not run.
+func containerRuns(ctx context.Context, name string) (runs, known bool) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "docker", "inspect", "-f", "{{.State.Running}}", name).CombinedOutput()
+	text := strings.ToLower(string(out))
+	if err != nil {
+		return false, strings.Contains(text, "no such")
+	}
+	return strings.TrimSpace(text) == "true", true
+}
+
+// requestUpstream sends one GET request for the site's start page straight to
+// the backend, with the site's name as proxy_pass does, and returns the status
+// code, 0 when nothing answered.
+func requestUpstream(ctx context.Context, url, domain string) int {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return 0, false
+		return 0
 	}
-	// As proxy_pass does: the site's name in the request and the TLS handshake.
 	tlsConfig := &tls.Config{InsecureSkipVerify: true}
 	if !strings.HasPrefix(domain, "*") {
 		req.Host, tlsConfig.ServerName = domain, domain
@@ -93,10 +96,8 @@ func requestUpstream(ctx context.Context, url, domain string) (code int, alive b
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		var alert tls.AlertError
-		var notTLS tls.RecordHeaderError
-		return 0, errors.As(err, &alert) || errors.As(err, &notTLS)
+		return 0
 	}
 	resp.Body.Close()
-	return resp.StatusCode, true
+	return resp.StatusCode
 }
