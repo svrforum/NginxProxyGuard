@@ -22,9 +22,9 @@ test.describe('Dashboard attention', () => {
       await expect(card.getByText(domain)).toBeVisible();
       await expect(card.getByText(/900 requests blocked/)).toBeVisible();
       await card.getByRole('link', { name: 'Open' }).first().click();
-      await expect(page).toHaveURL(new RegExp(`/proxy-hosts\\?q=${domain.replaceAll('.', '\\.')}`));
-      // The one host, not an empty list.
-      await expect(page.getByRole('link', { name: domain })).toBeVisible();
+      // The settings of that host, which say what is wrong.
+      await expect(page).toHaveURL(new RegExp(`/proxy-hosts/${host.id}`));
+      await expect(page.getByRole('dialog').getByText(domain).first()).toBeVisible();
 
       body = calm;
       await page.goto('/dashboard');
