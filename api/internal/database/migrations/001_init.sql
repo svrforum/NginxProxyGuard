@@ -5099,6 +5099,8 @@ CREATE TABLE IF NOT EXISTS public.proxy_host_monitor (
 -- statements that change them, and never backed up: a restored host starts over.
 ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS waf_since timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public.global_waf ADD COLUMN IF NOT EXISTS waf_since timestamp with time zone DEFAULT now() NOT NULL;
+-- migration.go then records 'waf_since_v1' in schema_migrations, on a new install too:
+-- a waf_since no later than that is the time of the upgrade, not of a change.
 
 -- NPG got this host its HTTPS and decides, when the first certificate arrives,
 -- whether visitors are sent from HTTP to it.

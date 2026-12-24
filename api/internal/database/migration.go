@@ -2115,6 +2115,12 @@ END $$`,
 			sql:  `ALTER TABLE public.global_waf ADD COLUMN IF NOT EXISTS waf_since timestamp with time zone DEFAULT now() NOT NULL`,
 		},
 		{
+			// Which waf_since is the time of the upgrade and which one of a
+			// change since then: the first is no later than this.
+			desc: "v2.79.0: when waf_since was added",
+			sql:  `INSERT INTO schema_migrations (version) VALUES ('waf_since_v1') ON CONFLICT DO NOTHING`,
+		},
+		{
 			// Set on hosts NPG gets HTTPS for, until their first certificate.
 			desc: "v2.79.0: proxy_hosts.ssl_force_https_pending",
 			sql:  `ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS ssl_force_https_pending boolean DEFAULT false NOT NULL`,
