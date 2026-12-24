@@ -232,13 +232,13 @@ func (e *NoHTTPSError) Error() string { return "no certificate is possible: " + 
 
 // prepare returns the certificate of a plan: the existing one, or a new row that
 // nothing was ordered for yet.
-func (a *AutoHTTPS) prepare(ctx context.Context, plan *model.HTTPSPlan, names []string) (id string, ordered *model.Certificate, err error) {
+func (a *AutoHTTPS) prepare(ctx context.Context, plan *model.HTTPSPlan, names []string, keyType string) (id string, ordered *model.Certificate, err error) {
 	if plan.Method == model.HTTPSExisting {
 		return plan.Certificate.ID, nil, nil
 	}
-	req := &model.CreateCertificateRequest{DomainNames: names, Provider: model.CertProviderLetsEncrypt, AutoRenew: true}
+	req := &model.CreateCertificateRequest{DomainNames: names, Provider: model.CertProviderLetsEncrypt, AutoRenew: true, KeyType: keyType}
 	if plan.Method == model.HTTPSSelfSigned {
-		req.Provider = model.CertProviderSelfSigned
+		req.Provider, req.KeyType = model.CertProviderSelfSigned, ""
 	}
 	if plan.DNSProvider != nil {
 		req.DNSProviderID = &plan.DNSProvider.ID
@@ -278,7 +278,7 @@ func (a *AutoHTTPS) CreateHost(ctx context.Context, req *model.CreateProxyHostRe
 	if plan.Method == model.HTTPSNone {
 		return a.hosts.Create(ctx, req)
 	}
-	certID, cert, err := a.prepare(ctx, plan, names)
+	certID, cert, err := a.prepare(ctx, plan, names, "")
 	if err != nil {
 		return nil, err
 	}
@@ -293,8 +293,50 @@ func (a *AutoHTTPS) CreateHost(ctx context.Context, req *model.CreateProxyHostRe
 		a.discard(ctx, cert)
 		return nil, err
 	}
-	a.obtain(ctx, host, cert)
+	a.obtain(ctx, host, cert, true)
 	return host, err // nil, or nginx.ErrReloadRejected
+}
+
+// CloneHost clones a host and gets the clone its HTTPS the way CreateHost does.
+// The redirect from HTTP is copied from a source that has HTTPS.
+func (a *AutoHTTPS) CloneHost(ctx context.Context, sourceID string, req *model.CloneProxyHostRequest, mayOrder bool) (*model.ProxyHost, error) {
+	if req.CertProvider != "" || req.CertificateID != nil && *req.CertificateID != "" {
+		return nil, ErrAutoHTTPSRequest
+	}
+	source, err := a.hosts.GetByID(ctx, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	names := nonEmpty(req.DomainNames)
+	if source == nil || source.IsStream() || len(names) == 0 {
+		return a.hosts.Clone(ctx, sourceID, req)
+	}
+	plan, err := a.Plan(ctx, names, mayOrder)
+	if err != nil {
+		return nil, fmt.Errorf("failed to plan HTTPS: %w", err)
+	}
+	if plan.Method == model.HTTPSNone {
+		return a.hosts.Clone(ctx, sourceID, req)
+	}
+	// A clone of an ECDSA host stays ECDSA (#364).
+	keyType := ""
+	if source.CertificateID != nil {
+		if c, err := a.certRepo.GetByID(ctx, *source.CertificateID); err == nil && c != nil && c.Provider == model.CertProviderLetsEncrypt {
+			keyType = c.KeyType
+		}
+	}
+	certID, cert, err := a.prepare(ctx, plan, names, keyType)
+	if err != nil {
+		return nil, err
+	}
+	req.CertificateID = &certID
+	host, err := a.hosts.Clone(ctx, sourceID, req)
+	if host == nil {
+		a.discard(ctx, cert)
+		return nil, err
+	}
+	a.obtain(ctx, host, cert, !source.SSLEnabled)
+	return host, err
 }
 
 // Enable turns HTTPS on for a web host that has none, or tries again for one
@@ -348,7 +390,7 @@ func (a *AutoHTTPS) Enable(ctx context.Context, id, dnsProviderID string, mayOrd
 	if plan.Method == model.HTTPSNone {
 		return nil, &NoHTTPSError{Reason: plan.Reason}
 	}
-	certID, cert, err := a.prepare(ctx, plan, names)
+	certID, cert, err := a.prepare(ctx, plan, names, "")
 	if err != nil {
 		return nil, err
 	}
@@ -366,18 +408,21 @@ func (a *AutoHTTPS) Enable(ctx context.Context, id, dnsProviderID string, mayOrd
 	if updated != nil {
 		host = updated
 	}
-	a.obtain(ctx, host, cert)
+	a.obtain(ctx, host, cert, true)
 	return host, err
 }
 
 // obtain starts obtaining a host's certificate, once its DNS records are
-// written and its names have appeared in DNS. A nil certificate is there already.
-func (a *AutoHTTPS) obtain(ctx context.Context, host *model.ProxyHost, cert *model.Certificate) {
+// written and its names have appeared in DNS. A nil certificate is there
+// already. decideRedirect: see Arrived.
+func (a *AutoHTTPS) obtain(ctx context.Context, host *model.ProxyHost, cert *model.Certificate, decideRedirect bool) {
 	if cert == nil {
 		return
 	}
-	if err := a.hosts.repo.SetRedirectPending(ctx, host.ID); err != nil {
-		log.Printf("[AutoHTTPS] The redirect to HTTPS of %v stays off: %v", []string(host.DomainNames), err)
+	if decideRedirect {
+		if err := a.hosts.repo.SetRedirectPending(ctx, host.ID); err != nil {
+			log.Printf("[AutoHTTPS] The redirect to HTTPS of %v stays off: %v", []string(host.DomainNames), err)
+		}
 	}
 	id, managed := host.ID, host.DDNSEnabled
 	go func() {

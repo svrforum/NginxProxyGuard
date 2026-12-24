@@ -628,6 +628,7 @@ type CloneProxyHostRequest struct {
 	StreamListenHost        string   `json:"stream_listen_host"`        // Optional: stream listen host (default: copy from source)
 	StreamListenPort        int      `json:"stream_listen_port"`        // Optional: stream listen port (default: copy from source)
 	StreamProtocol          string   `json:"stream_protocol"`           // Optional: tcp or udp (default: copy from source)
+	AutoHTTPS               bool     `json:"auto_https,omitempty"`      // Optional: get HTTPS by itself, as for a new host
 }
 
 // HostWAFState is a host's WAF as it runs (ProxyHost.WAFEffective).

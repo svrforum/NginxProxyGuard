@@ -483,7 +483,13 @@ func (h *ProxyHostHandler) Clone(c echo.Context) error {
 	// Get source host info for audit
 	sourceHost, _ := h.service.GetByID(c.Request().Context(), id)
 
-	host, err := h.service.Clone(c.Request().Context(), id, &req)
+	var host *model.ProxyHost
+	var err error
+	if req.AutoHTTPS {
+		host, err = h.autoHTTPS.CloneHost(c.Request().Context(), id, &req, authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite))
+	} else {
+		host, err = h.service.Clone(c.Request().Context(), id, &req)
+	}
 	if err != nil {
 		if reloadRefused(err) && host != nil {
 			// The clone is saved and its file is on disk (the service keeps
@@ -509,6 +515,7 @@ func (h *ProxyHostHandler) Clone(c echo.Context) error {
 	}
 
 	h.auditClone(c, sourceHost, host, &req)
+	h.autoHTTPS.Describe(c.Request().Context(), host)
 
 	return c.JSON(http.StatusCreated, host)
 }
