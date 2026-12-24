@@ -24,6 +24,7 @@ test.describe('Quick search', () => {
       await input.fill('203.0.113.77');
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/waf\/block-check\?ip=203\.0\.113\.77$/);
+      await expect(input).toHaveCount(0); // the address changes a moment before the dialog goes
 
       await page.keyboard.press('Control+k');
       await input.fill(host.domain_names[0]);
