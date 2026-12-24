@@ -51,7 +51,7 @@
 ![프록시 호스트 목록](./docs/images/proxy-hosts.ko.png)
 
 ### 🔒 SSL 자동화
-Let's Encrypt 통합 및 자동 갱신. DNS-01 챌린지를 통한 와일드카드 인증서 지원. **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud** 등 다양한 DNS 프로바이더 지원.
+도메인과 백엔드 주소만 넣으면 사이트가 추가됩니다. Let's Encrypt 인증서는 NPG가 알아서 받고, 받지 못하면 다시 시도하면서 무엇이 막고 있는지 알려 줍니다. 갱신도 자동입니다. DNS-01 챌린지를 통한 와일드카드 인증서 지원. **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud** 등 다양한 DNS 프로바이더 지원.
 
 Route 53은 액세스 키 쌍 없이도 사용할 수 있습니다. DNS 프로바이더에서 **AWS 기본 자격 증명 사용**을 켜면 AWS 기본 자격 증명 체인(EC2 인스턴스 역할, ECS 태스크 역할, 또는 `api` 컨테이너의 `AWS_*` 환경 변수)으로 인증합니다. API 컨테이너는 bridge 네트워크에서 실행되므로 EC2에서는 인스턴스 메타데이터 서비스가 두 번째 홉을 허용해야 합니다: IMDSv2에 `HttpPutResponseHopLimit` 2 (`aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens required --http-put-response-hop-limit 2`).
 
@@ -87,9 +87,9 @@ IP, URI, 또는 IP+URI 조합별 설정 가능한 속도 제한으로 DDoS 및 �
 
 **Stream 보안 범위** — `stream`은 L4(TCP/UDP)에서 동작하므로 HTTP 계층 보호는 **적용되지 않습니다**: ModSecurity(WAF), exploit 차단, bot filter, URI 차단, rate limit, access list는 모두 HTTP 전용입니다. IP 기반 차단(banned IPs)은 L4에서도 동작해 자동 주입됩니다. fail2ban과 GeoIP의 stream 적용은 follow-up으로 분리되어 있습니다.
 
-> Stream 세션은 NPG 로그(**로그 → 스트림**)에 수집됩니다. nginx 컨테이너 안에서는 `/etc/nginx/logs/stream_raw.log`(오류는 `/var/log/nginx/stream_error.log`)에 기록됩니다.
+> Stream 세션은 NPG 로그(**로그 › TCP/UDP 로그**)에 수집됩니다. nginx 컨테이너 안에서는 `/etc/nginx/logs/stream_raw.log`(오류는 `/var/log/nginx/stream_error.log`)에 기록됩니다.
 
-> `worker_connections`는 HTTP와 stream 리스너가 공유합니다. 장기 stream 세션이 많으면 HTTP 처리 용량에 영향을 줄 수 있으니, 무거운 stream 워크로드가 있으면 `worker_connections`를 늘리세요 (설정 → 전역 설정 → "권장 설정 적용"으로 8192까지 자동 적용).
+> `worker_connections`는 HTTP와 stream 리스너가 공유합니다. 장기 stream 세션이 많으면 HTTP 처리 용량에 영향을 줄 수 있으니, 무거운 stream 워크로드가 있으면 `worker_connections`를 늘리세요 (설정 › nginx 설정의 "권장 설정 적용"을 누르면 8192가 됩니다).
 
 > `CustomStreamConfig`(고급 탭)는 임의의 nginx `stream` directive를 받으며 임의의 인터페이스/포트에 바인딩 가능합니다. 관리자 전용 기능으로 다루세요.
 
@@ -99,7 +99,7 @@ HSTS, X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy
 ### 📋 접근 목록
 화이트리스트 또는 블랙리스트를 위한 IP 기반 접근 제어 목록. CIDR 표기법 지원.
 허용 규칙에 도메인 이름(DDNS 이름 등)도 지원 — 지금 조회되는 주소만 허용.
-URI 차단 예외, 우선 허용, 속도 제한 예외, 전역 신뢰 IP도 도메인 이름을 지원 — 도메인은 IP 차단(밴)과 WAF를 넘지 못함.
+차단 경로 예외, 허용 IP, 요청 수 제한 예외, 신뢰 IP에도 도메인 이름 사용 가능 — 도메인은 IP 차단과 WAF를 건너뛰지 못함.
 
 ### 💾 백업 & 복원
 인증서, 설정, 데이터베이스를 포함한 전체 구성 백업. 예약된 자동 백업 지원.
@@ -157,11 +157,11 @@ Discord, Telegram, 범용 웹훅 채널. 10종 알림 각각을 끄기·즉시·
 ### 🌐 전역 보안 기본값 (v2.31.0)
 GeoIP 국가 제한, 봇 필터, 보안 헤더, 클라우드 제공자 차단, 요청 속도 제한, WAF 모드/Paranoia Level을 전역에서 한 번 설정하면 모든 호스트가 상속하거나 개별 재정의합니다.
 
-### 🛰️ 신뢰 프록시 (v2.51.0)
-Cloudflare나 다른 프록시 뒤에서 운영한다면 설정 → 신뢰 프록시(Cloudflare 프리셋 또는 커스텀 CIDR)로 실제 클라이언트 IP를 신뢰할 홉을 지정하세요. 차단, 접근 목록, GeoIP, fail2ban이 프록시가 아닌 방문자 IP에 대해 동작합니다.
+### 🛰️ 앞단 프록시 (v2.51.0)
+Cloudflare나 다른 프록시 뒤에서 운영한다면 설정 › 앞단 프록시(Cloudflare 프리셋 또는 커스텀 CIDR)로 실제 클라이언트 IP를 신뢰할 홉을 지정하세요. 차단, 접근 목록, GeoIP, fail2ban이 프록시가 아닌 방문자 IP에 대해 동작합니다.
 
 ### 🚧 전역 Fail2ban Jail (v2.53.0)
-어떤 프록시 호스트에도 매칭되지 않은 요청(IP 직접 접근 스캐너, 미등록 호스트명 → 444)을 셉니다 — 호스트별 jail이 결코 볼 수 없는 트래픽입니다. 기본 비활성·Log-Only로 출시되며 신뢰 프록시 설정이 필요합니다.
+어떤 프록시 호스트에도 매칭되지 않은 요청(IP 직접 접근 스캐너, 미등록 호스트명 → 444)을 셉니다 — 호스트별 jail이 결코 볼 수 없는 트래픽입니다. 기본 비활성·Log-Only로 출시되며 설정 › 앞단 프록시를 지정하거나, 앞에 프록시가 없다고 확인해야 합니다.
 
 그 외 6월 이후: 로그 필터 프리셋 저장(v2.33.0), 차단 IP별 활동 조회(v2.38.0), 앱 내 업데이트 확인(v2.29.0), 경로/인자 범위 WAF 룰 제외(v2.37.0, v2.54.0부터 완전 동작).
 

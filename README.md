@@ -51,7 +51,7 @@
 ![Proxy host list](./docs/images/proxy-hosts.en.png)
 
 ### 🔒 SSL Automation
-Let's Encrypt integration with automatic renewal. Supports wildcard certificates via DNS-01 challenge. Multiple DNS providers supported: **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud**.
+A domain and a backend address are enough to add a site: NPG gets the Let's Encrypt certificate by itself, tries again when it could not, and says what is in the way. Certificates renew automatically. Supports wildcard certificates via DNS-01 challenge. Multiple DNS providers supported: **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud**.
 
 Route 53 can work without an access key pair: turn on **Use AWS default credentials** in the DNS provider and the AWS default credential chain authenticates — an EC2 instance role, an ECS task role, or `AWS_*` environment variables on the `api` container. The API container runs on a bridge network, so on EC2 the instance metadata service must allow a second hop: IMDSv2 with `HttpPutResponseHopLimit` of 2 (`aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens required --http-put-response-hop-limit 2`).
 
@@ -87,9 +87,9 @@ Manage Nginx `stream` reverse proxies from the same UI. Supports TCP and UDP lis
 
 **Stream security scope** — `stream` operates at L4 (TCP/UDP), so HTTP-layer protections do **not** apply: ModSecurity (WAF), exploit blocking, bot filter, URI blocking, rate limit, and access lists are HTTP-only. IP-based controls (banned IPs) work at L4 and are auto-injected. fail2ban and GeoIP for stream listeners are tracked as follow-ups.
 
-> Stream sessions are collected into NPG's logs (**Logs → Stream**). nginx writes them to `/etc/nginx/logs/stream_raw.log` (and errors to `/var/log/nginx/stream_error.log`) inside the nginx container.
+> Stream sessions are collected into NPG's logs (**Logs › TCP/UDP log**). nginx writes them to `/etc/nginx/logs/stream_raw.log` (and errors to `/var/log/nginx/stream_error.log`) inside the nginx container.
 
-> `worker_connections` is shared between HTTP and stream listeners. Large numbers of long-lived stream sessions can pressure HTTP capacity — increase `worker_connections` (Settings → Global Settings → "Apply recommended" raises it to 8192) if you run heavy stream workloads.
+> `worker_connections` is shared between HTTP and stream listeners. Large numbers of long-lived stream sessions can pressure HTTP capacity — increase `worker_connections` ("Apply recommended" in Settings › nginx settings raises it to 8192) if you run heavy stream workloads.
 
 > `CustomStreamConfig` (Advanced tab) accepts raw nginx `stream` directives and can bind arbitrary ports on any interface. Treat it as an admin-only capability.
 
@@ -99,7 +99,7 @@ HSTS, X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy
 ### 📋 Access Lists
 IP-based access control lists for whitelisting or blacklisting. Support for CIDR notation.
 Allow rules also accept a domain name (such as a DDNS name): only the addresses it currently resolves to are allowed.
-URI block exceptions, priority allow, rate limit exceptions and the global trusted IPs take domain names too; a domain there never gets past bans or the WAF.
+Exceptions of blocked paths, allowed IPs, rate limit exceptions and trusted IPs take domain names too; a domain there never gets past bans or the WAF.
 
 ### 💾 Backup & Restore
 Full configuration backup including certificates, settings, and database. Scheduled auto-backup support.
@@ -157,11 +157,11 @@ Discord, Telegram and generic webhook channels. Each of the ten alerts can be of
 ### 🌐 Global Security Defaults (v2.31.0)
 Set GeoIP restriction, bot filter, security headers, cloud-provider blocking, rate limit and WAF mode/paranoia once, globally; every host inherits the default or overrides it.
 
-### 🛰️ Trusted Proxies (v2.51.0)
-Running behind Cloudflare or another proxy? Settings → Trusted Proxies (Cloudflare preset or custom CIDRs) tells nginx which hops to trust for the real client IP, so bans, access lists, GeoIP and fail2ban act on the visitor instead of the proxy.
+### 🛰️ Proxies in front of NPG (v2.51.0)
+Running behind Cloudflare or another proxy? Settings › Proxies in front (Cloudflare preset or custom CIDRs) tells nginx which hops to trust for the real client IP, so bans, access lists, GeoIP and fail2ban act on the visitor instead of the proxy.
 
 ### 🚧 Global Fail2ban Jail (v2.53.0)
-Counts requests that matched **no** proxy host (direct-IP scanners, unknown hostnames answered with 444) — traffic a per-host jail can never see. Ships disabled in Log-Only mode and requires Trusted Proxies to be configured.
+Counts requests that matched **no** proxy host (direct-IP scanners, unknown hostnames answered with 444) — traffic a per-host jail can never see. Ships disabled in Log-Only mode and needs Settings › Proxies in front, or your confirmation that no proxy sits in front.
 
 Also since June: saved log filter presets (v2.33.0), a per-IP activity view for banned addresses (v2.38.0), an in-app update check (v2.29.0), and WAF rule exclusions scoped to a path or argument (v2.37.0, fully working since v2.54.0).
 
