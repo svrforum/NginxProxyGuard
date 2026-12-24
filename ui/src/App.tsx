@@ -14,6 +14,8 @@ import { RouteGuard } from './components/shell/RouteGuard'
 import { UnsavedChangesPrompt } from './components/shell/UnsavedChangesPrompt'
 import { hasUnsavedChanges } from './utils/unsavedChanges'
 import { useLeaveConfirm } from './components/shell/useLeaveConfirm'
+import { QuickSearch } from './components/shell/QuickSearch'
+import { useQuickSearchKey } from './components/shell/useQuickSearchKey'
 import { Spinner } from './components/ui'
 import type { ProxyHost } from './types/proxy-host'
 import type { TabType as ProxyHostTabType } from './components/proxy-host/types'
@@ -72,6 +74,9 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
   const [initialFormTab, setInitialFormTab] = useState<ProxyHostTabType>('basic')
   // Which tab the account dialog is open on; null while it is closed.
   const [accountTab, setAccountTab] = useState<AccountTab | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const openSearch = useCallback(() => setSearchOpen(true), [])
+  useQuickSearchKey(openSearch)
   const [isSyncing, setIsSyncing] = useState(false)
   const [showSyncModal, setShowSyncModal] = useState(false)
   const [syncResult, setSyncResult] = useState<SyncAllResult | null>(null)
@@ -164,7 +169,14 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       onToggleTheme={onToggleTheme}
       onOpenAccount={(tab) => setAccountTab(tab ?? 'info')}
       onLogout={handleLogout}
+      onOpenSearch={openSearch}
     >
+      <QuickSearch
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onOpenHost={(host) => handleEdit(host)}
+        onOpenDialog={(dialog) => setAccountTab(dialog)}
+      />
       <UnsavedChangesPrompt />
       <Suspense fallback={<PageSpinner />}>
         <RouteGuard loading={<PageSpinner />}>

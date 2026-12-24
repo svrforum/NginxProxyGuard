@@ -8086,7 +8086,9 @@ paths:
         in the last 24 hours. What depends on the request itself (WAF, bots,
         exploits, paths, rate) appears only among the recent blocks.
 
-        Without `ip`, the addresses blocked at the host lately. Requires the
+        Without `ip`, the addresses blocked at the host lately; without
+        `host`, the domains the address was blocked at. One of the two is
+        needed. Requires the
         waf:read permission. The blocked requests and addresses are left out
         without logs:read (`logs_hidden`), and the names and rules of access
         lists without access:read.
@@ -8095,7 +8097,6 @@ paths:
       parameters:
         - name: host
           in: query
-          required: true
           description: The domain the visitor opened
           schema:
             type: string
@@ -8113,7 +8114,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/BlockCheckResult'
         '400':
-          description: No host, or a malformed address
+          description: Neither host nor address, or a malformed address
 
   /banned-ips/stats/ip/{ip}:
     get:
@@ -18054,6 +18055,14 @@ components:
             type: object
             properties:
               ip: { type: string }
+              count: { type: integer }
+              last_seen: { type: string, format: date-time }
+        hosts:
+          type: array
+          items:
+            type: object
+            properties:
+              host: { type: string }
               count: { type: integer }
               last_seen: { type: string, format: date-time }
         window_hours: { type: integer }

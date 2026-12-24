@@ -43,14 +43,17 @@ export interface BlockCheckResult {
   checks: BlockCheck[];
   recent: BlockRecord[];
   clients: { ip: string; count: number; last_seen: string }[];
+  /** Without a host: the domains the address was blocked at. */
+  hosts: { host: string; count: number; last_seen: string }[];
   window_hours: number;
   /** The role may not read logs: recent and clients are empty for that reason. */
   logs_hidden: boolean;
 }
 
-/** Why an address is blocked at a host; without an ip, which addresses were blocked lately. */
+/** Why an address is blocked at a host; without an ip, which addresses were blocked there lately; without a host, where the ip was. */
 export function fetchBlockCheck(host: string, ip: string): Promise<BlockCheckResult> {
-  const params = new URLSearchParams({ host });
+  const params = new URLSearchParams();
+  if (host) params.set('host', host);
   if (ip) params.set('ip', ip);
   return apiGet<BlockCheckResult>(`/api/v1/block-check?${params}`);
 }

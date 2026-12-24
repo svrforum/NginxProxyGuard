@@ -756,9 +756,6 @@
     "recentTitle": "Blocked in the last {{hours}} hours",
     "recentHint": "Blocks you have since undone may still be listed.",
     "noRecent": "Nothing was blocked.",
-    "clientsTitle": "Addresses blocked in the last {{hours}} hours",
-    "clientsHint": "Choose the visitor to check.",
-    "noClients": "No address was blocked in the last {{hours}} hours",
     "pick": "See why",
     "times_one": "{{count}} time",
     "times_other": "{{count}} times",
@@ -791,9 +788,20 @@
       "loginHidden": "The host's access list asks for an account."
     },
     "logsHidden": "Your role may not read logs, so blocked requests are not shown. It may have been blocked for what it asked for.",
-    "logsHiddenClients": "Your role may not read logs, so the addresses blocked lately are not shown. Enter the visitor's IP.",
     "except": "Allow it",
     "excepted": "Exception added",
-    "argument": "argument {{name}}"
+    "argument": "argument {{name}}",
+    "clients": {
+      "title": "Addresses blocked in the last {{hours}} hours",
+      "hint": "Choose the visitor to check.",
+      "none": "No address was blocked in the last {{hours}} hours",
+      "hidden": "Your role may not read logs, so the addresses blocked lately are not shown. Enter the visitor's IP."
+    },
+    "hosts": {
+      "title": "Domains this address was blocked at in the last {{hours}} hours",
+      "hint": "Choose the domain to check.",
+      "none": "This address was not blocked in the last {{hours}} hours",
+      "hidden": "Your role may not read logs, so where this address was blocked is not shown. Enter the domain."
+    }
   }
 }

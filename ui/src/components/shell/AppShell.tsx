@@ -5,7 +5,7 @@ import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { DocumentTitle, InstanceNameBadge } from '../header/InstanceHeader';
 import { findNavLocation } from '../../navigation';
-import { BrandMark, Button, IconButton, IconMenu, IconRefresh, IconX } from '../ui';
+import { BrandMark, Button, IconButton, IconMenu, IconRefresh, IconX, IconSearch } from '../ui';
 import { SidebarFoot, type SidebarFootProps } from './SidebarFoot';
 import { SidebarNav } from './SidebarNav';
 
@@ -25,6 +25,8 @@ function useIsDesktop(): boolean {
 interface AppShellProps extends SidebarFootProps {
   /** Where the brand links to: the first page the role can open. */
   homePath: string;
+  /** Opens the quick search (Ctrl+K). */
+  onOpenSearch: () => void;
   children: ReactNode;
 }
 
@@ -33,7 +35,7 @@ interface AppShellProps extends SidebarFootProps {
  * whose menu button opens the same sidebar as a drawer. Only one of the two
  * is in the DOM at a time, so every control exists once.
  */
-export function AppShell({ homePath, children, ...foot }: AppShellProps) {
+export function AppShell({ homePath, onOpenSearch, children, ...foot }: AppShellProps) {
   const isDesktop = useIsDesktop();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
@@ -64,10 +66,10 @@ export function AppShell({ homePath, children, ...foot }: AppShellProps) {
           data-testid="app-sidebar"
           className="surface sticky top-0 flex h-dvh w-[232px] shrink-0 flex-col border-e border-transparent bg-surface py-4"
         >
-          <SidebarBody homePath={homePath} foot={foot} />
+          <SidebarBody homePath={homePath} foot={foot} onOpenSearch={onOpenSearch} />
         </aside>
       ) : (
-        <MobileTopBar homePath={homePath} onOpenMenu={() => setDrawerOpen(true)} {...foot} />
+        <MobileTopBar homePath={homePath} onOpenMenu={() => setDrawerOpen(true)} onOpenSearch={onOpenSearch} {...foot} />
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -114,8 +116,10 @@ function SkipLink() {
  * Brand at the top, the section tree in the middle (the only part that
  * scrolls), the foot pinned at the bottom. Shared by the sidebar and the drawer.
  */
-function SidebarBody({ homePath, foot, onNavigate, closeButton, drawer = false }: {
+function SidebarBody({ homePath, foot, onOpenSearch, onNavigate, closeButton, drawer = false }: {
   homePath: string;
+  /** The sidebar only: on a phone the search is in the top bar. */
+  onOpenSearch?: () => void;
   foot: SidebarFootProps;
   onNavigate?: () => void;
   closeButton?: ReactNode;
@@ -168,6 +172,7 @@ function SidebarBody({ homePath, foot, onNavigate, closeButton, drawer = false }
         <Brand homePath={homePath} onClick={onNavigate} />
         {closeButton}
       </div>
+      {onOpenSearch && <SearchButton onClick={onOpenSearch} />}
       <div ref={scrollRef} data-testid="sidebar-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
         <SidebarNav onNavigate={onNavigate} drawer={drawer} onOpenDialog={foot.onOpenAccount} />
       </div>
@@ -180,6 +185,25 @@ function SidebarBody({ homePath, foot, onNavigate, closeButton, drawer = false }
         <SidebarFoot {...foot} />
       </div>
     </>
+  );
+}
+
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
+
+function SearchButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation('navigation');
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Control+K Meta+K"
+      className="mx-3 mt-3 mb-1 flex h-9 shrink-0 items-center gap-2 rounded-control bg-control px-3 text-sm text-fg-muted transition-[background-color] duration-150 ease-out hover:bg-control-hover"
+    >
+      <IconSearch size={16} aria-hidden="true" />
+      <span className="flex-1 text-start">{t('quickSearch.open')}</span>
+      <kbd className="font-sans text-caption text-fg-subtle">{SHORTCUT}</kbd>
+    </button>
   );
 }
 
@@ -214,7 +238,8 @@ function MobileTopBar({
   isSyncing,
   canSync,
   onSyncAll,
-}: { homePath: string; onOpenMenu: () => void } & SidebarFootProps) {
+  onOpenSearch,
+}: { homePath: string; onOpenMenu: () => void; onOpenSearch: () => void } & SidebarFootProps) {
   const { t } = useTranslation(['navigation', 'common']);
   return (
     <header className="surface sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-subtle bg-surface px-2">
@@ -233,6 +258,7 @@ function MobileTopBar({
         <BrandMark size={28} alt="" />
       </Link>
       <CurrentLocation />
+      <IconButton variant="ghost" size="lg" icon={<IconSearch />} onClick={onOpenSearch} aria-haspopup="dialog" aria-label={t('quickSearch.title')} title={t('quickSearch.title')} />
       {/* Sync All stays one tap away, as it was in the old header. */}
       <IconButton
         variant="ghost"

@@ -754,9 +754,6 @@
     "recentTitle": "최근 {{hours}}시간 동안 막힌 기록",
     "recentHint": "이미 푼 차단의 기록도 남아 있을 수 있습니다.",
     "noRecent": "막힌 기록이 없습니다.",
-    "clientsTitle": "최근 {{hours}}시간에 막힌 IP",
-    "clientsHint": "확인할 방문자를 고르세요.",
-    "noClients": "최근 {{hours}}시간 동안 막힌 IP가 없습니다",
     "pick": "원인 보기",
     "times": "{{count}}회",
     "last": "마지막 {{time}}",
@@ -788,9 +785,20 @@
       "loginHidden": "호스트의 접근 목록이 계정을 요구합니다."
     },
     "logsHidden": "로그 권한이 없어 막힌 기록은 볼 수 없습니다. 요청 내용 때문에 막혔을 수도 있습니다.",
-    "logsHiddenClients": "로그 권한이 없어 최근에 막힌 IP를 볼 수 없습니다. 방문자 IP를 입력하세요.",
     "except": "여기서 풀기",
     "excepted": "예외 적용됨",
-    "argument": "인자 {{name}}"
+    "argument": "인자 {{name}}",
+    "clients": {
+      "title": "최근 {{hours}}시간에 막힌 IP",
+      "hint": "확인할 방문자를 고르세요.",
+      "none": "최근 {{hours}}시간 동안 막힌 IP가 없습니다",
+      "hidden": "로그 권한이 없어 최근에 막힌 IP를 볼 수 없습니다. 방문자 IP를 입력하세요."
+    },
+    "hosts": {
+      "title": "최근 {{hours}}시간에 이 IP가 막힌 도메인",
+      "hint": "확인할 도메인을 고르세요.",
+      "none": "최근 {{hours}}시간 동안 이 IP가 막힌 기록이 없습니다",
+      "hidden": "로그 권한이 없어 이 IP가 어디서 막혔는지 볼 수 없습니다. 도메인을 입력하세요."
+    }
   }
 }

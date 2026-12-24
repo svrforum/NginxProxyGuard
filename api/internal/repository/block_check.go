@@ -98,6 +98,33 @@ func (r *BlockCheckRepository) Clients(ctx context.Context, host string, hours i
 	return clients, rows.Err()
 }
 
+// Hosts returns the domains the address was blocked at within the window, the latest first.
+func (r *BlockCheckRepository) Hosts(ctx context.Context, ip string, hours int) ([]model.BlockedHost, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT host,
+		       GREATEST(count(*) FILTER (WHERE log_type = 'modsec'), count(*) FILTER (WHERE log_type <> 'modsec')),
+		       max(timestamp)
+		FROM logs_partitioned
+		WHERE client_ip = $1::inet AND COALESCE(host, '') <> '' AND `+blockWindow(hours)+` AND `+blockKind+` IS NOT NULL
+		GROUP BY host
+		ORDER BY max(timestamp) DESC
+		LIMIT 20`, ip)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the hosts an address was blocked at: %w", err)
+	}
+	defer rows.Close()
+
+	hosts := []model.BlockedHost{}
+	for rows.Next() {
+		var h model.BlockedHost
+		if err := rows.Scan(&h.Host, &h.Count, &h.LastSeen); err != nil {
+			return nil, fmt.Errorf("failed to scan blocked host: %w", err)
+		}
+		hosts = append(hosts, h)
+	}
+	return hosts, rows.Err()
+}
+
 // SubscriptionMatch returns the entry of a subscribed list that blocks the
 // address at the host, or nil. It leaves out what the generated lists leave
 // out: disabled subscriptions, those the host is excluded from and entries the

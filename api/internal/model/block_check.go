@@ -43,6 +43,13 @@ type BlockRecord struct {
 	LogCreatedAt time.Time `json:"log_created_at"`
 }
 
+// BlockedHost is a domain an address was blocked at lately.
+type BlockedHost struct {
+	Host     string    `json:"host"`
+	Count    int       `json:"count"`
+	LastSeen time.Time `json:"last_seen"`
+}
+
 // BlockedClient is an address blocked at a host lately.
 type BlockedClient struct {
 	IP       string    `json:"ip"`
@@ -67,6 +74,7 @@ type BlockCheckResult struct {
 	Checks      []BlockCheck    `json:"checks"`
 	Recent      []BlockRecord   `json:"recent"`
 	Clients     []BlockedClient `json:"clients"` // when no address was given
+	Hosts       []BlockedHost   `json:"hosts"`   // when no host was given
 	WindowHours int             `json:"window_hours"`
 	// LogsHidden: the caller may not read logs, so Recent and Clients are left empty.
 	LogsHidden bool `json:"logs_hidden"`

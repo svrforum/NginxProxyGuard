@@ -99,7 +99,7 @@ export function BlockCheckPage() {
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ['block-check', host, ip],
     queryFn: () => fetchBlockCheck(host, ip),
-    enabled: host !== '',
+    enabled: host !== '' || ip !== '',
     staleTime: 0,
     retry: false,
   });
@@ -107,11 +107,11 @@ export function BlockCheckPage() {
   const ask = (nextHost: string, nextIp: string) => {
     // A pasted address of a page is as good as its domain.
     const domain = nextHost.trim().replace(/^[a-z]+:\/\//i, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').toLowerCase();
-    if (!domain) return;
+    if (!domain && !nextIp.trim()) return;
     // The code of the block page stands for the visitor's address.
     nextIp = addressFromSupportCode(nextIp) ?? nextIp;
     if (domain === host && nextIp.trim() === ip) void refetch();
-    else setParams({ host: domain, ...(nextIp.trim() ? { ip: nextIp.trim() } : {}) });
+    else setParams({ ...(domain ? { host: domain } : {}), ...(nextIp.trim() ? { ip: nextIp.trim() } : {}) });
   };
 
   const submit = (e: FormEvent) => {
@@ -133,7 +133,6 @@ export function BlockCheckPage() {
               onChange={(e) => setHostInput(e.target.value)}
               placeholder="app.example.com"
               autoComplete="off"
-              required
             />
           </Field>
           <Field label={t('blockCheck.ip')} hint={t('blockCheck.ipHint')}>
@@ -161,34 +160,46 @@ export function BlockCheckPage() {
           <Spinner size={24} label={t('blockCheck.title')} />
         </div>
       )}
-      {data && !error && (data.ip ? <Answer data={data} ip={data.ip} /> : <Clients data={data} onPick={(picked) => ask(data.host, picked)} />)}
+      {data && !error && (data.host && data.ip ? (
+        <Answer data={data} ip={data.ip} />
+      ) : (
+        <Choices data={data} onPick={(picked) => (data.host ? ask(data.host, picked) : ask(picked, data.ip ?? ''))} />
+      ))}
     </div>
   );
 }
 
-/** Which addresses were blocked lately, for an operator who does not know the visitor's. */
-function Clients({ data, onPick }: { data: BlockCheckResult; onPick: (ip: string) => void }) {
+/** With half of the question, what the other half can be: the addresses blocked at the host, or the domains the address was blocked at. */
+function Choices({ data, onPick }: { data: BlockCheckResult; onPick: (value: string) => void }) {
   const { t, i18n } = useTranslation('waf');
-  if (data.logs_hidden) return <Notice>{t('blockCheck.logsHiddenClients')}</Notice>;
-  if (data.clients.length === 0) {
+  const what = data.host ? 'clients' : 'hosts';
+  const rows = data.host
+    ? data.clients.map((c) => ({ ...c, value: c.ip }))
+    : data.hosts.map((h) => ({ ...h, value: h.host }));
+  if (data.logs_hidden) return <Notice>{t(`blockCheck.${what}.hidden`)}</Notice>;
+  if (rows.length === 0) {
     return (
       <Section>
-        <EmptyState icon={<IconCheckCircle />} title={t('blockCheck.noClients', { hours: data.window_hours })} description={!data.host_found ? t('blockCheck.hostUnknown', { host: data.host }) : undefined} />
+        <EmptyState
+          icon={<IconCheckCircle />}
+          title={t(`blockCheck.${what}.none`, { hours: data.window_hours })}
+          description={data.host && !data.host_found ? t('blockCheck.hostUnknown', { host: data.host }) : undefined}
+        />
       </Section>
     );
   }
   return (
-    <Section title={t('blockCheck.clientsTitle', { hours: data.window_hours })} description={t('blockCheck.clientsHint')}>
+    <Section title={t(`blockCheck.${what}.title`, { hours: data.window_hours })} description={t(`blockCheck.${what}.hint`)}>
       <List className="-mx-2 bg-transparent p-0">
-        {data.clients.map((c) => (
-          <ListRow key={c.ip} as="li" interactive={false} className="flex-wrap justify-between gap-y-2">
+        {rows.map((row) => (
+          <ListRow key={row.value} as="li" interactive={false} className="flex-wrap justify-between gap-y-2">
             <span className="min-w-0">
-              <span className="font-mono font-medium break-all text-fg">{c.ip}</span>
+              <span className="font-mono font-medium break-all text-fg">{row.value}</span>
               <span className="block text-caption text-fg-subtle">
-                {t('blockCheck.times', { count: c.count })} · {t('blockCheck.last', { time: formatDateTime(c.last_seen, { ...DATE, ...HOUR_MINUTE }, i18n.language) })}
+                {t('blockCheck.times', { count: row.count })} · {t('blockCheck.last', { time: formatDateTime(row.last_seen, { ...DATE, ...HOUR_MINUTE }, i18n.language) })}
               </span>
             </span>
-            <Button size="sm" onClick={() => onPick(c.ip)} aria-label={`${t('blockCheck.pick')}: ${c.ip}`}>
+            <Button size="sm" onClick={() => onPick(row.value)} aria-label={`${t('blockCheck.pick')}: ${row.value}`}>
               {t('blockCheck.pick')}
             </Button>
           </ListRow>

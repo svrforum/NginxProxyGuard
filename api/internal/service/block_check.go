@@ -37,16 +37,33 @@ type BlockCheckAccess struct {
 	AccessLists bool // the names and rules of access lists
 }
 
-// Check looks at one address, or lists the addresses blocked lately when ip is empty.
+// Check looks at one address at one host. Without the address it lists the ones
+// blocked there lately, without the host the domains the address was blocked at.
 func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may BlockCheckAccess) (*model.BlockCheckResult, error) {
 	domain = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domain), "."))
-	if domain == "" {
+	ip = strings.TrimSpace(ip)
+	if domain == "" && ip == "" {
 		return nil, fmt.Errorf("host is required")
 	}
 	result := &model.BlockCheckResult{
-		Host: domain, Checks: []model.BlockCheck{}, Recent: []model.BlockRecord{},
+		Host: domain, Checks: []model.BlockCheck{}, Recent: []model.BlockRecord{}, Hosts: []model.BlockedHost{},
 		Clients: []model.BlockedClient{}, WindowHours: blockCheckWindowHours, LogsHidden: !may.Logs,
 	}
+	if ip != "" {
+		addr, err := netip.ParseAddr(ip)
+		if err != nil || addr.Zone() != "" {
+			return nil, fmt.Errorf("invalid ip: %q is not an IP address", ip)
+		}
+		result.IP = addr.Unmap().String()
+	}
+	if domain == "" {
+		var err error
+		if may.Logs {
+			result.Hosts, err = s.repo.Hosts(ctx, result.IP, blockCheckWindowHours)
+		}
+		return result, err
+	}
+
 	host, err := s.findHost(ctx, domain)
 	if err != nil {
 		return nil, err
@@ -54,19 +71,12 @@ func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may Bl
 	if host != nil {
 		result.HostFound, result.HostID = true, host.ID
 	}
-
-	if ip = strings.TrimSpace(ip); ip == "" {
+	if ip == "" {
 		if may.Logs {
 			result.Clients, err = s.repo.Clients(ctx, domain, blockCheckWindowHours)
 		}
 		return result, err
 	}
-	addr, err := netip.ParseAddr(ip)
-	if err != nil || addr.Zone() != "" {
-		return nil, fmt.Errorf("invalid ip: %q is not an IP address", ip)
-	}
-	addr = addr.Unmap()
-	result.IP = addr.String()
 
 	if may.Logs {
 		if result.Recent, err = s.repo.Recent(ctx, domain, result.IP, blockCheckWindowHours); err != nil {
@@ -101,7 +111,7 @@ func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may Bl
 			}
 		}
 	}
-	result.Trusted, result.DomainEntries, result.Checks = evaluateBlocks(data, addr, result.CountryCode, match)
+	result.Trusted, result.DomainEntries, result.Checks = evaluateBlocks(data, netip.MustParseAddr(result.IP), result.CountryCode, match)
 	if !may.AccessLists {
 		for i := range result.Checks {
 			if c := &result.Checks[i]; c.Kind == "access_denied" {
