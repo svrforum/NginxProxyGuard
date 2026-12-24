@@ -351,13 +351,15 @@
     },
     "result": {
       "blocked": "차단됨 ({{code}})",
-      "passed": "통과됨 ({{code}})"
+      "passed": "통과됨 ({{code}})",
+      "noAnswer": "연결하지 못함"
     },
     "options": {
       "blocking": "(차단)",
       "detection": "(탐지)",
       "noWaf": "(WAF 없음)"
-    }
+    },
+    "unreachable": "시험 요청이 사이트에 닿지 못했습니다"
   },
   "uriBlock": {
     "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",

@@ -29,6 +29,7 @@ const wafMode = (h: ProxyHost) => h.waf_effective?.mode ?? h.waf_mode;
 
 function ResultBadge({ result }: { result: WAFTestResult }) {
   const { t } = useTranslation('waf');
+  if (result.error) return <Badge title={result.error}>{t('tester.result.noAnswer')}</Badge>;
   // Blocked is what the test hopes for; an attack that passes needs attention.
   return result.blocked ? (
     <Badge tone="success" dot>{t('tester.result.blocked', { code: result.status_code })}</Badge>
@@ -78,7 +79,8 @@ export function WAFTester() {
   const { can } = usePermissions();
   const canTest = can('waf:write');
   const noPermission = canTest ? undefined : t('common:noPermission');
-  const [targetUrl, setTargetUrl] = useState('https://npg-proxy');
+  // Empty: NPG's own nginx is asked for the host.
+  const [targetUrl, setTargetUrl] = useState('');
   const [hostHeader, setHostHeader] = useState('');
   const [selectedHostId, setSelectedHostId] = useState<string>('');
   const [results, setResults] = useState<Record<string, WAFTestResult>>({});
@@ -148,7 +150,9 @@ export function WAFTester() {
   const resultList = Object.values(results);
   const totalTests = resultList.length;
   const blockedCount = resultList.filter((r) => r.blocked).length;
-  const passedCount = totalTests - blockedCount;
+  const unanswered = resultList.filter((r) => r.error);
+  const passedCount = totalTests - blockedCount - unanswered.length;
+  const nothingToTest = !targetUrl && !hostHeader;
 
   const helpLabel = (label: string, helpKey: string) => (
     <span className="inline-flex items-center">
@@ -203,7 +207,7 @@ export function WAFTester() {
               type="text"
               value={targetUrl}
               onChange={(e) => setTargetUrl(e.target.value)}
-              placeholder="https://npg-proxy"
+              placeholder="https://app.example.com"
               spellCheck={false}
             />
           </Field>
@@ -249,7 +253,7 @@ export function WAFTester() {
             variant="primary"
             onClick={handleTestAll}
             loading={testAllMutation.isPending}
-            disabled={!canTest || !targetUrl || !hostHeader}
+            disabled={!canTest || nothingToTest}
             title={noPermission}
           >
             {testAllMutation.isPending ? t('tester.testingAll') : t('tester.testAll')}
@@ -260,6 +264,8 @@ export function WAFTester() {
       {testError !== null && (
         <ErrorBanner title={t('tester.requestFailed')} detail={testError || undefined} onDismiss={() => setTestError(null)} />
       )}
+
+      {unanswered.length > 0 && <ErrorBanner title={t('tester.unreachable')} detail={unanswered[0].error} />}
 
       {/* Results Summary: plain numbers, the tone sits on each result badge */}
       {totalTests > 0 && (
@@ -290,7 +296,7 @@ export function WAFTester() {
                 pattern={pattern}
                 onTest={() => handleTest(pattern.id)}
                 testing={testingId === pattern.id || testAllMutation.isPending}
-                disabled={!canTest}
+                disabled={!canTest || nothingToTest}
                 disabledReason={noPermission}
                 result={results[pattern.id]}
               />

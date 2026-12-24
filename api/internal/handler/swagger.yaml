@@ -9670,10 +9670,12 @@ paths:
         disabled (self-signed certificates) and redirects not followed; only the
         first 1 KiB of the response body is read and discarded.
 
-        `blocked` is true when the response status is 403, 406 or 429. A transport
-        error is also reported as blocked, with `status_code` 0 and
-        " (Connection failed - possibly blocked)" appended to `description` — that
-        case still returns 200, not 5xx.
+        With `host_header` and no `target_url` the request goes to NPG's own nginx,
+        over HTTPS when it has a certificate for that name.
+
+        `blocked` is true when the response status is 403, 406 or 429. When nobody
+        answered, `error` says why, `status_code` is 0 and `blocked` false; the
+        response is still 200, not 5xx. Before 2.79.0 this was reported as blocked.
 
         Requires the `waf:read` scope when called with an API token: this endpoint
         reads no data but does make NPG originate traffic.
@@ -9694,8 +9696,8 @@ paths:
                 $ref: '#/components/schemas/WAFTestResult'
         '400':
           description: |
-            Body did not decode, `target_url` was empty, `target_url` did not parse
-            as a URL, or `attack_type` is not one of the twelve pattern ids.
+            Body did not decode, `target_url` and `host_header` were both empty,
+            `target_url` did not parse as a URL, or `attack_type` is not one of the twelve pattern ids.
           content:
             application/json:
               schema:
@@ -9716,11 +9718,10 @@ paths:
         timeout each, TLS verification off, redirects not followed). There is no
         `attack_type` in the body — the whole catalogue is used.
 
-        Two differences from the single test: results are produced by iterating a Go
-        map, so the array order is **not** stable between calls, and a transport
-        failure sets `status_code` 0 and `blocked` true without appending anything to
-        `description`. A pattern whose request object cannot be constructed is
-        skipped, so the array can be shorter than twelve entries.
+        The results are sorted by `attack_type`. When nobody answers the first one,
+        the others are not sent and carry the same `error`. A pattern whose request
+        object cannot be constructed is skipped, so the array can be shorter than
+        twelve entries.
       security:
         - BearerAuth: []
       requestBody:
@@ -9731,7 +9732,7 @@ paths:
               $ref: '#/components/schemas/WAFTestAllRequest'
       responses:
         '200':
-          description: One result per pattern, in non-deterministic order
+          description: One result per pattern
           content:
             application/json:
               schema:
@@ -9739,7 +9740,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/WAFTestResult'
         '400':
-          description: Body did not decode, `target_url` was empty, or it did not parse as a URL
+          description: Body did not decode, `target_url` and `host_header` were both empty, or `target_url` did not parse as a URL
           content:
             application/json:
               schema:
@@ -20022,12 +20023,11 @@ components:
       type: object
       description: |
         Body for a single WAF self-test. Depending on the pattern, the payload is
-        appended to the URL path, appended as a query string, or sent as a request
-        header — the caller does not choose.
+        sent as a query string or as a request header; the caller does not choose.
       properties:
         target_url:
           type: string
-          description: Base URL the payload is appended to. Required; an empty value is rejected with 400.
+          description: Base URL the payload is appended to. May be left out with host_header, which then asks NPG's own nginx.
         attack_type:
           type: string
           description: Id of a built-in pattern. Anything else is rejected with 400.
@@ -20056,7 +20056,7 @@ components:
       properties:
         target_url:
           type: string
-          description: Base URL every payload is appended to. Required; an empty value is rejected with 400.
+          description: Base URL every payload is appended to. May be left out with host_header, which then asks NPG's own nginx.
         host_header:
           type: string
           description: Overrides the outbound Host header for every request in the sweep.
@@ -20069,20 +20069,23 @@ components:
           description: Pattern id that produced this result.
         test_url:
           type: string
-          description: URL actually requested, including any appended path or query payload.
+          description: URL actually requested, including the query payload.
         status_code:
           type: integer
           description: Upstream response status, or 0 when the request never completed.
         blocked:
           type: boolean
-          description: True for status 403, 406 or 429, and also true when the connection failed.
+          description: True for status 403, 406 or 429.
+        error:
+          type: string
+          description: Why no answer came. Such a test says nothing about the WAF. Absent otherwise.
         response_time_ms:
           type: integer
           format: int64
           description: Wall-clock time of the outbound request in milliseconds, measured even on failure.
         description:
           type: string
-          description: The pattern's description. On /waf-test/test only, " (Connection failed - possibly blocked)" is appended when the request errored.
+          description: The pattern's description.
     URIBlockWithHost:
       type: object
       description: A host's URI block configuration with its proxy host's identity attached, as returned by GET /uri-blocks.

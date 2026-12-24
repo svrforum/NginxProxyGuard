@@ -351,13 +351,15 @@
     },
     "result": {
       "blocked": "Blocked ({{code}})",
-      "passed": "Passed ({{code}})"
+      "passed": "Passed ({{code}})",
+      "noAnswer": "No answer"
     },
     "options": {
       "blocking": "(Blocking)",
       "detection": "(Detection)",
       "noWaf": "(No WAF)"
-    }
+    },
+    "unreachable": "The test did not reach the site"
   },
   "uriBlock": {
     "discardConfirm": "Discard your unsaved changes and close?",
