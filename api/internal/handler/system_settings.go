@@ -305,11 +305,13 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 	// the hosts include their files only while a name is set.
 	trustedChanged := req.GlobalTrustedIPs != nil || req.GlobalTrustedIPsBypassWAF != nil || req.GlobalTrustedHostnames != nil ||
 		req.TrustedProxyCIDRs != nil || req.TrustedProxyPreset != nil || req.RealIPHeader != nil
-	// The bot lists are rendered into every host config, so a saved list did
-	// nothing until some unrelated sync rewrote them. A trusted-IP change in
-	// the same request already syncs every host.
-	botListsChanged := req.BotListBadBots != nil || req.BotListAIBots != nil ||
-		req.BotListSearchEngines != nil || req.BotListSuspiciousClients != nil
+	// The bot lists and the exploit exceptions of all hosts are rendered into
+	// every host config, so a saved list did nothing until some unrelated sync
+	// rewrote them. A trusted-IP change in the same request already syncs
+	// every host.
+	hostListsChanged := req.BotListBadBots != nil || req.BotListAIBots != nil ||
+		req.BotListSearchEngines != nil || req.BotListSuspiciousClients != nil ||
+		req.GlobalBlockExploitsExceptions != nil
 	if trustedChanged {
 		trusted := service.ResolveTrustedIPConfig(settings)
 		// Trusted proxies live in the same http-level block, so the same
@@ -349,7 +351,7 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 			}
 			log.Printf("[SystemSettings] Global trusted IPs change applied to nginx.conf and all host configs")
 		}()
-	} else if botListsChanged && h.proxyHostService != nil {
+	} else if hostListsChanged && h.proxyHostService != nil {
 		go func() {
 			bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			defer cancel()
