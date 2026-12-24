@@ -83,6 +83,23 @@ const dashboardBlocked24hSQL = `
 		FROM blocked
 	`
 
+// ReadCounts fills in how many hosts and certificates there are. When it
+// cannot, summary keeps the numbers it has.
+func (r *DashboardRepository) ReadCounts(ctx context.Context, summary *model.DashboardSummary) {
+	counts := *summary
+	if err := r.db.QueryRowContext(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM proxy_hosts),
+			(SELECT COUNT(*) FROM proxy_hosts WHERE enabled = TRUE),
+			(SELECT COUNT(*) FROM redirect_hosts),
+			(SELECT COUNT(*) FROM certificates),
+			(SELECT COUNT(*) FROM certificates WHERE expires_at < NOW() + INTERVAL '30 days' AND expires_at > NOW())
+	`).Scan(&counts.TotalProxyHosts, &counts.ActiveProxyHosts, &counts.TotalRedirectHosts,
+		&counts.TotalCertificates, &counts.ExpiringCertificates); err == nil {
+		*summary = counts
+	}
+}
+
 // GetSummary returns the main dashboard summary
 func (r *DashboardRepository) GetSummary(ctx context.Context) (*model.DashboardSummary, error) {
 	summary := &model.DashboardSummary{}
@@ -130,16 +147,7 @@ func (r *DashboardRepository) GetSummary(ctx context.Context) (*model.DashboardS
 		row.Scan(&summary.TotalRequests24h)
 	}
 
-	// Host and certificate counts - combined into single query for performance
-	r.db.QueryRowContext(ctx, `
-		SELECT
-			(SELECT COUNT(*) FROM proxy_hosts),
-			(SELECT COUNT(*) FROM proxy_hosts WHERE enabled = TRUE),
-			(SELECT COUNT(*) FROM redirect_hosts),
-			(SELECT COUNT(*) FROM certificates),
-			(SELECT COUNT(*) FROM certificates WHERE expires_at < NOW() + INTERVAL '30 days' AND expires_at > NOW())
-	`).Scan(&summary.TotalProxyHosts, &summary.ActiveProxyHosts, &summary.TotalRedirectHosts,
-		&summary.TotalCertificates, &summary.ExpiringCertificates)
+	r.ReadCounts(ctx, summary)
 
 	// Get all chart data in single query (last 24 hours, hourly)
 	r.getAllChartData(ctx, last24h, now, summary)

@@ -129,13 +129,13 @@ test.describe('Dashboard', () => {
     for (const status of statuses) expect(Number(status)).toBeGreaterThanOrEqual(400);
 
     // The operator can take the filter off.
-    await chips.getByRole('button', { name: /^Remove: Class 4xx, 5xx$/ }).click();
+    await chips.getByRole('button', { name: /^Remove: Status codes 4xx, 5xx$/ }).click();
     await expect(chips).not.toContainText('4xx, 5xx');
   });
 
   test('should open the blocked access logs of the last 24 hours from the blocked requests', async ({ page }) => {
     await dashboardPage.goto();
-    const link = page.getByRole('link', { name: /^View logs of .* blocked requests?$/ });
+    const link = page.getByRole('link', { name: /^View logs of [\d,]+ blocked requests?$/ });
     await expect(link).toBeVisible({ timeout: TIMEOUTS.medium });
     await link.click();
 

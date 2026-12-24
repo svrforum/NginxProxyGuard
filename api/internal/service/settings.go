@@ -428,6 +428,9 @@ func (s *SettingsService) GetDashboard(ctx context.Context) (*model.DashboardSum
 	s.addLiveMetrics(&out)
 	// Live, per request, on the copy only: never stored in either cache.
 	out.Storage = s.storageStatus(ctx)
+	// Five short counts. From the cache the page went on asking for a first
+	// host for a minute and a half after it had been added.
+	s.dashboardRepo.ReadCounts(ctx, &out)
 
 	return &out, nil
 }
