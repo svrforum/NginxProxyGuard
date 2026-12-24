@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 
-/** Ctrl+K / ⌘K, by the key's place so that it works in the Korean layout too. */
+export const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
+
+/** Ctrl+K, ⌘K on a Mac (there Ctrl+K deletes to the end of the line), by the key's place so that it works in the Korean layout too. */
 export function useQuickSearchKey(onOpen: () => void) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyK' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
+      if (e.code !== 'KeyK' || (IS_MAC ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
       e.preventDefault()
       // Not on top of a dialog: leaving from there would drop what was typed in it.
       if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) onOpen()

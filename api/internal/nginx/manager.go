@@ -582,14 +582,7 @@ func (m *Manager) GenerateConfigFull(ctx context.Context, data ProxyHostConfigDa
 	data.HTTPSPort = m.httpsPort
 	data.EnableIPv6 = m.enableIPv6
 
-	// Geo restriction entries are written into if conditions and a geo block
-	// as they are, and rows saved before the API checked them can hold anything.
-	data.GeoRestriction = renderableGeo(data.Host.ID, data.GeoRestriction)
-	data.GeoRestriction = geoWithOwnAuthRequest(data.Host, data.GeoRestriction, data.AuthProvider != nil || data.BasicAuth())
-	// So are ban addresses and URI block exception IPs, into geo blocks. The
-	// API checks both, but a restore did not.
-	data.BannedIPs = renderableBans(data.BannedIPs)
-	data.URIBlock = renderableURIBlock(data.Host.ID, data.URIBlock)
+	data = data.Renderable()
 
 	// Use centralized template functions and add proxy-host-specific ones.
 	// apiHost is resolved+sanitized once at boot in NewManager (see #158).

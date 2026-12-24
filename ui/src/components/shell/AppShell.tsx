@@ -8,6 +8,7 @@ import { findNavLocation } from '../../navigation';
 import { BrandMark, Button, IconButton, IconMenu, IconRefresh, IconX, IconSearch } from '../ui';
 import { SidebarFoot, type SidebarFootProps } from './SidebarFoot';
 import { SidebarNav } from './SidebarNav';
+import { IS_MAC } from './useQuickSearchKey';
 
 const DESKTOP = '(min-width: 1024px)';
 
@@ -188,7 +189,7 @@ function SidebarBody({ homePath, foot, onOpenSearch, onNavigate, closeButton, dr
   );
 }
 
-const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
+const SHORTCUT = IS_MAC ? '⌘K' : 'Ctrl K';
 
 function SearchButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation('navigation');
@@ -197,7 +198,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      aria-keyshortcuts="Control+K Meta+K"
+      aria-keyshortcuts={IS_MAC ? 'Meta+K' : 'Control+K'}
       className="mx-3 mt-3 mb-1 flex h-9 shrink-0 items-center gap-2 rounded-control bg-control px-3 text-sm text-fg-muted transition-[background-color] duration-150 ease-out hover:bg-control-hover"
     >
       <IconSearch size={16} aria-hidden="true" />

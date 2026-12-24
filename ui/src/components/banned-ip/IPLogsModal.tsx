@@ -97,9 +97,12 @@ export function IPLogsModal({ ipAddress, ban, hostName, onClose }: { ipAddress: 
                 <BanDurationEditor banId={ban.id} isPermanent={ban.is_permanent} />
               </Fact>
             </dl>
-            <OfferedLink to={`/waf/block-check?${new URLSearchParams({ ...(hostName ? { host: hostName } : {}), ip: ipAddress })}`} className="self-start text-sm">
-              {t('bannedIp.logs.checkBlocks')}
-            </OfferedLink>
+            {/* The lookup is for one visitor, not a banned range. */}
+            {!ipAddress?.includes('/') && (
+              <OfferedLink to={`/waf/block-check?${new URLSearchParams({ ...(hostName ? { host: hostName } : {}), ip: ipAddress })}`} className="self-start text-sm">
+                {t('bannedIp.logs.checkBlocks')}
+              </OfferedLink>
+            )}
           </Section>
         )}
 

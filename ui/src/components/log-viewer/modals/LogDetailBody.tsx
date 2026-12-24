@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ContributingRules } from './ContributingRules';
@@ -160,14 +160,14 @@ export function DisableRuleForm({
     staleTime: 10_000,
   });
   const argument = event ? matchedArgument(event.rules) : '';
-  const [suggested, setSuggested] = useState(false);
-  if (event && !suggested) {
-    setSuggested(true);
-    if (argument && !isGlobalDisable) {
-      setRuleScope('param');
-      setScopeValue(argument);
-    }
-  }
+  // Only a suggestion: a scope the operator chose before it arrived stays.
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!argument || touched.current) return;
+    touched.current = true;
+    setRuleScope('param');
+    setScopeValue(argument);
+  }, [argument, setRuleScope, setScopeValue]);
   return (
     <ActionWell title={t('disableRule.title', { ruleId: log.rule_id })}>
       <Field
@@ -201,6 +201,7 @@ export function DisableRuleForm({
             block
             value={ruleScope}
             onChange={(mode) => {
+              touched.current = true;
               setRuleScope(mode);
               setScopeValue(mode === 'uri' ? (log.request_uri?.split('?')[0] ?? '/') : mode === 'param' ? argument : '');
             }}
@@ -215,7 +216,10 @@ export function DisableRuleForm({
         <Input
           id={scopeValueId}
           value={scopeValue}
-          onChange={(e) => setScopeValue(e.target.value)}
+          onChange={(e) => {
+            touched.current = true;
+            setScopeValue(e.target.value);
+          }}
           data-testid="disable-scope-value"
           aria-label={t('disableRule.narrowTitle')}
           placeholder={t(`disableRule.scopePlaceholder.${ruleScope}`)}

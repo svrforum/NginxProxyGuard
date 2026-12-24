@@ -2,6 +2,7 @@ package service
 
 import (
 	"net/netip"
+	"slices"
 	"testing"
 
 	"nginx-proxy-guard/internal/model"
@@ -66,18 +67,46 @@ func TestEvaluateBlocks(t *testing.T) {
 		{name: "a domain of the list may let it in", data: func(d *nginx.ProxyHostConfigData) {
 			d.AccessList = list(true, false, model.AccessListItem{Directive: "deny", Address: "all", Hostname: "home.example.com"})
 		}, want: []string{"access_denied:blocks"}, domains: true},
+		{name: "country unknown, only listed ones allowed", data: func(d *nginx.ProxyHostConfigData) {
+			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "whitelist", Countries: []string{"KR"}}
+		}, want: []string{"geo_block:blocks"}},
+		{name: "country unknown, let in with the private ones", data: func(d *nginx.ProxyHostConfigData) {
+			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "whitelist", Countries: []string{"KR"}, AllowPrivateIPs: true}
+		}, want: nil},
+		{name: "no challenge next to a login", data: func(d *nginx.ProxyHostConfigData) {
+			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "blacklist", Countries: []string{"CN"}, ChallengeMode: true}
+			d.AuthProvider = &model.AuthProvider{Name: "sso"}
+		}, country: "CN", want: []string{"geo_block:blocks", "login:login"}},
+		{name: "outside the list, sent to the provider's login", data: func(d *nginx.ProxyHostConfigData) {
+			d.AuthProvider = &model.AuthProvider{Name: "sso"}
+			d.AccessList = list(true, false, rule("allow", "192.0.2.0/24"))
+		}, want: []string{"login:login"}},
+		{name: "on the list, skips the provider's login", data: func(d *nginx.ProxyHostConfigData) {
+			d.AuthProvider = &model.AuthProvider{Name: "sso"}
+			d.AccessList = list(true, false, rule("allow", ip))
+		}, want: nil},
+		{name: "both needed and not on the list", data: func(d *nginx.ProxyHostConfigData) {
+			d.AuthProvider = &model.AuthProvider{Name: "sso"}
+			d.AccessList = list(false, false, rule("allow", "192.0.2.0/24"))
+		}, want: []string{"access_denied:blocks"}},
+		{name: "maintenance", data: func(d *nginx.ProxyHostConfigData) { d.Maintenance = &model.HostMaintenance{Enabled: true} }, want: []string{"maintenance:blocks"}},
+		{name: "a trusted address passes maintenance, not the login", data: func(d *nginx.ProxyHostConfigData) {
+			d.GlobalTrustedIPs = []string{ip}
+			d.Maintenance = &model.HostMaintenance{Enabled: true}
+			d.AuthProvider = &model.AuthProvider{Name: "sso"}
+		}, want: []string{"login:login"}},
 		{name: "host off", data: func(d *nginx.ProxyHostConfigData) { d.Host.Enabled = false }, want: []string{"host_disabled:blocks"}},
 	} {
 		d := host()
 		if tc.data != nil {
 			tc.data(&d)
 		}
-		_, domains, checks := evaluateBlocks(d, netip.MustParseAddr(ip), tc.country, tc.match)
+		_, domains, checks := evaluateBlocks(d.Renderable(), netip.MustParseAddr(ip), tc.country, tc.match)
 		var got []string
 		for _, c := range checks {
 			got = append(got, c.Kind+":"+c.Verdict)
 		}
-		if len(got) != len(tc.want) || (len(got) > 0 && got[0] != tc.want[0]) || domains != tc.domains {
+		if !slices.Equal(got, tc.want) || domains != tc.domains {
 			t.Errorf("%s: got %v domains=%v, want %v domains=%v", tc.name, got, domains, tc.want, tc.domains)
 		}
 	}

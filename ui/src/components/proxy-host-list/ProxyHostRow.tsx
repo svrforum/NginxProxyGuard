@@ -170,7 +170,11 @@ function ProxyHostRowImpl({
               icon={<IconBan />}
               disabled={!canReadWAF}
               title={canReadWAF ? undefined : noPermission}
-              onSelect={() => navigate(`/waf/block-check?host=${encodeURIComponent(host.domain_names[0] ?? '')}`)}
+              onSelect={() => {
+                // A wildcard is no domain a visitor opened.
+                const domain = host.domain_names.find((d) => !d.startsWith('*'));
+                navigate(domain ? `/waf/block-check?host=${encodeURIComponent(domain)}` : '/waf/block-check');
+              }}
             >
               {t('actions.whyBlocked')}
             </MenuItem>

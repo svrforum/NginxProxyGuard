@@ -64,7 +64,7 @@ func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may Bl
 		return result, err
 	}
 
-	host, err := s.findHost(ctx, domain)
+	host, err := s.hosts.GetByDomain(ctx, domain) // by name or by wildcard
 	if err != nil {
 		return nil, err
 	}
@@ -100,6 +100,7 @@ func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may Bl
 	if err != nil {
 		return nil, err
 	}
+	data = data.Renderable()
 	var match *repository.FilterMatch
 	if data.UseFilterSubscription {
 		if match, err = s.repo.SubscriptionMatch(ctx, host.ID, result.IP); err != nil {
@@ -109,6 +110,11 @@ func (s *BlockCheckService) Check(ctx context.Context, domain, ip string, may Bl
 			if skip, err := s.subs.HasExcludePrivateIPsEnabled(ctx); err == nil && skip {
 				match = nil
 			}
+		}
+	}
+	if match == nil {
+		if err := s.explainUserAgent(ctx, host.ID, result.Recent); err != nil {
+			return nil, err
 		}
 	}
 	result.Trusted, result.DomainEntries, result.Checks = evaluateBlocks(data, netip.MustParseAddr(result.IP), result.CountryCode, match)
@@ -145,6 +151,32 @@ func (s *BlockCheckService) markExcepted(ctx context.Context, hostID string, rec
 	return nil
 }
 
+// explainUserAgent finds the entry behind the hits of a subscribed list when
+// no address of one matches: they were for the User-Agent, so they go on.
+func (s *BlockCheckService) explainUserAgent(ctx context.Context, hostID string, records []model.BlockRecord) error {
+	for i := range records {
+		r := &records[i]
+		if r.Kind != "filter_subscription" || r.UserAgent == "" {
+			continue
+		}
+		matches, err := s.subs.MatchUserAgent(ctx, r.UserAgent)
+		if err != nil {
+			return err
+		}
+		excluded, err := s.subs.ExcludedSubscriptionIDs(ctx, hostID)
+		if err != nil {
+			return err
+		}
+		for _, m := range matches {
+			if m.Enabled && !slices.Contains(excluded, m.SubscriptionID) {
+				r.Kind, r.RuleMessage, r.Target = "filter_subscription_ua", m.SubscriptionName, m.MatchedValue
+				break
+			}
+		}
+	}
+	return nil
+}
+
 func exceptionCovers(e model.WAFRuleExclusion, r model.BlockRecord) bool {
 	if int64(e.RuleID) != r.RuleID {
 		return false
@@ -160,45 +192,30 @@ func exceptionCovers(e model.WAFRuleExclusion, r model.BlockRecord) bool {
 	}
 }
 
-// findHost returns the host that serves the domain, by name or by wildcard.
-func (s *BlockCheckService) findHost(ctx context.Context, domain string) (*model.ProxyHost, error) {
-	host, err := s.hosts.GetByDomain(ctx, domain)
-	if err != nil || host != nil {
-		return host, err
-	}
-	for rest := domain; ; {
-		_, parent, ok := strings.Cut(rest, ".")
-		if !ok || !strings.Contains(parent, ".") {
-			return nil, nil
-		}
-		if host, err = s.hosts.GetByDomain(ctx, "*."+parent); err != nil || host != nil {
-			return host, err
-		}
-		rest = parent
-	}
-}
-
 // evaluateBlocks goes through the settings that stop an address whatever it
 // asks for, with the exceptions the config template gives them. What depends
 // on the request itself (WAF, bots, exploits, paths, rate) is only in the logs.
 func evaluateBlocks(d nginx.ProxyHostConfigData, addr netip.Addr, country string, match *repository.FilterMatch) (trusted, domainEntries bool, checks []model.BlockCheck) {
 	checks = []model.BlockCheck{}
+	if country == "" {
+		country = geoUnknown
+	}
 	add := func(c model.BlockCheck) { checks = append(checks, c) }
 
 	if !d.Host.Enabled {
 		add(model.BlockCheck{Kind: "host_disabled", Verdict: model.BlockVerdictBlocks})
 	}
-	if d.Maintenance != nil && d.Maintenance.Enabled {
-		add(model.BlockCheck{Kind: "maintenance", Verdict: model.BlockVerdictBlocks})
-	}
 
 	trusted = firstContaining(d.GlobalTrustedIPs, addr) != ""
 	if trusted {
-		// The access list alone keeps its login for a trusted address.
-		if d.BasicAuth() && !d.AccessList.SatisfyAny {
-			add(loginCheck(d.AccessList))
+		// Only a login is left, unless the access list lets addresses skip it.
+		if c, _ := accessCheck(d, addr, true); c != nil {
+			add(*c)
 		}
 		return trusted, false, checks
+	}
+	if d.Maintenance != nil && d.Maintenance.Enabled {
+		add(model.BlockCheck{Kind: "maintenance", Verdict: model.BlockVerdictBlocks})
 	}
 
 	for _, ban := range d.BannedIPs {
@@ -223,7 +240,7 @@ func evaluateBlocks(d nginx.ProxyHostConfigData, addr netip.Addr, country string
 	if g := d.GeoRestriction; g != nil {
 		priority = firstContaining(g.AllowedIPs, addr) != ""
 		domainEntries = len(g.AllowedDNS) > 0
-		if g.Enabled && !priority && geoStops(g, addr, country) {
+		if g.Enabled && !priority && geoStops(g, country) {
 			verdict := model.BlockVerdictBlocks
 			if g.ChallengeMode {
 				verdict = model.BlockVerdictChallenges
@@ -238,7 +255,7 @@ func evaluateBlocks(d nginx.ProxyHostConfigData, addr netip.Addr, country string
 		}
 		add(model.BlockCheck{Kind: kind, Verdict: verdict, Matched: cidr})
 	}
-	if c, byDomain := accessListCheck(d, addr); c != nil || byDomain {
+	if c, byDomain := accessCheck(d, addr, false); c != nil || byDomain {
 		domainEntries = domainEntries || byDomain
 		if c != nil {
 			add(*c)
@@ -247,51 +264,56 @@ func evaluateBlocks(d nginx.ProxyHostConfigData, addr netip.Addr, country string
 	return trusted, domainEntries || len(d.TrustedHostnames) > 0, checks
 }
 
-func loginCheck(list *model.AccessList) model.BlockCheck {
-	return model.BlockCheck{Kind: "access_denied", Verdict: model.BlockVerdictLogin, SourceID: list.ID, SourceName: list.Name}
-}
-
-// accessListCheck applies nginx's order: the first rule that matches, and
-// "deny all" after the last one. byDomain says the list has domains, which
-// come after the address rules and may let the address in.
-func accessListCheck(d nginx.ProxyHostConfigData, addr netip.Addr) (check *model.BlockCheck, byDomain bool) {
+// accessCheck applies the access list and the host's login. nginx takes the
+// first rule that matches, and "deny all" after the last one; with "satisfy
+// any" an allowed address skips the login, and one that is not allowed gets the
+// login instead of a 403. byDomain says the list has domains, which come after
+// the address rules and may let the address in.
+func accessCheck(d nginx.ProxyHostConfigData, addr netip.Addr, trusted bool) (check *model.BlockCheck, byDomain bool) {
 	list := d.AccessList
-	if list == nil || (len(list.Items) == 0 && !d.BasicAuth()) {
-		return nil, false
-	}
-	denied, matched, decided := len(list.Items) > 0, "", false
-	for _, item := range list.Items {
-		if item.Hostname != "" {
-			byDomain = true
-			continue
-		}
-		if !decided && (item.Address == "all" || firstContaining([]string{item.Address}, addr) != "") {
-			decided, denied, matched = true, item.Directive != "allow", item.Address
+	denied, matched, decided := list != nil && len(list.Items) > 0 && !trusted, "", trusted
+	if list != nil {
+		for _, item := range list.Items {
+			if item.Hostname != "" {
+				byDomain = true
+				continue
+			}
+			if !decided && (item.Address == "all" || firstContaining([]string{item.Address}, addr) != "") {
+				decided, denied, matched = true, item.Directive != "allow", item.Address
+			}
 		}
 	}
 	byDomain = byDomain && !decided
-	switch {
-	case denied && d.BasicAuth() && list.SatisfyAny:
-		c := loginCheck(list)
-		return &c, byDomain
-	case denied:
+
+	anyOf := list != nil && list.SatisfyAny && !d.ChallengeGate()
+	if denied && !(anyOf && d.AccessPhaseAuth()) {
 		return &model.BlockCheck{Kind: "access_denied", Verdict: model.BlockVerdictBlocks, SourceID: list.ID, SourceName: list.Name, Matched: matched}, byDomain
-	case d.BasicAuth() && (!list.SatisfyAny || len(list.Items) == 0):
-		c := loginCheck(list)
-		return &c, byDomain
 	}
-	return nil, byDomain
+	allowedByList := list != nil && !denied && (len(list.Items) > 0 || trusted && d.BasicAuth())
+	if !d.AccessPhaseAuth() || anyOf && allowedByList {
+		return nil, byDomain
+	}
+	if d.BasicAuth() {
+		return &model.BlockCheck{Kind: "access_denied", Verdict: model.BlockVerdictLogin, SourceID: list.ID, SourceName: list.Name}, byDomain
+	}
+	c := &model.BlockCheck{Kind: "login", Verdict: model.BlockVerdictLogin} // in Advanced Config
+	if d.AuthProvider != nil {
+		c.SourceID, c.SourceName = d.AuthProvider.ID, d.AuthProvider.Name
+	}
+	return c, byDomain
 }
 
-// geoStops mirrors the template's test on the country code, "--" being an
-// address the database does not know, such as a private one.
-func geoStops(g *model.GeoRestriction, addr netip.Addr, country string) bool {
-	private := addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast()
-	if private || country == "" || country == "--" {
-		return !g.AllowPrivateIPs && g.Mode == "whitelist" && private
+// geoUnknown is the country code nginx has for an address that is not in the
+// GeoIP database, such as a private one, and for all of them without one.
+const geoUnknown = "--"
+
+// geoStops mirrors the template's test on the country code. "Allow private
+// IPs" lets in every address without a country.
+func geoStops(g *model.GeoRestriction, country string) bool {
+	if country == geoUnknown {
+		return g.Mode == "whitelist" && !g.AllowPrivateIPs
 	}
-	listed := slices.Contains(g.Countries, country)
-	return listed != (g.Mode == "whitelist")
+	return slices.Contains(g.Countries, country) != (g.Mode == "whitelist")
 }
 
 // firstContaining returns the first address or range that covers addr, "" when none does.

@@ -18018,7 +18018,7 @@ components:
             properties:
               kind:
                 type: string
-                enum: [banned_ip, filter_subscription, geo_block, cloud_provider_block, cloud_provider_challenge, access_denied, maintenance, host_disabled]
+                enum: [banned_ip, filter_subscription, geo_block, cloud_provider_block, cloud_provider_challenge, access_denied, login, maintenance, host_disabled]
               verdict: { type: string, enum: [blocks, challenges, login] }
               ban_id: { type: string }
               ban_global: { type: boolean }
@@ -18035,7 +18035,11 @@ components:
             properties:
               kind:
                 type: string
-                description: waf, unrecorded (a 403 without a recorded reason) or a block_reason of the logs
+                description: >-
+                  waf, unrecorded (a 403 without a recorded reason),
+                  filter_subscription_ua (a subscribed User-Agent list, named in
+                  rule_message, with its entry in target) or a block_reason of
+                  the logs
               rule_id: { type: integer }
               rule_message: { type: string }
               target:

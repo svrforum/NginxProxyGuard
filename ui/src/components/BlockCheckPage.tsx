@@ -42,11 +42,12 @@ const REASON_KEYS: Record<string, string> = {
   cloud_provider_block: 'cloudBlock',
   access_denied: 'accessDenied',
   filter_subscription: 'filterSubscription',
+  filter_subscription_ua: 'filterSubscription',
   unrecorded: 'unrecorded',
 };
 
 /** Blocked for what was asked, so the same request is blocked again from any address. */
-const BY_REQUEST = new Set(['waf', 'unrecorded', 'bot_filter', 'exploit_block', 'uri_block', 'rate_limit']);
+const BY_REQUEST = new Set(['waf', 'unrecorded', 'filter_subscription_ua', 'bot_filter', 'exploit_block', 'uri_block', 'rate_limit']);
 
 /** Where the setting behind a reason is changed. */
 function settingPath(kind: string, host: string): string | null {
@@ -55,6 +56,7 @@ function settingPath(kind: string, host: string): string | null {
       return '/settings/filter-subscriptions';
     case 'access_denied':
       return '/access/lists';
+    case 'login':
     case 'geo_block':
     case 'cloud_provider_block':
     case 'cloud_provider_challenge':
@@ -69,7 +71,7 @@ function settingPath(kind: string, host: string): string | null {
 function logPath(record: BlockRecord, host: string, ip: string): string {
   const params = new URLSearchParams({ host, client_ip: ip });
   if (record.kind === 'waf') return `/logs/waf-events?${params}`;
-  if (record.kind !== 'unrecorded') params.set('block_reason', record.kind);
+  if (record.kind !== 'unrecorded') params.set('block_reason', record.kind.replace(/_ua$/, ''));
   return `/logs/access?${params}`;
 }
 
@@ -240,7 +242,7 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
   const hasWAF = data.recent.some((r) => r.kind === 'waf');
   const recent = data.recent.filter((r) => !(hasWAF && r.kind === 'unrecorded'));
   // No setting stops the address, but what it asked for was blocked, or a block was undone since.
-  const outcome = verdict !== 'passes' || data.trusted || recent.length === 0 ? verdict : recent.some((r) => BY_REQUEST.has(r.kind) && !r.excepted) ? 'request' : 'undone';
+  const outcome = verdict !== 'passes' || recent.length === 0 ? verdict : recent.some((r) => BY_REQUEST.has(r.kind) && !r.excepted) ? 'request' : 'undone';
   const reason = (kind: string) => (REASON_KEYS[kind] ? t(`logs:reasons.${REASON_KEYS[kind]}`) : t(`blockCheck.kinds.${kind}`, { defaultValue: kind }));
 
   return (
@@ -251,7 +253,8 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
         <Notice tone={outcome === 'blocks' ? 'danger' : outcome === 'passes' || outcome === 'undone' ? 'success' : 'warning'} role="status">
           <p className="font-semibold">{t(`blockCheck.verdict.${outcome}`)}</p>
           <p className="mt-0.5 text-caption">
-            {data.trusted ? t('blockCheck.trusted') : t(outcome === 'passes' && data.logs_hidden ? 'blockCheck.logsHidden' : `blockCheck.verdictHint.${outcome}`)}
+            {data.trusted && `${t('blockCheck.trusted')} `}
+            {(!data.trusted || outcome === 'request' || outcome === 'login') && t(outcome === 'passes' && data.logs_hidden ? 'blockCheck.logsHidden' : `blockCheck.verdictHint.${outcome}`)}
             {data.domain_entries && ` ${t('blockCheck.domainEntries')}`}
           </p>
         </Notice>
@@ -281,7 +284,11 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
                     <span className="tabular-nums">{t('blockCheck.times', { count: r.count })}</span>
                     {r.excepted && <Badge tone="success">{t('blockCheck.excepted')}</Badge>}
                   </p>
-                  {r.rule_message && <p className="mt-1 text-sm text-fg-muted">{r.rule_message}</p>}
+                  {r.kind === 'filter_subscription_ua' ? (
+                    <p className="mt-1 text-sm break-words text-fg-muted">{t('blockCheck.detail.userAgent', { name: r.rule_message, entry: r.target })}</p>
+                  ) : (
+                    r.rule_message && <p className="mt-1 text-sm text-fg-muted">{r.rule_message}</p>
+                  )}
                   <p className="mt-1 text-caption text-fg-subtle">
                     {t('blockCheck.last', { time: formatDateTime(r.last_seen, { ...DATE, ...HOUR_MINUTE }, i18n.language) })}
                     {r.last_uri && <span className="font-mono break-all"> · {r.last_uri}</span>}
@@ -342,10 +349,13 @@ function CheckRow({ check, host, ip, label, country }: { check: BlockCheck; host
       case 'filter_subscription':
         return t('blockCheck.detail.subscription', { name: check.source_name, entry: check.matched });
       case 'geo_block':
+        if (check.matched === '--') return t('blockCheck.detail.geoUnknown');
         return t(check.mode === 'whitelist' ? 'blockCheck.detail.geoNotAllowed' : 'blockCheck.detail.geoBlocked', { country: country || check.matched });
       case 'cloud_provider_block':
       case 'cloud_provider_challenge':
         return t('blockCheck.detail.cloud', { range: check.matched });
+      case 'login':
+        return check.source_name ? t('blockCheck.detail.provider', { name: check.source_name }) : t('blockCheck.detail.ownLogin');
       case 'access_denied':
         if (!check.source_name) return t(check.verdict === 'login' ? 'blockCheck.detail.loginHidden' : 'blockCheck.detail.listHidden');
         if (check.verdict === 'login') return t('blockCheck.detail.login', { name: check.source_name });

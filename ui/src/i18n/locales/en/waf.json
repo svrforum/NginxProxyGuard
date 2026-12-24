@@ -736,7 +736,7 @@
     "verdict": {
       "blocks": "This address is blocked right now",
       "challenges": "This address gets a CAPTCHA right now",
-      "login": "This address is asked for a username and password",
+      "login": "This address has to log in",
       "passes": "No setting blocks this address",
       "request": "The request was blocked, not the address",
       "undone": "It gets in now"
@@ -744,12 +744,12 @@
     "verdictHint": {
       "blocks": "Every setting below has to be undone before it gets in.",
       "challenges": "The visitor gets in after completing it.",
-      "login": "An account of the access list gets in.",
+      "login": "A visitor who logs in gets in.",
       "passes": "Nothing was blocked lately either. Check what the backend server answers.",
       "request": "The same request will be blocked again. See below which rule it was.",
       "undone": "The setting that blocked it has been undone; only the past records are left below."
     },
-    "trusted": "It is a global trusted IP, so the blocking rules do not apply.",
+    "trusted": "It is a global trusted IP, so address, country and WAF blocks do not apply.",
     "domainEntries": "Domain (DDNS) entries are not looked up here: if the address belongs to one of them, it may get in.",
     "nowTitle": "Settings that stop it now",
     "subject": "{{ip}} · {{country}}",
@@ -768,7 +768,8 @@
     },
     "kinds": {
       "host_disabled": "Host off",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "login": "Login"
     },
     "detail": {
       "banGlobal": "Banned on every host",
@@ -785,7 +786,11 @@
       "host_disabled": "The host is switched off.",
       "maintenance": "The host is showing its maintenance page.",
       "listHidden": "Not an address the host's access list allows.",
-      "loginHidden": "The host's access list asks for an account."
+      "loginHidden": "The host's access list asks for an account.",
+      "geoUnknown": "Its country is not known, and only listed countries are allowed.",
+      "userAgent": "Its User-Agent matches \"{{entry}}\" in the subscribed list \"{{name}}\".",
+      "provider": "The auth provider \"{{name}}\" asks for a login.",
+      "ownLogin": "The login set in the host's Advanced Config is asked for."
     },
     "logsHidden": "Your role may not read logs, so blocked requests are not shown. It may have been blocked for what it asked for.",
     "except": "Allow it",

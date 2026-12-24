@@ -12,7 +12,7 @@ const (
 // BlockCheck is one setting that stops an address at a host. The fields after
 // Verdict say what matched; which are set depends on Kind.
 type BlockCheck struct {
-	Kind    string `json:"kind"` // a block_reason of the logs, or host_disabled / maintenance
+	Kind    string `json:"kind"` // a block_reason of the logs, or host_disabled / maintenance / login
 	Verdict string `json:"verdict"`
 
 	BanID     string     `json:"ban_id,omitempty"`
@@ -28,7 +28,9 @@ type BlockCheck struct {
 
 // BlockRecord is what was really blocked for an address at a host lately.
 type BlockRecord struct {
-	Kind        string    `json:"kind"` // waf, unrecorded, or a block_reason
+	// waf, unrecorded, filter_subscription_ua (RuleMessage names the list,
+	// Target the entry), or a block_reason.
+	Kind        string    `json:"kind"`
 	RuleID      int64     `json:"rule_id,omitempty"`
 	RuleMessage string    `json:"rule_message,omitempty"`
 	// Target is where the WAF rule found it, such as ARGS:content.
@@ -40,6 +42,8 @@ type BlockRecord struct {
 	LastURI     string    `json:"last_uri"` // without the query string
 	// The latest log row, to open its detail.
 	LogID        string    `json:"log_id"`
+	// UserAgent of the latest request, for finding the entry of a list.
+	UserAgent string `json:"-"`
 	LogCreatedAt time.Time `json:"log_created_at"`
 }
 

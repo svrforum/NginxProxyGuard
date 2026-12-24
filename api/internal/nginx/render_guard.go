@@ -363,3 +363,18 @@ func warnSkippedOnce(key, format string, args ...any) {
 	}
 	log.Printf(format, args...)
 }
+
+// Renderable returns the data as the template writes it: without the entries
+// nginx could not load, and with the challenge turned into a block where it
+// cannot run. The block check judges from it too.
+func (d ProxyHostConfigData) Renderable() ProxyHostConfigData {
+	// Geo restriction entries are written into if conditions and a geo block
+	// as they are, and rows saved before the API checked them can hold anything.
+	d.GeoRestriction = renderableGeo(d.Host.ID, d.GeoRestriction)
+	d.GeoRestriction = geoWithOwnAuthRequest(d.Host, d.GeoRestriction, d.AuthProvider != nil || d.BasicAuth())
+	// So are ban addresses and URI block exception IPs, into geo blocks. The
+	// API checks both, but a restore did not.
+	d.BannedIPs = renderableBans(d.BannedIPs)
+	d.URIBlock = renderableURIBlock(d.Host.ID, d.URIBlock)
+	return d
+}
