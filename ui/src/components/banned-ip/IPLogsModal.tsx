@@ -130,7 +130,7 @@ export function IPLogsModal({ ipAddress, ban, hostName, onClose }: { ipAddress: 
                 <li key={log.id} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge>{log.log_type === 'modsec' ? 'WAF' : log.log_type?.toUpperCase()}</Badge>
+                      <Badge>{log.log_type === 'modsec' ? 'WAF' : t(log.log_type === 'error' ? 'bannedIp.logs.typeError' : 'bannedIp.logs.typeAccess')}</Badge>
                       {log.status_code && (
                         <Badge tone={statusTone(log.status_code)} className="tabular-nums">
                           {log.status_code}

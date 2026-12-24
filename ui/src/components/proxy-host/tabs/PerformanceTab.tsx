@@ -106,7 +106,7 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
                 <li>{formData.cache_static_only
                   ? t('form.performance.cache.infoStaticOnly')
                   : t('form.performance.cache.infoAll')}</li>
-                <li>{t('form.performance.cache.infoTTL')} {formData.cache_ttl || '7d'}</li>
+                <li>{t('form.performance.cache.infoTTL')} {t(`form.performance.cache.ttl${formData.cache_ttl || '7d'}`, { defaultValue: formData.cache_ttl })}</li>
                 <li>{t('form.performance.cache.infoHeader')}</li>
               </ul>
             </div>

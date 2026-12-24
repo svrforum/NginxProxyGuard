@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { ApiError } from '../../../api/client'
 import { getUpstream, updateUpstream, deleteUpstream } from '../../../api/security'
 import type { CreateUpstreamRequest } from '../../../types/security'
 import { createPortal } from 'react-dom'
@@ -79,7 +80,9 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
       setTimeout(() => setFeedback(null), 3000)
     },
     onError: (err: Error) => {
-      setFeedback({ type: 'error', message: `${t('upstream.saveError')}: ${err.message}` })
+      // nginx's own reason, when it refused the backends.
+      const reason = err instanceof ApiError && err.details ? err.details : err.message
+      setFeedback({ type: 'error', message: `${t('upstream.saveError')}: ${reason}` })
     },
   })
 

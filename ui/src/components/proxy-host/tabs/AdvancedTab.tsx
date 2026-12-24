@@ -43,7 +43,7 @@ export function AdvancedTabContent({ formData, setFormData, hostId, isStream }: 
             rows={10}
             spellCheck={false}
             className="font-mono"
-            placeholder={t('form.advanced.config.placeholder')}
+            placeholder={t(isStream ? 'form.advanced.config.placeholderStream' : 'form.advanced.config.placeholder')}
           />
         </Field>
       </Section>

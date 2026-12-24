@@ -351,7 +351,10 @@
         "title": "URI 경로 차단"
       },
       "matchAny": "하나만 맞으면 허용",
-      "matchAll": "모두 맞아야 허용"
+      "matchAll": "모두 맞아야 허용",
+      "cloudProviders": {
+        "ranges": "IP 대역 {{count}}개"
+      }
     },
     "protection": {
       "title": "보호 설정",
@@ -462,7 +465,8 @@
       "config": {
         "title": "사용자 정의 Nginx 설정",
         "description": "지시자는 location / { ... } 블록 안에 배치됩니다. location 지시자가 포함되면 server { ... } 블록에 배치됩니다.",
-        "placeholder": "# location / 블록에 삽입됩니다\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n"
+        "placeholder": "# location / 블록에 삽입됩니다\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n",
+        "placeholderStream": "# server 블록에 들어갑니다\nproxy_socket_keepalive on;"
       },
       "maintenance": {
         "title": "점검 모드",

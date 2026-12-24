@@ -196,7 +196,7 @@ export function CloudProviderFields({
                             {provider.name}
                           </span>
                           <span className="block text-micro font-normal text-fg-subtle tabular-nums">
-                            {provider.ip_count.toLocaleString()} IPs
+                            {t('form.security.cloudProviders.ranges', { count: provider.ip_count })}
                           </span>
                         </span>
                       }

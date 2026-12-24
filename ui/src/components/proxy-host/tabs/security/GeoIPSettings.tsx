@@ -78,7 +78,7 @@ export function GeoIPSettings({
           {geoData.countries.length > 0 && (
             <p>
               <Badge>
-                {geoData.mode === 'whitelist' ? t('form.security.geoip.modeAllow') : t('form.security.geoip.modeBlock')} {geoData.countries.length}
+                {t(geoData.mode === 'whitelist' ? 'form.globalDefault.geoAllow' : 'form.globalDefault.geoBlock', { count: geoData.countries.length })}
               </Badge>
             </p>
           )}

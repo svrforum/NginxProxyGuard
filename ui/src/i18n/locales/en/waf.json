@@ -166,7 +166,8 @@
       "permanent": "Permanent Ban"
     },
     "messages": {
-      "saveFailed": "Failed to ban IP."
+      "saveFailed": "Failed to ban IP.",
+      "unbanFailed": "Could not unban."
     },
     "logs": {
       "title": "Activity Logs",
@@ -179,7 +180,9 @@
       "fetchError": "Failed to fetch logs.",
       "close": "Close",
       "host": "Host:",
-      "checkBlocks": "See everything that blocks this IP"
+      "checkBlocks": "See everything that blocks this IP",
+      "typeAccess": "Access",
+      "typeError": "Error"
     },
     "history": {
       "stats": {
@@ -300,7 +303,9 @@
     "scopedExclusionsHint": "The rule is skipped only within these scopes. It keeps applying to every other request.",
     "removeScope": "Remove",
     "enableRuleTitle": "Turn rule {{id}} back on?",
-    "confirmDropScopes": "This rule has {{count}} partial exclusion(s). Re-enabling it removes them too. Continue?"
+    "confirmDropScopes": "This rule has {{count}} partial exclusion(s). Re-enabling it removes them too. Continue?",
+    "scopePath": "Path",
+    "scopeParam": "Argument"
   },
   "disableModal": {
     "title": "Disable Rule",

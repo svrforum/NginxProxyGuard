@@ -40,6 +40,10 @@ type AutoHTTPS struct {
 	seen sync.Map // name -> publishedName
 	// waiting holds the certificates that wait for their names to appear in DNS.
 	waiting sync.Map // certificate id -> struct{}
+	// ordered holds the certificates a host is without so far. One that has been
+	// issued stays on its way until nginx serves it (Served): the site is said
+	// to open over HTTPS only once it does.
+	ordered sync.Map // certificate id -> struct{}
 }
 
 type publishedName struct {
@@ -377,6 +381,9 @@ func (a *AutoHTTPS) Enable(ctx context.Context, id, dnsProviderID string, mayOrd
 				return nil, err
 			}
 		}
+		if current.IssuedAt == nil {
+			a.ordered.Store(current.ID, struct{}{})
+		}
 		return host, a.certs.Renew(ctx, current.ID)
 	}
 
@@ -434,9 +441,14 @@ func (a *AutoHTTPS) obtain(ctx context.Context, host *model.ProxyHost, cert *mod
 		if cert.Provider == model.CertProviderLetsEncrypt && cert.DNSProviderID == nil {
 			a.awaitDNS(ctx, cert)
 		}
+		a.ordered.Store(cert.ID, struct{}{})
 		a.certs.Start(cert, 0)
 	}()
 }
+
+// Served is called when nginx has been given a certificate, or refused it: the
+// host's config state says which.
+func (a *AutoHTTPS) Served(certificateID string) { a.ordered.Delete(certificateID) }
 
 const (
 	dnsWait  = 10 * time.Minute
@@ -535,7 +547,10 @@ func (a *AutoHTTPS) Describe(ctx context.Context, hosts ...*model.ProxyHost) {
 		}
 		h.HTTPS = model.NewHostHTTPS(cert)
 		if h.HTTPS.State == model.HTTPSActive {
-			continue
+			if _, ok := a.ordered.Load(cert.ID); !ok {
+				continue
+			}
+			h.HTTPS = &model.HostHTTPS{State: model.HTTPSWaiting}
 		}
 		unsettled = append(unsettled, h.ID)
 		if cert != nil && h.HTTPS.State == model.HTTPSWaiting {

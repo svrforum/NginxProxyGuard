@@ -308,6 +308,7 @@ func wireServiceCallbacks(svcs *Services, repos *Repositories) {
 			runCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
 			log.Printf("Certificate %s is ready, regenerating nginx configs for affected proxy/redirect hosts", certID)
+			defer svcs.AutoHTTPS.Served(certID)
 			svcs.AutoHTTPS.Arrived(runCtx, certID)
 			if err := svcs.ProxyHost.RegenerateConfigsForCertificate(runCtx, certID); err != nil {
 				log.Printf("Failed to regenerate configs for certificate %s: %v", certID, err)

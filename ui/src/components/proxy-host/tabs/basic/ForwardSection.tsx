@@ -46,7 +46,7 @@ export function ForwardSection({
     <Section
       title={
         <span className="inline-flex items-center">
-          {isStream ? t('form.basic.streamUpstream') : t('form.basic.forwardHost')}
+          {t('form.basic.streamUpstream')}
           <HelpTip contentKey="help.forwardHost" />
         </span>
       }

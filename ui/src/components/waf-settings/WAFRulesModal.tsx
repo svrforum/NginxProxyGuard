@@ -400,7 +400,7 @@ function HostRuleRow({ rule, onToggle, onRemoveScope, isPending, canWrite }: { r
               <li key={ex.id} className="surface flex items-center justify-between gap-3 rounded-control-sm bg-surface px-2.5 py-1.5">
                 <div className="min-w-0">
                   <p className="flex min-w-0 items-center gap-2">
-                    <Badge className="shrink-0 font-mono uppercase">{ex.scope_type}</Badge>
+                    <Badge className="shrink-0">{t(ex.scope_type === 'param' ? 'policyManager.scopeParam' : 'policyManager.scopePath')}</Badge>
                     <span className="font-mono text-caption break-all text-fg">{ex.scope_value}</span>
                   </p>
                   {ex.reason && <p className="mt-0.5 truncate text-caption text-fg-subtle" title={ex.reason}>{ex.reason}</p>}

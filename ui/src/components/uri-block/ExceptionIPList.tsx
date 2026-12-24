@@ -34,7 +34,7 @@ export function ExceptionIPList({ ips, onAdd, onRemove, disabled = false }: Exce
             }
           }}
           aria-label={t('uriBlock.exceptionIPs')}
-          placeholder="192.168.1.100"
+          placeholder="192.168.0.10"
           className="font-mono"
           disabled={disabled}
         />

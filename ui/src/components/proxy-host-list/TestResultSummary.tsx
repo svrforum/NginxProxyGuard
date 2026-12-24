@@ -90,13 +90,13 @@ export function SummaryTab({ result, host }: { result: ProxyHostTestResult; host
         />
         <ResultTile
           label={t('test.statusCode')}
-          value={result.status_code?.toString() || 'N/A'}
+          value={result.status_code?.toString() || '-'}
           status={result.status_code && result.status_code < 400 ? 'good' : 'bad'}
           help={t('test.help.statusCode')}
         />
         <ResultTile
           label={t('test.protocol')}
-          value={result.http?.protocol || 'N/A'}
+          value={result.http?.protocol || '-'}
           status={result.http?.http2_enabled ? 'good' : 'warning'}
           help={t('test.help.protocol')}
         />
@@ -115,8 +115,9 @@ export function SummaryTab({ result, host }: { result: ProxyHostTestResult; host
           <FeatureCheck label="HTTP/2" configured={host.ssl_http2} detected={result.http?.http2_enabled} />
           <FeatureCheck label="HTTP/3 (QUIC)" configured={host.ssl_http3} detected={result.http?.http3_enabled} />
           <FeatureCheck label={t('test.tabs.cache')} configured={host.cache_enabled} detected={!!result.cache?.cache_status} />
-          <FeatureCheck label="HSTS" configured={true} detected={result.security?.hsts} />
-          <FeatureCheck label="X-Frame-Options" configured={true} detected={!!result.security?.x_frame_options} />
+          {/* Sent by the host or by nginx for all sites; the test cannot tell whether they were asked for. */}
+          <FeatureCheck label="HSTS" detected={result.security?.hsts} />
+          <FeatureCheck label="X-Frame-Options" detected={!!result.security?.x_frame_options} />
         </div>
       </Section>
 

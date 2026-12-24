@@ -352,7 +352,10 @@
         "title": "URI Path Blocking"
       },
       "matchAny": "one match is enough",
-      "matchAll": "all must match"
+      "matchAll": "all must match",
+      "cloudProviders": {
+        "ranges": "{{count}} IP ranges"
+      }
     },
     "protection": {
       "title": "Protection Settings",
@@ -463,7 +466,8 @@
       "config": {
         "title": "Custom Nginx Configuration",
         "description": "Directives are placed inside the location / { ... } block. If a location directive is included, the config is placed in the server { ... } block instead.",
-        "placeholder": "# Directives go inside location / block\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n"
+        "placeholder": "# Directives go inside location / block\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n",
+        "placeholderStream": "# Goes into the server block\nproxy_socket_keepalive on;"
       },
       "maintenance": {
         "title": "Maintenance mode",

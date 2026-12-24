@@ -38,7 +38,9 @@ export function TestResultModal({
   onClose,
   onRetest,
 }: TestResultModalProps) {
-  const { t } = useTranslation(['proxyHost', 'common']);
+  const { t } = useTranslation(['proxyHost', 'common', 'ddns']);
+  const ddnsState = (state?: string) =>
+    state === 'ok' ? t('ddns:statusOk') : state === 'error' ? t('ddns:statusError') : state || '-';
   const titleId = useId();
   const tabsId = useId();
   const [activeTab, setActiveTab] = useState<TabId>('summary');
@@ -132,7 +134,7 @@ export function TestResultModal({
                   <div>
                     {t('test.ddns.lastSync')}:{' '}
                     {result.ddns.last_synced_at
-                      ? `${formatDateTime(result.ddns.last_synced_at)} · ${result.ddns.last_ip || '-'} · ${result.ddns.last_status || '-'}`
+                      ? `${formatDateTime(result.ddns.last_synced_at)} · ${result.ddns.last_ip || '-'} · ${ddnsState(result.ddns.last_status)}`
                       : t('test.ddns.never')}
                   </div>
                 </div>

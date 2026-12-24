@@ -166,7 +166,8 @@
       "permanent": "영구 차단"
     },
     "messages": {
-      "saveFailed": "차단에 실패했습니다."
+      "saveFailed": "차단에 실패했습니다.",
+      "unbanFailed": "차단을 해제하지 못했습니다."
     },
     "logs": {
       "title": "활동 로그",
@@ -179,7 +180,9 @@
       "fetchError": "로그를 불러오는데 실패했습니다.",
       "close": "닫기",
       "host": "호스트:",
-      "checkBlocks": "이 IP를 막는 설정 모두 보기"
+      "checkBlocks": "이 IP를 막는 설정 모두 보기",
+      "typeAccess": "접근",
+      "typeError": "오류"
     },
     "history": {
       "stats": {
@@ -299,7 +302,9 @@
     "scopedExclusionsHint": "아래 범위에서만 규칙이 적용되지 않습니다. 그 밖의 요청에는 규칙이 계속 적용됩니다.",
     "removeScope": "제외 해제",
     "enableRuleTitle": "{{id}} 규칙을 다시 켤까요?",
-    "confirmDropScopes": "이 규칙에는 부분 제외가 {{count}}개 있습니다. 규칙을 다시 켜면 부분 제외도 모두 삭제됩니다. 계속할까요?"
+    "confirmDropScopes": "이 규칙에는 부분 제외가 {{count}}개 있습니다. 규칙을 다시 켜면 부분 제외도 모두 삭제됩니다. 계속할까요?",
+    "scopePath": "경로",
+    "scopeParam": "인자"
   },
   "disableModal": {
     "title": "규칙 비활성화",
