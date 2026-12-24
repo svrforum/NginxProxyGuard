@@ -159,6 +159,8 @@
   "attention": {
     "title": "지금 볼 것",
     "open": "열기",
+    "more": "{{count}}개 더 보기",
+    "less": "접기",
     "clear": "이상 없음. 확인한 것: {{checked}}.",
     "since": "{{time}}부터",
     "expired": "만료됨",

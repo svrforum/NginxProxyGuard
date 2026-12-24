@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAttention } from '../../api/host-monitor';
@@ -10,6 +10,8 @@ import { formatNumber } from './format';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
+/** Rows of one kind before the rest folds: one dead server can stand behind twenty sites. */
+const FOLD_AFTER = 5;
 
 interface Row {
   key: string;
@@ -29,6 +31,7 @@ interface Row {
 export default function AttentionCard() {
   const { t, i18n } = useTranslation(['dashboard', 'common']);
   const { can } = usePermissions();
+  const [unfolded, setUnfolded] = useState(false);
   const { data, dataUpdatedAt, isError, refetch } = useQuery({ queryKey: ['attention'], queryFn: getAttention, refetchInterval: 60_000, retry: 1 });
   if (!data) {
     return isError ? (
@@ -43,11 +46,13 @@ export default function AttentionCard() {
   }
 
   const when = (value: string) => formatDateTime(value, { ...DATE, ...HOUR_MINUTE }, i18n.language);
+  const shown = unfolded ? Infinity : FOLD_AFTER;
+  const folded = Math.max(0, data.down_hosts.length - shown) + Math.max(0, data.certificates.length - shown);
   const rows: Row[] = [
     ...(data.proxy_down
       ? [{ key: 'proxy', tone: 'danger' as const, kind: t('attention.kinds.down'), title: t('attention.proxyDown'), detail: `${t('attention.reasons.proxy_stopped')} · ${t('attention.since', { time: when(data.proxy_down) })}`, to: '/logs/system' }]
       : []),
-    ...data.down_hosts.map((h): Row => ({
+    ...data.down_hosts.slice(0, shown).map((h): Row => ({
       key: `host-${h.proxy_host_id}`,
       tone: 'danger',
       kind: t('attention.kinds.down'),
@@ -58,7 +63,7 @@ export default function AttentionCard() {
     ...(data.backup_failed
       ? [{ key: 'backup', tone: 'danger' as const, kind: t('attention.kinds.backup'), title: t('attention.backupFailed'), detail: when(data.backup_failed), to: '/settings/backups' }]
       : []),
-    ...data.certificates.map((c): Row => {
+    ...data.certificates.slice(0, shown).map((c): Row => {
       const days = c.expires_at ? Math.ceil((new Date(c.expires_at).getTime() - dataUpdatedAt) / DAY_MS) : undefined;
       const expiry = days === undefined ? '' : days <= 0 ? t('attention.expired') : t('attention.expiresIn', { count: days });
       return {
@@ -115,6 +120,11 @@ export default function AttentionCard() {
           </li>
         ))}
       </ul>
+      {(folded > 0 || unfolded) && (
+        <Button variant="ghost" size="sm" aria-expanded={unfolded} onClick={() => setUnfolded((v) => !v)} className="mt-1 self-start">
+          {unfolded ? t('attention.less') : t('attention.more', { count: folded })}
+        </Button>
+      )}
     </Section>
   );
 }

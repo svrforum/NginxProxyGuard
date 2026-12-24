@@ -165,6 +165,8 @@
   "attention": {
     "title": "Needs attention",
     "open": "Open",
+    "more": "Show {{count}} more",
+    "less": "Show less",
     "clear": "All clear. Checked: {{checked}}.",
     "since": "since {{time}}",
     "expired": "expired",
