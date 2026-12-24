@@ -83,12 +83,12 @@ func (h *ProxyHostHandler) Create(c echo.Context) error {
 			})
 		}
 	}
+	if (proxyType == model.ProxyTypeStream || req.ForwardPort != 0) && !ValidatePort(req.ForwardPort) {
+		return c.JSON(http.StatusBadRequest, map[string]string{
+			"error": "forward_port must be between 1 and 65535",
+		})
+	}
 	if proxyType == model.ProxyTypeStream {
-		if !ValidatePort(req.ForwardPort) {
-			return c.JSON(http.StatusBadRequest, map[string]string{
-				"error": "forward_port must be between 1 and 65535",
-			})
-		}
 		if !ValidatePort(req.StreamListenPort) {
 			return c.JSON(http.StatusBadRequest, map[string]string{
 				"error": "stream_listen_port must be between 1 and 65535",

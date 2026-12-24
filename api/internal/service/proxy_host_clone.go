@@ -310,11 +310,6 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 		}
 		return nil, fmt.Errorf("failed to clone related configurations: %w", err)
 	}
-	if s.hostAlerts != nil {
-		if err := s.hostAlerts.CopyAlerts(ctx, sourceID, newHost.ID); err != nil {
-			log.Printf("[Clone] Failed to copy the outage alert switch: %v", err)
-		}
-	}
 	// The copied lists' domain names (#320) get the new host's scopes before
 	// its config is written.
 	s.syncClonedDNSNames(ctx, newHost.ID)
@@ -345,13 +340,6 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 
 	// Return fresh host data
 	return s.GetByID(ctx, newHost.ID)
-}
-
-// SetHostAlerts wires the store of the outage alert switch, for Clone.
-func (s *ProxyHostService) SetHostAlerts(store interface {
-	CopyAlerts(ctx context.Context, sourceID, targetID string) error
-}) {
-	s.hostAlerts = store
 }
 
 // SetDNSEntries wires the DNS entry service (#320): a clone hands the
@@ -622,6 +610,24 @@ func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, ta
 				log.Printf("[Clone] Failed to clone URI block: %v", err)
 			}
 		}
+	}
+
+	// Clone cloud provider blocking. It shares the geo row, but not its request.
+	if s.cloudProviderRepo != nil {
+		cloud, err := s.cloudProviderRepo.GetCloudProviderBlockingSettings(ctx, sourceID)
+		if err != nil {
+			log.Printf("[Clone] Failed to get cloud provider blocking: %v", err)
+		} else if cloud != nil && (len(cloud.BlockedProviders) > 0 || cloud.CloudDisableGlobal) {
+			if err := s.cloudProviderRepo.SetCloudProviderBlockingSettings(ctx, targetID, cloud); err != nil {
+				log.Printf("[Clone] Failed to clone cloud provider blocking: %v", err)
+			}
+		}
+	}
+
+	// Exploit rule exceptions, block lists left out for the host, log
+	// collection rules, its own CAPTCHA keys and the outage alert switch.
+	if err := s.repo.CopyOwnRows(ctx, sourceID, targetID); err != nil {
+		log.Printf("[Clone] Failed to clone the host's remaining settings: %v", err)
 	}
 
 	// Clone WAF Rule Exclusions

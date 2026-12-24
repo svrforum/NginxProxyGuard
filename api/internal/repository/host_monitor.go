@@ -194,16 +194,6 @@ func (r *HostMonitorRepository) BlockCounts(ctx context.Context) (lastHour, usua
 	return lastHour, before / hours, true, nil
 }
 
-// CopyAlerts gives a cloned host the switch of its source: both usually point
-// at the same machine.
-func (r *HostMonitorRepository) CopyAlerts(ctx context.Context, sourceID, targetID string) error {
-	_, err := r.db.ExecContext(ctx, `
-		INSERT INTO proxy_host_monitor (proxy_host_id, alerts)
-		SELECT $2, alerts FROM proxy_host_monitor WHERE proxy_host_id = $1
-		ON CONFLICT (proxy_host_id) DO NOTHING`, sourceID, targetID)
-	return err
-}
-
 // FailedBackup returns when the latest automatic backup failed, nil when it did
 // not or automatic backups are off.
 func (r *HostMonitorRepository) FailedBackup(ctx context.Context) (*time.Time, error) {

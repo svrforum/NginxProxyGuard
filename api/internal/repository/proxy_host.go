@@ -994,3 +994,39 @@ func (r *ProxyHostRepository) ListLegacyZoneRefUses(ctx context.Context) ([]Lega
 	}
 	return uses, rows.Err()
 }
+
+// copyOwnRowsSQL copies what a host has of its own in tables no other part of
+// Clone reads. $1 is the source, $2 the clone.
+var copyOwnRowsSQL = []string{
+	`INSERT INTO host_exploit_rule_exclusions (proxy_host_id, rule_id, uri_pattern, reason, disabled_by)
+	 SELECT $2, rule_id, uri_pattern, reason, disabled_by FROM host_exploit_rule_exclusions WHERE proxy_host_id = $1`,
+	`INSERT INTO filter_subscription_host_exclusions (subscription_id, proxy_host_id)
+	 SELECT subscription_id, $2 FROM filter_subscription_host_exclusions WHERE proxy_host_id = $1
+	 ON CONFLICT DO NOTHING`,
+	`INSERT INTO proxy_host_log_rules (proxy_host_id, skip_all, skip_statuses, skip_methods, skip_paths)
+	 SELECT $2, skip_all, skip_statuses, skip_methods, skip_paths FROM proxy_host_log_rules WHERE proxy_host_id = $1
+	 ON CONFLICT DO NOTHING`,
+	`INSERT INTO challenge_configs (proxy_host_id, enabled, challenge_type, site_key, secret_key, token_validity, min_score, apply_to, page_title, page_message, theme)
+	 SELECT $2, enabled, challenge_type, site_key, secret_key, token_validity, min_score, apply_to, page_title, page_message, theme
+	 FROM challenge_configs WHERE proxy_host_id = $1
+	 ON CONFLICT DO NOTHING`,
+	`INSERT INTO proxy_host_monitor (proxy_host_id, alerts)
+	 SELECT $2, alerts FROM proxy_host_monitor WHERE proxy_host_id = $1
+	 ON CONFLICT DO NOTHING`,
+}
+
+// CopyOwnRows gives a clone the source's rows named in copyOwnRowsSQL, all or
+// none.
+func (r *ProxyHostRepository) CopyOwnRows(ctx context.Context, sourceID, targetID string) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, query := range copyOwnRowsSQL {
+		if _, err := tx.ExecContext(ctx, query, sourceID, targetID); err != nil {
+			return fmt.Errorf("failed to copy the host's own rows: %w", err)
+		}
+	}
+	return tx.Commit()
+}

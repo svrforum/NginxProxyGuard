@@ -273,10 +273,24 @@ func (r *GeoRepository) Update(ctx context.Context, proxyHostID string, req *mod
 	return r.GetByProxyHostID(ctx, proxyHostID)
 }
 
+// Delete removes a host's country rules and priority allow list. The row also
+// holds its cloud provider settings: with any of those it is emptied instead,
+// so that they stay whichever of the two is saved last.
 func (r *GeoRepository) Delete(ctx context.Context, proxyHostID string) error {
-	_, err := r.db.ExecContext(ctx, `DELETE FROM geo_restrictions WHERE proxy_host_id = $1`, proxyHostID)
+	res, err := r.db.ExecContext(ctx, `
+		UPDATE geo_restrictions SET
+			enabled = false, mode = 'blacklist', countries = '{}', allowed_ips = '{}', allowed_hostnames = '{}',
+			challenge_mode = false, allow_private_ips = true, allow_search_bots = false, disable_global = false,
+			updated_at = NOW()
+		WHERE proxy_host_id = $1
+		  AND (cardinality(COALESCE(blocked_cloud_providers, '{}')) > 0 OR COALESCE(cloud_disable_global, false))`, proxyHostID)
 	if err != nil {
 		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		if _, err := r.db.ExecContext(ctx, `DELETE FROM geo_restrictions WHERE proxy_host_id = $1`, proxyHostID); err != nil {
+			return err
+		}
 	}
 	r.invalidateHost(ctx, proxyHostID)
 	return nil

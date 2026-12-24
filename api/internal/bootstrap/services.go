@@ -271,7 +271,6 @@ func wireServiceCallbacks(svcs *Services, repos *Repositories) {
 	svcs.Security.SetSystemSettingsRepo(repos.SystemSettings)
 	// ProxyHost: resolve docker container-name targets to their current IP (#150).
 	svcs.ProxyHost.SetContainerResolver(svcs.DockerStats)
-	svcs.ProxyHost.SetHostAlerts(repos.HostMonitor)
 	// AuthProvider: same resolver for container-backed verify endpoints (#181).
 	svcs.AuthProvider.SetContainerResolver(svcs.DockerStats)
 	// ProxyHost: immediate first DDNS sync after a host opts in (#157 follow-up).
