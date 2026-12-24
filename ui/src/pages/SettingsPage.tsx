@@ -68,11 +68,15 @@ export default function SettingsPage({ subTab }: { subTab: SubTab }) {
           { key: 'geoip' as SubTab, label: t('subTabs.settings.geoip') },
           { key: 'botfilter' as SubTab, label: t('subTabs.settings.botfilter') },
           { key: 'waf-auto-ban' as SubTab, label: t('subTabs.settings.wafAutoBan') },
-          { key: 'filter-subscriptions' as SubTab, label: t('subTabs.settings.filterSubscriptions') },
           { key: 'trusted-proxies' as SubTab, label: t('subTabs.settings.trustedProxies') },
           { key: 'dns-entries' as SubTab, label: t('subTabs.settings.dnsEntries') },
         ]
         : [],
+    },
+    {
+      // Listed under Blocking; its API is the WAF area's.
+      label: t('subTabs.settings.filterSubscriptions'),
+      items: canArea('waf') ? [{ key: 'filter-subscriptions' as SubTab, label: t('subTabs.settings.filterSubscriptions') }] : [],
     },
     {
       label: t('subTabs.settings.groups.access'),

@@ -113,8 +113,8 @@
         "advanced": "Syntax error in custom Nginx config. Check the Advanced tab settings.",
         "waf": "WAF (ModSecurity) configuration error. Disable WAF or review rules in the Security tab.",
         "upstream": "Cannot connect to backend server. Check the forwarding host and port in the Basic tab.",
-        "rateLimit": "Rate limit configuration conflict. Review rate limit settings in the Security tab.",
-        "accessList": "Access control configuration error. Check the access list in the Protection tab.",
+        "rateLimit": "Rate limit configuration conflict. Review rate limit settings in the Protection tab.",
+        "accessList": "Access control configuration error. Check the access list in the Security tab.",
         "general": "Fix the settings and save to re-apply the configuration."
       }
     },

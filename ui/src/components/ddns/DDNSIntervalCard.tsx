@@ -19,7 +19,7 @@ export function DDNSIntervalCard() {
   const descId = useId()
 
   const { data: systemSettings } = useQuery({
-    queryKey: ['system-settings'],
+    queryKey: ['systemSettings'],
     queryFn: getSystemSettings,
     enabled: canRead,
   })
@@ -37,7 +37,7 @@ export function DDNSIntervalCard() {
     onSuccess: () => {
       setIntervalSaved(true)
       setTimeout(() => setIntervalSaved(false), 2000)
-      queryClient.invalidateQueries({ queryKey: ['system-settings'] })
+      queryClient.invalidateQueries({ queryKey: ['systemSettings'] })
     },
   })
 

@@ -27,7 +27,7 @@ export default function TrustedProxySettings() {
   const [result, setResult, clearResult] = useActionResult()
 
   const { data: settings, isLoading, error: loadError, refetch } = useQuery({
-    queryKey: ['system-settings'],
+    queryKey: ['systemSettings'],
     queryFn: getSystemSettings,
   })
 
@@ -52,7 +52,7 @@ export default function TrustedProxySettings() {
     onMutate: clearResult,
     onSuccess: () => {
       setResult({ type: 'success', text: t('trustedProxies.savedApplying') })
-      queryClient.invalidateQueries({ queryKey: ['system-settings'] })
+      queryClient.invalidateQueries({ queryKey: ['systemSettings'] })
     },
     onError: (e: unknown) =>
       setResult({ type: 'error', text: t('trustedProxies.saveFailed', { error: e instanceof Error ? e.message : String(e) }) }),

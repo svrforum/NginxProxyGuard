@@ -11,7 +11,7 @@ import {
   confirmGlobalURIBlockDNS,
   type GlobalURIBlock
 } from '../api/security'
-import { fetchProxyHosts } from '../api/proxy-hosts'
+import { ALL_PROXY_HOSTS_KEY, fetchAllProxyHosts } from './waf-settings/allProxyHosts'
 import { api } from '../api/client'
 import { usePermissions } from '../hooks/usePermissions'
 import { useDiscardGuard } from '../hooks/useDiscardGuard'
@@ -51,7 +51,7 @@ export function URIBlockManager() {
   const queryClient = useQueryClient()
   const newHostTitleId = useId()
   // The global URI block's PUT and its confirm route need waf:write (#320).
-  const { can } = usePermissions()
+  const { can, isLoading: permissionsLoading } = usePermissions()
   const [activeTab, setActiveTab] = useState<'global' | 'rules' | 'history'>('global')
   const [hostFilter, setHostFilter] = useState<string>('all')
 
@@ -100,8 +100,9 @@ export function URIBlockManager() {
 
   // Fetch all proxy hosts for new host selection
   const { data: proxyHostsData } = useQuery({
-    queryKey: ['proxy-hosts-all'],
-    queryFn: () => fetchProxyHosts(1, 1000),
+    queryKey: ALL_PROXY_HOSTS_KEY,
+    queryFn: fetchAllProxyHosts,
+    enabled: !permissionsLoading && can('proxy:read'),
   })
 
   // Fetch URI block history from audit logs
@@ -188,7 +189,7 @@ export function URIBlockManager() {
   const totalHosts = blocks.length
 
   // Get hosts without URI blocks
-  const proxyHosts = proxyHostsData?.data || []
+  const proxyHosts = proxyHostsData ?? []
   const hostsWithBlocks = new Set(blocks.map(b => b.proxy_host_id))
   const hostsWithoutBlocks = proxyHosts.filter((h: ProxyHost) => !hostsWithBlocks.has(h.id))
 

@@ -38,7 +38,6 @@ export function useDnsEntryTunables(
       // Two query keys hold GET /system-settings, and the overview carries the
       // settings in effect.
       queryClient.invalidateQueries({ queryKey: ['systemSettings'] });
-      queryClient.invalidateQueries({ queryKey: ['system-settings'] });
       queryClient.invalidateQueries({ queryKey: ['dns-entries'] });
       setDraft({});
       onMessage({ tone: 'success', text: t('settings.saved') });

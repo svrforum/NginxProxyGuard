@@ -18,10 +18,10 @@ function guideFor(configError: string): { guideKey: string; targetTab: TabType |
     return { guideKey: 'form.configError.guides.upstream', targetTab: 'basic' }
   }
   if (err.includes('limit_req') || err.includes('rate_limit') || err.includes('limit_req_zone')) {
-    return { guideKey: 'form.configError.guides.rateLimit', targetTab: 'security' }
+    return { guideKey: 'form.configError.guides.rateLimit', targetTab: 'protection' }
   }
   if (err.includes('access') || err.includes('deny') || err.includes('allow')) {
-    return { guideKey: 'form.configError.guides.accessList', targetTab: 'protection' }
+    return { guideKey: 'form.configError.guides.accessList', targetTab: 'security' }
   }
   return { guideKey: 'form.configError.guides.general', targetTab: null }
 }

@@ -383,8 +383,8 @@ function CheckRow({ check, host, ip, label, country }: { check: BlockCheck; host
         <Button
           size="sm"
           loading={unban.isPending}
-          disabled={!can('proxy:delete')}
-          title={can('proxy:delete') ? undefined : t('common:noPermission')}
+          disabled={!can('waf:write')}
+          title={can('waf:write') ? undefined : t('common:noPermission')}
           onClick={async () => {
             if (await confirm({ title: t('bannedIp.confirm.unban', { ip }), confirmLabel: t('bannedIp.actions.unban') })) unban.mutate(banID);
           }}

@@ -39,6 +39,14 @@ export async function listCertificates(
   return handleResponse<CertificateListResponse>(response);
 }
 
+/** Every certificate, for pickers: the API pages at most 100. */
+export async function listAllCertificates(): Promise<Certificate[]> {
+  const first = await listCertificates(1, 100);
+  const all = [...first.data];
+  for (let page = 2; page <= first.total_pages; page++) all.push(...(await listCertificates(page, 100)).data);
+  return all;
+}
+
 export async function bulkDeleteErrorCertificates(): Promise<{ deleted: number }> {
   const response = await fetch(`${API_BASE}/certificates/errors`, {
     method: 'DELETE',
