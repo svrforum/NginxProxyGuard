@@ -38,6 +38,7 @@ type Services struct {
 	GeoIP              *service.GeoIPService
 	BlockCheck         *service.BlockCheckService
 	HostMonitor        *service.HostMonitor // nil when switched off
+	AutoHTTPS          *service.AutoHTTPS
 	CloudProvider      *service.CloudProviderService
 	GeoIPScheduler     *service.GeoIPScheduler
 	LogCollector       *service.LogCollector
@@ -271,6 +272,7 @@ func wireServiceCallbacks(svcs *Services, repos *Repositories) {
 	svcs.Security.SetSystemSettingsRepo(repos.SystemSettings)
 	// ProxyHost: resolve docker container-name targets to their current IP (#150).
 	svcs.ProxyHost.SetContainerResolver(svcs.DockerStats)
+	svcs.AutoHTTPS = service.NewAutoHTTPS(svcs.ProxyHost, svcs.Certificate, repos.Certificate, repos.DNSProvider, repos.CloudflareTunnel, repos.SystemSettings)
 	// AuthProvider: same resolver for container-backed verify endpoints (#181).
 	svcs.AuthProvider.SetContainerResolver(svcs.DockerStats)
 	// ProxyHost: immediate first DDNS sync after a host opts in (#157 follow-up).
@@ -306,6 +308,7 @@ func wireServiceCallbacks(svcs *Services, repos *Repositories) {
 			runCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
 			log.Printf("Certificate %s is ready, regenerating nginx configs for affected proxy/redirect hosts", certID)
+			svcs.AutoHTTPS.Arrived(runCtx, certID)
 			if err := svcs.ProxyHost.RegenerateConfigsForCertificate(runCtx, certID); err != nil {
 				log.Printf("Failed to regenerate configs for certificate %s: %v", certID, err)
 			}

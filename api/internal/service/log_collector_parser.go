@@ -337,6 +337,7 @@ type ModSecTransaction struct {
 		Method      string            `json:"method"`
 		URI         string            `json:"uri"`
 		HTTPVersion modsecHTTPVersion `json:"http_version"`
+		Hostname    string            `json:"hostname,omitempty"`
 		Headers     map[string]string `json:"headers,omitempty"`
 	} `json:"request"`
 	Response struct {
@@ -426,6 +427,7 @@ func storedModSecRecord(tx ModSecTransaction) string {
 	}
 	tx.Request.Headers = headers
 	tx.Request.URI = capRunes(tx.Request.URI, storedModSecURICap)
+	tx.Request.Hostname = "" // a column of its own
 	tx.Response.Headers = nil
 	msgs := make([]ModSecMessage, len(tx.Messages))
 	for i, m := range tx.Messages {
@@ -467,6 +469,26 @@ func TrimStoredModSecRawLog(raw string) (trimmed string, changed bool) {
 		return raw, false
 	}
 	return out, true
+}
+
+// modSecRefuses reports whether the rules of a record refuse the request: the
+// check of the anomaly score, or a body that cannot be read. The other CRS rules
+// only add to the score. ownRules counts the operator's own rules as well, which
+// may refuse by themselves or only log; the record does not say which.
+func modSecRefuses(messages []ModSecMessage, ownRules bool) bool {
+	for _, m := range messages {
+		id, err := strconv.Atoi(m.Details.RuleID)
+		switch {
+		case err != nil:
+		case id == 949110, id == 949111, id == 959100, id == 959101, id >= 200002 && id <= 200007:
+			return true
+		case id < 900000 || id > 999999:
+			if ownRules {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (c *LogCollector) parseModSecLog(line string) (*model.CreateLogRequest, error) {
@@ -530,15 +552,16 @@ func (c *LogCollector) parseModSecLog(line string) (*model.CreateLogRequest, err
 		return nil, fmt.Errorf("no WAF rules triggered, skipping (likely bot filter or other block)")
 	}
 
-	// Determine action taken based on SecRuleEngine mode and response code
-	// In DetectionOnly mode, WAF never blocks - any error codes are from other sources (rate limit, etc.)
+	// What the WAF did. While it only logs, a request it would have refused is
+	// marked: the count of those says what blocking would do to a site. While it
+	// blocks, it answers 403; a 403 beside a match that decides nothing came from
+	// the site itself.
 	actionTaken := "logged"
 	isDetectionOnly := strings.EqualFold(tx.Producer.SeqRules, "DetectionOnly")
-	if !isDetectionOnly && tx.Response.HTTPCode == 403 {
-		// Only mark as blocked if:
-		// 1. WAF is in blocking mode (SecRuleEngine On)
-		// 2. Response is 403 (WAF's default blocking response)
-		// Note: Other error codes (404, 405, 429, 500) are from upstream or other nginx modules, not WAF
+	switch {
+	case isDetectionOnly && modSecRefuses(tx.Messages, false):
+		actionTaken = "would_block"
+	case !isDetectionOnly && tx.Response.HTTPCode == 403 && modSecRefuses(tx.Messages, true):
 		actionTaken = "blocked"
 	}
 	// Check if this is an excluded rule (pass action)
@@ -561,6 +584,11 @@ func (c *LogCollector) parseModSecLog(line string) (*model.CreateLogRequest, err
 			}
 			break
 		}
+	}
+
+	// Without the header, the record names the server that took the request.
+	if host == "" && tx.Request.Hostname != "_" { // the default server's name
+		host = tx.Request.Hostname
 	}
 
 	// Fallback 1: extract host from response "Link" header (WordPress/API response headers)

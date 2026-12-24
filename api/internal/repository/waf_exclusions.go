@@ -12,8 +12,8 @@ import (
 func (r *WAFRepository) CreateExclusion(ctx context.Context, proxyHostID string, req *model.CreateWAFRuleExclusionRequest) (*model.WAFRuleExclusion, error) {
 	query := `
 		INSERT INTO waf_rule_exclusions (
-			proxy_host_id, rule_id, rule_category, rule_description, reason, scope_type, scope_value
-		) VALUES ($1, $2, $3, $4, $5, $6, $7)
+			proxy_host_id, rule_id, rule_category, rule_description, reason, scope_type, scope_value, disabled_by
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''))
 		RETURNING id, proxy_host_id, rule_id, rule_category, rule_description, reason, disabled_by, scope_type, scope_value, created_at
 	`
 
@@ -36,6 +36,7 @@ func (r *WAFRepository) CreateExclusion(ctx context.Context, proxyHostID string,
 		req.Reason,
 		scope.ScopeType,
 		scope.ScopeValue,
+		req.DisabledBy,
 	).Scan(
 		&exclusion.ID,
 		&exclusion.ProxyHostID,

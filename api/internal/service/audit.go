@@ -428,6 +428,11 @@ func (s *AuditService) LogWAFRulesUpdated(ctx context.Context, hostDomain string
 	return s.logEntry(ctx, "waf_rules_updated", "waf", "", hostDomain, details)
 }
 
+// LogExploitRulesUpdated logs a change of the exploit blocking rules or their exceptions
+func (s *AuditService) LogExploitRulesUpdated(ctx context.Context, hostDomain string, details map[string]interface{}) error {
+	return s.logEntry(ctx, "exploit_rules_updated", "exploit_rules", "", hostDomain, details)
+}
+
 // LogUserLogin logs user login
 func (s *AuditService) LogUserLogin(ctx context.Context, username, ipAddress, userAgent string) error {
 	return s.logEntry(ctx, "user_login", "user", "", username, map[string]interface{}{

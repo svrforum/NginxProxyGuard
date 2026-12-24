@@ -390,7 +390,7 @@ func TestWAFExclusionWrites_RejectTextThatIsNotOneLine(t *testing.T) {
 		t.Run(tc.field, func(t *testing.T) {
 			db, _ := newMockDB(t)
 			dbw := &database.DB{DB: db}
-			h := NewWAFHandler(repository.NewWAFRepository(dbw), repository.NewProxyHostRepository(dbw), nil, nil, nil, nil)
+			h := NewWAFHandler(repository.NewWAFRepository(dbw), repository.NewProxyHostRepository(dbw), nil, &fakeRegenerator{}, nil, nil)
 			expectRejected(t, callHTTP(h.DisableRule, http.MethodPost, hostPath, tc.body), tc.field)
 			expectRejected(t, callHTTP(h.DisableGlobalRule, http.MethodPost, globalPath, tc.body), tc.field)
 			byHost := `{"host":"waf.example.com","rule_id":942100,` + tc.body[1:]
@@ -401,7 +401,7 @@ func TestWAFExclusionWrites_RejectTextThatIsNotOneLine(t *testing.T) {
 	// One line each: the request gets past the check to the database.
 	db, mock := newMockDB(t)
 	dbw := &database.DB{DB: db}
-	h := NewWAFHandler(repository.NewWAFRepository(dbw), repository.NewProxyHostRepository(dbw), nil, nil, nil, nil)
+	h := NewWAFHandler(repository.NewWAFRepository(dbw), repository.NewProxyHostRepository(dbw), nil, &fakeRegenerator{}, nil, nil)
 	body := `{"rule_category":"SQLI","rule_description":"SQL Injection Attack","reason":"false positive on /search","scope_type":"uri","scope_value":"/search"}`
 	mock.ExpectQuery(`FROM waf_rule_exclusions`).WillReturnError(errStop)
 	expectAccepted(t, callHTTP(h.DisableRule, http.MethodPost, hostPath, body))

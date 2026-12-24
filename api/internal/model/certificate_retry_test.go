@@ -9,10 +9,8 @@ func TestNextRetry(t *testing.T) {
 	created := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	failed := func(attempt time.Duration) *Certificate {
 		c := &Certificate{Status: CertStatusError, Provider: CertProviderLetsEncrypt, CreatedAt: created}
-		if attempt > 0 {
-			at := created.Add(attempt)
-			c.RenewalAttemptedAt = &at
-		}
+		at := created.Add(attempt)
+		c.RenewalAttemptedAt = &at
 		return c
 	}
 
@@ -46,7 +44,9 @@ func TestNextRetry(t *testing.T) {
 	custom.Provider = CertProviderCustom
 	pending := failed(0)
 	pending.Status = CertStatusPending
-	for name, c := range map[string]*Certificate{"issued before": issued, "uploaded": custom, "still ordering": pending} {
+	old := failed(0)
+	old.RenewalAttemptedAt = nil
+	for name, c := range map[string]*Certificate{"issued before": issued, "uploaded": custom, "still ordering": pending, "from before the upgrade": old} {
 		if next := c.NextRetry(); next != nil {
 			t.Errorf("%s: ordered again at %v", name, next)
 		}

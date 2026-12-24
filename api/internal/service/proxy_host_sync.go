@@ -105,7 +105,18 @@ func (s *ProxyHostService) RegenerateConfigsForCertificate(ctx context.Context, 
 	}
 
 	// Single lock acquisition: write all + test + reload, rollback on failure
-	return s.nginx.RegenerateConfigsAtomicWithRedirects(ctx, renders, redirectHosts, true)
+	err = s.nginx.RegenerateConfigsAtomicWithRedirects(ctx, renders, redirectHosts, true)
+	// Nobody waits for this: a host that did not get its certificate says so.
+	for i := range hosts {
+		switch {
+		case !hosts[i].Enabled:
+		case err != nil:
+			_ = s.repo.UpdateConfigStatus(ctx, hosts[i].ID, "error", err.Error())
+		case hosts[i].ConfigStatus != "ok":
+			_ = s.repo.UpdateConfigStatus(ctx, hosts[i].ID, "ok", "")
+		}
+	}
+	return err
 }
 
 // RegenerateConfigsForAccessList regenerates nginx configs for all proxy hosts
@@ -209,6 +220,30 @@ func (s *ProxyHostService) RegenerateConfigsForHostIDs(ctx context.Context, host
 		renders = append(renders, render)
 	}
 
+	return s.nginx.RegenerateConfigsAtomic(ctx, renders, true)
+}
+
+// RegenerateConfigsForWAF renders every enabled host that runs the WAF, with its
+// own settings or those of the global default, and reloads once: a rule was
+// switched off or on for all of them.
+func (s *ProxyHostService) RegenerateConfigsForWAF(ctx context.Context) error {
+	hosts, err := s.repo.GetAllEnabled(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to get proxy hosts: %w", err)
+	}
+	var renders []nginx.HostConfigRender
+	for i := range hosts {
+		if hosts[i].IsStream() || !hosts[i].WAFEnabled && !hosts[i].WAFUseGlobal {
+			continue
+		}
+		render, err := s.buildHostRender(ctx, &hosts[i])
+		if err != nil {
+			return err
+		}
+		if render.Data.Host.WAFEnabled {
+			renders = append(renders, render)
+		}
+	}
 	return s.nginx.RegenerateConfigsAtomic(ctx, renders, true)
 }
 

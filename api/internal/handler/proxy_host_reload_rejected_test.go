@@ -124,6 +124,7 @@ func TestProxyHostCreateRefusedByNginxIsAuditedAndNamesTheHost(t *testing.T) {
 	const id = "00000000-0000-4000-8000-0000000003a1"
 	h, mock := newRefusingHostHandler(t)
 	mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
+	mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
 	mock.ExpectQuery(`INSERT INTO proxy_hosts`).WillReturnRows(hostRow(id, "app.example.com"))
 	mock.ExpectExec(`UPDATE proxy_hosts SET config_status`).WithArgs("error", sqlmock.AnyArg(), id).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -172,6 +173,7 @@ func TestProxyHostCloneRefusedByNginxIsAuditedAndNamesTheClone(t *testing.T) {
 	}
 	for i := 0; i < 2; i++ { // Clone's and Create's duplicate-domain checks
 		mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
+		mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
 	}
 	mock.ExpectQuery(`INSERT INTO proxy_hosts`).WillReturnRows(hostRow(cloneID, "copy.example.com"))
 	mock.ExpectExec(`UPDATE proxy_hosts SET config_status`).WithArgs("error", sqlmock.AnyArg(), cloneID).

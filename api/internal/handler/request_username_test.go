@@ -29,7 +29,7 @@ func TestExclusionRecordsWhoDisabledTheRule(t *testing.T) {
 		sqlmock.NewRows([]string{"id", "rule_id", "uri_pattern", "reason", "disabled_by", "created_at"}).
 			AddRow("00000000-0000-0000-0000-0000000000e1", ruleID, nil, "noisy", "alice", now))
 	h := NewExploitBlockRuleHandler(repository.NewExploitBlockRuleRepository(db),
-		repository.NewProxyHostRepository(&database.DB{DB: db}), nil)
+		repository.NewProxyHostRepository(&database.DB{DB: db}), &fakeRegenerator{}, nil)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/exploit-rules/"+ruleID+"/global-exclude",
 		strings.NewReader(`{"reason":"noisy"}`))

@@ -67,7 +67,9 @@ func (r *GlobalWAFRepository) Upsert(ctx context.Context, req *model.UpdateGloba
 	} else {
 		_, err = r.db.ExecContext(ctx, `
 			UPDATE global_waf
-			SET enabled=$1, mode=$2, paranoia_level=$3, anomaly_threshold=$4, updated_at=NOW()
+			SET enabled=$1, mode=$2, paranoia_level=$3, anomaly_threshold=$4, updated_at=NOW(),
+				waf_since = CASE WHEN (enabled, mode, paranoia_level, anomaly_threshold)
+					IS DISTINCT FROM ($1::boolean, $2::varchar, $3::integer, $4::integer) THEN now() ELSE waf_since END
 			WHERE id=$5
 		`, cur.Enabled, cur.Mode, cur.ParanoiaLevel, cur.AnomalyThreshold, cur.ID)
 	}

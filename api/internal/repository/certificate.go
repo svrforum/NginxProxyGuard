@@ -34,9 +34,10 @@ func (r *CertificateRepository) Create(ctx context.Context, cert *model.Certific
 		INSERT INTO certificates (
 			domain_names, dns_provider_id, status, provider, auto_renew, key_type,
 			expires_at, issued_at, certificate_path, private_key_path,
-			certificate_pem, private_key_pem, issuer_certificate_pem, acme_account
+			certificate_pem, private_key_pem, issuer_certificate_pem, acme_account, renewal_attempted_at
 		)
-		VALUES ($1, $2, $3, $4, $5, COALESCE(NULLIF($6, ''), 'rsa2048'), $7, $8, $9, $10, $11, $12, $13, $14)
+		VALUES ($1, $2, $3, $4, $5, COALESCE(NULLIF($6, ''), 'rsa2048'), $7, $8, $9, $10, $11, $12, $13, $14,
+			CASE WHEN $4::varchar = 'letsencrypt' THEN now() END)
 		RETURNING id, domain_names, dns_provider_id, status, provider, auto_renew, key_type,
 			expires_at, issued_at, renewal_attempted_at, error_message,
 			certificate_path, private_key_path,
@@ -192,6 +193,7 @@ func (r *CertificateRepository) GetByID(ctx context.Context, id string) (*model.
 	cert.PrivateKeyPEM = fromNullStringValue(keyPEM)
 	cert.IssuerCertificatePEM = fromNullStringValue(issuerPEM)
 	cert.AcmeAccount = acmeAccount
+	cert.Test = model.IsTestCertificate(cert.CertificatePEM)
 
 	// Attach DNS provider if exists
 	if dpID.Valid {
@@ -277,7 +279,7 @@ func (r *CertificateRepository) List(ctx context.Context, page, perPage int, sea
 		SELECT c.id, c.domain_names, c.dns_provider_id, c.status, c.provider, c.auto_renew, c.key_type,
 			c.expires_at, c.issued_at, c.renewal_attempted_at, c.error_message,
 			c.certificate_path, c.private_key_path, c.created_at, c.updated_at,
-			d.id, d.name, d.provider_type
+			d.id, d.name, d.provider_type, COALESCE(c.certificate_pem, '')
 		FROM certificates c
 		LEFT JOIN dns_providers d ON c.dns_provider_id = d.id
 		%s
@@ -298,6 +300,7 @@ func (r *CertificateRepository) List(ctx context.Context, page, perPage int, sea
 		var dnsProviderID sql.NullString
 		var expiresAt, issuedAt, renewalAttemptedAt sql.NullTime
 		var errorMessage, certPath, keyPath sql.NullString
+		var certPEM string
 		var dpID, dpName, dpType sql.NullString
 
 		err := rows.Scan(
@@ -319,6 +322,7 @@ func (r *CertificateRepository) List(ctx context.Context, page, perPage int, sea
 			&dpID,
 			&dpName,
 			&dpType,
+			&certPEM,
 		)
 		if err != nil {
 			return nil, 0, fmt.Errorf("failed to scan certificate: %w", err)
@@ -331,6 +335,7 @@ func (r *CertificateRepository) List(ctx context.Context, page, perPage int, sea
 		cert.ErrorMessage = fromNullString(errorMessage)
 		cert.CertificatePath = fromNullString(certPath)
 		cert.PrivateKeyPath = fromNullString(keyPath)
+		cert.Test = model.IsTestCertificate(certPEM)
 
 		if dpID.Valid {
 			cert.DNSProvider = &model.DNSProvider{
@@ -738,6 +743,58 @@ func (r *CertificateRepository) RecentACMEAccounts(ctx context.Context) ([][]byt
 		accounts = append(accounts, account)
 	}
 	return accounts, rows.Err()
+}
+
+// Usable returns the certificates a new host could take, the longest valid
+// first, without their keys: issued, and renewed by itself or good for a month.
+func (r *CertificateRepository) Usable(ctx context.Context) ([]model.Certificate, error) {
+	return r.briefs(ctx, `WHERE COALESCE(certificate_pem, '') <> ''
+		AND expires_at > now() + CASE WHEN auto_renew AND provider <> 'custom' THEN interval '1 day' ELSE interval '30 days' END
+		ORDER BY expires_at DESC`)
+}
+
+// Briefs returns certificates by ID, without their keys.
+func (r *CertificateRepository) Briefs(ctx context.Context, ids []string) (map[string]*model.Certificate, error) {
+	out := map[string]*model.Certificate{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	certs, err := r.briefs(ctx, `WHERE id = ANY($1::uuid[])`, pq.Array(ids))
+	for i := range certs {
+		out[certs[i].ID] = &certs[i]
+	}
+	return out, err
+}
+
+func (r *CertificateRepository) briefs(ctx context.Context, where string, args ...any) ([]model.Certificate, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, domain_names, dns_provider_id, status, provider, expires_at, issued_at,
+		       renewal_attempted_at, error_message, created_at, certificate_pem
+		FROM certificates `+where, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list certificates: %w", err)
+	}
+	defer rows.Close()
+	var certs []model.Certificate
+	for rows.Next() {
+		var c model.Certificate
+		var provider, message, pem sql.NullString
+		var expires, issued, attempted sql.NullTime
+		if err := rows.Scan(&c.ID, &c.DomainNames, &provider, &c.Status, &c.Provider, &expires, &issued, &attempted, &message, &c.CreatedAt, &pem); err != nil {
+			return nil, err
+		}
+		c.Test = model.IsTestCertificate(pem.String)
+		c.DNSProviderID, c.ErrorMessage = fromNullString(provider), fromNullString(message)
+		c.ExpiresAt, c.IssuedAt, c.RenewalAttemptedAt = fromNullTime(expires), fromNullTime(issued), fromNullTime(attempted)
+		certs = append(certs, c)
+	}
+	return certs, rows.Err()
+}
+
+// SetDNSProvider changes the DNS provider a certificate is checked with.
+func (r *CertificateRepository) SetDNSProvider(ctx context.Context, id, providerID string) error {
+	_, err := r.db.ExecContext(ctx, `UPDATE certificates SET dns_provider_id = $2, updated_at = now() WHERE id = $1`, id, providerID)
+	return err
 }
 
 // FailedInUse returns the Let's Encrypt certificates that were never issued and

@@ -791,6 +791,7 @@ func TestCloneCopiesDomainsAndSyncsTheNewScopes(t *testing.T) {
 	s.mock.ExpectQuery(`SELECT id, COALESCE\(proxy_type`).WithArgs(exHostID).WillReturnRows(exHostRow(exHostID, false)) // the clone's
 	for i := 0; i < 2; i++ {                                                                                            // Clone's and Create's duplicate-domain checks
 		s.mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
+		s.mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
 	}
 	s.mock.ExpectQuery(`INSERT INTO proxy_hosts`).WillReturnRows(rowOf(clone...))
 	s.mock.ExpectQuery(`FROM geo_restrictions WHERE proxy_host_id`).WithArgs(exHostID).WillReturnRows(geoRow(exHostID, nil, prio))

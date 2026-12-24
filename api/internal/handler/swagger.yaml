@@ -375,7 +375,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           description: |
-            Domain already exists, or a stream listener (host/port/protocol)
+            Domain already exists on another proxy host or on a redirect
+            host (upper and lower case are the same), or a stream listener (host/port/protocol)
             conflicts with another host. Or `code` is `nginx_reload_rejected`:
             the host is saved, but the running nginx refused to load it;
             `id` is the saved host's id and `details` nginx's message.
@@ -383,6 +384,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /proxy-hosts/precheck:
+    post:
+      tags: [Proxy Hosts]
+      summary: Check a web host before it is created
+      description: |
+        What creating a web host with these names and this backend would meet:
+        whether a name is taken, how the host would get HTTPS with
+        `auto_https`, and whether the backend answers. Changes nothing. Requires
+        the `proxy:write` scope when called with an API token.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                domain_names:
+                  type: array
+                  items: { type: string }
+                  maxItems: 20
+                backend:
+                  type: string
+                  description: "`[http://|https://]host[:port]`. Without a scheme both are tried."
+      responses:
+        '200':
+          description: The result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProxyHostPrecheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /proxy-hosts/groups:
     get:
       tags: [Proxy Hosts]
@@ -9290,6 +9325,62 @@ paths:
                 $ref: '#/components/schemas/ProxyHostTestResult'
         '404':
           $ref: '#/components/responses/NotFound'
+  /proxy-hosts/{id}/https:
+    post:
+      tags: [Proxy Hosts]
+      summary: Turn HTTPS on, or try again
+      description: |
+        Gets HTTPS for a web host that has none, the way `auto_https` does on
+        creation, or orders again after a certificate could not be obtained.
+        The answer comes before the certificate; see `https` of the host.
+        Requires the `proxy:write` scope, and `certificate:write` when a new
+        certificate has to be ordered.
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dns_provider_id:
+                  type: string
+                  format: uuid
+                  description: Check the names through this DNS provider instead of over port 80.
+      responses:
+        '200':
+          description: The host
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProxyHost'
+        '400':
+          description: |
+            No certificate is possible; `code` says why (`not_public`,
+            `needs_dns_provider`, `private_address`), or a TCP/UDP host.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: A new certificate is needed and the caller may not order one (`code` `needs_permission`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Saved, but the running nginx refused to load it (`nginx_reload_rejected`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /proxy-hosts/{id}/clone:
     post:
       tags: [Proxy Hosts]
@@ -12612,6 +12703,10 @@ components:
           enum: [http, stream]
           default: http
           description: Anything other than `stream` (case-insensitive) is normalised to `http`.
+        https:
+          allOf:
+            - $ref: '#/components/schemas/HostHTTPS'
+          readOnly: true
         domain_names:
           type: array
           items:
@@ -12924,6 +13019,16 @@ components:
         stream_proxy_timeout:
           type: integer
           default: 0
+        auto_https:
+          type: boolean
+          default: false
+          description: |
+            Web hosts only: the host gets HTTPS by itself, with a certificate
+            that covers its names or with a new one that is obtained after the
+            host is saved (HTTP until then, see ProxyHost.https). When no
+            certificate is possible, or the caller may not order one
+            (`certificate:write`), the host is created with HTTP. Not together
+            with ssl_enabled or certificate_id. An instruction: it is not stored.
         ssl_enabled:
           type: boolean
           default: false
@@ -19051,6 +19156,75 @@ components:
         count:
           type: integer
       required: [name, count]
+    HostHTTPS:
+      type: object
+      description: How a web host's HTTPS stands. Absent while ssl_enabled is false.
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [active, waiting, failed]
+          description: "`waiting`: the certificate is being obtained and the site answers over HTTP. `failed`: it could not be obtained."
+        expires_at: { type: string, format: date-time }
+        self_signed: { type: boolean }
+        test: { type: boolean, description: From Let's Encrypt's test service; browsers warn. }
+        redirect_pending: { type: boolean, description: Whether visitors are sent from HTTP to HTTPS is decided when the certificate arrives. }
+        code:
+          type: string
+          enum: [rate_limited, caa, dns_provider, dns_missing, private_address, front_https, unreachable, blocked, wrong_server, not_allowed, interrupted, authority_unreachable, no_certificate, other]
+          description: Why it failed, or `dns_missing` while it waits for the name to appear in DNS.
+        message: { type: string, description: The certificate authority's own words. }
+        next_retry: { type: string, format: date-time, description: When it is tried again by itself. }
+    ProxyHostPrecheck:
+      type: object
+      required: [names]
+      properties:
+        names:
+          type: array
+          items:
+            type: object
+            required: [name, valid]
+            properties:
+              name: { type: string }
+              valid: { type: boolean }
+              taken_by:
+                type: object
+                description: The host that already answers to the name.
+                properties:
+                  kind: { type: string, enum: [proxy, redirect] }
+                  id: { type: string }
+              resolves:
+                type: boolean
+                description: Whether public DNS has an address for the name. Absent when unknown.
+        https:
+          type: object
+          description: How the host would get HTTPS with auto_https.
+          required: [method]
+          properties:
+            method: { type: string, enum: [existing, web, dns, self_signed, none] }
+            reason: { type: string, enum: [not_public, needs_dns_provider, private_address, needs_permission] }
+            certificate:
+              type: object
+              properties:
+                id: { type: string }
+                name: { type: string }
+                expires_at: { type: string, format: date-time }
+            dns_provider:
+              type: object
+              properties:
+                id: { type: string }
+                name: { type: string }
+            tunnel: { type: boolean }
+            staging: { type: boolean }
+        backend:
+          type: object
+          required: [scheme, host, port, valid, answers]
+          properties:
+            scheme: { type: string }
+            host: { type: string }
+            port: { type: integer }
+            valid: { type: boolean }
+            answers: { type: boolean }
     ProxyHostGroups:
       type: object
       properties:

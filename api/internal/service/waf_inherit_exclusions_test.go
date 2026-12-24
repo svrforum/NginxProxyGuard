@@ -165,6 +165,7 @@ func TestUpdateKeepsInheritedWAFExclusions(t *testing.T) {
 func TestCreateKeepsInheritedWAFExclusions(t *testing.T) {
 	s, mock, modsec := newInheritWAFService(t)
 	mock.ExpectQuery(`SELECT DISTINCT d`).WillReturnRows(sqlmock.NewRows([]string{"d"}))
+	mock.ExpectQuery(`FROM redirect_hosts`).WillReturnRows(sqlmock.NewRows([]string{"name", "kind", "id"}))
 	row := inheritingHostRow()
 	mock.ExpectQuery(`INSERT INTO proxy_hosts`).
 		WillReturnRows(sqlmock.NewRows(positionalColumns(len(row))).AddRow(row...))
@@ -174,6 +175,19 @@ func TestCreateKeepsInheritedWAFExclusions(t *testing.T) {
 	}
 	if _, err := s.Create(context.Background(), req); err != nil {
 		t.Fatalf("Create: %v", err)
+	}
+	assertInheritingHostExclusions(t, mock, modsec)
+}
+
+// A rule switched off for all hosts reaches the ones that inherit the WAF: they
+// store waf_enabled=false, and a gate on that flag left them out (#306).
+func TestRuleForAllHostsReachesInheritingHosts(t *testing.T) {
+	s, mock, modsec := newInheritWAFService(t)
+	row := inheritingHostRow()
+	mock.ExpectQuery(`SELECT id, COALESCE\(proxy_type`).
+		WillReturnRows(sqlmock.NewRows(positionalColumns(len(row))).AddRow(row...))
+	if err := s.RegenerateConfigsForWAF(context.Background()); err != nil {
+		t.Fatalf("RegenerateConfigsForWAF: %v", err)
 	}
 	assertInheritingHostExclusions(t, mock, modsec)
 }

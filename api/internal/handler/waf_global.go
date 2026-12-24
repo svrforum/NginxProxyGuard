@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -126,9 +125,12 @@ func (h *WAFHandler) DisableGlobalRule(w http.ResponseWriter, r *http.Request) {
 		ChangedBy:       username,
 	}
 	h.wafRepo.CreateGlobalPolicyHistory(ctx, history)
+	h.auditRules(ctx, "", map[string]interface{}{"rule_id": ruleID, "action": "disabled"})
 
-	// Regenerate nginx config for ALL WAF-enabled hosts
-	go h.regenerateAllHostConfigs(context.Background())
+	if err := h.configs.RegenerateConfigsForWAF(ctx); err != nil {
+		configFailed(w, "Rule exclusion saved", err)
+		return
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -165,16 +167,19 @@ func (h *WAFHandler) EnableGlobalRule(w http.ResponseWriter, r *http.Request) {
 	history := &model.GlobalWAFPolicyHistory{
 		RuleID:    ruleID,
 		Action:    "enabled",
-		ChangedBy: "admin",
+		ChangedBy: getUsernameFromContext(ctx),
 	}
 	if exclusion != nil {
 		history.RuleCategory = exclusion.RuleCategory
 		history.RuleDescription = exclusion.RuleDescription
 	}
 	h.wafRepo.CreateGlobalPolicyHistory(ctx, history)
+	h.auditRules(ctx, "", map[string]interface{}{"rule_id": ruleID, "action": "enabled"})
 
-	// Regenerate nginx config for ALL WAF-enabled hosts
-	go h.regenerateAllHostConfigs(context.Background())
+	if err := h.configs.RegenerateConfigsForWAF(ctx); err != nil {
+		configFailed(w, "Rule exclusion removed", err)
+		return
+	}
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -230,111 +235,4 @@ func (h *WAFHandler) GetGlobalExclusions(w http.ResponseWriter, r *http.Request)
 		"exclusions": exclusions,
 		"total":      len(exclusions),
 	})
-}
-
-// regenerateAllHostConfigs regenerates WAF configs for all WAF-enabled hosts
-func (h *WAFHandler) regenerateAllHostConfigs(ctx context.Context) error {
-	// Get all proxy hosts
-	hosts, _, err := h.proxyHostRepo.List(ctx, 1, 10000, "", "", "", model.ProxyHostListFilter{})
-	if err != nil {
-		return err
-	}
-
-	// Get global exclusions once
-	globalExclusions, err := h.wafRepo.GetGlobalExclusions(ctx)
-	if err != nil {
-		return err
-	}
-
-	// Regenerate config for each WAF-enabled host and reload once at the end
-	// Use RegenerateMultipleHostWAFConfigs for atomic operation with single lock
-	type hostWAFData struct {
-		Host       *model.ProxyHost
-		Exclusions []model.WAFRuleExclusion
-		AllowedIPs []string
-	}
-
-	var wafHosts []hostWAFData
-	for i := range hosts {
-		// Resolved, not the raw row, for the gate as for the file: a host that
-		// inherits the global WAF stores waf_enabled=false, so the stored flag
-		// left its modsec file without the changed global exclusion, and the
-		// stored columns would pin it to its own stale waf_mode (#272).
-		resolved := h.resolvedHost(ctx, &hosts[i])
-		if !resolved.WAFEnabled || resolved.IsStream() {
-			continue
-		}
-
-		// Get host-specific exclusions
-		hostExclusions, err := h.wafRepo.GetExclusionsByProxyHost(ctx, hosts[i].ID)
-		if err != nil {
-			continue
-		}
-
-		// Merge global + host exclusions for config generation
-		mergedExclusions := h.mergeExclusions(globalExclusions, hostExclusions)
-
-		// Get Priority Allow IPs for WAF bypass
-		var allowedIPs []string
-		if h.geoRepo != nil {
-			geo, err := h.geoRepo.GetByProxyHostID(ctx, hosts[i].ID)
-			if err == nil && geo != nil {
-				allowedIPs = geo.AllowedIPs
-			}
-		}
-
-		wafHosts = append(wafHosts, hostWAFData{
-			Host:       resolved,
-			Exclusions: mergedExclusions,
-			AllowedIPs: allowedIPs,
-		})
-	}
-
-	// Generate all WAF configs, then test and reload once
-	for _, data := range wafHosts {
-		if err := h.nginxManager.GenerateHostWAFConfig(ctx, data.Host, data.Exclusions, data.AllowedIPs); err != nil {
-			log.Printf("[WAF] Failed to generate WAF config for host %s: %v", data.Host.ID, err)
-			continue
-		}
-	}
-
-	return h.nginxManager.TestAndReload(ctx)
-}
-
-// mergeExclusions merges global and host-specific exclusions.
-// Global exclusions are converted to WAFRuleExclusion format.
-func (h *WAFHandler) mergeExclusions(globalExclusions []model.GlobalWAFRuleExclusion, hostExclusions []model.WAFRuleExclusion) []model.WAFRuleExclusion {
-	// Create a map of host exclusions to avoid duplicates. Only a host-wide
-	// exclusion supersedes the global one: a host that merely exempts a rule on
-	// one path still wants the global "off everywhere" directive, and keying on
-	// the rule alone dropped it. (#286)
-	hostExclusionMap := make(map[int]bool)
-	for _, ex := range hostExclusions {
-		if ex.ScopeType == "" || ex.ScopeType == model.WAFScopeHost {
-			hostExclusionMap[ex.RuleID] = true
-		}
-	}
-
-	// Start with host exclusions
-	merged := make([]model.WAFRuleExclusion, len(hostExclusions))
-	copy(merged, hostExclusions)
-
-	// Add global exclusions that are not already in host exclusions
-	for _, gex := range globalExclusions {
-		if !hostExclusionMap[gex.RuleID] {
-			merged = append(merged, model.WAFRuleExclusion{
-				ID:              gex.ID,
-				ProxyHostID:     "global",
-				RuleID:          gex.RuleID,
-				RuleCategory:    gex.RuleCategory,
-				RuleDescription: gex.RuleDescription,
-				Reason:          gex.Reason + " (global)",
-				DisabledBy:      gex.DisabledBy,
-				ScopeType:       model.WAFScopeHost,
-				CreatedAt:       gex.CreatedAt,
-			})
-		}
-	}
-
-	return merged
 }

@@ -49,7 +49,7 @@ func TestProxyHostWritesIncludeTags(t *testing.T) {
 		"auth_provider_id, auth_bypass_paths, waf_use_global, tags\n", // INSERT column list
 		"$46, $47)",           // INSERT placeholders
 		"pq.Array(req.Tags),", // INSERT argument
-		"waf_use_global = $47,\n\t\t\ttags = $48\n",               // UPDATE SET
+		"waf_use_global = $47,\n\t\t\ttags = $48,\n",              // UPDATE SET
 		"pq.Array(existing.Tags),",                                // UPDATE argument
 		"if req.Tags != nil {\n\t\texisting.Tags = req.Tags\n\t}", // UPDATE merge
 	} {

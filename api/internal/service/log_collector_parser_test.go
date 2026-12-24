@@ -195,9 +195,9 @@ func TestParseAccessLog_RateLimitFallbackIgnores503(t *testing.T) {
 // These tests pin both the legacy number form and the new string form so a
 // future ModSec bump can't silently break log ingestion again.
 
-const modsecAuditTemplate3015 = `{"transaction":{"client_ip":"203.0.113.10","time_stamp":"Mon May 18 10:00:00 2026","server_id":"abc","client_port":52352,"host_ip":"192.168.1.1","host_port":443,"unique_id":"x","request":{"method":"GET","http_version":"1.1","uri":"/?q=union+select","headers":{"Host":"example.com","User-Agent":"curl/8"}},"response":{"http_code":403,"headers":{}},"producer":{"modsecurity":"ModSecurity v3.0.15 (Linux)","connector":"ModSecurity-nginx v1.0.4","secrules_engine":"Enabled"},"messages":[{"message":"SQL Injection Attack","details":{"match":"matched","reference":"r","ruleId":"942100","file":"f","lineNumber":"1","data":"d","severity":"2","ver":"OWASP_CRS/4.21.0","rev":"","tags":["attack-sqli","application-multi"],"maturity":"0","accuracy":"0"}}]}}`
+const modsecAuditTemplate3015 = `{"transaction":{"client_ip":"203.0.113.10","time_stamp":"Mon May 18 10:00:00 2026","server_id":"abc","client_port":52352,"host_ip":"192.168.1.1","host_port":443,"unique_id":"x","request":{"method":"GET","http_version":"1.1","uri":"/?q=union+select","headers":{"Host":"example.com","User-Agent":"curl/8"}},"response":{"http_code":403,"headers":{}},"producer":{"modsecurity":"ModSecurity v3.0.15 (Linux)","connector":"ModSecurity-nginx v1.0.4","secrules_engine":"Enabled"},"messages":[{"message":"SQL Injection Attack","details":{"match":"matched","reference":"r","ruleId":"942100","file":"f","lineNumber":"1","data":"d","severity":"2","ver":"OWASP_CRS/4.21.0","rev":"","tags":["attack-sqli","application-multi"],"maturity":"0","accuracy":"0"}},{"message":"Inbound Anomaly Score Exceeded (Total Score: 5)","details":{"match":"matched","reference":"","ruleId":"949110","file":"f","lineNumber":"1","data":"","severity":"0","ver":"OWASP_CRS/4.21.0","rev":"","tags":["anomaly-evaluation"],"maturity":"0","accuracy":"0"}}]}}`
 
-const modsecAuditTemplate3014 = `{"transaction":{"client_ip":"203.0.113.10","time_stamp":"Mon May 18 10:00:00 2026","server_id":"abc","client_port":52352,"host_ip":"192.168.1.1","host_port":443,"unique_id":"x","request":{"method":"GET","http_version":1.1,"uri":"/?q=union+select","headers":{"Host":"example.com","User-Agent":"curl/8"}},"response":{"http_code":403,"headers":{}},"producer":{"modsecurity":"ModSecurity v3.0.14 (Linux)","connector":"ModSecurity-nginx v1.0.4","secrules_engine":"Enabled"},"messages":[{"message":"SQL Injection Attack","details":{"match":"matched","reference":"r","ruleId":"942100","file":"f","lineNumber":"1","data":"d","severity":"2","ver":"OWASP_CRS/4.21.0","rev":"","tags":["attack-sqli","application-multi"],"maturity":"0","accuracy":"0"}}]}}`
+const modsecAuditTemplate3014 = `{"transaction":{"client_ip":"203.0.113.10","time_stamp":"Mon May 18 10:00:00 2026","server_id":"abc","client_port":52352,"host_ip":"192.168.1.1","host_port":443,"unique_id":"x","request":{"method":"GET","http_version":1.1,"uri":"/?q=union+select","headers":{"Host":"example.com","User-Agent":"curl/8"}},"response":{"http_code":403,"headers":{}},"producer":{"modsecurity":"ModSecurity v3.0.14 (Linux)","connector":"ModSecurity-nginx v1.0.4","secrules_engine":"Enabled"},"messages":[{"message":"SQL Injection Attack","details":{"match":"matched","reference":"r","ruleId":"942100","file":"f","lineNumber":"1","data":"d","severity":"2","ver":"OWASP_CRS/4.21.0","rev":"","tags":["attack-sqli","application-multi"],"maturity":"0","accuracy":"0"}},{"message":"Inbound Anomaly Score Exceeded (Total Score: 5)","details":{"match":"matched","reference":"","ruleId":"949110","file":"f","lineNumber":"1","data":"","severity":"0","ver":"OWASP_CRS/4.21.0","rev":"","tags":["anomaly-evaluation"],"maturity":"0","accuracy":"0"}}]}}`
 
 // Sanity: both fixtures decode into the same Go struct without error. This is
 // the load-bearing assertion — if either fails, audit lines from that ModSec
@@ -461,5 +461,58 @@ func extractSchemaFromAny(v any) any {
 		return "null"
 	default:
 		return fmt.Sprintf("unknown:%T", v)
+	}
+}
+
+// What a WAF event says the WAF did. The rule sets are those of real records of
+// one request sent to a blocking and to a logging host.
+func TestParseModSecLogOutcome(t *testing.T) {
+	const blocking, logging = "Enabled", "DetectionOnly"
+	for _, c := range []struct {
+		name   string
+		engine string
+		status int
+		rules  []string
+		want   string
+	}{
+		{"over the score, blocking", blocking, 403, []string{"942100", "949110"}, "blocked"},
+		{"over the score, logging", logging, 200, []string{"942100", "949110"}, "would_block"},
+		{"over the score, logging, the site refused it too", logging, 403, []string{"942100", "949110"}, "would_block"},
+		{"a body that cannot be read, blocking", blocking, 403, []string{"200002"}, "blocked"},
+		{"a body that cannot be read, logging", logging, 201, []string{"200002"}, "would_block"},
+		{"an answer over the score, blocking", blocking, 403, []string{"953100", "959100"}, "blocked"},
+		{"below the score, blocking", blocking, 200, []string{"920350"}, "logged"},
+		{"below the score, logging", logging, 200, []string{"920350"}, "logged"},
+		// The site's own 403 beside a harmless match.
+		{"below the score, the site answered 403", blocking, 403, []string{"920350"}, "logged"},
+		{"over the score, but another answer won", blocking, 429, []string{"942100", "949110"}, "logged"},
+		// An operator's own rule may refuse by itself.
+		{"an own rule, blocking", blocking, 403, []string{"10001"}, "blocked"},
+		{"an own rule, logging", logging, 200, []string{"10001"}, "logged"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var messages []string
+			for _, id := range c.rules {
+				messages = append(messages, `{"message":"m`+id+`","details":{"ruleId":"`+id+`"}}`)
+			}
+			req, err := (&LogCollector{}).parseModSecLog(fmt.Sprintf(`{"transaction":{"time_stamp":"Mon May 18 10:00:00 2026",
+				"request":{"method":"GET","http_version":"1.1","hostname":"app.example.com","uri":"/","headers":{}},
+				"response":{"http_code":%d},"producer":{"secrules_engine":"%s"},"messages":[%s]}}`, c.status, c.engine, strings.Join(messages, ",")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if req.ActionTaken != c.want {
+				t.Errorf("action %q, want %q", req.ActionTaken, c.want)
+			}
+			if (req.BlockReason == model.BlockReasonWAF) != (c.want == "blocked") {
+				t.Errorf("block reason %q beside action %q", req.BlockReason, req.ActionTaken)
+			}
+			if req.Host != "app.example.com" {
+				t.Errorf("a request without a Host header is stored for host %q", req.Host)
+			}
+			if strings.Contains(req.RawLog, "hostname") {
+				t.Errorf("the stored record repeats the host name: %s", req.RawLog)
+			}
+		})
 	}
 }

@@ -212,6 +212,12 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 	} else {
 		// Use HTTP-01 challenge for renewal (no DNS provider)
 		s.addCertLog(cert.ID, "info", "Using HTTP-01 challenge", "challenge")
+		if first {
+			if err := checkable(ctx, s.published, []string(cert.DomainNames)); err != nil {
+				s.updateRenewalError(ctx, cert.ID, err.Error())
+				return
+			}
+		}
 
 		if hasValidUser && !first {
 			// Try renewal with existing account

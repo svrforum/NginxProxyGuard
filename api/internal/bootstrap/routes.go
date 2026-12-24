@@ -60,6 +60,7 @@ func RegisterMiddleware(e *echo.Echo, cfg *config.Config) {
 
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
+	e.Use(authMiddleware.KeepWrites)
 
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: resolveCORSOrigins(),
@@ -537,6 +538,7 @@ func registerProxyHostRoutes(v1 *echo.Group, h *handler.ProxyHostHandler) {
 	g.GET("/by-domain/:domain", h.GetByDomain, proxyRead)
 	// Must stay ahead of GET "/:id" or Echo matches "groups" as a host id.
 	g.GET("/groups", h.Groups, proxyRead)
+	g.POST("/precheck", h.Precheck, proxyWrite)
 	g.POST("/sync", h.SyncAll, proxyWrite)
 	g.GET("/:id", h.GetByID, proxyRead)
 	g.PUT("/:id", h.Update, proxyWrite)
@@ -544,6 +546,7 @@ func registerProxyHostRoutes(v1 *echo.Group, h *handler.ProxyHostHandler) {
 	g.POST("/:id/regenerate", h.Regenerate, proxyWrite)
 	g.POST("/:id/test", h.TestHost, proxyRead)
 	g.POST("/:id/clone", h.Clone, proxyWrite)
+	g.POST("/:id/https", h.EnableHTTPS, proxyWrite)
 	g.PUT("/:id/favorite", h.ToggleFavorite, proxyWrite)
 }
 
@@ -682,14 +685,14 @@ func registerWAFRoutes(v1 *echo.Group, h *handler.WAFHandler) {
 	g.GET("/hosts/:id/history", echo.WrapHandler(http.HandlerFunc(h.GetPolicyHistory)), wafRead)
 	// Every rule behind one WAF event, not just the one the log row kept (#306).
 	g.GET("/events/:logId/rules", h.GetEventRules, wafRead)
-	g.POST("/hosts/:id/rules/:ruleId/disable", echo.WrapHandler(http.HandlerFunc(h.DisableRule)), wafWrite)
-	g.POST("/rules/disable-by-host", echo.WrapHandler(http.HandlerFunc(h.DisableRuleByHost)), wafWrite)
-	g.DELETE("/hosts/:id/rules/:ruleId/disable", echo.WrapHandler(http.HandlerFunc(h.EnableRule)), wafWrite)
+	g.POST("/hosts/:id/rules/:ruleId/disable", handler.WithUsername(h.DisableRule), wafWrite)
+	g.POST("/rules/disable-by-host", handler.WithUsername(h.DisableRuleByHost), wafWrite)
+	g.DELETE("/hosts/:id/rules/:ruleId/disable", handler.WithUsername(h.EnableRule), wafWrite)
 	g.GET("/global/rules", echo.WrapHandler(http.HandlerFunc(h.GetGlobalRules)), wafRead)
 	g.GET("/global/exclusions", echo.WrapHandler(http.HandlerFunc(h.GetGlobalExclusions)), wafRead)
 	g.GET("/global/history", echo.WrapHandler(http.HandlerFunc(h.GetGlobalPolicyHistory)), wafRead)
 	g.POST("/global/rules/:ruleId/disable", handler.WithUsername(h.DisableGlobalRule), wafWrite)
-	g.DELETE("/global/rules/:ruleId/disable", echo.WrapHandler(http.HandlerFunc(h.EnableGlobalRule)), wafWrite)
+	g.DELETE("/global/rules/:ruleId/disable", handler.WithUsername(h.EnableGlobalRule), wafWrite)
 }
 
 func registerExploitRuleRoutes(v1 *echo.Group, h *handler.ExploitBlockRuleHandler) {
@@ -700,16 +703,16 @@ func registerExploitRuleRoutes(v1 *echo.Group, h *handler.ExploitBlockRuleHandle
 	g := v1.Group("/exploit-rules")
 	g.GET("", echo.WrapHandler(http.HandlerFunc(h.ListRules)), wafRead)
 	g.GET("/:id", echo.WrapHandler(http.HandlerFunc(h.GetRule)), wafRead)
-	g.POST("", echo.WrapHandler(http.HandlerFunc(h.CreateRule)), wafWrite)
-	g.PUT("/:id", echo.WrapHandler(http.HandlerFunc(h.UpdateRule)), wafWrite)
-	g.DELETE("/:id", echo.WrapHandler(http.HandlerFunc(h.DeleteRule)), wafWrite)
-	g.POST("/:id/toggle", echo.WrapHandler(http.HandlerFunc(h.ToggleRule)), wafWrite)
+	g.POST("", handler.WithUsername(h.CreateRule), wafWrite)
+	g.PUT("/:id", handler.WithUsername(h.UpdateRule), wafWrite)
+	g.DELETE("/:id", handler.WithUsername(h.DeleteRule), wafWrite)
+	g.POST("/:id/toggle", handler.WithUsername(h.ToggleRule), wafWrite)
 	g.POST("/:id/global-exclude", handler.WithUsername(h.AddGlobalExclusion), wafWrite)
-	g.DELETE("/:id/global-exclude", echo.WrapHandler(http.HandlerFunc(h.RemoveGlobalExclusion)), wafWrite)
+	g.DELETE("/:id/global-exclude", handler.WithUsername(h.RemoveGlobalExclusion), wafWrite)
 	g.GET("/hosts", echo.WrapHandler(http.HandlerFunc(h.ListHostsWithExploitBlocking)), wafRead)
 	g.GET("/hosts/:hostId/rules", echo.WrapHandler(http.HandlerFunc(h.GetHostRules)), wafRead)
 	g.POST("/hosts/:hostId/rules/:ruleId/exclude", handler.WithUsername(h.AddHostExclusion), wafWrite)
-	g.DELETE("/hosts/:hostId/rules/:ruleId/exclude", echo.WrapHandler(http.HandlerFunc(h.RemoveHostExclusion)), wafWrite)
+	g.DELETE("/hosts/:hostId/rules/:ruleId/exclude", handler.WithUsername(h.RemoveHostExclusion), wafWrite)
 }
 
 func registerAccessListRoutes(v1 *echo.Group, h *handler.AccessListHandler) {
@@ -1236,6 +1239,20 @@ func forwardHostIsLoopback(forwardHost string) bool {
 	}
 	ip := net.ParseIP(h)
 	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified())
+}
+
+// backendProbe asks a backend for its start page the way nginx will reach it: a
+// name is looked up by nginx, which may know fewer names than this container.
+func backendProbe(nginxContainer string) handler.BackendProbe {
+	return func(ctx context.Context, scheme, host string, port int) int {
+		url := fmt.Sprintf("%s://%s", scheme, net.JoinHostPort(host, strconv.Itoa(port)))
+		if net.ParseIP(host) != nil && !forwardHostIsLoopback(host) {
+			if code := requestUpstream(ctx, url, ""); code > 0 {
+				return code
+			}
+		}
+		return probeUpstreamViaNginx(ctx, nginxContainer, url)
+	}
 }
 
 // probeUpstreamViaNginx requests the upstream from inside the nginx container,

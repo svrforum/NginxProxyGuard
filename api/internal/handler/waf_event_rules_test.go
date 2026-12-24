@@ -36,7 +36,7 @@ func eventRules(t *testing.T, rawLog string) wafEventRulesResponse {
 		WillReturnRows(sqlmock.NewRows([]string{"raw_log", "host", "proxy_host_id"}).AddRow(rawLog, nil, nil))
 
 	dbw := &database.DB{DB: db}
-	h := NewWAFHandler(repository.NewWAFRepository(dbw), repository.NewProxyHostRepository(dbw), nil, nil, nil, repository.NewLogRepository(dbw))
+	h := NewWAFHandler(repository.NewWAFRepository(dbw), repository.NewProxyHostRepository(dbw), nil, &fakeRegenerator{}, repository.NewLogRepository(dbw), nil)
 	rec := httptest.NewRecorder()
 	c := echo.New().NewContext(httptest.NewRequest(http.MethodGet, "/api/v1/waf/events/"+logID+"/rules?at="+at.Format(time.RFC3339Nano), nil), rec)
 	c.SetParamNames("logId")

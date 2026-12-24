@@ -76,6 +76,7 @@ func NewContainer(cfg *config.Config) (*Container, error) {
 	svcs := InitServices(cfg, db, redisCache, nginxManager, repos)
 	wireServiceCallbacks(svcs, repos)
 	handlers := InitHandlers(repos, svcs, nginxManager, redisCache, db)
+	handlers.ProxyHost.SetAutoHTTPS(svcs.AutoHTTPS, backendProbe(cfg.NginxContainer))
 	wirePipelineCanaryHealer(svcs, handlers)
 	schedulers := NewSchedulers(cfg, db, nginxManager, repos, svcs)
 

@@ -143,3 +143,11 @@ func (s *ProxyHostService) reconcileHostDDNS(ctx context.Context, host *model.Pr
 		go s.ddnsSyncer.SyncByProxyHost(context.Background(), host.ID)
 	}
 }
+
+// syncDDNSNow writes the host's managed DNS records at the provider and waits
+// for it.
+func (s *ProxyHostService) syncDDNSNow(ctx context.Context, hostID string) {
+	if s.ddnsSyncer != nil {
+		s.ddnsSyncer.SyncByProxyHost(ctx, hostID)
+	}
+}

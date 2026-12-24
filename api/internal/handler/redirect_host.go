@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -51,6 +53,13 @@ func (h *RedirectHostHandler) List(c echo.Context) error {
 	})
 }
 
+// takenDomains returns the names a web host or another redirect host answers
+// to, except those the redirect host had before (held).
+func (h *RedirectHostHandler) takenDomains(ctx context.Context, names, held []string) ([]string, error) {
+	owners, err := h.repo.DomainOwners(ctx, names)
+	return model.TakenDomains(names, held, owners), err
+}
+
 func (h *RedirectHostHandler) Create(c echo.Context) error {
 	var req model.CreateRedirectHostRequest
 	if err := json.NewDecoder(c.Request().Body).Decode(&req); err != nil {
@@ -59,6 +68,12 @@ func (h *RedirectHostHandler) Create(c echo.Context) error {
 
 	if err := req.Validate(); err != nil {
 		return badRequestError(c, err.Error())
+	}
+
+	if taken, err := h.takenDomains(c.Request().Context(), req.DomainNames, nil); err != nil {
+		return databaseError(c, "check a redirect host's domains", err)
+	} else if len(taken) > 0 {
+		return conflictError(c, fmt.Sprintf("domain(s) already exist: %v", taken))
 	}
 
 	host, err := h.repo.Create(c.Request().Context(), &req)
@@ -116,6 +131,12 @@ func (h *RedirectHostHandler) Update(c echo.Context) error {
 		return notFoundError(c, "Redirect host")
 	}
 	oldFilename := nginx.GetRedirectConfigFilename(before)
+
+	if taken, err := h.takenDomains(c.Request().Context(), req.DomainNames, before.DomainNames); err != nil {
+		return databaseError(c, "check a redirect host's domains", err)
+	} else if len(taken) > 0 {
+		return conflictError(c, fmt.Sprintf("domain(s) already exist: %v", taken))
+	}
 
 	host, err := h.repo.Update(c.Request().Context(), id, &req)
 	if err != nil {

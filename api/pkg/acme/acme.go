@@ -134,6 +134,10 @@ type Service struct {
 	webrootDir string
 }
 
+// DirectoryURLVariable names the environment variable with the directory of
+// another certificate authority.
+const DirectoryURLVariable = "ACME_DIRECTORY_URL"
+
 // NewService creates a new ACME service. ACME_DIRECTORY_URL replaces Let's
 // Encrypt with another ACME authority, such as one on the local network.
 func NewService(useStaging bool, certsDir string) *Service {
@@ -141,7 +145,7 @@ func NewService(useStaging bool, certsDir string) *Service {
 	if useStaging {
 		caURL = LetsEncryptStaging
 	}
-	caURL = cmp.Or(strings.TrimSpace(os.Getenv("ACME_DIRECTORY_URL")), caURL)
+	caURL = cmp.Or(strings.TrimSpace(os.Getenv(DirectoryURLVariable)), caURL)
 
 	// Default webroot directory for HTTP-01 challenge
 	// Use path within nginx_data volume so both API and nginx containers can access it

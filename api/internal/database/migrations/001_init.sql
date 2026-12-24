@@ -2097,6 +2097,8 @@ CREATE TABLE IF NOT EXISTS public.proxy_hosts (
     ddns_provider_id uuid,
     ddns_proxied boolean DEFAULT false NOT NULL,
     waf_use_global boolean DEFAULT false NOT NULL,
+    waf_since timestamp with time zone DEFAULT now() NOT NULL,
+    ssl_force_https_pending boolean DEFAULT false NOT NULL,
     CONSTRAINT chk_waf_anomaly_threshold CHECK (((waf_anomaly_threshold >= 1) AND (waf_anomaly_threshold <= 100))),
     CONSTRAINT chk_waf_paranoia_level CHECK (((waf_paranoia_level >= 1) AND (waf_paranoia_level <= 4)))
 );
@@ -2178,6 +2180,7 @@ CREATE TABLE IF NOT EXISTS public.global_waf (
     anomaly_threshold integer DEFAULT 5,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    waf_since timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_global_waf_anomaly_threshold CHECK (((anomaly_threshold >= 1) AND (anomaly_threshold <= 100))),
     CONSTRAINT chk_global_waf_paranoia_level CHECK (((paranoia_level >= 1) AND (paranoia_level <= 4)))
 );
@@ -4524,6 +4527,7 @@ CREATE TABLE IF NOT EXISTS public.global_waf (
     anomaly_threshold integer DEFAULT 5,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
+    waf_since timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_global_waf_anomaly_threshold CHECK (((anomaly_threshold >= 1) AND (anomaly_threshold <= 100))),
     CONSTRAINT chk_global_waf_paranoia_level CHECK (((paranoia_level >= 1) AND (paranoia_level <= 4)))
 );
@@ -5089,3 +5093,13 @@ CREATE TABLE IF NOT EXISTS public.proxy_host_monitor (
     CONSTRAINT proxy_host_monitor_pkey PRIMARY KEY (proxy_host_id),
     CONSTRAINT proxy_host_monitor_proxy_host_id_fkey FOREIGN KEY (proxy_host_id) REFERENCES public.proxy_hosts(id) ON DELETE CASCADE
 );
+
+-- Since when a site, or the default for all sites, has run its present WAF
+-- settings: a count of what they would have blocked starts there. Written by the
+-- statements that change them, and never backed up: a restored host starts over.
+ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS waf_since timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public.global_waf ADD COLUMN IF NOT EXISTS waf_since timestamp with time zone DEFAULT now() NOT NULL;
+
+-- NPG got this host its HTTPS and decides, when the first certificate arrives,
+-- whether visitors are sent from HTTP to it.
+ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS ssl_force_https_pending boolean DEFAULT false NOT NULL;

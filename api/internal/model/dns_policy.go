@@ -96,6 +96,21 @@ func (p *AddressPolicy) Classify(a netip.Addr) string {
 	return ""
 }
 
+// IsCloudflare reports whether a belongs to Cloudflare.
+func IsCloudflare(a netip.Addr) bool {
+	return defaultAddressPolicy.Classify(a) == addressPolicyCDN
+}
+
+// IsHomeAddress reports whether a leads into a private network, where nobody on
+// the internet can go.
+func IsHomeAddress(a netip.Addr) bool {
+	switch defaultAddressPolicy.Classify(a) {
+	case addressPolicyPrivate, addressPolicyLoopback, addressPolicyLinkLocal:
+		return true
+	}
+	return IsCGNAT(a)
+}
+
 var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 
 // IsCGNAT reports whether a, unmapped, is in 100.64.0.0/10: allowed, but

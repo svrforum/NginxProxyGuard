@@ -674,12 +674,8 @@ func (s *ProxyHostService) prepareUpdateProxyHostRequest(ctx context.Context, id
 	}
 
 	if len(req.DomainNames) > 0 {
-		existingDomains, err := s.repo.CheckDomainExists(ctx, req.DomainNames, id)
-		if err != nil {
-			return "", nil, fmt.Errorf("failed to check domain existence: %w", err)
-		}
-		if len(existingDomains) > 0 {
-			return "", nil, fmt.Errorf("domain(s) already exist: %v", existingDomains)
+		if err := s.checkDomainsFree(ctx, req.DomainNames, existingHost); err != nil {
+			return "", nil, err
 		}
 	}
 
@@ -718,6 +714,12 @@ func (s *ProxyHostService) prepareUpdateProxyHostRequest(ctx context.Context, id
 // running nginx refuses the reload (nginx.ErrReloadRejected), the host stays
 // saved and is returned together with the error.
 func (s *ProxyHostService) Create(ctx context.Context, req *model.CreateProxyHostRequest) (*model.ProxyHost, error) {
+	return s.create(ctx, req, true)
+}
+
+// create is Create; syncDDNS false leaves the first update of the host's
+// managed DNS records to the caller (syncDDNSNow).
+func (s *ProxyHostService) create(ctx context.Context, req *model.CreateProxyHostRequest, syncDDNS bool) (*model.ProxyHost, error) {
 	if err := normalizeCreateProxyHostRequest(req); err != nil {
 		return nil, err
 	}
@@ -755,12 +757,8 @@ func (s *ProxyHostService) Create(ctx context.Context, req *model.CreateProxyHos
 		}
 
 		// Check for duplicate domains
-		existingDomains, err := s.repo.CheckDomainExists(ctx, req.DomainNames, "")
-		if err != nil {
-			return nil, fmt.Errorf("failed to check domain existence: %w", err)
-		}
-		if len(existingDomains) > 0 {
-			return nil, fmt.Errorf("domain(s) already exist: %v", existingDomains)
+		if err := s.checkDomainsFree(ctx, req.DomainNames, nil); err != nil {
+			return nil, err
 		}
 
 		// Validate certificate_id exists if provided
@@ -849,7 +847,7 @@ func (s *ProxyHostService) Create(ctx context.Context, req *model.CreateProxyHos
 				// take, and is returned with the error so Clone can finish.
 				_ = s.repo.UpdateConfigStatus(ctx, host.ID, "error", err.Error())
 				metrics.NginxConfigStatus.WithLabelValues(host.ID).Set(0)
-				s.reconcileHostDDNS(ctx, host, true, false) // as below: the host is saved
+				s.reconcileHostDDNS(ctx, host, syncDDNS, false) // as below: the host is saved
 				return host, fmt.Errorf("failed to generate nginx config: %w", err)
 			}
 			// Rollback. Delete the DB row FIRST, then remove the config — same
@@ -876,9 +874,38 @@ func (s *ProxyHostService) Create(ctx context.Context, req *model.CreateProxyHos
 	// Sync managed DDNS records to the host's domains (#157). Graceful: never
 	// fails the create — the host has already been persisted + reloaded. A create
 	// has nothing to opt out of, so provider deletion never applies here.
-	s.reconcileHostDDNS(ctx, host, true, false)
+	s.reconcileHostDDNS(ctx, host, syncDDNS, false)
 
 	return host, nil
+}
+
+// DomainOwners returns the web and redirect hosts that answer to these names,
+// by lower-cased name.
+func (s *ProxyHostService) DomainOwners(ctx context.Context, names []string) (map[string]model.DomainOwner, error) {
+	return s.repo.DomainOwners(ctx, names)
+}
+
+// checkDomainsFree refuses names another host answers to. current is the host
+// that is being changed, nil for a new one.
+func (s *ProxyHostService) checkDomainsFree(ctx context.Context, names []string, current *model.ProxyHost) error {
+	var id string
+	var held []string
+	if current != nil {
+		id, held = current.ID, current.DomainNames
+	}
+	taken, err := s.repo.CheckDomainExists(ctx, names, id)
+	if err == nil && len(taken) == 0 {
+		var owners map[string]model.DomainOwner
+		owners, err = s.repo.DomainOwners(ctx, names)
+		taken = model.TakenDomains(names, held, owners)
+	}
+	if err != nil {
+		return fmt.Errorf("failed to check domain existence: %w", err)
+	}
+	if len(taken) > 0 {
+		return fmt.Errorf("domain(s) already exist: %v", taken)
+	}
+	return nil
 }
 
 func (s *ProxyHostService) GetByID(ctx context.Context, id string) (*model.ProxyHost, error) {

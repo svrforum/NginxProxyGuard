@@ -15,25 +15,29 @@ import (
 	"strings"
 
 	"nginx-proxy-guard/internal/model"
-	"nginx-proxy-guard/internal/nginx"
 	"nginx-proxy-guard/internal/repository"
+	"nginx-proxy-guard/internal/service"
 )
+
+// WAFConfigRegenerator renders hosts after a WAF rule was switched off or on.
+type WAFConfigRegenerator interface {
+	RegenerateConfigForHost(ctx context.Context, hostID string) error
+	RegenerateConfigsForWAF(ctx context.Context) error
+}
 
 type WAFHandler struct {
 	wafRepo       *repository.WAFRepository
 	proxyHostRepo *repository.ProxyHostRepository
-	geoRepo       *repository.GeoRepository
 	globalWAFRepo *repository.GlobalWAFRepository
-	nginxManager  *nginx.Manager
+	configs       WAFConfigRegenerator
+	audit         *service.AuditService // nil records nothing
 	crsPath       string
 	// logRepo reads back a WAF event's full audit record (GetEventRules).
 	logRepo *repository.LogRepository
 }
 
-// resolvedHost applies the global WAF default to a stored row before its
-// modsec file is written. Without it, regenerating an inheriting host from the
-// raw row pins it to its own stale waf_mode — a host shown as "blocking" then
-// runs DetectionOnly until the next full sync flips it back (#272).
+// resolvedHost applies the global WAF default to a stored row: what a host that
+// follows it runs is not in its own columns (#272).
 func (h *WAFHandler) resolvedHost(ctx context.Context, host *model.ProxyHost) *model.ProxyHost {
 	if h.globalWAFRepo == nil {
 		return host
@@ -45,7 +49,7 @@ func (h *WAFHandler) resolvedHost(ctx context.Context, host *model.ProxyHost) *m
 	return model.ResolveWAF(g, host)
 }
 
-func NewWAFHandler(wafRepo *repository.WAFRepository, proxyHostRepo *repository.ProxyHostRepository, geoRepo *repository.GeoRepository, globalWAFRepo *repository.GlobalWAFRepository, nginxManager *nginx.Manager, logRepo *repository.LogRepository) *WAFHandler {
+func NewWAFHandler(wafRepo *repository.WAFRepository, proxyHostRepo *repository.ProxyHostRepository, globalWAFRepo *repository.GlobalWAFRepository, configs WAFConfigRegenerator, logRepo *repository.LogRepository, audit *service.AuditService) *WAFHandler {
 	crsPath := os.Getenv("CRS_PATH")
 	if crsPath == "" {
 		crsPath = "/etc/nginx/owasp-crs"
@@ -54,8 +58,8 @@ func NewWAFHandler(wafRepo *repository.WAFRepository, proxyHostRepo *repository.
 		globalWAFRepo: globalWAFRepo,
 		wafRepo:       wafRepo,
 		proxyHostRepo: proxyHostRepo,
-		geoRepo:       geoRepo,
-		nginxManager:  nginxManager,
+		configs:       configs,
+		audit:         audit,
 		crsPath:       crsPath,
 		logRepo:       logRepo,
 	}
@@ -306,6 +310,7 @@ func (h *WAFHandler) DisableRule(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create the exclusion
+	req.DisabledBy = requestUsername(ctx)
 	exclusion, err := h.wafRepo.CreateExclusion(ctx, proxyHostID, &req)
 	if err != nil {
 		httpDatabaseError(w, "create WAF exclusion", err)
@@ -320,16 +325,13 @@ func (h *WAFHandler) DisableRule(w http.ResponseWriter, r *http.Request) {
 		RuleDescription: req.RuleDescription,
 		Action:          "disabled",
 		Reason:          req.Reason,
+		ChangedBy:       requestUsername(ctx),
 	}
 	h.wafRepo.CreatePolicyHistory(ctx, history)
+	h.auditRules(ctx, proxyHostID, map[string]interface{}{"rule_id": ruleID, "action": "disabled", "scope_type": exclusion.ScopeType, "scope_value": exclusion.ScopeValue})
 
-	// Regenerate nginx config for this host
-	if err := h.regenerateHostConfig(ctx, proxyHostID); err != nil {
-		log.Printf("[WAF] Failed to regenerate nginx config for host %s: %v", proxyHostID, err)
-		if writeReloadRejected(w, err) {
-			return
-		}
-		httpJSONErrorWithDetails(w, "Rule exclusion saved but failed to apply nginx config", http.StatusInternalServerError, SafeErrorDetail(err))
+	if err := h.configs.RegenerateConfigForHost(ctx, proxyHostID); err != nil {
+		configFailed(w, "Rule exclusion saved", err)
 		return
 	}
 
@@ -401,6 +403,7 @@ func (h *WAFHandler) DisableRuleByHost(w http.ResponseWriter, r *http.Request) {
 		Reason:          req.Reason,
 		ScopeType:       req.ScopeType,
 		ScopeValue:      req.ScopeValue,
+		DisabledBy:      requestUsername(ctx),
 	}
 	if err := exclusionReq.ValidateScope(); err != nil {
 		httpJSONError(w, err.Error(), http.StatusBadRequest)
@@ -433,16 +436,13 @@ func (h *WAFHandler) DisableRuleByHost(w http.ResponseWriter, r *http.Request) {
 		RuleDescription: req.RuleDescription,
 		Action:          "disabled",
 		Reason:          req.Reason,
+		ChangedBy:       requestUsername(ctx),
 	}
 	h.wafRepo.CreatePolicyHistory(ctx, history)
+	h.auditRules(ctx, proxyHostID, map[string]interface{}{"rule_id": req.RuleID, "action": "disabled", "scope_type": exclusion.ScopeType, "scope_value": exclusion.ScopeValue})
 
-	// Regenerate nginx config for this host
-	if err := h.regenerateHostConfig(ctx, proxyHostID); err != nil {
-		log.Printf("[WAF] Failed to regenerate nginx config for host %s (via DisableRuleByHost): %v", proxyHostID, err)
-		if writeReloadRejected(w, err) {
-			return
-		}
-		httpJSONErrorWithDetails(w, "Rule exclusion saved but failed to apply nginx config", http.StatusInternalServerError, SafeErrorDetail(err))
+	if err := h.configs.RegenerateConfigForHost(ctx, proxyHostID); err != nil {
+		configFailed(w, "Rule exclusion saved", err)
 		return
 	}
 
@@ -524,20 +524,21 @@ func (h *WAFHandler) EnableRule(w http.ResponseWriter, r *http.Request) {
 		ProxyHostID: proxyHostID,
 		RuleID:      ruleID,
 		Action:      "enabled",
+		ChangedBy:   requestUsername(ctx),
 	}
 	if exclusion != nil {
 		history.RuleCategory = exclusion.RuleCategory
 		history.RuleDescription = exclusion.RuleDescription
 	}
 	h.wafRepo.CreatePolicyHistory(ctx, history)
+	details := map[string]interface{}{"rule_id": ruleID, "action": "enabled"}
+	if scoped {
+		details["scope_type"], details["scope_value"] = scopeType, scopeValue
+	}
+	h.auditRules(ctx, proxyHostID, details)
 
-	// Regenerate nginx config for this host
-	if err := h.regenerateHostConfig(ctx, proxyHostID); err != nil {
-		log.Printf("[WAF] Failed to regenerate nginx config for host %s (via EnableRule): %v", proxyHostID, err)
-		if writeReloadRejected(w, err) {
-			return
-		}
-		httpJSONErrorWithDetails(w, "Rule exclusion removed but failed to apply nginx config", http.StatusInternalServerError, SafeErrorDetail(err))
+	if err := h.configs.RegenerateConfigForHost(ctx, proxyHostID); err != nil {
+		configFailed(w, "Rule exclusion removed", err)
 		return
 	}
 
@@ -586,38 +587,32 @@ func (h *WAFHandler) GetPolicyHistory(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(response)
 }
 
-// regenerateHostConfig regenerates the WAF config for a proxy host.
-// This only updates the WAF exclusion config and reloads nginx (faster than full config regeneration).
-func (h *WAFHandler) regenerateHostConfig(ctx context.Context, proxyHostID string) error {
-	host, err := h.proxyHostRepo.GetByID(ctx, proxyHostID)
-	if err != nil || host == nil {
-		return err
+// configFailed answers a rule change that was saved and that nginx did not take.
+func configFailed(w http.ResponseWriter, what string, err error) {
+	log.Printf("[WAF] %s but nginx did not take it: %v", what, err)
+	if !writeReloadRejected(w, err) {
+		httpJSONErrorWithDetails(w, what+" but failed to apply nginx config", http.StatusInternalServerError, SafeErrorDetail(err))
 	}
+}
 
-	// Get host-specific exclusions
-	hostExclusions, err := h.wafRepo.GetExclusionsByProxyHost(ctx, proxyHostID)
-	if err != nil {
-		return err
+// auditRules records a rule change; hostID is "" for a change on all hosts.
+func (h *WAFHandler) auditRules(ctx context.Context, hostID string, details map[string]interface{}) {
+	if h.audit == nil {
+		return
 	}
-
-	// Get global exclusions and merge
-	globalExclusions, err := h.wafRepo.GetGlobalExclusions(ctx)
-	if err != nil {
-		return err
+	if hostID == "" {
+		details["all_hosts"] = true
 	}
+	h.audit.LogWAFRulesUpdated(ctx, hostNameForAudit(ctx, h.proxyHostRepo, hostID), details)
+}
 
-	// Merge global + host exclusions
-	mergedExclusions := h.mergeExclusions(globalExclusions, hostExclusions)
-
-	// Get Priority Allow IPs for WAF bypass
-	var allowedIPs []string
-	if h.geoRepo != nil {
-		geo, err := h.geoRepo.GetByProxyHostID(ctx, proxyHostID)
-		if err == nil && geo != nil {
-			allowedIPs = geo.AllowedIPs
-		}
+// hostNameForAudit returns a host's first name, "" for no host.
+func hostNameForAudit(ctx context.Context, hosts *repository.ProxyHostRepository, id string) string {
+	if id == "" {
+		return ""
 	}
-
-	// Atomic: generate WAF config + test + reload (with global lock and rollback)
-	return h.nginxManager.GenerateHostWAFConfigAndReload(ctx, h.resolvedHost(ctx, host), mergedExclusions, allowedIPs)
+	if host, err := hosts.GetByID(ctx, id); err == nil && host != nil && len(host.DomainNames) > 0 {
+		return host.DomainNames[0]
+	}
+	return id
 }

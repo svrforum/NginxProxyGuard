@@ -78,6 +78,9 @@ type Certificate struct {
 
 	// Joined data
 	DNSProvider *DNSProvider `json:"dns_provider,omitempty"`
+
+	// Test: issued by Let's Encrypt's test service (IsTestCertificate).
+	Test bool `json:"test,omitempty"`
 }
 
 // DaysUntilExpiry returns the number of days until the certificate expires
@@ -103,8 +106,11 @@ func (c *Certificate) NextRetry() *time.Time {
 	if c.Status != CertStatusError || c.Provider != CertProviderLetsEncrypt || c.IssuedAt != nil {
 		return nil
 	}
+	if c.RenewalAttemptedAt == nil {
+		return nil // ordered by a version that did not try again; a click does
+	}
 	last := c.CreatedAt
-	if c.RenewalAttemptedAt != nil && c.RenewalAttemptedAt.After(last) {
+	if c.RenewalAttemptedAt.After(last) {
 		last = *c.RenewalAttemptedAt
 	}
 	next := last.Add(min(max(last.Sub(c.CreatedAt), certRetryFirst), certRetryMax))

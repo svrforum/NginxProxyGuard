@@ -169,6 +169,8 @@ type CreateWAFRuleExclusionRequest struct {
 	// behaviour every existing client already gets. (#231)
 	ScopeType  string `json:"scope_type,omitempty"`
 	ScopeValue string `json:"scope_value,omitempty"`
+	// DisabledBy is who asked, set by the server.
+	DisabledBy string `json:"-"`
 }
 
 // ValidateScope normalises and checks the scope on a create request, using the

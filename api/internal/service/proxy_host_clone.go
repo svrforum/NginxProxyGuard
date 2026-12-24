@@ -95,12 +95,8 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 	}
 
 	// Check for duplicate domains
-	existingDomains, err := s.repo.CheckDomainExists(ctx, validDomains, "")
-	if err != nil {
-		return nil, fmt.Errorf("failed to check domain existence: %w", err)
-	}
-	if len(existingDomains) > 0 {
-		return nil, fmt.Errorf("domain(s) already exist: %v", existingDomains)
+	if err := s.checkDomainsFree(ctx, validDomains, nil); err != nil {
+		return nil, err
 	}
 
 	// Prepare certificate_id and SSL settings based on request

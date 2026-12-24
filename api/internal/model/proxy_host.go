@@ -475,6 +475,8 @@ type ProxyHost struct {
 	// MaintenanceEnabled is whether the host serves its maintenance page
 	// (#419). Not a column: the list fills it in.
 	MaintenanceEnabled bool `json:"maintenance_enabled,omitempty"`
+	// HTTPS says how the HTTPS of a web host stands; nil while it is off.
+	HTTPS *HostHTTPS `json:"https,omitempty"`
 
 	// Access list
 	AccessListID *string `json:"access_list_id,omitempty"`
@@ -556,6 +558,10 @@ type CreateProxyHostRequest struct {
 	DDNSEnabled               bool     `json:"ddns_enabled"`
 	DDNSProviderID            *string  `json:"ddns_provider_id,omitempty"`
 	DDNSProxied               bool     `json:"ddns_proxied"`
+	// AutoHTTPS gets the host HTTPS by itself: with a certificate that covers
+	// its names, or with a new one, obtained after the host is saved. Not
+	// together with ssl_enabled or certificate_id.
+	AutoHTTPS bool `json:"auto_https,omitempty"`
 }
 
 type UpdateProxyHostRequest struct {

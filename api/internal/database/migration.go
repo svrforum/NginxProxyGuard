@@ -2103,6 +2103,22 @@ END $$`,
 			desc: "maintenance_page singleton (#419)",
 			sql:  `CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_page_singleton ON public.maintenance_page USING btree ((true))`,
 		},
+		{
+			// Since when a host runs its present WAF settings. Rows written
+			// before carry no count of what blocking would have stopped, so
+			// the time of the upgrade is right for all of them.
+			desc: "v2.79.0: proxy_hosts.waf_since",
+			sql:  `ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS waf_since timestamp with time zone DEFAULT now() NOT NULL`,
+		},
+		{
+			desc: "v2.79.0: global_waf.waf_since",
+			sql:  `ALTER TABLE public.global_waf ADD COLUMN IF NOT EXISTS waf_since timestamp with time zone DEFAULT now() NOT NULL`,
+		},
+		{
+			// Set on hosts NPG gets HTTPS for, until their first certificate.
+			desc: "v2.79.0: proxy_hosts.ssl_force_https_pending",
+			sql:  `ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS ssl_force_https_pending boolean DEFAULT false NOT NULL`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

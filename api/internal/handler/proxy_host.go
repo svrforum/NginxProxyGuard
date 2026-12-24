@@ -24,6 +24,16 @@ type ProxyHostHandler struct {
 	// accessLists names a newly linked access list's domains in the
 	// update audit (SetAccessLists, proxy_host_audit.go); nil names none.
 	accessLists accessListReader
+	// autoHTTPS creates hosts that get HTTPS by themselves and says how the
+	// HTTPS of the others stands (SetAutoHTTPS).
+	autoHTTPS *service.AutoHTTPS
+	probe     BackendProbe
+}
+
+// SetAutoHTTPS wires automatic HTTPS, and the check of a backend address
+// before a host is created.
+func (h *ProxyHostHandler) SetAutoHTTPS(a *service.AutoHTTPS, probe BackendProbe) {
+	h.autoHTTPS, h.probe = a, probe
 }
 
 func NewProxyHostHandler(svc *service.ProxyHostService, audit *service.AuditService, dnsProvider *service.DNSProviderService, ddnsRepo *repository.DDNSRepository) *ProxyHostHandler {
@@ -96,7 +106,13 @@ func (h *ProxyHostHandler) Create(c echo.Context) error {
 		}
 	}
 
-	host, err := h.service.Create(c.Request().Context(), &req)
+	var host *model.ProxyHost
+	var err error
+	if req.AutoHTTPS {
+		host, err = h.autoHTTPS.CreateHost(c.Request().Context(), &req, authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite))
+	} else {
+		host, err = h.service.Create(c.Request().Context(), &req)
+	}
 	if err != nil {
 		if reloadRefused(err) && host != nil {
 			// The host is saved and its file is on disk (the service keeps
@@ -116,6 +132,13 @@ func (h *ProxyHostHandler) Create(c echo.Context) error {
 	}
 
 	h.auditCreate(c, &req)
+	if req.AutoHTTPS {
+		// The renderer may have worked on this object: read what was saved.
+		if saved, err := h.service.GetByID(c.Request().Context(), host.ID); err == nil && saved != nil {
+			host = saved
+		}
+	}
+	h.autoHTTPS.Describe(c.Request().Context(), host)
 
 	return c.JSON(http.StatusCreated, host)
 }
@@ -143,6 +166,7 @@ func (h *ProxyHostHandler) GetByID(c echo.Context) error {
 	if host == nil {
 		return notFoundError(c, "Proxy host")
 	}
+	h.autoHTTPS.Describe(c.Request().Context(), host)
 
 	return c.JSON(http.StatusOK, host)
 }
@@ -222,6 +246,11 @@ func (h *ProxyHostHandler) List(c echo.Context) error {
 	if err != nil {
 		return databaseError(c, "list proxy hosts", err)
 	}
+	hosts := make([]*model.ProxyHost, len(response.Data))
+	for i := range response.Data {
+		hosts[i] = &response.Data[i]
+	}
+	h.autoHTTPS.Describe(c.Request().Context(), hosts...)
 
 	return c.JSON(http.StatusOK, response)
 }

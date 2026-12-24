@@ -14,11 +14,17 @@ func resolveWAF(global *model.GlobalWAF, host *model.ProxyHost) *model.ProxyHost
 	return model.ResolveWAF(global, host)
 }
 
-// setEffectiveWAF fills in each host's WAFEffective for the host list (#369).
-// The stored columns stay as they are: the edit form reads and saves those.
+// setEffectiveWAF fills in each host's WAFEffective for the host list (#369):
+// what nginx runs. It logs only for the exact text "detection" and blocks for
+// anything else a script may have stored, such as "DetectionOnly". The stored
+// columns stay as they are: the edit form reads and saves those.
 func setEffectiveWAF(global *model.GlobalWAF, hosts []model.ProxyHost) {
 	for i := range hosts {
 		r := resolveWAF(global, &hosts[i])
-		hosts[i].WAFEffective = &model.HostWAFState{Enabled: r.WAFEnabled, Mode: r.WAFMode}
+		mode := "blocking"
+		if r.WAFMode == "detection" {
+			mode = "detection"
+		}
+		hosts[i].WAFEffective = &model.HostWAFState{Enabled: r.WAFEnabled, Mode: mode}
 	}
 }
