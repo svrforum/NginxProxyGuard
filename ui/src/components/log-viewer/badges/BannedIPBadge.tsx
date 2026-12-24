@@ -18,7 +18,7 @@ export function BannedIPBadge({ ip, isBanned }: BannedIPBadgeProps) {
     return (
       <span className="flex min-w-0 items-center gap-1.5" title={ip}>
         <span className={`${ipClassName} text-danger`}>{ip}</span>
-        <Badge tone="danger">{t('badges.banned', { defaultValue: 'Banned' })}</Badge>
+        <Badge tone="danger">{t('badges.banned')}</Badge>
       </span>
     );
   }

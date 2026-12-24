@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint . && node scripts/check-design-tokens.mjs",
+    "lint": "eslint . && node scripts/check-design-tokens.mjs && node scripts/unused-text.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

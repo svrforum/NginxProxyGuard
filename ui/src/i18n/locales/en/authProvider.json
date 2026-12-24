@@ -1,17 +1,37 @@
 {
   "title": "Auth Providers (ForwardAuth)",
-  "actions": { "add": "Add Auth Provider", "edit": "Edit", "delete": "Delete", "cancel": "Cancel", "update": "Update", "create": "Create", "save": "Saving...", "more": "More actions", "discard": "Discard" },
+  "actions": {
+    "add": "Add Auth Provider",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "create": "Create",
+    "save": "Saving...",
+    "more": "More actions",
+    "discard": "Discard"
+  },
   "form": {
-    "newTitle": "New Auth Provider", "editTitle": "Edit Auth Provider",
-    "name": "Name", "namePlaceholder": "e.g., Home Authelia",
-    "type": "Type", "providerUrl": "Auth Service URL", "providerUrlPlaceholder": "http://127.0.0.1:9091",
-    "pickContainer": "Pick from Docker", "unbindContainer": "Unbind",
-    "verifyPath": "Verify Path", "signinMode": "Sign-in Redirect", "signinRedirect": "Sign-in Redirect URL",
-    "signinModeLocationHeader": "Location header (verifier provides redirect)", "signinModeRedirectTemplate": "Redirect template (custom URL)",
-    "cookiePassthrough": "Forward Set-Cookie", "largeBuffers": "Large header buffers",
+    "newTitle": "New Auth Provider",
+    "editTitle": "Edit Auth Provider",
+    "name": "Name",
+    "namePlaceholder": "e.g., Home Authelia",
+    "type": "Type",
+    "providerUrl": "Auth Service URL",
+    "providerUrlPlaceholder": "http://127.0.0.1:9091",
+    "pickContainer": "Pick from Docker",
+    "unbindContainer": "Unbind",
+    "verifyPath": "Verify Path",
+    "signinMode": "Sign-in Redirect",
+    "signinRedirect": "Sign-in Redirect URL",
+    "signinModeLocationHeader": "Location header (verifier provides redirect)",
+    "signinModeRedirectTemplate": "Redirect template (custom URL)",
+    "cookiePassthrough": "Forward Set-Cookie",
+    "largeBuffers": "Large header buffers",
     "bypassPaths": "Bypass paths (one per line)",
     "bypassPathsInvalid": "Invalid path(s): {{paths}} — must start with '/' and contain no spaces or ;{}# characters",
-    "typeAuthelia": "Authelia", "typeAuthentik": "Authentik", "typeCustom": "Custom (ForwardAuth)"
+    "typeAuthelia": "Authelia",
+    "typeAuthentik": "Authentik",
+    "typeCustom": "Custom (ForwardAuth)"
   },
   "usage": {
     "title": "How to use",
@@ -20,7 +40,6 @@
     "note": "The protected host must use HTTPS — Authelia/Authentik reject http targets."
   },
   "hosts": {
-    "manage": "Hosts",
     "applied": "Applied hosts",
     "noneApplied": "No hosts use this provider yet.",
     "attachTitle": "Attach a host",
@@ -32,9 +51,26 @@
     "attachError": "Failed to attach host",
     "detachError": "Failed to detach host"
   },
-  "list": { "title": "Auth Providers", "name": "Name", "type": "Type", "url": "URL", "actions": "Actions", "empty": "No auth providers. Create one to protect hosts with Authelia/Authentik.", "none": "Not used" },
-  "messages": { "deleteConfirm": "Delete this auth provider? Hosts using it will lose protection.", "loadError": "Error loading auth providers", "saveError": "Failed to save auth provider", "deleteConfirmNamed": "Delete auth provider '{{name}}'?", "deleteWarning": "This cannot be undone.", "deleteHostsWarning_one": "The host it protects loses its sign-in protection. This cannot be undone.", "deleteHostsWarning_other": "The {{count}} hosts it protects lose their sign-in protection. This cannot be undone.", "discardConfirm": "Discard your unsaved changes and close?" },
-  "reconcile": { "down": "Container unreachable", "synced": "Synced", "syncedTitle": "Container IP auto-synced" },
+  "list": {
+    "title": "Auth Providers",
+    "empty": "No auth providers. Create one to protect hosts with Authelia/Authentik.",
+    "none": "Not used"
+  },
+  "messages": {
+    "deleteConfirm": "Delete this auth provider? Hosts using it will lose protection.",
+    "loadError": "Error loading auth providers",
+    "saveError": "Failed to save auth provider",
+    "deleteConfirmNamed": "Delete auth provider '{{name}}'?",
+    "deleteWarning": "This cannot be undone.",
+    "deleteHostsWarning_one": "The host it protects loses its sign-in protection. This cannot be undone.",
+    "deleteHostsWarning_other": "The {{count}} hosts it protects lose their sign-in protection. This cannot be undone.",
+    "discardConfirm": "Discard your unsaved changes and close?"
+  },
+  "reconcile": {
+    "down": "Container unreachable",
+    "synced": "Synced",
+    "syncedTitle": "Container IP auto-synced"
+  },
   "help": {
     "authelia": "Authelia ≥ 4.37. The session cookie domain must be a parent of every protected host and the portal.",
     "authentik": "Use the outpost URL (embedded outpost = the authentik server host:9000).",

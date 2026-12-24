@@ -20,8 +20,6 @@
     "network": "Network I/O",
     "networkIn": "Download",
     "networkOut": "Upload",
-    "history": "Resource History (Last 1 Hour)",
-    "networkHistory": "Network I/O History (Last 1 Hour)",
     "showCharts": "Charts",
     "hideCharts": "Hide",
     "noData": "No history data available yet. Data is collected every 30 seconds.",
@@ -41,7 +39,6 @@
   },
   "stats": {
     "blockedRequests": "Blocked Requests",
-    "customBlocked": "Custom Rule Blocked",
     "blockedIps": "Blocked Unique IPs",
     "last24h": "Last 24 hours",
     "requests": "Requests",

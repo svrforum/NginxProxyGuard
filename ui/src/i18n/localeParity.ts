@@ -54,9 +54,7 @@ export type LocaleParity = {
   waf: Same<Keys<typeof import('./locales/ko/waf.json')>, Keys<typeof import('./locales/en/waf.json')>>
   logs: Same<Keys<typeof import('./locales/ko/logs.json')>, Keys<typeof import('./locales/en/logs.json')>>
   certificates: Same<Keys<typeof import('./locales/ko/certificates.json')>, Keys<typeof import('./locales/en/certificates.json')>>
-  errors: Same<Keys<typeof import('./locales/ko/errors.json')>, Keys<typeof import('./locales/en/errors.json')>>
   redirectHost: Same<Keys<typeof import('./locales/ko/redirectHost.json')>, Keys<typeof import('./locales/en/redirectHost.json')>>
-  exploitExceptions: Same<Keys<typeof import('./locales/ko/exploitExceptions.json')>, Keys<typeof import('./locales/en/exploitExceptions.json')>>
   exploitRules: Same<Keys<typeof import('./locales/ko/exploitRules.json')>, Keys<typeof import('./locales/en/exploitRules.json')>>
   fail2ban: Same<Keys<typeof import('./locales/ko/fail2ban.json')>, Keys<typeof import('./locales/en/fail2ban.json')>>
   exploitLogs: Same<Keys<typeof import('./locales/ko/exploitLogs.json')>, Keys<typeof import('./locales/en/exploitLogs.json')>>

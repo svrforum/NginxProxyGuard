@@ -1,144 +1,61 @@
 {
   "title": "Settings",
-  "tabs": {
-    "general": "General",
-    "security": "Security",
-    "geoip": "GeoIP",
-    "waf": "WAF",
-    "system": "System",
-    "backup": "Backup",
-    "logs": "Logs"
-  },
   "general": {
-    "title": "General Settings",
-    "siteName": "Site Name",
-    "siteNamePlaceholder": "Nginx Proxy Guard",
-    "adminEmail": "Admin Email",
-    "adminEmailPlaceholder": "admin@example.com",
-    "defaultPage": "Default Page",
-    "congratulations": "Congratulations",
-    "notFound": "404 Not Found",
-    "redirect": "Redirect",
-    "custom": "Custom",
-    "timezone": "Timezone",
-    "dateFormat": "Date Format",
-    "language": "Language"
+    "title": "General Settings"
   },
   "security": {
     "title": "Security Settings",
     "globalDdosProtection": {
       "title": "Global DDoS Protection",
-      "description": "Enable DDoS protection for all hosts",
       "enabled": "Enable Global DDoS Protection"
     },
     "directIpAccess": {
-      "title": "Direct IP Access",
-      "description": "Handle requests that access via IP instead of domain",
-      "mode": "Mode",
-      "allow": "Allow",
-      "block": "Block",
-      "redirect": "Redirect",
-      "redirectUrl": "Redirect URL",
-      "redirectUrlPlaceholder": "https://example.com"
+      "title": "Direct IP Access"
     },
     "failedLoginProtection": {
       "title": "Failed Login Protection",
-      "description": "Block IP after repeated login failures",
-      "enabled": "Enable Failed Login Protection",
-      "maxAttempts": "Max Attempts",
-      "lockoutDuration": "Lockout Duration (minutes)"
+      "enabled": "Enable Failed Login Protection"
     },
     "twoFactor": {
       "title": "Two-Factor Authentication",
-      "description": "Additional security with 2FA",
-      "enabled": "Enable 2FA",
-      "setup": "Setup",
-      "verify": "Verify"
+      "enabled": "Enable 2FA"
     },
     "apiTokens": {
-      "title": "API Tokens",
-      "description": "Manage API access tokens",
-      "addToken": "Add Token",
-      "tokenName": "Token Name",
-      "permissions": "Permissions",
-      "expiresAt": "Expires",
-      "lastUsed": "Last Used",
-      "revoke": "Revoke",
-      "revokeConfirm": "Revoke this token?"
+      "title": "API Tokens"
     }
   },
   "geoip": {
     "title": "GeoIP Settings",
-    "description": "Enable country-based access control using IP geolocation",
-    "status": "Status",
-    "active": "Active",
-    "inactive": "Inactive",
-    "notConfigured": "Not Configured",
     "maxmind": {
-      "title": "MaxMind GeoIP",
-      "accountId": "Account ID",
-      "accountIdPlaceholder": "MaxMind account ID",
-      "licenseKey": "License Key",
-      "licenseKeyPlaceholder": "MaxMind license key",
-      "signup": "Sign up for MaxMind",
-      "description": "A MaxMind account is required to use the free GeoLite2 database"
+      "title": "MaxMind GeoIP"
     },
     "database": {
-      "title": "Database",
-      "countryDb": "Country Database",
-      "cityDb": "City Database",
-      "asnDb": "ASN Database",
-      "lastUpdated": "Last Updated",
-      "update": "Update",
-      "download": "Download"
+      "title": "Database"
     },
     "test": {
-      "title": "IP Test",
-      "ipAddress": "IP Address",
-      "ipPlaceholder": "8.8.8.8",
-      "testButton": "Test",
-      "result": "Result",
-      "country": "Country",
-      "city": "City",
-      "isp": "ISP"
+      "title": "IP Test"
     }
   },
   "waf": {
     "title": "WAF Settings",
     "globalSettings": {
       "title": "Global Settings",
-      "enabled": "Enable Global WAF",
-      "description": "Apply default WAF rules to all hosts"
+      "enabled": "Enable Global WAF"
     },
     "rules": {
-      "title": "Rules",
-      "coreRules": "Core Rule Set",
-      "customRules": "Custom Rules",
-      "addRule": "Add Rule",
-      "editRule": "Edit Rule",
-      "deleteRule": "Delete Rule"
+      "title": "Rules"
     },
     "exclusions": {
-      "title": "Exclusions",
-      "description": "Paths or rules to exclude from WAF inspection",
-      "addExclusion": "Add Exclusion"
+      "title": "Exclusions"
     },
     "logs": {
-      "title": "WAF Logs",
-      "viewLogs": "View Logs",
-      "clearLogs": "Clear Logs"
+      "title": "WAF Logs"
     }
   },
   "system": {
     "title": "System Settings",
     "tabs": {
-      "geoip": "GeoIP",
-      "acme": "SSL/ACME",
-      "botfilter": "Bot Filter",
-      "security": "WAF Auto-Ban",
-      "maintenance": "Maintenance",
-      "logfiles": "Log Files",
-      "systemlogs": "System Logs"
+      "acme": "SSL/ACME"
     },
     "systemlogs": {
       "title": "System Log Collection",
@@ -174,17 +91,9 @@
       "updating": "Updating...",
       "view": "View",
       "hide": "Hide",
-      "download": "Download",
-      "delete": "Delete",
-      "cancel": "Cancel",
       "test": {
-        "label": "Test Settings",
-        "testing": "Testing...",
-        "cancel": "Cancel"
-      },
-      "testing": "Testing...",
-      "rotate": "Rotate Logs",
-      "rotating": "Rotating..."
+        "testing": "Testing..."
+      }
     },
     "geoip": {
       "saveSuccess": "GeoIP settings saved successfully.",
@@ -276,22 +185,9 @@
         "title": "Bot Filter Defaults",
         "description": "Define default Bot Filter settings for newly created Proxy Hosts. Each Proxy Host can be configured individually."
       },
-      "enableDefault": {
-        "label": "Enable Bot Filter by Default",
-        "description": "Bot Filter will be automatically enabled for all new Proxy Hosts."
-      },
       "options": {
         "title": "Default Bot Filter Options",
-        "blockBadBots": {
-          "label": "Block Bad Bots",
-          "description": "Block known bad bots like scrapers, spammers, vulnerability scanners."
-        },
-        "blockAiBots": {
-          "label": "Block AI Bots",
-          "description": "Block AI crawlers like GPTBot, ChatGPT-User, Claude-Web, Anthropic, CCBot."
-        },
         "allowSearchEngines": {
-          "label": "Allow Search Engines",
           "description": "Always allow search engine crawlers like Google, Bing, Yahoo, Baidu. Essential for SEO."
         },
         "challengeSuspicious": {
@@ -300,13 +196,10 @@
         }
       },
       "customAgents": {
-        "label": "Custom Block User-Agents",
-        "description": "Additional User-Agent patterns to block. One per line.",
-        "placeholder": "Example:\nMyCustomBot\nSomeScraperBot/*\ncurl/*"
+        "description": "Additional User-Agent patterns to block. One per line."
       },
       "lists": {
         "title": "Bot List Management",
-        "badge": "Global",
         "description": "The lists below are used globally across all Proxy Hosts. Enter one User-Agent pattern per line.",
         "badBots": {
           "label": "Bad Bot List",
@@ -324,29 +217,19 @@
           "placeholder": "Googlebot\nBingbot\nDuckDuckBot\n..."
         },
         "suspicious": {
-          "label": "Suspicious Client List",
-          "description": "Patterns for suspicious clients to challenge",
           "placeholder": "curl\nwget\npython-requests\n..."
         },
         "patternCount": "{{count}} patterns"
       },
       "summary": {
-        "title": "Current Defaults Summary",
-        "active": "Active",
-        "inactive": "Inactive",
-        "blocked": "Blocked",
-        "allowed": "Allowed"
+        "title": "Current Defaults Summary"
       }
     },
     "waf": {
       "title": "WAF Auto-Ban",
       "description": "Manage automatic IP banning and global trusted IP settings.",
       "status": {
-        "title": "WAF Auto-Ban Status",
-        "activeDescription": "WAF event-based automatic IP banning is active.",
-        "inactiveDescription": "WAF auto-ban is inactive.",
-        "active": "Active",
-        "inactive": "Inactive"
+        "title": "WAF Auto-Ban Status"
       },
       "enable": {
         "label": "WAF Auto IP Ban",
@@ -416,51 +299,16 @@
           "label": "Dashboard Stats Retention",
           "description": "Dashboard charts and summary statistics data"
         },
-        "backup": {
-          "label": "Backup File Retention Count",
-          "description": "Oldest backups will be deleted when count is exceeded"
-        },
         "count": "files",
         "backupHint": "Automatic backup settings can be managed in Settings → Backups."
       },
       "backup": {
-        "title": "Auto Backup",
-        "enable": {
-          "label": "Enable Auto Backup",
-          "description": "Automatically create backups according to the schedule."
-        },
-        "schedule": {
-          "label": "Backup Schedule (Cron)",
-          "help": "Default: 0 2 * * * (Daily at 02:00). Format: Minute Hour Day Month DayOfWeek"
-        }
+        "title": "Auto Backup"
       },
       "rawlogs": {
         "title": "Raw Log File Storage",
-        "description": "Store raw nginx log files on disk in addition to database storage. Useful for security audits, compliance, or external log analysis tools.",
-        "enable": {
-          "label": "Enable Raw Log Storage",
-          "description": "When enabled, access.log and error.log files will be created in /data/logs/."
-        },
-        "maxSize": {
-          "label": "Max Size per File",
-          "help": "Automatically rotated when this size is reached"
-        },
-        "rotateCount": {
-          "label": "Rotation File Count",
-          "help": "Kept as access.log.1, access.log.2 ..."
-        },
-        "retentionDays": {
-          "label": "Rotation Retention Days",
-          "help": "Rotated files older than this will be deleted"
-        },
-        "compress": {
-          "label": "Compress Rotated Files",
-          "help": "Compress rotated files with gzip to save disk space"
-        },
         "estimate": {
-          "title": "Estimated Max Disk Usage",
-          "description": "Approx. {{size}} MB based on Access + Error logs",
-          "compressed": " (Compressed)"
+          "title": "Estimated Max Disk Usage"
         }
       },
       "rawReclaim": {
@@ -544,80 +392,50 @@
     },
     "logfiles": {
       "status": {
-        "title": "Raw Log File Status",
-        "active": "Raw log storage is active. Total {{count}} files, {{size}}",
-        "inactive": "Raw log storage is inactive. You can enable it in Settings → Maintenance."
+        "title": "Raw Log File Status"
       },
       "list": {
         "title": "Log File List",
-        "compressed": "Compressed",
-        "empty": "No log files",
-        "emptyHelp": "Files will appear here when Raw log storage is enabled"
+        "empty": "No log files"
       },
       "modal": {
         "empty": "(Empty File)",
         "delete": {
-          "title": "Delete File",
-          "confirm": "Are you sure you want to delete {{filename}}?"
+          "title": "Delete File"
         }
       }
     },
     "nginx": {
-      "title": "Nginx",
-      "reload": "Reload Nginx",
-      "testConfig": "Test Config",
-      "viewConfig": "View Config",
-      "status": "Status"
+      "title": "Nginx"
     },
     "update": {
       "title": "Updates",
       "currentVersion": "Current Version",
       "latestVersion": "Latest Version",
       "checkUpdate": "Check for Updates",
-      "updateAvailable": "Update Available",
       "upToDate": "Up to date",
       "description": "Compares your installed version with the latest release. Updates are applied manually (no auto-update).",
       "newVersionAvailable": "New version {{version}} available",
       "releaseNotes": "View release notes",
       "guidance": "To update, run this on your server:",
       "checkFailed": "Update check failed — please try again later",
-      "checking": "Checking...",
-      "lastChecked": "Last checked"
+      "checking": "Checking..."
     }
   },
   "backup": {
     "title": "Backup & Restore",
     "create": {
-      "title": "Create Backup",
-      "description": "Save current configuration to a backup file",
-      "button": "Create Backup",
-      "includeData": "Include Data",
-      "includeLogs": "Include Logs",
-      "includeConfig": "Include Configuration"
+      "title": "Create Backup"
     },
     "restore": {
-      "title": "Restore",
-      "description": "Restore configuration from a backup file",
-      "button": "Restore",
-      "selectFile": "Select File",
-      "warning": "Current configuration will be overwritten"
+      "title": "Restore"
     },
     "history": {
-      "title": "Backup History",
-      "date": "Date",
-      "size": "Size",
-      "download": "Download",
-      "restore": "Restore",
-      "delete": "Delete"
+      "title": "Backup History"
     },
     "schedule": {
       "title": "Automatic Backup",
-      "enabled": "Enable Automatic Backup",
-      "frequency": "Frequency",
-      "daily": "Daily",
-      "weekly": "Weekly",
-      "monthly": "Monthly",
-      "retention": "Retention Period"
+      "enabled": "Enable Automatic Backup"
     }
   },
   "captcha": {
@@ -681,13 +499,7 @@
   },
   "messages": {
     "saveSuccess": "Settings saved",
-    "saveFailed": "Failed to save settings",
-    "testSuccess": "Test successful",
-    "testFailed": "Test failed",
-    "backupSuccess": "Backup created",
-    "backupFailed": "Failed to create backup",
-    "restoreSuccess": "Restore complete",
-    "restoreFailed": "Failed to restore"
+    "saveFailed": "Failed to save settings"
   },
   "global": {
     "title": "Global Settings",
@@ -703,24 +515,7 @@
       "resetFailed": "Could not reset to defaults"
     },
     "presets": {
-      "title": "Quick Presets",
-      "current": "Current:",
-      "custom": "Custom",
-      "modified": "(modified)",
-      "descriptions": {
-        "balanced": {
-          "label": "Balanced",
-          "description": "Standard balanced configuration. Suitable for most cases."
-        },
-        "performance": {
-          "label": "Performance",
-          "description": "High performance configuration. Optimized for high traffic and fast responses."
-        },
-        "security": {
-          "label": "Security",
-          "description": "Security hardened configuration. Uses only modern TLS and adds security headers."
-        }
-      }
+      "title": "Quick Presets"
     },
     "tabs": {
       "worker": "Worker",
@@ -750,8 +545,7 @@
     "fields": {
       "worker_processes": {
         "label": "Worker Processes",
-        "description": "Number of worker processes handling requests. 0 = auto-detect based on CPU cores. Higher values improve concurrency.",
-        "placeholder": "0 = auto"
+        "description": "Number of worker processes handling requests. 0 = auto-detect based on CPU cores. Higher values improve concurrency."
       },
       "worker_connections": {
         "label": "Worker Connections",
@@ -1049,12 +843,7 @@
           "zoneSize": "Zone Size"
         },
         "responseLimit": {
-          "title": "Response Rate Limit (Bandwidth)",
-          "description": "Limit response speed to clients. 0 = unlimited",
-          "rate": "Rate limit (bytes/s, 0=unlimited)",
-          "ratePlaceholder": "e.g., 102400 (100KB/s)",
-          "after": "Apply after size",
-          "afterPlaceholder": "e.g., 500k, 1m"
+          "title": "Response Rate Limit (Bandwidth)"
         },
         "bandwidthLimit": {
           "title": "Bandwidth Limit",
@@ -1064,12 +853,10 @@
           "after": "Apply after size"
         },
         "connectionReset": {
-          "title": "Timeout Connection Reset",
-          "description": "Immediately reset timed out connections to release resources."
+          "title": "Timeout Connection Reset"
         },
         "info": {
-          "title": "Difference from Proxy Host Rate Limit",
-          "description": "These settings are **applied to all hosts by default**. A host with its own rate limit uses that **instead of** the request rate here. The connection limit still applies."
+          "title": "Difference from Proxy Host Rate Limit"
         }
       },
       "nginxConfNote": {
@@ -1102,7 +889,6 @@
     "subtitle": "Manage tokens for programmatic API access.",
     "apiDocs": "API Documentation",
     "createToken": "Create Token",
-    "createNew": "Create New Token",
     "form": {
       "tokenName": "Token Name",
       "tokenNamePlaceholder": "My API Token",
@@ -1124,12 +910,7 @@
       "never": "Never"
     },
     "table": {
-      "name": "Name",
-      "token": "Token",
-      "permissions": "Permissions",
       "lastUsed": "Last Used",
-      "status": "Status",
-      "actions": "Actions",
       "empty": "No API tokens created yet."
     },
     "status": {
@@ -1318,8 +1099,7 @@
       "exportingCerts": "Exporting SSL certificates...",
       "creatingArchive": "Creating archive...",
       "complete": "Complete!",
-      "completedAt": "Completed at",
-      "pleaseWait": "Please wait..."
+      "completedAt": "Completed at"
     }
   },
   "cloudflareTunnel": {
@@ -1449,36 +1229,23 @@
       }
     },
     "geoip": {
-      "enable": "Enabling GeoIP allows you to block or allow traffic based on country. Requires a free MaxMind account.",
-      "account": "You need a MaxMind Account ID and License Key to download the GeoLite2 database.",
       "accountId": "The 6-digit ID issued from your MaxMind account settings.",
       "licenseKey": "The license key generated from your MaxMind account.",
       "updateInterval": "Frequency to automatically update the GeoIP database."
     },
     "acme": {
-      "enable": "Automatically issues and renews free SSL certificates from Let's Encrypt.",
       "email": "Used for certificate expiration notifications and account recovery.",
       "staging": "Use Staging for testing to avoid rate limits. Certificates are NOT trusted. Disable for production.",
       "renewBefore": "Renew certificates this many days before expiration. Default (30) is recommended."
     },
-    "botFilter": {
-      "defaults": "These settings apply as defaults for NEW Proxy Hosts only. Existing hosts are unaffected.",
-      "lists": "Manage the User-Agent block and allow lists shared by all proxy hosts.",
-      "badBots": "Blocks known bad bots like scrapers and spammers.",
-      "aiBots": "Blocks AI data scrapers like GPTBot and ClaudeBot.",
-      "searchEngines": "Always allow search engine crawlers (Google, Bing) to protect SEO.",
-      "suspicious": "User-Agents of clients that are not browsers, such as curl and python-requests. Legitimate automation can be blocked too."
-    },
     "botfilter": {
       "defaults": "These settings apply as defaults for NEW Proxy Hosts only. Existing hosts are unaffected.",
-      "lists": "Manage the User-Agent block and allow lists shared by all proxy hosts.",
       "badBots": "Blocks known bad bots like scrapers and spammers.",
       "aiBots": "Blocks AI data scrapers like GPTBot and ClaudeBot.",
       "searchEngines": "Always allow search engine crawlers (Google, Bing) to protect SEO.",
       "suspicious": "User-Agents of clients that are not browsers, such as curl and python-requests. Legitimate automation can be blocked too."
     },
     "waf": {
-      "autoBan": "Automatically bans IPs that generate frequent WAF alerts (e.g., SQL Injection) within a short time.",
       "threshold": "Ban IP if detection count exceeds this number within the window.",
       "window": "Time window to count events.",
       "duration": "Duration to ban the IP. 0 means permanent ban."
@@ -1658,8 +1425,6 @@
     "copy": "Copy",
     "copied": "Copied",
     "localLoginNote": "Password sign-in always stays available. NPG is often the reverse proxy in front of the very provider you configure, so an SSO-only panel would lock you out of the tool you need to fix it.",
-    "noPermission": "You do not have permission",
-    "provisioning": "Account creation and roles",
     "provisioningHint": "Authenticated is not authorized. A public provider such as Google authenticates every account on earth, so automatic creation only turns on once you say who is allowed.",
     "jitNeedsAllowlist": "Set an allowed domain, an allowed email, or a required group first.",
     "mappingsAuthoritative": "With mappings set, the role is recomputed at every sign-in — removing a group at the provider takes effect on the next login.",
@@ -1722,7 +1487,6 @@
     "testFailed": "Could not connect. Check the address and that NPG can reach it.",
     "callbackNeedsSlug": "Enter an identifier first",
     "advanced": "Advanced",
-    "linkedIdentities": "Linked sign-in providers",
     "noLinkedIdentities": "No SSO link (password account)",
     "identityLinkedAt": "linked {{when}}",
     "groupsScopeMissing": "Group rules are set but the requested scopes do not include groups. Most providers withhold group information without it, so every sign-in would be refused as not permitted.",
@@ -1820,7 +1584,6 @@
     "attempts": "{{count}} attempts",
     "deleteConfirmTitle": "Delete the channel '{{name}}'?",
     "deleteConfirmBody": "Alerts that went to this channel are no longer sent.",
-    "noPermission": "You do not have permission",
     "whatToSend": "What to send",
     "whatToSendHint": "For each alert: off, delivered the moment it happens, or mentioned only in the daily summary. Once the channel is saved you can preview any of them.",
     "placeholders": "Available placeholders",
@@ -2032,7 +1795,6 @@
     "title": "Error Pages",
     "description": "Replace the pages NPG shows itself, the block page (403) and the backend error pages (502, 503, 504), with your own HTML. They apply to every proxy host and to visits for domains NPG does not know.",
     "noScripts": "For security, scripts do not run on these pages: they appear on each site's own address, where a script could read that site's cookies. Styles, images and fonts work.",
-    "loading": "Loading...",
     "builtIn": "Built-in page",
     "custom": "Custom page",
     "status": {
@@ -2067,8 +1829,7 @@
       "placeholder": "Empty uses your 503 page or the built-in page. \"Start from the built-in page\" puts it here to edit.",
       "previewTitle": "Maintenance page preview",
       "startFromBuiltin": "Start from the built-in page",
-      "loadError": "Could not load the maintenance page.",
-      "retry": "Retry"
+      "loadError": "Could not load the maintenance page."
     }
   }
 }

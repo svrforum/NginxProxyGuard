@@ -92,8 +92,8 @@ export default function RawLogSettingsCard({ usage, onMessage }: RawLogSettingsC
 
       {/* Raw log storage is mandatory since v2.17.1, see EnsureRawLogEnabled */}
       <Notice tone="success">
-        <p className="font-semibold">{t('rawFiles.settings.alwaysOnLabel', { defaultValue: 'Raw 로그 저장 항상 활성화' })}</p>
-        <p className="mt-0.5 text-caption">{t('rawFiles.settings.alwaysOnDescription', { defaultValue: 'v2.17.1 부터 LogCollector가 /etc/nginx/logs/access_raw.log를 직접 읽기 때문에 raw 로그 저장은 항상 활성화됩니다. 보관 기간 / 회전 / 압축은 아래에서 조정할 수 있습니다.' })}</p>
+        <p className="font-semibold">{t('rawFiles.settings.alwaysOnLabel')}</p>
+        <p className="mt-0.5 text-caption">{t('rawFiles.settings.alwaysOnDescription')}</p>
       </Notice>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

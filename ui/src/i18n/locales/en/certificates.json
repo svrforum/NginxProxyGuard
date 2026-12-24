@@ -16,12 +16,9 @@
   "list": {
     "title": "Certificate List",
     "actionNew": "New Certificate",
-    "domains": "Domains",
     "status": "Status",
     "provider": "Provider",
     "expires": "Expires",
-    "daysLeft": "Days Left",
-    "actions": "Actions",
     "empty": "No certificates found. Create one to get started.",
     "more": "+{{count}} more",
     "cloudflareProxied": "Cloudflare proxy (orange cloud) enabled",
@@ -58,10 +55,8 @@
       "allProvider": "All Providers"
     },
     "pagination": {
-      "first": "First",
       "previous": "Previous",
-      "next": "Next",
-      "last": "Last"
+      "next": "Next"
     },
     "redirectHost": "redirect"
   },
@@ -112,7 +107,6 @@
       "create": "Failed to create certificate",
       "upload": "Failed to upload certificate",
       "update": "Failed to update certificate",
-      "customOnly": "Only custom certificates can be updated",
       "domainRequired": "At least one domain is required",
       "certKeyRequired": "Certificate and private key are required"
     },
@@ -139,14 +133,9 @@
     "deleteConfirm": "Are you sure you want to delete this certificate?",
     "renewConfirm": "Are you sure you want to renew this certificate?",
     "loadError": "Error loading certificates",
-    "createSuccess": "Certificate request submitted",
-    "createFailed": "Failed to request certificate",
-    "renewSuccess": "Certificate renewal started",
     "renewFailed": "Failed to renew certificate",
-    "deleteSuccess": "Certificate deleted",
     "deleteFailed": "Failed to delete certificate",
     "downloadError": "Failed to download certificate",
-    "updateSuccess": "Certificate updated successfully",
     "updateFailed": "Failed to update certificate",
     "bulkDeleteConfirmCount_one": "Delete the {{count}} certificate in the error state?",
     "bulkDeleteConfirmCount_other": "Delete all {{count}} certificates in the error state?",
@@ -159,11 +148,6 @@
   "dnsProviders": {
     "title": "DNS Providers",
     "loadError": "Failed to load DNS providers",
-    "addProvider": "Add DNS Provider",
-    "editProvider": "Edit DNS Provider",
-    "deleteProvider": "Delete DNS Provider",
-    "name": "Name",
-    "type": "Type",
     "types": {
       "cloudflare": "Cloudflare",
       "route53": "AWS Route 53",
@@ -177,14 +161,10 @@
     "default": "Default",
     "configured": "Configured",
     "notConfigured": "Not Configured",
-    "credentials": "Credentials",
-    "test": "Test Connection",
-    "actions": "Actions",
     "empty": "No DNS providers configured. Add one to enable Let's Encrypt certificates.",
     "add": "Add Provider",
     "edit": "Edit",
     "delete": "Delete",
-    "confirmDelete": "Are you sure you want to delete this DNS provider?",
     "deleteConfirmNamed": "Delete the DNS provider '{{name}}'?",
     "deleteWarning": "Its stored credentials are deleted too. This cannot be undone.",
     "deleteFailed": "Could not delete the DNS provider",
@@ -294,34 +274,6 @@
       }
     }
   },
-  "providers": {
-    "cloudflare": "Cloudflare",
-    "route53": "Amazon Route 53",
-    "godaddy": "GoDaddy",
-    "digitalocean": "DigitalOcean",
-    "namecheap": "Namecheap",
-    "gandi": "Gandi",
-    "ovh": "OVHcloud",
-    "custom": "Custom"
-  },
-  "fields": {
-    "apiKey": "API Key",
-    "apiToken": "API Token",
-    "apiSecret": "API Secret",
-    "email": "Email",
-    "accessKeyId": "Access Key ID",
-    "secretAccessKey": "Secret Access Key",
-    "region": "Region"
-  },
-  "validation": {
-    "domainRequired": "At least one domain is required",
-    "invalidDomain": "Please enter a valid domain",
-    "providerRequired": "Please select a DNS provider",
-    "certificateRequired": "Please enter the certificate",
-    "privateKeyRequired": "Please enter the private key",
-    "invalidCertificate": "Invalid certificate format",
-    "invalidPrivateKey": "Invalid private key format"
-  },
   "help": {
     "provider": "Select the type of certificate to issue.",
     "domains": "Enter the domains to issue the certificate for.",
@@ -372,13 +324,7 @@
     "logTitle": "Operation Log",
     "noLogs": "No detailed logs available"
   },
-  "tabs": {
-    "list": "Certificate List",
-    "history": "Issuance/Renewal History",
-    "dnsProviders": "DNS Providers"
-  },
   "pagination": {
-    "prev": "Previous",
     "next": "Next"
   },
   "keyTypes": {

@@ -35,7 +35,7 @@ function HistoryLogModal({ isOpen, history, onClose }: CertificateHistoryLogModa
   return (
     <ModalShell isOpen={isOpen} onClose={onClose} panelClassName="max-w-2xl" labelledById={titleId} bodyScroll>
       <ModalHeader
-        title={t('certificates:history.logTitle', 'Operation Log')}
+        title={t('certificates:history.logTitle')}
         subtitle={history.domain_names.join(', ')}
         titleId={titleId}
         onClose={onClose}
@@ -48,7 +48,7 @@ function HistoryLogModal({ isOpen, history, onClose }: CertificateHistoryLogModa
         <LogLines
           logs={logs}
           className="max-h-[min(30rem,60vh)] min-h-40"
-          empty={<p className="py-10 text-center font-sans text-sm text-fg-subtle">{t('certificates:history.noLogs', 'No detailed logs available')}</p>}
+          empty={<p className="py-10 text-center font-sans text-sm text-fg-subtle">{t('certificates:history.noLogs')}</p>}
         />
       </ModalBody>
 
@@ -74,7 +74,7 @@ function ActionBadge({ history }: { history: CertificateHistory }) {
   if (history.status === 'error') {
     return (
       <Badge tone="danger" dot>
-        {t('history.error', 'Error')}
+        {t('history.error')}
       </Badge>
     )
   }
@@ -120,7 +120,7 @@ export default function CertificateHistoryList() {
   }
 
   const items = data?.data ?? []
-  const viewLogs = t('certificates:history.viewLogs', 'View Logs')
+  const viewLogs = t('certificates:history.viewLogs')
 
   let body
   if (isLoading && !data) {
@@ -130,14 +130,14 @@ export default function CertificateHistoryList() {
   } else if (items.length === 0) {
     body = (
       <Card padding="none">
-        <EmptyState icon={<IconRefresh />} title={t('certificates:history.empty', 'No certificate history found')} />
+        <EmptyState icon={<IconRefresh />} title={t('certificates:history.empty')} />
       </Card>
     )
   } else {
     body = (
       <List
         as="ul"
-        aria-label={t('certificates:history.title', 'Certificate History')}
+        aria-label={t('certificates:history.title')}
         aria-busy={isPlaceholderData || undefined}
         className={cx('transition-opacity duration-150 ease-out', isPlaceholderData && 'opacity-60')}
       >
@@ -188,7 +188,7 @@ export default function CertificateHistoryList() {
 
   return (
     <div className="@container flex flex-col gap-4">
-      <PageHeader title={t('certificates:history.title', 'Certificate History')} count={data ? data.total : undefined} />
+      <PageHeader title={t('certificates:history.title')} count={data ? data.total : undefined} />
 
       {body}
 

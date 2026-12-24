@@ -143,7 +143,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled, startWithExc
       setBanResult({
         tone: 'success',
         text: isGlobalBan
-          ? t('banIP.successGlobal', { ip: log.client_ip, defaultValue: '{{ip}}가 전역 차단되었습니다.' })
+          ? t('banIP.successGlobal', { ip: log.client_ip })
           : t('banIP.success', { ip: log.client_ip }),
       });
       setShowBanForm(false);
@@ -250,7 +250,7 @@ export function LogDetailModal({ log: row, onClose, onRuleDisabled, startWithExc
       // the scope toggles stay clickable while the requests are in flight, and
       // flipping one mid-submit used to report a per-host exclusion as global.
       setRuleResult({ tone: 'success', text: result.global
-        ? t('messages.ruleDisabledGlobal', { ruleId: log.rule_id, defaultValue: '규칙 {{ruleId}}가 전역 비활성화되었습니다.' })
+        ? t('messages.ruleDisabledGlobal', { ruleId: log.rule_id })
         : result.ids.length > 1
           ? t('messages.rulesDisabledMany', { done: result.done, already: result.already, host: log.host })
         // A uri scope of "/" is normalised to host by the API, so report what

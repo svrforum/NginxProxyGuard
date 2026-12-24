@@ -164,7 +164,7 @@ export default function HostHistoryCharts({ id, hidden }: { id: string; hidden: 
     <Card as="section" id={id} hidden={hidden} aria-label={t('hostResources.title')} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span id={rangeLabelId} className="text-label text-fg-muted">
-          {t('hostResources.timeRange', 'Time Range')}
+          {t('hostResources.timeRange')}
         </span>
         <SegmentedControl
           size="sm"
@@ -225,7 +225,7 @@ export default function HostHistoryCharts({ id, hidden }: { id: string; hidden: 
         </div>
       ) : (
         <p className="py-6 text-center text-sm text-fg-subtle">
-          {t('hostResources.noData', 'No history data available yet. Data is collected every 30 seconds.')}
+          {t('hostResources.noData')}
         </p>
       )}
     </Card>

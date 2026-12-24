@@ -12,10 +12,6 @@
     "autoRefreshOn": "Auto Refresh ON",
     "autoRefreshOff": "Auto Refresh OFF",
     "lastUpdated": "Last updated: {{time}}",
-    "clear": "Clear Logs",
-    "export": "Export",
-    "exportCsv": "Export CSV",
-    "exportJson": "Export JSON",
     "showCharts": "Show Charts",
     "hideCharts": "Hide Charts",
     "settings": "Log Settings",
@@ -68,7 +64,6 @@
     "excludeUris": "Exclude URIs",
     "excludeHosts": "Exclude Hosts",
     "excludeCountries": "Exclude Countries",
-    "commaSeparated": "Comma separated",
     "containsMatch": "Contains match",
     "countryCodes": "Country codes (e.g. US, CN)",
     "startDateHelp": "Filter logs from this date/time",
@@ -95,11 +90,6 @@
     "excludeUserAgentsHelp": "Exclude User Agents containing text",
     "excludeHostsHelp": "Exclude Hostnames (comma separated)",
     "excludeCountriesHelp": "Exclude specific Country Codes",
-    "path": "Path",
-    "pathHelp": "Filter by request path/URI",
-    "status": "Status",
-    "statusHelp": "Filter by HTTP status code",
-    "allStatuses": "All Statuses",
     "searchWaf": "Search rule ID, message, URI...",
     "searchError": "Search Error logs...",
     "searchStream": "Search host, IP...",
@@ -133,13 +123,7 @@
   },
   "charts": {
     "loading": "Loading visualization...",
-    "noData": "No data available",
-    "statusGroups": {
-      "success": "Success (2xx)",
-      "redirect": "Redirect (3xx)",
-      "clientError": "Client Error (4xx)",
-      "serverError": "Server Error (5xx)"
-    }
+    "noData": "No data available"
   },
   "sort": {
     "time": "Time",
@@ -226,8 +210,7 @@
     "page": "Page {{current}} of {{total}}",
     "first": "First page",
     "previous": "Previous",
-    "next": "Next",
-    "last": "Last page"
+    "next": "Next"
   },
   "detail": {
     "relatedLogsTitle": "Related Access Logs",
@@ -268,7 +251,6 @@
     "userAgent": "User Agent",
     "referer": "Referer",
     "errorMessage": "Error Message",
-    "action": "Action",
     "ruleId": "Rule ID",
     "severity": "Severity",
     "ruleMessage": "Rule Message",
@@ -296,7 +278,6 @@
     "perHost": "This Host Only",
     "global": "Global Disable (All Hosts)",
     "globalDescription": "This policy will be disabled for all proxy hosts.",
-    "perHostUnavailable": "Host info unavailable, only global disable is possible",
     "noHostInfo": "No host info in this log. Only global disable is available.",
     "reason": "Reason for disabling (optional)",
     "reasonPlaceholder": "e.g., False positive on API endpoint",
@@ -306,7 +287,6 @@
     "cancel": "Cancel",
     "description": "This will disable policy {{ruleId}} for <1>{{host}}</1>. You can re-enable it from WAF Settings.",
     "globalNote": "Policy {{ruleId}} will be disabled for all hosts.",
-    "successGlobal": "Policy {{ruleId}} has been globally disabled.",
     "narrowTitle": "Where to switch it off",
     "scopes": {
       "host": "The whole host",
@@ -388,14 +368,10 @@
     "cancel": "Cancel",
     "success": "URI pattern has been blocked",
     "failed": "Failed to block URI: {{error}}",
-    "noHost": "Cannot block URI: Host information is missing",
     "loadingHost": "Loading host information..."
   },
   "stats": {
     "total": "Total",
-    "access": "Access",
-    "waf": "WAF",
-    "errors": "Errors",
     "totalRequests": "Total Requests",
     "wafEvents": "WAF Events",
     "errorLogs": "Error Logs",
@@ -479,9 +455,7 @@
       "statusCode": "Status Code",
       "host": "Host",
       "method": "Method",
-      "requestUri": "Request URI",
-      "userAgent": "User-Agent",
-      "rawLog": "Raw Log"
+      "userAgent": "User-Agent"
     },
     "empty": "No blocked bots in this period",
     "loading": "Loading...",
@@ -680,8 +654,6 @@
       "title": "Rotation Settings",
       "save": "Save Changes",
       "saving": "Saving...",
-      "enable": "Enable Raw Log Saving",
-      "enableDesc": "If enabled, nginx logs will be saved to files.",
       "alwaysOnLabel": "Raw Log Storage Always Enabled",
       "alwaysOnDescription": "Since v2.17.1, LogCollector reads /etc/nginx/logs/access_raw.log directly, so raw log storage is always enabled. You can still adjust retention / rotation / compression below.",
       "maxSize": "Max File Size (MB)",
@@ -771,12 +743,9 @@
       "refresh": "Refresh"
     },
     "modal": {
-      "deleteTitle": "Confirm File Delete",
       "deleteConfirm": "Are you sure you want to delete {{file}}?",
       "irreversible": "This action cannot be undone.",
-      "cancel": "Cancel",
       "delete": "Delete",
-      "deleting": "Deleting...",
       "close": "Close",
       "noContent": "No content"
     },

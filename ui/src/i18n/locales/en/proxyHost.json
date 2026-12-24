@@ -21,7 +21,6 @@
   },
   "list": {
     "title": "Proxy Hosts",
-    "description": "Manage proxy hosts",
     "addNew": "Add Proxy Host",
     "empty": "No proxy hosts",
     "emptyDescription": "Add your first proxy host",
@@ -29,11 +28,8 @@
     "domainsMore": "+{{count}} more",
     "domainsCollapse": "Collapse",
     "filter": {
-      "all": "All",
       "enabled": "Enabled",
-      "disabled": "Disabled",
-      "ssl": "SSL Enabled",
-      "waf": "WAF Enabled"
+      "disabled": "Disabled"
     },
     "groups": {
       "tags": "Tags",
@@ -50,16 +46,6 @@
     "tags": {
       "filterBy": "Filter by tag {{tag}}",
       "more": "+{{count}} more"
-    },
-    "columns": {
-      "domain": "Domain",
-      "target": "Target",
-      "ssl": "SSL",
-      "status": "Status",
-      "actions": "Actions",
-      "source": "Source",
-      "destination": "Destination",
-      "features": "Features"
     },
     "status": {
       "active": "Active",
@@ -106,7 +92,6 @@
     }
   },
   "form": {
-    "addTitle": "Add Proxy Host",
     "editTitle": "Edit Proxy Host",
     "configError": {
       "title": "Nginx Config Error",
@@ -154,8 +139,6 @@
       "streamProtocol": "Protocol",
       "streamListenHost": "Listen Host",
       "streamListenPort": "Listen Port",
-      "streamSslPreread": "SSL Preread",
-      "streamSslPrereadDescription": "Read TLS SNI without terminating TLS",
       "streamAcceptProxyProtocol": "Accept PROXY",
       "streamAcceptProxyProtocolDescription": "Expect PROXY protocol from clients",
       "streamSendProxyProtocol": "Send PROXY",
@@ -263,8 +246,6 @@
       "fail2banSettings": "Fail2ban Settings",
       "fail2banSettingsDescription": "Configure ban time, max retries, and other settings.",
       "configureSettings": "Configure",
-      "blockExploitsExceptionsPlaceholder": "^/wp-json/\n^/api/v1/webhook/",
-      "blockExploitsExceptionsDescription": "URI path patterns that skip RFI/exploit blocking, one per line. Example: ^/wp-json/ allows the WordPress REST API.",
       "accessList": "Access List",
       "noAccessList": "No access restrictions",
       "authProvider": "Auth Provider (SSO)",
@@ -272,7 +253,6 @@
       "botFilter": {
         "title": "Bot Filter",
         "enabled": "Enable Bot Filter",
-        "description": "Block malicious bots and scrapers",
         "blockBadBots": "Block Bad Bots",
         "blockBadBotsDescription": "Block known malicious bots",
         "blockAiBots": "Block AI Bots",
@@ -281,8 +261,6 @@
         "allowSearchEnginesDescription": "Allow Google, Bing, and other search engine bots",
         "blockSuspicious": "Block Suspicious Clients",
         "blockSuspiciousDescription": "Block clients with abnormal request patterns",
-        "challengeSuspicious": "Challenge Suspicious Requests",
-        "challengeSuspiciousDescription": "Show CAPTCHA for suspicious requests",
         "customBlocked": "Custom Block List",
         "customBlockedPlaceholder": "Enter User-Agents to block, one per line",
         "customAllowed": "Custom Allow List",
@@ -319,7 +297,6 @@
         "notAvailable": "GeoIP Not Available",
         "notAvailableDescription": "Configure MaxMind GeoIP in Settings → GeoIP database",
         "enabled": "Enable GeoIP Restriction",
-        "description": "Allow or block traffic from specific countries",
         "mode": "Mode",
         "modeBlock": "Block",
         "modeBlockDescription": "Block selected countries",
@@ -342,7 +319,6 @@
         "asiaPacific": "Asia Pacific",
         "korea": "South Korea",
         "noCountries": "No countries found",
-        "removeConfirm": "Remove this host's GeoIP restriction?",
         "inheritHint": "This host uses the global GeoIP default.",
         "disableHint": "This host has no GeoIP restriction (the global default is ignored).",
         "searchPlaceholder": "Search by name or code (China, CN)"
@@ -350,18 +326,14 @@
       "cloudProvider": {
         "title": "Cloud Provider Blocking",
         "description": "Block traffic from known cloud service providers",
-        "blocked": "blocked",
-        "warning": "Traffic from selected cloud providers will be blocked. This may affect legitimate users accessing through VPNs or cloud-based services.",
         "challengeMode": "Challenge Mode",
         "challengeModeDescription": "Show CAPTCHA verification instead of blocking",
-        "challengeWarning": "Traffic from selected cloud providers will be shown a CAPTCHA challenge before accessing the site.",
         "allowSearchBots": "Allow Search Bots",
         "allowSearchBotsDescription": "Allow search engine bots (Google, Bing, etc.) to bypass cloud blocking",
         "quickAdd": "Quick Add",
         "majorClouds": "Major Clouds",
         "budgetVps": "Budget VPS",
         "asiaProviders": "Asian Clouds",
-        "ipRanges": "IP ranges",
         "selectProviders": "Select Providers",
         "regions": {
           "us": "United States",
@@ -373,31 +345,13 @@
         "disableHint": "This host gets no cloud blocking (the global default is ignored too)."
       },
       "uriBlock": {
-        "title": "URI Path Blocking",
-        "description": "Block access to specific URI paths",
-        "quickAdd": "Quick Add",
-        "addRule": "Add Blocking Rule",
-        "patternPlaceholder": "Enter URI pattern (e.g., /wp-admin)",
-        "descriptionPlaceholder": "Description (optional)",
-        "matchTypes": {
-          "exact": "Exact Match",
-          "prefix": "Prefix Match",
-          "regex": "Regex Match"
-        },
-        "add": "Add",
-        "rules": "Blocking Rules",
-        "exceptionIPs": "Exception IPs",
-        "exceptionIPsPlaceholder": "Enter IP addresses that bypass blocking\nOne per line",
-        "allowPrivateIPs": "Allow Private IPs",
-        "allowPrivateIPsDescription": "Private IPs (10.x, 172.16-31.x, 192.168.x) bypass URI blocking",
-        "matchType": "Match type"
+        "title": "URI Path Blocking"
       }
     },
     "protection": {
       "title": "Protection Settings",
       "notAvailable": {
-        "title": "Protection settings available after saving",
-        "description": "Save the proxy host first, then edit it again to configure Rate Limit, Fail2ban, Security Headers, and other protection settings."
+        "title": "Protection settings available after saving"
       },
       "rateLimit": {
         "title": "Rate Limit",
@@ -405,7 +359,6 @@
         "enabled": "Enable Rate Limiting",
         "requestsPerSecond": "Requests per Second",
         "burst": "Burst Size",
-        "burstDescription": "Maximum requests allowed temporarily",
         "limitBy": "Limit By",
         "limitByOptions": {
           "ip": "IP Address",
@@ -414,55 +367,25 @@
         },
         "responseCode": "Response Code",
         "whitelistIPs": "Whitelist IPs",
-        "banDuration": "Ban Duration",
-        "banDurationDescription": "Ban duration when limit exceeded (seconds)",
         "inheritHint": "This host uses the global rate limit default.",
         "disableHint": "This host has no rate limit at all (global default ignored)."
       },
       "fail2ban": {
         "title": "Fail2ban",
-        "description": "Block repeated failed attempts",
         "enabled": "Enable Fail2ban",
-        "maxRetries": "Max Retries",
-        "maxRetriesDescription": "Allowed failures before ban",
-        "findTime": "Find Time (sec)",
-        "findTimeDescription": "Time window for counting failures (seconds)",
-        "banTime": "Ban Time (sec)",
-        "banTimeDescription": "IP ban duration (seconds)",
-        "action": "Action",
-        "actionOptions": {
-          "block": "Block",
-          "log": "Log Only",
-          "notify": "Notify"
-        },
-        "failCodes": "Fail Codes",
         "linkDescription": "Manage Fail2ban settings under Blocking"
       },
       "securityHeaders": {
         "title": "Security Headers",
         "description": "Add security HTTP headers",
         "enabled": "Enable Security Headers",
-        "preset": {
-          "strict": "Strict",
-          "moderate": "Moderate",
-          "relaxed": "Relaxed"
-        },
         "hsts": "HSTS (HTTP Strict Transport Security)",
-        "hstsDescription": "HTTP Strict Transport Security",
         "hstsEnabled": "Enable",
         "includeSubdomains": "Include Subdomains",
-        "preload": "Preload",
-        "maxAge": {
-          "1day": "1 day",
-          "1week": "1 week",
-          "30days": "30 days",
-          "1year": "1 year"
-        },
         "xFrameOptions": "X-Frame-Options",
         "referrerPolicy": "Referrer-Policy",
         "xContentType": "X-Content-Type-Options: nosniff",
         "xssProtection": "X-XSS-Protection",
-        "csp": "Content-Security-Policy",
         "advancedHeadersTitle": "Content-Security-Policy & Permissions-Policy",
         "advancedHeadersDesc": "These headers can break your website if misconfigured. Please add them manually in the Advanced tab using nginx configuration.",
         "inheritHint": "This host uses the global security headers default.",
@@ -471,24 +394,8 @@
       "bannedIPs": {
         "title": "Banned IPs",
         "description": "Currently banned IP addresses",
-        "manageCentrally": "Manage all banned IPs in the central Banned IPs page",
         "empty": "No banned IPs",
-        "ip": "IP Address",
-        "reason": "Reason",
-        "duration": "Duration",
-        "durationOptions": {
-          "1hour": "1 hour",
-          "1day": "1 day",
-          "1week": "1 week",
-          "permanent": "Permanent"
-        },
-        "ban": "Ban",
-        "banning": "Banning...",
-        "expiresAt": "Expires",
-        "bannedAt": "Banned At",
-        "unban": "Unban",
-        "unbanConfirm": "Unban this IP address?",
-        "permanent": "Permanent"
+        "reason": "Reason"
       }
     },
     "performance": {
@@ -517,14 +424,10 @@
       },
       "compression": {
         "title": "Compression",
-        "enabled": "Enable Compression",
-        "description": "Compress responses to reduce bandwidth"
+        "enabled": "Enable Compression"
       },
       "timeout": {
-        "title": "Timeouts",
-        "connectTimeout": "Connect Timeout",
-        "readTimeout": "Read Timeout",
-        "sendTimeout": "Send Timeout"
+        "title": "Timeouts"
       },
       "proxySettings": {
         "title": "Proxy Settings Override",
@@ -554,8 +457,7 @@
       "config": {
         "title": "Custom Nginx Configuration",
         "description": "Directives are placed inside the location / { ... } block. If a location directive is included, the config is placed in the server { ... } block instead.",
-        "placeholder": "# Directives go inside location / block\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n",
-        "warning": "Invalid configuration may cause the proxy host to fail"
+        "placeholder": "# Directives go inside location / block\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n"
       },
       "maintenance": {
         "title": "Maintenance mode",
@@ -607,10 +509,6 @@
       "thresholdStandard": "Standard (5)",
       "thresholdLenient": "Lenient (10+)"
     },
-    "upstream": {
-      "createFirstTitle": "Load balancing is configured after saving the host",
-      "createFirstHint": "Create this proxy host first, then edit it from the list to add multiple backend servers, a distribution method (round robin / least_conn / IP hash / random), and health checks."
-    },
     "discardConfirm": "Discard your unsaved changes and close?",
     "tabHasErrors": "(has fields to fix)",
     "discard": "Discard",
@@ -636,35 +534,25 @@
     "empty": "No containers available",
     "emptyDescription": "No running Docker containers found on bridge networks",
     "error": "Failed to fetch container list",
-    "container": "Container",
-    "image": "Image",
-    "network": "Network",
-    "ip": "IP",
-    "ports": "Ports",
     "select": "Select",
     "refresh": "Refresh",
-    "search": "Search containers...",
-    "selectNetwork": "Select Network",
-    "selectPort": "Select Port"
+    "search": "Search containers..."
   },
   "help": {
     "domainNames": "Enter the web addresses (e.g., blog.mysite.com) that visitors will use. Press Enter to add multiple. Wildcards like *.mysite.com are supported.",
     "forwardHost": "The IP address of your internal server. To proxy to a Docker container, click the 'Docker' button to auto-fill the container's bridge network IP. In host network mode, you can access containers via their bridge IP without publishing ports.",
     "forwardScheme": "Protocol to use for communicating with the internal service. Use 'https' only if the internal service handles its own SSL.",
     "forwardPort": "The port number your internal service is listening on (e.g., 80 for web, 3000 for Node.js).",
-    "websocket": "Must be enabled for apps using real-time communication like Signal or Socket.io.",
     "ssl": {
       "enabled": "Enables SSL/TLS encryption for secure data transmission.",
       "forceHttps": "Redirects all HTTP traffic to HTTPS. Highly recommended for security.",
       "http2": "Modern protocol for faster page loads. Recommended for most sites.",
       "http3": "Next-gen protocol using QUIC/UDP. Faster on mobile/unstable networks. Requires UDP port 443.",
-      "hsts": "Tells browsers to ONLY use HTTPS for this site. Be careful, as this is cached by browsers.",
       "certificate": "The certificate this host serves. Pick an issued or uploaded certificate that covers the host's domains."
     },
     "security": {
       "priorityAllowIPs": "Trusted IPs that bypass all blocks (GeoIP, Bot Filter, etc.). Use for internal monitoring or partners.",
       "blockExploits": "Blocks common attack patterns like SQL Injection and XSS.",
-      "blockExploitsExceptions": "Add URL patterns that should bypass exploit blocking. Useful for APIs that legitimately pass URLs as parameters (like WordPress oEmbed or webhooks).",
       "waf": "Web Application Firewall (ModSecurity) provides deep packet inspection to block sophisticated attacks.",
       "botFilter": "Allows search engines (Google, Bing) while blocking malicious scrapers and spambots.",
       "geoip": "Restrict access to specific countries.",
@@ -672,12 +560,10 @@
       "cloudProviderChallenge": "Enable challenge mode to show CAPTCHA verification instead of blocking traffic from cloud IPs. Legitimate users can pass the challenge, while bots are blocked.",
       "cloudProviderAllowSearchBots": "Allow search engine bots (Google, Bing, Yandex, etc.) to bypass cloud provider blocking. This ensures your site can be indexed even when cloud IPs are blocked.",
       "accessList": "Limits who can reach this host to the IPs, ranges and domains in the list. It does not exempt anyone from URI path blocking, the WAF or automatic bans.",
-      "fail2ban": "Bans an IP for a while when it gets too many of the chosen error responses within the time window.",
-      "uriBlock": "Blocks requests to the paths you list (/wp-admin or /.env, for example). Requests from the exception IPs are not blocked."
+      "fail2ban": "Bans an IP for a while when it gets too many of the chosen error responses within the time window."
     },
     "protection": {
       "rateLimit": "Prevents abuse by limiting how many requests an IP can make. 'Burst' is the temporary allowance.",
-      "fail2ban": "Automatically bans IPs that repeatedly fail authentication or make bad requests.",
       "securityHeaders": "Adds standard security headers to protect against browser-based attacks like Clickjacking.",
       "securityHeadersDetail": {
         "hsts": "HSTS tells browsers to ONLY connect via HTTPS. Once enabled, browsers will remember this for the specified duration. Warning: If you later disable SSL, visitors may be unable to access your site until the HSTS cache expires.",
@@ -692,7 +578,6 @@
       "cache": "Caches static assets (images, CSS) to reduce server load and speed up loading.",
       "cacheStaticOnly": "Caches only static files (js, css, images, fonts). API responses and HTML are not cached, ensuring dynamic content stays fresh.",
       "cacheTTL": "How long cached files are stored. Use shorter durations for frequently updated sites, longer for static sites.",
-      "compression": "Compresses responses to reduce data usage and improve speed.",
       "websocket": "Enables WebSocket support (Upgrade header) for real-time communication.",
       "proxyOverride": "Override global proxy settings for this specific host. Useful for hosts that need different limits than the global defaults.",
       "clientMaxBodySize": "Controls the maximum allowed size for uploads. Set to 0 for unlimited, or use values like 100m, 1g. Affects file uploads and API requests with large payloads.",
@@ -705,8 +590,6 @@
     }
   },
   "actions": {
-    "cloneBrowseDocker": "Browse Docker",
-    "cloneSelectedContainer": "Selected container",
     "enable": "Enable",
     "disable": "Disable",
     "enableConfirmTitle": "Enable Proxy Host",
@@ -716,42 +599,8 @@
     "delete": "Delete",
     "deleteConfirm": "Delete this proxy host?",
     "deleteWarning": "This action cannot be undone",
-    "duplicate": "Duplicate",
     "clone": "Clone",
-    "cloneTitle": "Clone Proxy Host",
-    "cloneSource": "Source host",
-    "cloneDomains": "New domain names",
-    "cloneDomainsPlaceholder": "new.example.com, another.example.com",
-    "cloneDomainsHelp": "Separate multiple domains with commas or spaces",
-    "cloneForwardScheme": "Scheme",
-    "cloneForwardHost": "Host",
-    "cloneForwardPort": "Port",
-    "cloneCertificate": "SSL Certificate",
-    "cloneCertificateSame": "Use same certificate as source",
-    "cloneCertificateNew": "Request new certificate (Let's Encrypt)",
-    "cloneCertificateNone": "No certificate (disable SSL)",
-    "cloneCertificateHelp": "Select a certificate that matches the new domain",
-    "cloneCertificateNewHelp": "A new certificate will be issued automatically after cloning",
-    "cloneCertExisting": "Select Existing",
-    "cloneCertCreate": "Create New",
-    "cloneCertNone": "No certificate (disable SSL)",
-    "cloneCertSame": "Use same certificate as source",
-    "cloneCertProviderLabel": "Certificate Provider",
-    "cloneCertLetsEncryptDesc": "Free, auto-renew",
-    "cloneCertSelfSignedDesc": "For testing",
-    "cloneCertDomains": "Domains for certificate",
-    "cloneCertDomainsEmpty": "Enter domains above first",
-    "cloneCertDnsProvider": "DNS Provider (DNS Challenge)",
-    "cloneCertHttpChallenge": "HTTP Challenge (default)",
-    "cloneCertDnsProviderHelp": "Use DNS challenge for wildcard certs or when port 80 is blocked",
-    "cloneCertLetsEncryptInfo": "Let's Encrypt certificate will be issued when you click \"Clone\". This takes 10-30 seconds.",
-    "cloneCertSelfSignedInfo": "Self-signed certificate will be generated when you click \"Clone\".",
-    "cloneCertIssuing": "Issuing certificate...",
-    "cloneCertSuccess": "Certificate issued successfully!",
-    "cloneCertFailed": "Certificate issuance failed",
-    "cloneError": "An error occurred while cloning",
     "viewLogs": "View Logs",
-    "testConnection": "Test Connection",
     "testConfig": "Test Configuration",
     "edit": "Edit",
     "more": "More actions",
@@ -761,7 +610,6 @@
     "deleteTitle": "Delete proxy host",
     "deleteDdnsMessage": "Delete the host '{{domain}}'. The DDNS records it managed are removed as well.",
     "deleteConfirmNamedTitle": "Delete proxy host '{{domain}}'?",
-    "cloneCertTimeout": "Certificate issuance timed out. Check its status in the certificate list.",
     "whyBlocked": "Why blocked?"
   },
   "test": {
@@ -890,23 +738,14 @@
     }
   },
   "messages": {
-    "createSuccess": "Proxy host created",
-    "createFailed": "Failed to create proxy host",
-    "updateSuccess": "Proxy host updated",
     "updateFailed": "Failed to update proxy host",
-    "deleteSuccess": "Proxy host deleted",
-    "deleteFailed": "Failed to delete proxy host",
-    "enableSuccess": "Proxy host enabled",
-    "disableSuccess": "Proxy host disabled"
+    "deleteFailed": "Failed to delete proxy host"
   },
   "validation": {
-    "domainRequired": "Domain is required",
     "domainAtLeastOne": "At least one domain is required",
     "hostRequired": "Forward host is required",
-    "portRequired": "Port is required",
     "portRange": "Port must be between 1 and 65535",
     "streamListenHostInvalid": "Listen host must be empty, *, or a local IP address. Put upstream hostnames in Forward Host.",
-    "certificateRequired": "Select a certificate to use SSL",
     "certSelectionRequired": "Please select a certificate or switch to \"Create New\"",
     "addDomainsBeforeCert": "Add domains first to create certificate",
     "ddnsProviderRequired": "Select a DNS provider to enable DDNS auto-registration"
@@ -929,7 +768,6 @@
     "addressPlaceholder": "192.168.1.10 or hostname",
     "port": "Port",
     "weight": "Weight",
-    "backupServer": "Backup server",
     "backup": "backup",
     "saveUpstream": "Save",
     "saving": "Saving...",

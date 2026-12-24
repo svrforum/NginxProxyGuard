@@ -1,144 +1,61 @@
 {
   "title": "설정",
-  "tabs": {
-    "general": "일반",
-    "security": "보안",
-    "geoip": "GeoIP",
-    "waf": "WAF",
-    "system": "시스템",
-    "backup": "백업",
-    "logs": "로그"
-  },
   "general": {
-    "title": "일반 설정",
-    "siteName": "사이트 이름",
-    "siteNamePlaceholder": "Nginx Proxy Guard",
-    "adminEmail": "관리자 이메일",
-    "adminEmailPlaceholder": "admin@example.com",
-    "defaultPage": "기본 페이지",
-    "congratulations": "축하합니다",
-    "notFound": "404 찾을 수 없음",
-    "redirect": "리다이렉트",
-    "custom": "사용자 정의",
-    "timezone": "시간대",
-    "dateFormat": "날짜 형식",
-    "language": "언어"
+    "title": "일반 설정"
   },
   "security": {
     "title": "보안 설정",
     "globalDdosProtection": {
       "title": "전역 DDoS 보호",
-      "description": "모든 호스트에 대한 DDoS 보호를 활성화합니다",
       "enabled": "전역 DDoS 보호 활성화"
     },
     "directIpAccess": {
-      "title": "직접 IP 접속",
-      "description": "도메인 대신 IP로 직접 접속하는 요청을 처리합니다",
-      "mode": "모드",
-      "allow": "허용",
-      "block": "차단",
-      "redirect": "리다이렉트",
-      "redirectUrl": "리다이렉트 URL",
-      "redirectUrlPlaceholder": "https://example.com"
+      "title": "직접 IP 접속"
     },
     "failedLoginProtection": {
       "title": "로그인 실패 보호",
-      "description": "반복적인 로그인 실패 시 IP를 차단합니다",
-      "enabled": "로그인 실패 보호 활성화",
-      "maxAttempts": "최대 시도 횟수",
-      "lockoutDuration": "잠금 시간 (분)"
+      "enabled": "로그인 실패 보호 활성화"
     },
     "twoFactor": {
       "title": "2단계 인증",
-      "description": "추가 보안을 위한 2단계 인증",
-      "enabled": "2단계 인증 활성화",
-      "setup": "설정",
-      "verify": "인증"
+      "enabled": "2단계 인증 활성화"
     },
     "apiTokens": {
-      "title": "API 토큰",
-      "description": "API 접근을 위한 토큰 관리",
-      "addToken": "토큰 추가",
-      "tokenName": "토큰 이름",
-      "permissions": "권한",
-      "expiresAt": "만료일",
-      "lastUsed": "마지막 사용",
-      "revoke": "취소",
-      "revokeConfirm": "이 토큰을 취소하시겠습니까?"
+      "title": "API 토큰"
     }
   },
   "geoip": {
     "title": "GeoIP 설정",
-    "description": "IP 기반 위치 정보를 사용하여 국가별 접근 제어를 활성화합니다",
-    "status": "상태",
-    "active": "활성",
-    "inactive": "비활성",
-    "notConfigured": "설정되지 않음",
     "maxmind": {
-      "title": "MaxMind GeoIP",
-      "accountId": "계정 ID",
-      "accountIdPlaceholder": "MaxMind 계정 ID",
-      "licenseKey": "라이선스 키",
-      "licenseKeyPlaceholder": "MaxMind 라이선스 키",
-      "signup": "MaxMind 가입하기",
-      "description": "무료 GeoLite2 데이터베이스를 사용하려면 MaxMind 계정이 필요합니다"
+      "title": "MaxMind GeoIP"
     },
     "database": {
-      "title": "데이터베이스",
-      "countryDb": "국가 데이터베이스",
-      "cityDb": "도시 데이터베이스",
-      "asnDb": "ASN 데이터베이스",
-      "lastUpdated": "마지막 업데이트",
-      "update": "업데이트",
-      "download": "다운로드"
+      "title": "데이터베이스"
     },
     "test": {
-      "title": "IP 테스트",
-      "ipAddress": "IP 주소",
-      "ipPlaceholder": "8.8.8.8",
-      "testButton": "테스트",
-      "result": "결과",
-      "country": "국가",
-      "city": "도시",
-      "isp": "ISP"
+      "title": "IP 테스트"
     }
   },
   "waf": {
     "title": "WAF 설정",
     "globalSettings": {
       "title": "전역 설정",
-      "enabled": "전역 WAF 활성화",
-      "description": "모든 호스트에 기본 WAF 규칙을 적용합니다"
+      "enabled": "전역 WAF 활성화"
     },
     "rules": {
-      "title": "규칙",
-      "coreRules": "Core Rule Set",
-      "customRules": "사용자 정의 규칙",
-      "addRule": "규칙 추가",
-      "editRule": "규칙 수정",
-      "deleteRule": "규칙 삭제"
+      "title": "규칙"
     },
     "exclusions": {
-      "title": "제외",
-      "description": "WAF 검사에서 제외할 경로 또는 규칙",
-      "addExclusion": "제외 추가"
+      "title": "제외"
     },
     "logs": {
-      "title": "WAF 로그",
-      "viewLogs": "로그 보기",
-      "clearLogs": "로그 지우기"
+      "title": "WAF 로그"
     }
   },
   "system": {
     "title": "시스템 설정",
     "tabs": {
-      "geoip": "GeoIP",
-      "acme": "SSL/ACME",
-      "botfilter": "Bot Filter",
-      "security": "WAF 자동 차단",
-      "maintenance": "유지보수",
-      "logfiles": "로그 파일",
-      "systemlogs": "시스템 로그"
+      "acme": "SSL/ACME"
     },
     "systemlogs": {
       "title": "시스템 로그 수집",
@@ -174,17 +91,9 @@
       "updating": "업데이트 중...",
       "view": "보기",
       "hide": "숨기기",
-      "download": "다운로드",
-      "delete": "삭제",
-      "cancel": "취소",
       "test": {
-        "label": "설정 테스트",
-        "testing": "테스트 중...",
-        "cancel": "취소"
-      },
-      "testing": "테스트 중...",
-      "rotate": "수동 로테이션",
-      "rotating": "로테이션 중..."
+        "testing": "테스트 중..."
+      }
     },
     "geoip": {
       "saveSuccess": "GeoIP 설정이 저장되었습니다.",
@@ -276,22 +185,9 @@
         "title": "Bot Filter 기본값 설정",
         "description": "새로 생성되는 Proxy Host에 자동으로 적용될 Bot Filter 설정의 기본값을 정의합니다. 각 Proxy Host에서 개별적으로 설정을 변경할 수 있습니다."
       },
-      "enableDefault": {
-        "label": "새 Proxy Host에 Bot Filter 기본 활성화",
-        "description": "새로 생성되는 모든 Proxy Host에 Bot Filter가 자동으로 활성화됩니다."
-      },
       "options": {
         "title": "Bot Filter 기본 옵션",
-        "blockBadBots": {
-          "label": "악성 봇 차단",
-          "description": "스크래퍼, 스패머, 취약점 스캐너 등 알려진 악성 봇을 차단합니다."
-        },
-        "blockAiBots": {
-          "label": "AI 크롤러 차단",
-          "description": "GPTBot, ChatGPT-User, Claude-Web, Anthropic, CCBot 등 AI 학습용 크롤러를 차단합니다."
-        },
         "allowSearchEngines": {
-          "label": "검색 엔진 허용",
           "description": "Google, Bing, Yahoo, Baidu 등 검색 엔진 크롤러는 항상 허용합니다. SEO에 필수입니다."
         },
         "challengeSuspicious": {
@@ -300,13 +196,10 @@
         }
       },
       "customAgents": {
-        "label": "커스텀 차단 User-Agent 목록",
-        "description": "추가로 차단할 User-Agent 패턴을 입력합니다. 한 줄에 하나씩 입력하세요.",
-        "placeholder": "예시:\nMyCustomBot\nSomeScraperBot/*\ncurl/*"
+        "description": "추가로 차단할 User-Agent 패턴을 입력합니다. 한 줄에 하나씩 입력하세요."
       },
       "lists": {
         "title": "봇 리스트 관리",
-        "badge": "Global",
         "description": "아래 목록은 모든 Proxy Host에서 공통으로 사용되는 봇 패턴입니다. 한 줄에 하나의 User-Agent 패턴을 입력하세요.",
         "badBots": {
           "label": "악성 봇 목록 (Bad Bots)",
@@ -324,29 +217,19 @@
           "placeholder": "Googlebot\nBingbot\nDuckDuckBot\n..."
         },
         "suspicious": {
-          "label": "의심 클라이언트 목록 (Suspicious)",
-          "description": "JS 챌린지를 적용할 의심스러운 클라이언트 패턴",
           "placeholder": "curl\nwget\npython-requests\n..."
         },
         "patternCount": "{{count}}개 패턴"
       },
       "summary": {
-        "title": "현재 기본값 요약",
-        "active": "활성화",
-        "inactive": "비활성화",
-        "blocked": "차단",
-        "allowed": "허용"
+        "title": "현재 기본값 요약"
       }
     },
     "waf": {
       "title": "WAF 자동 차단",
       "description": "자동 IP 차단 및 전역 신뢰 IP 설정을 관리합니다.",
       "status": {
-        "title": "WAF 자동 차단 상태",
-        "activeDescription": "WAF 이벤트 기반 자동 IP 차단이 활성화되어 있습니다.",
-        "inactiveDescription": "WAF 자동 차단이 비활성화되어 있습니다.",
-        "active": "Active",
-        "inactive": "Inactive"
+        "title": "WAF 자동 차단 상태"
       },
       "enable": {
         "label": "WAF 자동 IP 차단",
@@ -416,51 +299,16 @@
           "label": "대시보드 통계 보관 기간",
           "description": "대시보드 차트 및 요약 통계 데이터"
         },
-        "backup": {
-          "label": "백업 파일 보관 개수",
-          "description": "이 개수를 초과하면 가장 오래된 백업이 자동으로 삭제됩니다"
-        },
         "count": "개",
         "backupHint": "자동 백업 설정은 설정 → 백업에서 관리할 수 있습니다."
       },
       "backup": {
-        "title": "자동 백업",
-        "enable": {
-          "label": "자동 백업 활성화",
-          "description": "지정된 일정에 따라 자동으로 백업을 생성합니다."
-        },
-        "schedule": {
-          "label": "백업 일정 (Cron 형식)",
-          "help": "기본값: 0 2 * * * (매일 02:00). 형식: 분 시 일 월 요일"
-        }
+        "title": "자동 백업"
       },
       "rawlogs": {
         "title": "Raw 로그 파일 저장",
-        "description": "데이터베이스 저장 외에 원본 nginx 로그 파일을 디스크에 별도로 저장합니다. 보안 감사, 규정 준수 또는 외부 로그 분석 도구 연동에 유용합니다.",
-        "enable": {
-          "label": "Raw 로그 파일 저장 활성화",
-          "description": "활성화 시 /data/logs/ 디렉토리에 access.log, error.log 파일이 생성됩니다."
-        },
-        "maxSize": {
-          "label": "파일당 최대 크기",
-          "help": "이 크기에 도달하면 자동으로 로테이션됩니다"
-        },
-        "rotateCount": {
-          "label": "로테이션 파일 보관 개수",
-          "help": "access.log.1, access.log.2 ... 형태로 보관"
-        },
-        "retentionDays": {
-          "label": "로테이션 파일 보관 기간",
-          "help": "이 기간이 지난 로테이션 파일은 자동 삭제"
-        },
-        "compress": {
-          "label": "로테이션 파일 압축",
-          "help": "로테이션된 파일을 gzip으로 압축하여 디스크 공간을 절약합니다"
-        },
         "estimate": {
-          "title": "예상 최대 디스크 사용량",
-          "description": "Access + Error 로그 파일 기준 약 {{size}} MB",
-          "compressed": " (압축 시)"
+          "title": "예상 최대 디스크 사용량"
         }
       },
       "rawReclaim": {
@@ -544,80 +392,50 @@
     },
     "logfiles": {
       "status": {
-        "title": "Raw 로그 파일 상태",
-        "active": "Raw 로그 저장이 활성화되어 있습니다. 총 {{count}}개 파일, {{size}}",
-        "inactive": "Raw 로그 저장이 비활성화되어 있습니다. 설정 → 유지보수에서 활성화할 수 있습니다."
+        "title": "Raw 로그 파일 상태"
       },
       "list": {
         "title": "로그 파일 목록",
-        "compressed": "압축됨",
-        "empty": "로그 파일이 없습니다",
-        "emptyHelp": "Raw 로그 저장을 활성화하면 여기에 파일이 표시됩니다"
+        "empty": "로그 파일이 없습니다"
       },
       "modal": {
         "empty": "(빈 파일)",
         "delete": {
-          "title": "파일 삭제",
-          "confirm": "{{filename}} 파일을 삭제하시겠습니까?"
+          "title": "파일 삭제"
         }
       }
     },
     "nginx": {
-      "title": "Nginx",
-      "reload": "Nginx 재시작",
-      "testConfig": "설정 테스트",
-      "viewConfig": "설정 보기",
-      "status": "상태"
+      "title": "Nginx"
     },
     "update": {
       "title": "업데이트",
       "currentVersion": "현재 버전",
       "latestVersion": "최신 버전",
       "checkUpdate": "업데이트 확인",
-      "updateAvailable": "업데이트 가능",
       "upToDate": "최신 버전입니다",
       "description": "설치된 버전과 최신 릴리즈를 비교합니다. 업데이트는 직접 적용해야 합니다 (자동 업데이트 없음).",
       "newVersionAvailable": "새 버전 {{version}} 사용 가능",
       "releaseNotes": "릴리즈 노트 보기",
       "guidance": "업데이트하려면 서버에서 다음을 실행하세요:",
       "checkFailed": "업데이트 확인 실패 — 잠시 후 다시 시도하세요",
-      "checking": "확인 중...",
-      "lastChecked": "마지막 확인"
+      "checking": "확인 중..."
     }
   },
   "backup": {
     "title": "백업 및 복원",
     "create": {
-      "title": "백업 생성",
-      "description": "현재 설정을 백업 파일로 저장합니다",
-      "button": "백업 생성",
-      "includeData": "데이터 포함",
-      "includeLogs": "로그 포함",
-      "includeConfig": "설정 포함"
+      "title": "백업 생성"
     },
     "restore": {
-      "title": "복원",
-      "description": "백업 파일에서 설정을 복원합니다",
-      "button": "복원",
-      "selectFile": "파일 선택",
-      "warning": "현재 설정이 덮어쓰여집니다"
+      "title": "복원"
     },
     "history": {
-      "title": "백업 기록",
-      "date": "날짜",
-      "size": "크기",
-      "download": "다운로드",
-      "restore": "복원",
-      "delete": "삭제"
+      "title": "백업 기록"
     },
     "schedule": {
       "title": "자동 백업",
-      "enabled": "자동 백업 활성화",
-      "frequency": "빈도",
-      "daily": "매일",
-      "weekly": "매주",
-      "monthly": "매월",
-      "retention": "보관 기간"
+      "enabled": "자동 백업 활성화"
     }
   },
   "captcha": {
@@ -681,13 +499,7 @@
   },
   "messages": {
     "saveSuccess": "설정이 저장되었습니다",
-    "saveFailed": "설정 저장에 실패했습니다",
-    "testSuccess": "테스트가 성공했습니다",
-    "testFailed": "테스트가 실패했습니다",
-    "backupSuccess": "백업이 생성되었습니다",
-    "backupFailed": "백업 생성에 실패했습니다",
-    "restoreSuccess": "복원이 완료되었습니다",
-    "restoreFailed": "복원에 실패했습니다"
+    "saveFailed": "설정 저장에 실패했습니다"
   },
   "global": {
     "title": "전역 설정",
@@ -703,24 +515,7 @@
       "resetFailed": "기본값으로 초기화하지 못했습니다"
     },
     "presets": {
-      "title": "Quick Presets",
-      "current": "현재:",
-      "custom": "Custom",
-      "modified": "(수정됨)",
-      "descriptions": {
-        "balanced": {
-          "label": "Balanced",
-          "description": "기본 균형 잡힌 설정. 대부분의 경우에 적합합니다."
-        },
-        "performance": {
-          "label": "Performance",
-          "description": "고성능 설정. 높은 트래픽과 빠른 응답을 위해 최적화되었습니다."
-        },
-        "security": {
-          "label": "Security",
-          "description": "보안 강화 설정. 최신 TLS만 사용하고 보안 헤더가 추가됩니다."
-        }
-      }
+      "title": "Quick Presets"
     },
     "tabs": {
       "worker": "워커",
@@ -750,8 +545,7 @@
     "fields": {
       "worker_processes": {
         "label": "워커 프로세스 수",
-        "description": "요청을 처리하는 워커 프로세스 수입니다. 0 = CPU 코어 수에 따라 자동 감지. 값이 높을수록 동시 처리 능력이 향상됩니다.",
-        "placeholder": "0 = 자동"
+        "description": "요청을 처리하는 워커 프로세스 수입니다. 0 = CPU 코어 수에 따라 자동 감지. 값이 높을수록 동시 처리 능력이 향상됩니다."
       },
       "worker_connections": {
         "label": "Worker 연결 수",
@@ -1049,12 +843,7 @@
           "zoneSize": "Zone 크기"
         },
         "responseLimit": {
-          "title": "응답 속도 제한 (대역폭)",
-          "description": "클라이언트에게 전송하는 응답 속도를 제한합니다. 0 = 무제한",
-          "rate": "속도 제한 (bytes/s, 0=무제한)",
-          "ratePlaceholder": "예: 102400 (100KB/s)",
-          "after": "적용 시작 크기",
-          "afterPlaceholder": "예: 500k, 1m"
+          "title": "응답 속도 제한 (대역폭)"
         },
         "bandwidthLimit": {
           "title": "대역폭 제한",
@@ -1064,12 +853,10 @@
           "after": "적용 시작 크기"
         },
         "connectionReset": {
-          "title": "타임아웃 연결 리셋",
-          "description": "타임아웃된 연결을 즉시 리셋하여 리소스를 해제합니다."
+          "title": "타임아웃 연결 리셋"
         },
         "info": {
-          "title": "Proxy Host별 Rate Limit과의 차이점",
-          "description": "이 설정은 **모든 호스트에 기본 적용**됩니다. 호스트에 레이트 리밋을 켜면 그 호스트는 여기의 요청 속도 제한 **대신** 자체 값을 씁니다. 연결 수 제한은 그대로 적용됩니다."
+          "title": "Proxy Host별 Rate Limit과의 차이점"
         }
       },
       "nginxConfNote": {
@@ -1102,7 +889,6 @@
     "subtitle": "프로그래밍 방식으로 API에 접근하기 위한 토큰을 관리합니다.",
     "apiDocs": "API 문서",
     "createToken": "토큰 생성",
-    "createNew": "새 토큰 생성",
     "form": {
       "tokenName": "토큰 이름",
       "tokenNamePlaceholder": "내 API 토큰",
@@ -1124,12 +910,7 @@
       "never": "만료 없음"
     },
     "table": {
-      "name": "이름",
-      "token": "토큰",
-      "permissions": "권한",
       "lastUsed": "마지막 사용",
-      "status": "상태",
-      "actions": "작업",
       "empty": "아직 생성된 API 토큰이 없습니다."
     },
     "status": {
@@ -1318,8 +1099,7 @@
       "exportingCerts": "SSL 인증서 내보내기 중...",
       "creatingArchive": "압축 파일 생성 중...",
       "complete": "완료!",
-      "completedAt": "완료 시각",
-      "pleaseWait": "잠시만 기다려주세요..."
+      "completedAt": "완료 시각"
     }
   },
   "cloudflareTunnel": {
@@ -1449,36 +1229,23 @@
       }
     },
     "geoip": {
-      "enable": "GeoIP를 활성화하면 국가별로 접속을 차단하거나 허용할 수 있습니다. MaxMind 무료 계정이 필요합니다.",
-      "account": "GeoLite2 데이터베이스를 다운로드하려면 MaxMind Account ID와 License Key가 필요합니다.",
       "accountId": "MaxMind 계정 설정에서 발급받은 6자리 숫자 ID입니다.",
       "licenseKey": "MaxMind 계정에서 생성한 라이선스 키입니다.",
       "updateInterval": "GeoIP 데이터베이스 자동 업데이트 주기를 설정합니다."
     },
     "acme": {
-      "enable": "Let's Encrypt에서 무료 SSL 인증서를 자동으로 발급하고 갱신합니다.",
       "email": "인증서 만료 알림 및 계정 복구에 사용됩니다. 실제 사용하는 이메일을 입력하세요.",
       "staging": "테스트 시에는 Staging 서버를 사용하여 발급 제한(Rate Limit)을 피하세요. 프로덕션 환경에서는 반드시 비활성화해야 합니다.",
       "renewBefore": "인증서 만료 며칠 전에 갱신할지 설정합니다. 기본값(30일)을 권장합니다."
     },
-    "botFilter": {
-      "defaults": "여기서 설정한 값은 '새로 생성되는' 프록시 호스트의 기본값이 됩니다. 기존 호스트에는 영향을 주지 않습니다.",
-      "lists": "모든 프록시 호스트에서 공통으로 사용할 User-Agent 차단/허용 목록을 관리합니다.",
-      "badBots": "스팸, 크롤러 등 악성 봇의 접근을 차단합니다.",
-      "aiBots": "GPT, Claude 등 AI 데이터 수집 봇을 차단합니다.",
-      "searchEngines": "Google, Bing 등 검색 엔진의 접근은 항상 허용하여 SEO에 불이익이 없도록 합니다.",
-      "suspicious": "curl, python-requests처럼 브라우저가 아닌 클라이언트의 User-Agent 목록입니다. 정상적인 자동화 도구도 막힐 수 있습니다."
-    },
     "botfilter": {
       "defaults": "여기서 설정한 값은 '새로 생성되는' 프록시 호스트의 기본값이 됩니다. 기존 호스트에는 영향을 주지 않습니다.",
-      "lists": "모든 프록시 호스트에서 공통으로 사용할 User-Agent 차단/허용 목록을 관리합니다.",
       "badBots": "스팸, 크롤러 등 악성 봇의 접근을 차단합니다.",
       "aiBots": "GPT, Claude 등 AI 데이터 수집 봇을 차단합니다.",
       "searchEngines": "Google, Bing 등 검색 엔진의 접근은 항상 허용하여 SEO에 불이익이 없도록 합니다.",
       "suspicious": "curl, python-requests처럼 브라우저가 아닌 클라이언트의 User-Agent 목록입니다. 정상적인 자동화 도구도 막힐 수 있습니다."
     },
     "waf": {
-      "autoBan": "단시간 내에 과도한 WAF 경고(SQL 인젝션 시도 등)를 유발하는 IP를 자동으로 차단합니다.",
       "threshold": "설정된 시간(감지 기간) 동안 이 횟수만큼 감지되면 차단합니다.",
       "window": "이 시간 동안 발생한 이벤트를 카운트합니다.",
       "duration": "차단된 IP가 해제될 때까지의 시간입니다. 0으로 설정하면 영구 차단됩니다."
@@ -1658,8 +1425,6 @@
     "copy": "복사",
     "copied": "복사됨",
     "localLoginNote": "비밀번호 로그인은 항상 사용할 수 있습니다. NPG가 그 제공자를 프록시하는 경우가 많아, SSO만 남기면 제공자가 멈췄을 때 고칠 도구에서 잠기기 때문입니다.",
-    "noPermission": "권한이 없습니다",
-    "provisioning": "계정 생성 및 역할",
     "provisioningHint": "인증 성공은 허가와 다릅니다. 구글 같은 공용 제공자는 전 세계 모든 계정을 인증시켜 주므로, 허용 조건을 지정해야만 자동 생성이 켜집니다.",
     "jitNeedsAllowlist": "허용 도메인·이메일·필수 그룹 중 하나 이상을 먼저 지정하세요.",
     "mappingsAuthoritative": "매핑이 있으므로 로그인할 때마다 역할이 다시 계산됩니다. 제공자에서 그룹을 빼면 다음 로그인에 반영됩니다.",
@@ -1722,7 +1487,6 @@
     "testFailed": "연결하지 못했습니다. 주소와 NPG에서의 도달 가능 여부를 확인하세요.",
     "callbackNeedsSlug": "식별자를 먼저 입력하세요",
     "advanced": "고급 설정",
-    "linkedIdentities": "연결된 로그인 제공자",
     "noLinkedIdentities": "SSO 연결 없음 (비밀번호 로그인 계정)",
     "identityLinkedAt": "{{when}} 연결",
     "groupsScopeMissing": "그룹 규칙을 설정했지만 요청 scope에 groups가 없습니다. 대부분의 제공자는 이 scope 없이는 그룹 정보를 주지 않아, 모든 로그인이 \"허용되지 않음\"으로 거부됩니다.",
@@ -1820,7 +1584,6 @@
     "attempts": "시도 {{count}}회",
     "deleteConfirmTitle": "'{{name}}' 채널을 삭제할까요?",
     "deleteConfirmBody": "이 채널로 가던 알림은 더 이상 발송되지 않습니다.",
-    "noPermission": "권한이 없습니다",
     "whatToSend": "무엇을 보낼까요",
     "whatToSendHint": "각 알림을 끄거나, 생기는 즉시 받거나, 매일 요약에만 담을지 고를 수 있습니다. 채널을 저장한 뒤에는 미리보기로 실제 메시지를 받아볼 수 있습니다.",
     "placeholders": "쓸 수 있는 placeholder",
@@ -2032,7 +1795,6 @@
     "title": "에러 페이지",
     "description": "NPG가 직접 보여 주는 차단 화면(403)과 백엔드 오류 화면(502·503·504)을 원하는 HTML로 바꿉니다. 모든 프록시 호스트와, 등록되지 않은 도메인으로 들어온 접속에 적용됩니다.",
     "noScripts": "보안을 위해 이 페이지에서는 스크립트가 실행되지 않습니다. 각 사이트 주소에서 뜨는 페이지라 스크립트가 그 사이트의 쿠키를 읽을 수 있기 때문입니다. 스타일·이미지·글꼴은 쓸 수 있습니다.",
-    "loading": "불러오는 중...",
     "builtIn": "기본 페이지",
     "custom": "직접 만든 페이지",
     "status": {
@@ -2067,8 +1829,7 @@
       "placeholder": "비워 두면 503 페이지나 기본 페이지를 씁니다. \"기본 페이지로 시작\"을 눌러 그 내용에서 고쳐 쓸 수 있습니다.",
       "previewTitle": "점검 페이지 미리보기",
       "startFromBuiltin": "기본 페이지로 시작",
-      "loadError": "점검 페이지를 불러오지 못했습니다.",
-      "retry": "다시 시도"
+      "loadError": "점검 페이지를 불러오지 못했습니다."
     }
   }
 }

@@ -63,9 +63,9 @@ export default function PerformanceTab({ getStringValue, getNumberValue, getBool
               value={getStringValue('proxy_buffering', '')}
               onChange={(e) => handleChange('proxy_buffering', e.target.value)}
             >
-              <option value="">{t('global.performance.buffer.useNginxDefault', 'Use nginx default (on)')}</option>
-              <option value="on">{t('global.performance.buffer.bufferingOn', 'On (buffer responses)')}</option>
-              <option value="off">{t('global.performance.buffer.bufferingOff', 'Off (stream directly)')}</option>
+              <option value="">{t('global.performance.buffer.useNginxDefault')}</option>
+              <option value="on">{t('global.performance.buffer.bufferingOn')}</option>
+              <option value="off">{t('global.performance.buffer.bufferingOff')}</option>
             </Select>
           </SettingField>
           <SettingField settingKey="proxy_request_buffering">
@@ -73,9 +73,9 @@ export default function PerformanceTab({ getStringValue, getNumberValue, getBool
               value={getStringValue('proxy_request_buffering', '')}
               onChange={(e) => handleChange('proxy_request_buffering', e.target.value)}
             >
-              <option value="">{t('global.performance.buffer.useNginxDefault', 'Use nginx default (on)')}</option>
-              <option value="on">{t('global.performance.buffer.requestBufferingOn', 'On (buffer entire request)')}</option>
-              <option value="off">{t('global.performance.buffer.requestBufferingOff', 'Off (stream to upstream)')}</option>
+              <option value="">{t('global.performance.buffer.useNginxDefault')}</option>
+              <option value="on">{t('global.performance.buffer.requestBufferingOn')}</option>
+              <option value="off">{t('global.performance.buffer.requestBufferingOff')}</option>
             </Select>
           </SettingField>
         </div>

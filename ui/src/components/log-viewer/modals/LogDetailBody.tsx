@@ -171,13 +171,13 @@ export function DisableRuleForm({
   return (
     <ActionWell title={t('disableRule.title', { ruleId: log.rule_id })}>
       <Field
-        label={t('disableRule.scope', { defaultValue: '비활성화 범위' })}
+        label={t('disableRule.scope')}
         group
         hint={
           isGlobalDisable
             ? !log.host
-              ? t('disableRule.noHostInfo', { defaultValue: '호스트 정보가 없는 로그입니다. 전역 비활성화만 가능합니다.' })
-              : t('disableRule.globalDescription', { defaultValue: '이 정책은 모든 프록시 호스트에서 비활성화됩니다.' })
+              ? t('disableRule.noHostInfo')
+              : t('disableRule.globalDescription')
             : undefined
         }
       >
@@ -186,8 +186,8 @@ export function DisableRuleForm({
           value={isGlobalDisable ? 'global' : 'host'}
           onChange={(v) => setIsGlobalDisable(v === 'global')}
           options={[
-            { value: 'host', label: t('disableRule.perHost', { defaultValue: '이 호스트만' }), disabled: !log.host },
-            { value: 'global', label: t('disableRule.global', { defaultValue: '전역 비활성화 (모든 호스트)' }) },
+            { value: 'host', label: t('disableRule.perHost'), disabled: !log.host },
+            { value: 'global', label: t('disableRule.global') },
           ]}
         />
       </Field>
@@ -270,7 +270,7 @@ export function DisableRuleForm({
           {isPending
             ? t('disableRule.processing')
             : (isGlobalDisable
-              ? t('disableRule.submitGlobal', { ruleId: log.rule_id, defaultValue: '전역 비활성화' })
+              ? t('disableRule.submitGlobal', { ruleId: log.rule_id })
               : selectedRules.length > 1
                 ? t('disableRule.submitMany', { count: selectedRules.length })
                 : t('disableRule.submit', { ruleId: selectedRules[0] ?? log.rule_id }))}
@@ -316,7 +316,7 @@ function BlockReasonSummary({ log }: { log: Log }) {
   return (
     <Section
       level={4}
-      title={t('detail.blockReason', { defaultValue: '차단 원인' })}
+      title={t('detail.blockReason')}
       action={<BlockReasonBadge reason={log.block_reason} category={log.bot_category} />}
     >
       {hasDetails && (
@@ -328,7 +328,7 @@ function BlockReasonSummary({ log }: { log: Log }) {
           )}
           {log.attack_type && <DetailItem label={t('detail.attackType')}>{log.attack_type}</DetailItem>}
           {exploitRule && (
-            <DetailItem label={t('detail.exploitRule', { defaultValue: 'Exploit 규칙' })} className="col-span-2">
+            <DetailItem label={t('detail.exploitRule')} className="col-span-2">
               {exploitRuleName && <span className="block">{exploitRuleName}</span>}
               <span className={exploitRuleName ? 'block wrap-anywhere font-mono text-caption text-fg-muted' : 'block wrap-anywhere font-mono'}>
                 {exploitRule}
@@ -336,12 +336,12 @@ function BlockReasonSummary({ log }: { log: Log }) {
             </DetailItem>
           )}
           {log.block_reason === 'bot_filter' && log.bot_category && (
-            <DetailItem label={t('detail.botCategory', { defaultValue: '봇 분류' })}>
+            <DetailItem label={t('detail.botCategory')}>
               {t(`bots.${BOT_CATEGORY_KEY[log.bot_category] ?? log.bot_category}`, { defaultValue: log.bot_category })}
             </DetailItem>
           )}
           {log.block_reason === 'uri_block' && log.request_uri && (
-            <DetailItem label={t('detail.matchedURI', { defaultValue: '매칭된 URI' })} mono className="col-span-2">
+            <DetailItem label={t('detail.matchedURI')} mono className="col-span-2">
               {log.request_uri}
             </DetailItem>
           )}

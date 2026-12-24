@@ -127,8 +127,8 @@ export function BasicTabContent({
 
         {isStream && (
           <Notice tone="warning">
-            <p className="font-semibold">{t('form.basic.streamSecurityNoticeTitle', { defaultValue: 'Stream 모드 보안 안내' })}</p>
-            <p className="mt-0.5 text-caption">{t('form.basic.streamSecurityNoticeBody', { defaultValue: 'TCP/UDP stream 호스트는 HTTP 프로토콜이 없어 ModSecurity(WAF), exploit 차단, bot filter, URI 차단, rate limit, access list는 적용되지 않습니다. IP 기반 보안(banned IPs, fail2ban, GeoIP)만 stream에 효과가 있습니다.' })}</p>
+            <p className="font-semibold">{t('form.basic.streamSecurityNoticeTitle')}</p>
+            <p className="mt-0.5 text-caption">{t('form.basic.streamSecurityNoticeBody')}</p>
           </Notice>
         )}
 

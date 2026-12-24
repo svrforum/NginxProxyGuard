@@ -20,8 +20,6 @@
     "network": "네트워크 I/O",
     "networkIn": "다운로드",
     "networkOut": "업로드",
-    "history": "자원 사용 추이 (최근 1시간)",
-    "networkHistory": "네트워크 I/O 추이 (최근 1시간)",
     "showCharts": "차트",
     "hideCharts": "숨기기",
     "noData": "아직 기록된 데이터가 없습니다. 데이터는 30초마다 수집됩니다.",
@@ -41,7 +39,6 @@
   },
   "stats": {
     "blockedRequests": "차단된 요청",
-    "customBlocked": "사용자 규칙 차단",
     "blockedIps": "차단된 고유 IP",
     "last24h": "최근 24시간",
     "requests": "요청",

@@ -1,10 +1,6 @@
 {
   "title": "필터 구독",
   "subtitle": "외부 블랙리스트를 구독하여 악성 IP/CIDR/User-Agent를 자동으로 차단합니다.",
-  "tabs": {
-    "catalog": "카탈로그",
-    "subscriptions": "내 구독"
-  },
   "howItWorks": {
     "title": "동작 방식",
     "step1": "1. 추천 블랙리스트를 추가하거나 외부 URL을 직접 입력하여 구독합니다.",
@@ -14,16 +10,8 @@
   },
   "catalog": {
     "title": "NPG 필터 카탈로그",
-    "description": "커뮤니티가 관리하는 보안 필터 리스트입니다.",
     "empty": "카탈로그를 불러올 수 없습니다.",
-    "subscribe": "선택한 항목 구독",
-    "unsubscribe": "구독 취소",
-    "subscribed": "구독 중",
-    "entries": "{{count}}개 항목",
-    "showEntries": "항목 보기",
-    "hideEntries": "항목 접기",
-    "fetchError": "카탈로그를 가져올 수 없습니다.",
-    "unsubscribeConfirm": "이 필터 구독을 취소하시겠습니까?"
+    "entries": "{{count}}개 항목"
   },
   "list": {
     "empty": "구독 중인 필터가 없습니다.",
@@ -75,8 +63,7 @@
   },
   "entryExclusions": {
     "exclude": "제외",
-    "include": "포함",
-    "excluded": "제외됨"
+    "include": "포함"
   },
   "actions": {
     "refresh": "지금 갱신",
@@ -88,18 +75,6 @@
     "deleteConfirmTitle": "'{{name}}' 구독을 삭제할까요?",
     "deleteConfirmDescription": "가져온 항목이 모두 제거됩니다.",
     "settings": "설정"
-  },
-  "types": {
-    "ip": "IP",
-    "cidr": "CIDR",
-    "user_agent": "User Agent"
-  },
-  "messages": {
-    "created": "필터 구독이 추가되었습니다.",
-    "deleted": "필터 구독이 삭제되었습니다.",
-    "refreshed": "필터가 갱신되었습니다.",
-    "updated": "설정이 저장되었습니다.",
-    "catalogSubscribed": "선택한 필터가 구독되었습니다."
   },
   "presets": {
     "title": "추천 블랙리스트",
@@ -125,8 +100,5 @@
       "description": "Emerging Threats — 종합 위협 차단 리스트",
       "detail": "Proofpoint(구 Emerging Threats)에서 운영. Spamhaus, DShield, Abuse.ch 등의 데이터를 종합. 방화벽 차단 규칙용으로 설계됨."
     }
-  },
-  "badge": {
-    "filterSubscription": "필터 구독"
   }
 }

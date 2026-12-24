@@ -78,8 +78,8 @@ function ErrorFallback({ error, errorInfo, onReload, onReset }: ErrorFallbackPro
             <IconAlert size={24} />
           </span>
           <div>
-            <h2 className="text-title-2 text-fg">{t('errorBoundary.title', 'Something went wrong')}</h2>
-            <p className="text-fg-muted">{t('errorBoundary.description', 'An unexpected error occurred')}</p>
+            <h2 className="text-title-2 text-fg">{t('errorBoundary.title')}</h2>
+            <p className="text-fg-muted">{t('errorBoundary.description')}</p>
           </div>
         </div>
 
@@ -95,9 +95,9 @@ function ErrorFallback({ error, errorInfo, onReload, onReset }: ErrorFallbackPro
         )}
 
         <div className="flex flex-wrap justify-end gap-2 pt-2">
-          <Button onClick={onReset}>{t('errorBoundary.tryAgain', 'Try Again')}</Button>
+          <Button onClick={onReset}>{t('errorBoundary.tryAgain')}</Button>
           <Button variant="primary" onClick={onReload}>
-            {t('errorBoundary.reload', 'Reload Page')}
+            {t('errorBoundary.reload')}
           </Button>
         </div>
       </Card>

@@ -2,11 +2,7 @@
   "title": "WAF",
   "subtitle": "Web Application Firewall",
   "overview": {
-    "title": "Overview",
-    "totalEvents": "Total Events",
-    "blockedRequests": "Blocked Requests",
-    "detectedThreats": "Detected Threats",
-    "activeRules": "Active Rules"
+    "title": "Overview"
   },
   "status": {
     "enabled": "WAF Enabled",
@@ -17,125 +13,47 @@
   "settings": {
     "title": "WAF Settings",
     "mode": {
-      "title": "Mode",
-      "blocking": "Blocking",
-      "blockingDescription": "Block malicious requests",
-      "detection": "Detection",
-      "detectionDescription": "Detect and log threats only"
+      "title": "Mode"
     },
     "paranoiaLevel": {
-      "title": "Paranoia Level",
-      "description": "Higher levels are more sensitive",
-      "level1": "Level 1 - Default",
-      "level1Description": "Minimize false positives",
-      "level2": "Level 2 - Standard",
-      "level2Description": "Balanced protection",
-      "level3": "Level 3 - Enhanced",
-      "level3Description": "Enhanced protection",
-      "level4": "Level 4 - Maximum",
-      "level4Description": "Maximum protection (high false positive risk)"
+      "title": "Paranoia Level"
     },
     "anomalyThreshold": {
-      "title": "Anomaly Threshold",
-      "description": "Minimum score to block a request"
+      "title": "Anomaly Threshold"
     },
     "autoBan": {
       "title": "Auto Ban",
-      "enabled": "Enable Auto Ban",
-      "description": "Automatically ban IPs with repeated WAF violations",
-      "threshold": "Ban Threshold",
-      "thresholdDescription": "Violations before automatic ban",
-      "duration": "Ban Duration",
-      "durationDescription": "IP ban duration (minutes)"
+      "enabled": "Enable Auto Ban"
     }
   },
   "rules": {
     "title": "Rules",
-    "coreRuleSet": "OWASP Core Rule Set",
-    "customRules": "Custom Rules",
-    "ruleId": "Rule ID",
-    "ruleName": "Rule Name",
-    "severity": "Severity",
-    "category": "Category",
     "enabled": "Enabled",
-    "disabled": "Disabled",
-    "addRule": "Add Rule",
-    "editRule": "Edit Rule",
-    "deleteRule": "Delete Rule",
-    "categories": {
-      "sqli": "SQL Injection",
-      "xss": "Cross-Site Scripting",
-      "lfi": "Local File Inclusion",
-      "rfi": "Remote File Inclusion",
-      "rce": "Remote Code Execution",
-      "scanner": "Scanner Detection",
-      "protocol": "Protocol Violation",
-      "dos": "Denial of Service"
-    }
+    "disabled": "Disabled"
   },
   "exclusions": {
-    "title": "Exclusions",
-    "description": "Paths or rules to exclude from WAF inspection",
-    "addExclusion": "Add Exclusion",
-    "editExclusion": "Edit Exclusion",
-    "deleteExclusion": "Delete Exclusion",
-    "path": "Path",
-    "pathPlaceholder": "/api/upload/*",
-    "ruleIds": "Rule IDs",
-    "ruleIdsPlaceholder": "920300, 942100",
-    "allRules": "All Rules",
-    "specificRules": "Specific Rules"
+    "title": "Exclusions"
   },
   "events": {
     "title": "Events",
-    "recentEvents": "Recent Events",
-    "viewAll": "View All",
-    "noEvents": "No events",
-    "severity": {
-      "critical": "Critical",
-      "high": "High",
-      "medium": "Medium",
-      "low": "Low"
-    },
     "columns": {
-      "time": "Time",
-      "ip": "IP",
-      "rule": "Rule",
-      "severity": "Severity",
-      "action": "Action",
-      "uri": "URI"
-    },
-    "actions": {
-      "blocked": "Blocked",
-      "logged": "Logged",
-      "allowed": "Allowed"
+      "rule": "Rule"
     }
   },
   "policy": {
     "title": "Policy",
-    "globalPolicy": "Global Policy",
-    "hostPolicy": "Host Policy",
-    "inheritance": "Inheritance",
-    "override": "Override",
     "history": {
-      "title": "Policy History",
-      "viewHistory": "View History",
-      "restore": "Restore",
-      "compare": "Compare"
+      "title": "Policy History"
     }
   },
   "messages": {
     "saveSuccess": "WAF settings saved",
     "saveFailed": "Failed to save WAF settings",
-    "ruleEnabled": "Rule enabled",
-    "ruleDisabled": "Rule disabled",
-    "exclusionAdded": "Exclusion added",
-    "exclusionRemoved": "Exclusion removed"
+    "ruleDisabled": "Rule disabled"
   },
   "bannedIp": {
     "title": "Banned IP List",
     "subtitle": "IP addresses banned by WAF, Rate Limit, or Fail2ban",
-    "totalCount": "Total {{count}}",
     "addBan": "Add IP Ban",
     "filterSubscriptionBanner": "Subscribe to community blocklists (Spamhaus, FireHOL, etc.) to automatically block known malicious IPs.",
     "goToFilterSubscriptions": "Manage Filter Subscriptions",
@@ -147,7 +65,6 @@
     "tabs": {
       "global": "Global Bans",
       "perHost": "Per-Host Bans",
-      "current": "Current Bans",
       "history": "Ban History"
     },
     "stats": {
@@ -155,7 +72,6 @@
       "permanent": "Permanent",
       "auto": "Auto Banned",
       "global": "Global Bans",
-      "hostsWithBans": "Hosts with Bans",
       "perHostTotal": "Per-Host Bans"
     },
     "ipStats": {
@@ -177,7 +93,6 @@
     "filter": {
       "host": "Host",
       "allHosts": "All Hosts",
-      "globalOnly": "Global Only",
       "type": "Ban Type",
       "allTypes": "All Types",
       "autoOnly": "Auto Bans",
@@ -207,14 +122,9 @@
       "daysRemaining": "{{count}}d remaining",
       "hoursRemaining": "{{count}}h remaining",
       "minutesRemaining": "{{count}}m remaining",
-      "expiringSoon": "Expiring soon",
-      "expired": "Expired"
+      "expiringSoon": "Expiring soon"
     },
     "time": {
-      "futureDays": "In {{count}} days",
-      "futureHours": "In {{count}} hours",
-      "futureMinutes": "In {{count}} minutes",
-      "soon": "Soon",
       "justNow": "Just now",
       "minutesAgo": "{{count}}m ago",
       "hoursAgo": "{{count}}h ago",
@@ -223,8 +133,7 @@
     "actions": {
       "unban": "Unban",
       "cancel": "Cancel",
-      "ban": "Ban",
-      "processing": "Processing..."
+      "ban": "Ban"
     },
     "confirm": {
       "unban": "Are you sure you want to unban {{ip}}?",
@@ -244,17 +153,7 @@
       "durationLabel": "Ban Duration",
       "hostLabel": "Apply to Host",
       "globalBan": "Global Ban (All Hosts)",
-      "hostHint": "Global ban applies to all proxy hosts.",
-      "durations": {
-        "5m": "5 minutes",
-        "10m": "10 minutes",
-        "30m": "30 minutes",
-        "1h": "1 hour",
-        "24h": "24 hours",
-        "7d": "7 days",
-        "30d": "30 days",
-        "permanent": "Permanent Ban"
-      }
+      "hostHint": "Global ban applies to all proxy hosts."
     },
     "durations": {
       "5m": "5 minutes",
@@ -323,10 +222,6 @@
       "topBanned": "Frequently Banned IPs",
       "times": "times",
       "viewActivity": "View this IP's activity"
-    },
-    "pagination": {
-      "prev": "Previous",
-      "next": "Next"
     },
     "bulk": {
       "selected": "{{count}} selected",
@@ -413,8 +308,7 @@
     "cancel": "Cancel",
     "confirm": "Disable",
     "discardConfirm": "Discard the reason you typed and close?",
-    "discard": "Discard",
-    "processing": "Processing..."
+    "discard": "Discard"
   },
   "tester": {
     "title": "WAF Attack Tester",
@@ -526,7 +420,6 @@
     },
     "modal": {
       "title": "Add URI Block Rule",
-      "selectHost": "Proxy Host",
       "selectHostPlaceholder": "-- Select a proxy host --",
       "pattern": "URI Pattern",
       "patternPlaceholder": "/wp-admin, /xmlrpc.php, \\.php$",
@@ -629,9 +522,6 @@
       "reason": "Enter a reason for the ban (optional).",
       "duration": "Set the duration for the IP ban."
     },
-    "hostList": {
-      "status": "WAF is disabled. Enable it in the Proxy Host settings."
-    },
     "policyManager": {
       "showDisabledOnly": "Filter to show only disabled rules."
     },
@@ -645,7 +535,6 @@
     }
   },
   "pagination": {
-    "prev": "Previous",
     "next": "Next"
   },
   "globalGeo": {

@@ -16,7 +16,6 @@
   "lastIp": "Last IP",
   "lastSynced": "Last Synced",
   "status": "Status",
-  "actions": "Actions",
   "syncNow": "Sync Now",
   "statusOk": "OK",
   "statusError": "Error",
@@ -32,7 +31,6 @@
   "emptyState": "No DDNS records yet. Add a hostname and its A record will be kept pointed at your public IP automatically.",
   "providerHint": "DDNS currently supports Cloudflare, DuckDNS, Dynu and Infomaniak. Other provider types are not listed.",
   "noProviders": "No Cloudflare/DuckDNS/Dynu/Infomaniak providers available. Add one under Certificates > DNS Providers first.",
-  "confirmDelete": "Delete this DDNS record? This also removes the live DNS record at your provider (e.g. the Cloudflare A record), so the hostname will stop resolving to this server.",
   "deleteModal": {
     "title": "Delete DDNS record",
     "message": "Delete the record for '{{hostname}}'.",
@@ -59,7 +57,6 @@
   "checkIntervalDesc": "How often the scheduler checks the public IP and renews DDNS records. (minimum 1 minute)",
   "checkIntervalSaved": "Saved",
   "pagination": {
-    "prev": "Previous",
     "next": "Next"
   }
 }

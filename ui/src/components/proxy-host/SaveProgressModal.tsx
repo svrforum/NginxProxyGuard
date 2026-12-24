@@ -144,7 +144,7 @@ export function SaveProgressModal({ isOpen, currentStep, error, errorDetails, on
                     size={14}
                     className={cx('transition-[rotate] duration-150 ease-out', showDetails && 'rotate-90')}
                   />
-                  {showDetails ? t('saveProgress.hideDetails', 'Hide Details') : t('saveProgress.showDetails', 'Show Details')}
+                  {showDetails ? t('saveProgress.hideDetails') : t('saveProgress.showDetails')}
                 </button>
                 {showDetails && <pre className={detailsClass}>{errorDetails}</pre>}
               </div>

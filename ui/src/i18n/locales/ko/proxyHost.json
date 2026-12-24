@@ -21,7 +21,6 @@
   },
   "list": {
     "title": "프록시 호스트",
-    "description": "프록시 호스트 관리",
     "addNew": "프록시 호스트 추가",
     "empty": "프록시 호스트가 없습니다",
     "emptyDescription": "첫 번째 프록시 호스트를 추가하세요",
@@ -29,11 +28,8 @@
     "domainsMore": "+{{count}}개 더보기",
     "domainsCollapse": "접기",
     "filter": {
-      "all": "전체",
       "enabled": "활성화",
-      "disabled": "비활성화",
-      "ssl": "SSL 활성화",
-      "waf": "WAF 활성화"
+      "disabled": "비활성화"
     },
     "groups": {
       "tags": "태그",
@@ -50,16 +46,6 @@
     "tags": {
       "filterBy": "{{tag}} 태그로 필터",
       "more": "+{{count}}개 더보기"
-    },
-    "columns": {
-      "domain": "도메인",
-      "target": "대상",
-      "ssl": "SSL",
-      "status": "상태",
-      "actions": "작업",
-      "source": "소스",
-      "destination": "목적지",
-      "features": "기능"
     },
     "status": {
       "active": "활성",
@@ -106,7 +92,6 @@
     }
   },
   "form": {
-    "addTitle": "프록시 호스트 추가",
     "editTitle": "프록시 호스트 수정",
     "configError": {
       "title": "Nginx 설정 오류",
@@ -154,8 +139,6 @@
       "streamProtocol": "프로토콜",
       "streamListenHost": "리스닝 호스트",
       "streamListenPort": "리스닝 포트",
-      "streamSslPreread": "SSL Preread",
-      "streamSslPrereadDescription": "TLS 종료 없이 SNI를 읽습니다",
       "streamAcceptProxyProtocol": "PROXY 수신",
       "streamAcceptProxyProtocolDescription": "클라이언트의 PROXY 프로토콜을 받습니다",
       "streamSendProxyProtocol": "PROXY 전송",
@@ -263,8 +246,6 @@
       "fail2banSettings": "Fail2ban 설정",
       "fail2banSettingsDescription": "차단 시간, 최대 재시도 횟수 등을 구성합니다.",
       "configureSettings": "설정",
-      "blockExploitsExceptionsPlaceholder": "^/wp-json/\n^/api/v1/webhook/",
-      "blockExploitsExceptionsDescription": "RFI/취약점 차단을 우회할 URI 경로 패턴을 입력하세요 (줄바꿈으로 구분). 예: ^/wp-json/은 WordPress REST API를 허용합니다.",
       "accessList": "접근 목록",
       "noAccessList": "접근 제한 없음",
       "authProvider": "인증 제공자 (SSO)",
@@ -272,7 +253,6 @@
       "botFilter": {
         "title": "봇 필터",
         "enabled": "봇 필터 활성화",
-        "description": "악성 봇과 스크래퍼를 차단합니다",
         "blockBadBots": "악성 봇 차단",
         "blockBadBotsDescription": "알려진 악성 봇을 차단합니다",
         "blockAiBots": "AI 봇 차단",
@@ -281,8 +261,6 @@
         "allowSearchEnginesDescription": "Google, Bing 등 검색엔진 봇을 허용합니다",
         "blockSuspicious": "의심스러운 클라이언트 차단",
         "blockSuspiciousDescription": "비정상적인 요청 패턴을 보이는 클라이언트를 차단합니다",
-        "challengeSuspicious": "의심스러운 요청에 챌린지",
-        "challengeSuspiciousDescription": "의심스러운 요청에 CAPTCHA를 표시합니다",
         "customBlocked": "사용자 정의 차단 목록",
         "customBlockedPlaceholder": "차단할 User-Agent를 한 줄에 하나씩 입력",
         "customAllowed": "사용자 정의 예외 목록",
@@ -319,7 +297,6 @@
         "notAvailable": "GeoIP 사용 불가",
         "notAvailableDescription": "설정 → GeoIP 데이터베이스에서 MaxMind GeoIP를 구성하세요",
         "enabled": "GeoIP 제한 활성화",
-        "description": "특정 국가의 트래픽을 허용하거나 차단합니다",
         "mode": "모드",
         "modeBlock": "차단",
         "modeBlockDescription": "선택한 국가 차단",
@@ -342,7 +319,6 @@
         "asiaPacific": "아시아 태평양",
         "korea": "대한민국",
         "noCountries": "국가를 찾을 수 없습니다",
-        "removeConfirm": "이 호스트의 GeoIP 제한을 제거할까요?",
         "inheritHint": "이 호스트는 전역 GeoIP 기본값을 사용합니다.",
         "disableHint": "이 호스트에는 GeoIP 제한이 적용되지 않습니다(전역 기본값도 무시).",
         "searchPlaceholder": "국가 이름이나 코드로 검색 (예: 중국, CN)"
@@ -350,18 +326,14 @@
       "cloudProvider": {
         "title": "클라우드 서비스 차단",
         "description": "알려진 클라우드 서비스 제공자의 IP를 차단합니다",
-        "blocked": "개 차단됨",
-        "warning": "선택한 클라우드 제공자의 트래픽이 차단됩니다. VPN이나 클라우드 기반 서비스를 통해 접속하는 정상 사용자에게 영향을 줄 수 있습니다.",
         "challengeMode": "챌린지 모드",
         "challengeModeDescription": "차단 대신 CAPTCHA 인증을 요구합니다",
-        "challengeWarning": "선택한 클라우드 제공자의 트래픽은 사이트 접속 전 CAPTCHA 챌린지를 통과해야 합니다.",
         "allowSearchBots": "검색봇 허용",
         "allowSearchBotsDescription": "검색엔진 봇(Google, Bing 등)이 클라우드 차단을 우회하도록 허용합니다",
         "quickAdd": "빠른 추가",
         "majorClouds": "주요 클라우드",
         "budgetVps": "저가형 호스팅/VPS",
         "asiaProviders": "아시아 클라우드",
-        "ipRanges": "개 IP 대역",
         "selectProviders": "제공자 선택",
         "regions": {
           "us": "미국",
@@ -373,31 +345,13 @@
         "disableHint": "이 호스트에는 클라우드 차단이 적용되지 않습니다(전역 기본값도 무시)."
       },
       "uriBlock": {
-        "title": "URI 경로 차단",
-        "description": "특정 URI 경로에 대한 접근을 차단합니다",
-        "quickAdd": "빠른 추가",
-        "addRule": "차단 규칙 추가",
-        "patternPlaceholder": "URI 패턴 입력 (예: /wp-admin)",
-        "descriptionPlaceholder": "설명 (선택사항)",
-        "matchTypes": {
-          "exact": "정확히 일치",
-          "prefix": "접두사 일치",
-          "regex": "정규식 일치"
-        },
-        "add": "추가",
-        "rules": "차단 규칙",
-        "exceptionIPs": "예외 IP",
-        "exceptionIPsPlaceholder": "차단을 우회할 IP 주소 입력\n한 줄에 하나씩",
-        "allowPrivateIPs": "사설 IP 허용",
-        "allowPrivateIPsDescription": "사설 IP(10.x, 172.16-31.x, 192.168.x)는 URI 차단을 우회합니다",
-        "matchType": "일치 방식"
+        "title": "URI 경로 차단"
       }
     },
     "protection": {
       "title": "보호 설정",
       "notAvailable": {
-        "title": "보호 설정은 호스트 생성 후 사용 가능합니다",
-        "description": "먼저 프록시 호스트를 저장한 후, 다시 편집하여 Rate Limit, Fail2ban, 보안 헤더 등의 보호 설정을 구성할 수 있습니다."
+        "title": "보호 설정은 호스트 생성 후 사용 가능합니다"
       },
       "rateLimit": {
         "title": "Rate Limit",
@@ -405,7 +359,6 @@
         "enabled": "Rate Limit 활성화",
         "requestsPerSecond": "초당 요청 수",
         "burst": "버스트 크기",
-        "burstDescription": "일시적으로 허용되는 최대 요청 수",
         "limitBy": "제한 기준",
         "limitByOptions": {
           "ip": "IP 주소",
@@ -414,55 +367,25 @@
         },
         "responseCode": "응답 코드",
         "whitelistIPs": "화이트리스트 IP",
-        "banDuration": "차단 시간",
-        "banDurationDescription": "제한 초과 시 차단 시간 (초)",
         "inheritHint": "이 호스트는 전역 레이트 리밋 기본값을 사용합니다.",
         "disableHint": "이 호스트에는 레이트 리밋이 적용되지 않습니다(전역 기본값도 무시)."
       },
       "fail2ban": {
         "title": "Fail2ban",
-        "description": "반복적인 실패 시도를 차단합니다",
         "enabled": "Fail2ban 활성화",
-        "maxRetries": "최대 재시도",
-        "maxRetriesDescription": "차단 전 허용되는 실패 횟수",
-        "findTime": "검사 시간 (초)",
-        "findTimeDescription": "실패 횟수를 카운트하는 시간 (초)",
-        "banTime": "차단 시간 (초)",
-        "banTimeDescription": "IP 차단 시간 (초)",
-        "action": "동작",
-        "actionOptions": {
-          "block": "차단",
-          "log": "로그만",
-          "notify": "알림"
-        },
-        "failCodes": "실패 코드",
         "linkDescription": "차단 관리 메뉴에서 Fail2ban 설정을 관리합니다"
       },
       "securityHeaders": {
         "title": "보안 헤더",
         "description": "보안 HTTP 헤더를 추가합니다",
         "enabled": "보안 헤더 활성화",
-        "preset": {
-          "strict": "엄격",
-          "moderate": "보통",
-          "relaxed": "완화"
-        },
         "hsts": "HSTS (HTTP Strict Transport Security)",
-        "hstsDescription": "HTTP Strict Transport Security",
         "hstsEnabled": "활성화",
         "includeSubdomains": "하위 도메인 포함",
-        "preload": "미리 로드",
-        "maxAge": {
-          "1day": "1일",
-          "1week": "1주",
-          "30days": "30일",
-          "1year": "1년"
-        },
         "xFrameOptions": "X-Frame-Options",
         "referrerPolicy": "Referrer-Policy",
         "xContentType": "X-Content-Type-Options: nosniff",
         "xssProtection": "X-XSS-Protection",
-        "csp": "Content-Security-Policy",
         "advancedHeadersTitle": "Content-Security-Policy, Permissions-Policy 설정",
         "advancedHeadersDesc": "이 헤더들은 잘못 설정하면 웹사이트가 깨질 수 있어 위험합니다. 고급 설정(Advanced) 탭에서 직접 nginx 설정으로 추가해주세요.",
         "inheritHint": "이 호스트는 전역 보안 헤더 기본값을 사용합니다.",
@@ -471,24 +394,8 @@
       "bannedIPs": {
         "title": "차단된 IP",
         "description": "현재 차단된 IP 목록",
-        "manageCentrally": "중앙 차단된 IP 관리 페이지에서 모든 IP를 관리합니다",
         "empty": "차단된 IP가 없습니다",
-        "ip": "IP 주소",
-        "reason": "사유",
-        "duration": "차단 기간",
-        "durationOptions": {
-          "1hour": "1시간",
-          "1day": "1일",
-          "1week": "1주",
-          "permanent": "영구"
-        },
-        "ban": "차단",
-        "banning": "차단 중...",
-        "expiresAt": "만료 시간",
-        "bannedAt": "차단 시간",
-        "unban": "차단 해제",
-        "unbanConfirm": "이 IP의 차단을 해제하시겠습니까?",
-        "permanent": "영구 차단"
+        "reason": "사유"
       }
     },
     "performance": {
@@ -517,14 +424,10 @@
       },
       "compression": {
         "title": "압축",
-        "enabled": "압축 활성화",
-        "description": "응답을 압축하여 전송량을 줄입니다"
+        "enabled": "압축 활성화"
       },
       "timeout": {
-        "title": "타임아웃",
-        "connectTimeout": "연결 타임아웃",
-        "readTimeout": "읽기 타임아웃",
-        "sendTimeout": "전송 타임아웃"
+        "title": "타임아웃"
       },
       "proxySettings": {
         "title": "프록시 설정 오버라이드",
@@ -554,8 +457,7 @@
       "config": {
         "title": "사용자 정의 Nginx 설정",
         "description": "지시자는 location / { ... } 블록 안에 배치됩니다. location 지시자가 포함되면 server { ... } 블록에 배치됩니다.",
-        "placeholder": "# location / 블록에 삽입됩니다\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n",
-        "warning": "잘못된 설정은 프록시 호스트가 작동하지 않을 수 있습니다"
+        "placeholder": "# location / 블록에 삽입됩니다\nproxy_set_header X-Custom-Header value;\nproxy_read_timeout 3600;\n"
       },
       "maintenance": {
         "title": "점검 모드",
@@ -607,10 +509,6 @@
       "thresholdStandard": "표준 (5)",
       "thresholdLenient": "관대 (10+)"
     },
-    "upstream": {
-      "createFirstTitle": "로드 밸런싱은 호스트 저장 후 설정할 수 있어요",
-      "createFirstHint": "먼저 이 프록시 호스트를 생성한 다음, 목록에서 이 호스트를 수정하면 여러 백엔드 서버와 분배 방식(라운드 로빈/least_conn/IP 해시/랜덤), 헬스 체크를 설정할 수 있습니다."
-    },
     "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?",
     "tabHasErrors": "(고칠 항목 있음)",
     "discard": "버리기",
@@ -633,35 +531,25 @@
     "empty": "사용 가능한 컨테이너가 없습니다",
     "emptyDescription": "브릿지 네트워크에 연결된 실행 중인 Docker 컨테이너가 없습니다",
     "error": "컨테이너 목록을 가져오는데 실패했습니다",
-    "container": "컨테이너",
-    "image": "이미지",
-    "network": "네트워크",
-    "ip": "IP",
-    "ports": "포트",
     "select": "선택",
     "refresh": "새로고침",
-    "search": "컨테이너 검색...",
-    "selectNetwork": "네트워크 선택",
-    "selectPort": "포트 선택"
+    "search": "컨테이너 검색..."
   },
   "help": {
     "domainNames": "방문자가 접속할 웹 주소(예: blog.mysite.com)를 입력합니다. 엔터를 눌러 여러 개를 추가할 수 있으며, *.mysite.com과 같은 와일드카드도 지원합니다.",
     "forwardHost": "실제 서비스가 실행 중인 내부 서버의 IP 주소입니다. Docker 컨테이너로 프록시하려면 'Docker' 버튼을 클릭하여 컨테이너의 브릿지 네트워크 IP를 자동으로 입력하세요. host network mode에서는 컨테이너의 포트를 publish하지 않아도 브릿지 IP로 직접 접근할 수 있습니다.",
     "forwardScheme": "내부 서비스와 통신할 때 사용할 프로토콜입니다. 대부분 'http'이지만, 내부 서비스가 자체 SSL을 사용한다면 'https'를 선택하세요.",
     "forwardPort": "내부 서비스가 사용 중인 포트 번호입니다. 예를 들어 웹 서버는 보통 80, node.js 앱은 3000 등을 사용합니다.",
-    "websocket": "실시간 채팅이나 알림 기능이 있는 앱(Signal, Socket.io 등)을 사용한다면 반드시 켜야 합니다.",
     "ssl": {
       "enabled": "SSL/TLS 암호화를 활성화하여 데이터를 안전하게 전송합니다.",
       "forceHttps": "사용자가 http://로 접속해도 자동으로 안전한 https://로 이동시킵니다. 보안을 위해 항상 켜두는 것이 좋습니다.",
       "http2": "더 빠른 웹 로딩을 위한 최신 프로토콜입니다. 대부분의 경우 켜두는 것이 성능에 좋습니다.",
       "http3": "QUIC 기반의 차세대 프로토콜로, 모바일 환경이나 불안정한 네트워크에서 더 빠릅니다. UDP 443 포트가 열려있어야 합니다.",
-      "hsts": "웹 브라우저에게 '이 사이트는 무조건 HTTPS로만 접속해'라고 알리는 보안 기능입니다. 보안성은 높지만 실수로 설정하면 접속이 안 될 수 있으니 주의하세요.",
       "certificate": "이 호스트가 쓸 인증서입니다. 발급했거나 올린 인증서 중 호스트의 도메인을 포함하는 것을 고르세요."
     },
     "security": {
       "priorityAllowIPs": "특정 IP나 대역을 차단 목록(GeoIP, Bot Filter 등)에서 제외합니다. 내부 모니터링 서버나 신뢰할 수 있는 파트너의 IP를 입력하세요.",
       "blockExploits": "SQL 인젝션이나 XSS 같은 널리 알려진 해킹 시도를 기본적으로 차단합니다.",
-      "blockExploitsExceptions": "취약점 차단을 우회해야 하는 URL 패턴을 추가합니다. WordPress oEmbed나 웹훅처럼 URL을 파라미터로 전달하는 API에 유용합니다.",
       "waf": "웹 방화벽(WAF)은 사이트를 지키는 가장 강력한 방패입니다. ModSecurity 엔진을 사용하여 지능적인 공격을 막아냅니다.",
       "botFilter": "구글 같은 검색엔진은 허용하고, 정보를 훔쳐가는 나쁜 로봇(크롤러)이나 스패머는 차단합니다.",
       "geoip": "특정 국가에서의 접속을 막거나, 반대로 우리나라에서만 접속되게 할 수 있습니다.",
@@ -669,12 +557,10 @@
       "cloudProviderChallenge": "챌린지 모드를 활성화하면 클라우드 IP에서 오는 트래픽을 완전히 차단하는 대신 CAPTCHA 인증을 요구합니다. 정상 사용자는 인증 후 접속할 수 있고, 봇은 차단됩니다.",
       "cloudProviderAllowSearchBots": "검색엔진 봇(Google, Bing, Yandex 등)이 클라우드 차단을 우회하도록 허용합니다. 클라우드 IP를 차단해도 사이트가 검색엔진에 정상적으로 인덱싱됩니다.",
       "accessList": "이 호스트에 접속할 수 있는 클라이언트를 목록의 IP·대역·도메인으로 제한합니다. URI 경로 차단, WAF, 자동 차단의 예외는 아닙니다.",
-      "fail2ban": "같은 IP가 정해진 시간 안에 지정한 오류 응답을 너무 많이 받으면 그 IP를 일정 시간 차단합니다.",
-      "uriBlock": "지정한 경로(예: /wp-admin, /.env)로 오는 요청을 막습니다. 예외 IP에서 오는 요청은 막지 않습니다."
+      "fail2ban": "같은 IP가 정해진 시간 안에 지정한 오류 응답을 너무 많이 받으면 그 IP를 일정 시간 차단합니다."
     },
     "protection": {
       "rateLimit": "한 사람이 너무 빨리 새로고침을 하거나 공격을 시도할 때, 잠시 접속을 막는 기능입니다. '버스트(Burst)'는 봐줄 수 있는 최대 횟수입니다.",
-      "fail2ban": "로그인을 계속 틀리거나 비정상적인 행동을 반복하면 해당 IP를 자동으로 차단하여 무차별 대입 공격을 막습니다.",
       "securityHeaders": "브라우저 보안 기능을 활성화하는 '꼬리표'를 붙여줍니다. 사이트가 다른 곳에 납치되거나(클릭재킹) 가짜 스크립트가 실행되는 것을 막습니다.",
       "securityHeadersDetail": {
         "hsts": "HSTS는 브라우저에게 '이 사이트는 반드시 HTTPS로만 접속해'라고 알립니다. 한번 설정되면 브라우저가 이를 기억합니다. 주의: 나중에 SSL을 끄면 HSTS 캐시가 만료될 때까지 방문자가 사이트에 접속하지 못할 수 있습니다.",
@@ -690,7 +576,6 @@
       "cache": "이미지나 CSS 같은 파일들을 잠시 저장해두었다가, 다음 방문 때 빠르게 보여주는 기능입니다.",
       "cacheStaticOnly": "정적 파일(js, css, 이미지, 폰트)만 캐시합니다. API 응답이나 HTML은 캐시하지 않아 동적 콘텐츠가 항상 최신 상태로 유지됩니다.",
       "cacheTTL": "캐시된 파일이 얼마나 오래 저장될지 설정합니다. 자주 변경되는 사이트는 짧게, 정적 사이트는 길게 설정하세요.",
-      "compression": "데이터를 압축해서 전송합니다. 인터넷 데이터를 아끼고 속도도 빨라집니다.",
       "proxyOverride": "이 호스트에 대해 전역 프록시 설정을 재정의합니다. 기본값과 다른 제한이 필요한 호스트에 유용합니다.",
       "clientMaxBodySize": "업로드 최대 허용 크기를 설정합니다. 무제한은 0, 또는 100m, 1g 같은 값을 사용하세요. 파일 업로드 및 대용량 API 요청에 영향을 줍니다.",
       "proxyMaxTempFileSize": "버퍼링 중 임시 파일이 커질 수 있는 최대 크기입니다. 0으로 설정하면 임시 파일을 사용하지 않습니다 (메모리 버퍼만 사용). 대용량 다운로드는 proxy_buffering을 끄는 것을 권장합니다. proxy_buffering이 켜져 있을 때만 사용됩니다.",
@@ -702,8 +587,6 @@
     }
   },
   "actions": {
-    "cloneBrowseDocker": "Docker 컨테이너 찾기",
-    "cloneSelectedContainer": "선택된 컨테이너",
     "enable": "활성화",
     "disable": "비활성화",
     "enableConfirmTitle": "프록시 호스트 활성화",
@@ -713,42 +596,8 @@
     "delete": "삭제",
     "deleteConfirm": "이 프록시 호스트를 삭제하시겠습니까?",
     "deleteWarning": "이 작업은 취소할 수 없습니다",
-    "duplicate": "복제",
     "clone": "복제",
-    "cloneTitle": "프록시 호스트 복제",
-    "cloneSource": "원본 호스트",
-    "cloneDomains": "새 도메인 이름",
-    "cloneDomainsPlaceholder": "new.example.com, another.example.com",
-    "cloneDomainsHelp": "쉼표 또는 공백으로 여러 도메인을 구분하세요",
-    "cloneForwardScheme": "스킴",
-    "cloneForwardHost": "호스트",
-    "cloneForwardPort": "포트",
-    "cloneCertificate": "SSL 인증서",
-    "cloneCertExisting": "기존 인증서 선택",
-    "cloneCertCreate": "새 인증서 생성",
-    "cloneCertNone": "인증서 없음 (SSL 비활성화)",
-    "cloneCertSame": "원본과 동일한 인증서 사용",
-    "cloneCertificateHelp": "새 도메인에 맞는 인증서를 선택하세요",
-    "cloneCertificateSame": "원본과 동일한 인증서 사용",
-    "cloneCertificateNew": "새 인증서 발급 (Let's Encrypt)",
-    "cloneCertificateNone": "인증서 없음 (SSL 비활성화)",
-    "cloneCertificateNewHelp": "복제 후 새 인증서가 자동으로 발급됩니다",
-    "cloneCertProviderLabel": "인증서 제공자",
-    "cloneCertLetsEncryptDesc": "무료, 자동 갱신",
-    "cloneCertSelfSignedDesc": "테스트용",
-    "cloneCertDomains": "인증서에 포함될 도메인",
-    "cloneCertDomainsEmpty": "먼저 위에서 도메인을 입력하세요",
-    "cloneCertDnsProvider": "DNS 제공자 (DNS 챌린지)",
-    "cloneCertHttpChallenge": "HTTP 챌린지 (기본)",
-    "cloneCertDnsProviderHelp": "와일드카드 인증서나 80포트 접근이 안될 때 DNS 챌린지를 사용하세요",
-    "cloneCertLetsEncryptInfo": "Let's Encrypt 인증서는 \"복제\" 버튼을 클릭하면 발급됩니다. 10-30초 정도 소요됩니다.",
-    "cloneCertSelfSignedInfo": "자체 서명 인증서는 \"복제\" 버튼을 클릭하면 생성됩니다.",
-    "cloneCertIssuing": "인증서 발급 중...",
-    "cloneCertSuccess": "인증서가 성공적으로 발급되었습니다!",
-    "cloneCertFailed": "인증서 발급에 실패했습니다",
-    "cloneError": "복제 중 오류가 발생했습니다",
     "viewLogs": "로그 보기",
-    "testConnection": "연결 테스트",
     "testConfig": "설정 테스트",
     "edit": "수정",
     "more": "더보기",
@@ -758,7 +607,6 @@
     "deleteTitle": "프록시 호스트 삭제",
     "deleteDdnsMessage": "'{{domain}}' 호스트를 삭제합니다. 이 호스트가 관리하던 DDNS 레코드도 함께 제거됩니다.",
     "deleteConfirmNamedTitle": "'{{domain}}' 프록시 호스트를 삭제할까요?",
-    "cloneCertTimeout": "인증서 발급 시간이 초과되었습니다. 인증서 목록에서 상태를 확인하세요.",
     "whyBlocked": "차단 원인 찾기"
   },
   "test": {
@@ -887,23 +735,14 @@
     }
   },
   "messages": {
-    "createSuccess": "프록시 호스트가 생성되었습니다",
-    "createFailed": "프록시 호스트 생성에 실패했습니다",
-    "updateSuccess": "프록시 호스트가 업데이트되었습니다",
     "updateFailed": "프록시 호스트 업데이트에 실패했습니다",
-    "deleteSuccess": "프록시 호스트가 삭제되었습니다",
-    "deleteFailed": "프록시 호스트 삭제에 실패했습니다",
-    "enableSuccess": "프록시 호스트가 활성화되었습니다",
-    "disableSuccess": "프록시 호스트가 비활성화되었습니다"
+    "deleteFailed": "프록시 호스트 삭제에 실패했습니다"
   },
   "validation": {
-    "domainRequired": "도메인이 필요합니다",
     "domainAtLeastOne": "적어도 하나의 도메인이 필요합니다",
     "hostRequired": "포워드 호스트가 필요합니다",
-    "portRequired": "포트가 필요합니다",
     "portRange": "포트는 1-65535 사이여야 합니다",
     "streamListenHostInvalid": "리스닝 호스트는 비워 두거나 *, 로컬 IP 주소만 사용할 수 있습니다. 업스트림 호스트명은 포워드 호스트에 입력하세요.",
-    "certificateRequired": "SSL을 사용하려면 인증서를 선택하세요",
     "certSelectionRequired": "인증서를 선택하거나 \"새 인증서 생성\"으로 전환하세요",
     "addDomainsBeforeCert": "인증서를 생성하려면 먼저 도메인을 추가하세요",
     "ddnsProviderRequired": "DDNS 자동 등록을 켜려면 DNS 프로바이더를 선택하세요"
@@ -926,7 +765,6 @@
     "addressPlaceholder": "192.168.1.10 또는 호스트명",
     "port": "포트",
     "weight": "가중치",
-    "backupServer": "백업 서버",
     "backup": "백업",
     "saveUpstream": "저장",
     "saving": "저장 중...",

@@ -131,7 +131,7 @@ export function CertificateLogModal({ isOpen = true, certificateId, onClose, onC
             !error && (
               <div className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-fg-subtle">
                 <Spinner size={24} />
-                <p>{t('certificates:issuance.waiting', 'Waiting for logs...')}</p>
+                <p>{t('certificates:issuance.waiting')}</p>
               </div>
             )
           }
@@ -140,7 +140,7 @@ export function CertificateLogModal({ isOpen = true, certificateId, onClose, onC
             logs.length > 0 && (
               <div className="mt-2 flex items-center gap-2 font-sans text-caption text-fg-subtle">
                 <Spinner size={14} />
-                {t('certificates:issuance.processing', 'Processing...')}
+                {t('certificates:issuance.processing')}
               </div>
             )
           }
@@ -152,7 +152,7 @@ export function CertificateLogModal({ isOpen = true, certificateId, onClose, onC
           {outcome}
         </p>
         <Button variant={canClose ? 'primary' : 'secondary'} onClick={onClose} disabled={!canClose}>
-          {canClose ? t('common:buttons.close') : t('certificates:issuance.pleaseWait', 'Please wait...')}
+          {canClose ? t('common:buttons.close') : t('certificates:issuance.pleaseWait')}
         </Button>
       </ModalFooter>
     </ModalShell>

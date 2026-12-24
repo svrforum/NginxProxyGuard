@@ -49,7 +49,7 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
   )
   const example = (values: string) => (
     <span className="whitespace-nowrap">
-      {t('form.performance.proxySettings.example', 'e.g.')} {values}
+      {t('form.performance.proxySettings.example')} {values}
     </span>
   )
 
@@ -72,23 +72,23 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
               id={`${fid}-static-only`}
               checked={formData.cache_static_only ?? true}
               onChange={(checked) => setFormData((prev) => ({ ...prev, cache_static_only: checked }))}
-              title={t('form.performance.cache.staticOnly', 'Static Assets Only')}
+              title={t('form.performance.cache.staticOnly')}
               titleExtra={help('help.performance.cacheStaticOnly')}
-              description={t('form.performance.cache.staticOnlyDesc', 'Only cache static files (js, css, images, fonts). API paths are always excluded.')}
+              description={t('form.performance.cache.staticOnlyDesc')}
             />
 
             {/* Cache TTL */}
-            <Field label={labelWithHelp(t('form.performance.cache.ttl', 'Cache Duration'), 'help.performance.cacheTTL')}>
+            <Field label={labelWithHelp(t('form.performance.cache.ttl'), 'help.performance.cacheTTL')}>
               <Select
                 value={formData.cache_ttl || '7d'}
                 onChange={(e) => setFormData((prev) => ({ ...prev, cache_ttl: e.target.value }))}
               >
-                <option value="30m">{t('form.performance.cache.ttl30m', '30 minutes')}</option>
-                <option value="1h">{t('form.performance.cache.ttl1h', '1 hour')}</option>
-                <option value="6h">{t('form.performance.cache.ttl6h', '6 hours')}</option>
-                <option value="1d">{t('form.performance.cache.ttl1d', '1 day')}</option>
-                <option value="7d">{t('form.performance.cache.ttl7d', '7 days')}</option>
-                <option value="30d">{t('form.performance.cache.ttl30d', '30 days')}</option>
+                <option value="30m">{t('form.performance.cache.ttl30m')}</option>
+                <option value="1h">{t('form.performance.cache.ttl1h')}</option>
+                <option value="6h">{t('form.performance.cache.ttl6h')}</option>
+                <option value="1d">{t('form.performance.cache.ttl1d')}</option>
+                <option value="7d">{t('form.performance.cache.ttl7d')}</option>
+                <option value="30d">{t('form.performance.cache.ttl30d')}</option>
               </Select>
             </Field>
 
@@ -101,13 +101,13 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
 
             {/* Cache Info */}
             <div className="rounded-control bg-well px-3.5 py-3 text-caption text-fg-muted">
-              <p className="mb-1 font-semibold text-fg">{t('form.performance.cache.info', 'Cache behavior:')}</p>
+              <p className="mb-1 font-semibold text-fg">{t('form.performance.cache.info')}</p>
               <ul className="list-inside list-disc space-y-0.5">
                 <li>{formData.cache_static_only
-                  ? t('form.performance.cache.infoStaticOnly', 'Only static assets (js, css, images, fonts) will be cached')
-                  : t('form.performance.cache.infoAll', 'All responses except /api/* paths will be cached')}</li>
-                <li>{t('form.performance.cache.infoTTL', 'Cache duration:')} {formData.cache_ttl || '7d'}</li>
-                <li>{t('form.performance.cache.infoHeader', 'X-Cache-Status header shows HIT/MISS')}</li>
+                  ? t('form.performance.cache.infoStaticOnly')
+                  : t('form.performance.cache.infoAll')}</li>
+                <li>{t('form.performance.cache.infoTTL')} {formData.cache_ttl || '7d'}</li>
+                <li>{t('form.performance.cache.infoHeader')}</li>
               </ul>
             </div>
           </div>
@@ -128,13 +128,13 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
 
       {/* Proxy Settings Override */}
       <Section
-        title={labelWithHelp(t('form.performance.proxySettings.title', 'Proxy Settings Override'), 'help.performance.proxyOverride')}
-        description={t('form.performance.proxySettings.description', 'Override global settings for this host. Leave empty to use global values.')}
+        title={labelWithHelp(t('form.performance.proxySettings.title'), 'help.performance.proxyOverride')}
+        description={t('form.performance.proxySettings.description')}
       >
         {/* Client Max Body Size */}
         <Field
-          label={labelWithHelp(t('form.performance.proxySettings.clientMaxBodySize', 'Client Max Body Size'), 'help.performance.clientMaxBodySize')}
-          hint={t('form.performance.proxySettings.clientMaxBodySizeDesc', 'Maximum allowed size of client request body. Use 0 for unlimited.')}
+          label={labelWithHelp(t('form.performance.proxySettings.clientMaxBodySize'), 'help.performance.clientMaxBodySize')}
+          hint={t('form.performance.proxySettings.clientMaxBodySizeDesc')}
         >
           {(control) => (
             <div className="flex items-center gap-3">
@@ -143,7 +143,7 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
                 type="text"
                 value={formData.client_max_body_size || ''}
                 onChange={(e) => setFormData((prev) => ({ ...prev, client_max_body_size: e.target.value }))}
-                placeholder={t('form.performance.proxySettings.useGlobal', 'Use global setting')}
+                placeholder={t('form.performance.proxySettings.useGlobal')}
                 className="flex-1"
               />
               <span className="text-caption text-fg-subtle">{example('100m, 1g, 0')}</span>
@@ -153,8 +153,8 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
 
         {/* Proxy Max Temp File Size */}
         <Field
-          label={labelWithHelp(t('form.performance.proxySettings.proxyMaxTempFileSize', 'Proxy Max Temp File Size'), 'help.performance.proxyMaxTempFileSize')}
-          hint={t('form.performance.proxySettings.proxyMaxTempFileSizeDesc', 'Maximum size of temp file for buffering. Set to 0 to disable temp files (responses use memory buffers only).')}
+          label={labelWithHelp(t('form.performance.proxySettings.proxyMaxTempFileSize'), 'help.performance.proxyMaxTempFileSize')}
+          hint={t('form.performance.proxySettings.proxyMaxTempFileSizeDesc')}
         >
           {(control) => (
             <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
                 type="text"
                 value={formData.proxy_max_temp_file_size || ''}
                 onChange={(e) => setFormData((prev) => ({ ...prev, proxy_max_temp_file_size: e.target.value }))}
-                placeholder={t('form.performance.proxySettings.useGlobal', 'Use global setting')}
+                placeholder={t('form.performance.proxySettings.useGlobal')}
                 className="flex-1"
               />
               <span className="text-caption text-fg-subtle">{example('1024m, 0')}</span>
@@ -173,44 +173,44 @@ export function PerformanceTabContent({ formData, setFormData }: PerformanceTabP
 
         {/* Proxy Buffering */}
         <Field
-          label={labelWithHelp(t('form.performance.proxySettings.proxyBuffering', 'Proxy Buffering'), 'help.performance.proxyBuffering')}
-          hint={t('form.performance.proxySettings.proxyBufferingDesc', 'Disable buffering for real-time streaming or very large file transfers.')}
+          label={labelWithHelp(t('form.performance.proxySettings.proxyBuffering'), 'help.performance.proxyBuffering')}
+          hint={t('form.performance.proxySettings.proxyBufferingDesc')}
         >
           <Select
             value={formData.proxy_buffering || ''}
             onChange={(e) => setFormData((prev) => ({ ...prev, proxy_buffering: e.target.value }))}
           >
-            <option value="">{t('form.performance.proxySettings.useGlobal', 'Use global setting')}</option>
-            <option value="on">{t('form.performance.proxySettings.bufferingOn', 'On (buffer responses)')}</option>
-            <option value="off">{t('form.performance.proxySettings.bufferingOff', 'Off (stream directly)')}</option>
+            <option value="">{t('form.performance.proxySettings.useGlobal')}</option>
+            <option value="on">{t('form.performance.proxySettings.bufferingOn')}</option>
+            <option value="off">{t('form.performance.proxySettings.bufferingOff')}</option>
           </Select>
         </Field>
 
         {/* Proxy Request Buffering */}
         <Field
-          label={labelWithHelp(t('form.performance.proxySettings.proxyRequestBuffering', 'Proxy Request Buffering'), 'help.performance.proxyRequestBuffering')}
-          hint={t('form.performance.proxySettings.proxyRequestBufferingDesc', 'Disable request buffering to stream uploads directly without creating temp files. Recommended for large file uploads (10GB+).')}
+          label={labelWithHelp(t('form.performance.proxySettings.proxyRequestBuffering'), 'help.performance.proxyRequestBuffering')}
+          hint={t('form.performance.proxySettings.proxyRequestBufferingDesc')}
         >
           <Select
             value={formData.proxy_request_buffering || ''}
             onChange={(e) => setFormData((prev) => ({ ...prev, proxy_request_buffering: e.target.value }))}
           >
-            <option value="">{t('form.performance.proxySettings.useGlobal', 'Use global setting')}</option>
-            <option value="on">{t('form.performance.proxySettings.requestBufferingOn', 'On (buffer entire request)')}</option>
-            <option value="off">{t('form.performance.proxySettings.requestBufferingOff', 'Off (stream to upstream)')}</option>
+            <option value="">{t('form.performance.proxySettings.useGlobal')}</option>
+            <option value="on">{t('form.performance.proxySettings.requestBufferingOn')}</option>
+            <option value="off">{t('form.performance.proxySettings.requestBufferingOff')}</option>
           </Select>
         </Field>
 
         {/* Info box */}
         <div className="rounded-control bg-well px-3.5 py-3 text-caption text-fg-muted">
           <p className="mb-1 font-semibold text-fg">
-            {t('form.performance.proxySettings.infoTitle', 'Large file transfer tips:')}
+            {t('form.performance.proxySettings.infoTitle')}
           </p>
           <ul className="list-inside list-disc space-y-0.5">
-            <li>{t('form.performance.proxySettings.infoUpload', 'For large uploads: increase client_max_body_size (e.g., 10g or 0 for unlimited)')}</li>
-            <li>{t('form.performance.proxySettings.infoDownload', 'For large downloads: set proxy_max_temp_file_size to 0')}</li>
-            <li>{t('form.performance.proxySettings.infoStreaming', 'For streaming: set proxy_buffering to off')}</li>
-            <li>{t('form.performance.proxySettings.infoRequestBuffering', 'For large uploads (10GB+): set proxy_request_buffering to off and client_max_body_size to 0')}</li>
+            <li>{t('form.performance.proxySettings.infoUpload')}</li>
+            <li>{t('form.performance.proxySettings.infoDownload')}</li>
+            <li>{t('form.performance.proxySettings.infoStreaming')}</li>
+            <li>{t('form.performance.proxySettings.infoRequestBuffering')}</li>
           </ul>
         </div>
       </Section>

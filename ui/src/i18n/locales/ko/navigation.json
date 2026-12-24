@@ -3,43 +3,27 @@
     "dashboard": "대시보드",
     "traffic": "트래픽",
     "proxyHosts": "프록시 호스트",
-    "hosts": "호스트",
     "redirects": "리다이렉트",
-    "redirectHosts": "리다이렉트 호스트",
-    "waf": "WAF",
-    "access": "접근",
     "accessControl": "접근 제어",
-    "accessLists": "접근 목록",
     "authProviders": "인증 제공자",
-    "authProvidersShort": "인증",
     "certificates": "인증서",
-    "sslCerts": "SSL 인증서",
     "logs": "로그",
     "settings": "설정"
   },
   "header": {
     "nginxProxyGuard": "Nginx Proxy Guard",
     "subtitle": "보안 리버스 프록시 관리자",
-    "testConfig": "설정 테스트",
-    "syncAll": "모두 동기화",
-    "notifications": "알림",
-    "noNotifications": "새 알림이 없습니다",
     "lightMode": "라이트 모드로 전환",
     "darkMode": "다크 모드로 전환",
     "newVersion": "새 버전 v{{version}} 나옴"
   },
   "account": {
     "myAccount": "내 계정",
-    "settings": "설정",
     "language": "언어",
-    "theme": "테마",
-    "lightMode": "라이트 모드",
     "darkMode": "다크 모드",
-    "logout": "로그아웃",
-    "logoutConfirm": "정말 로그아웃 하시겠습니까?"
+    "logout": "로그아웃"
   },
   "footer": {
-    "version": "버전",
     "documentation": "문서",
     "support": "지원",
     "github": "GitHub",
@@ -52,21 +36,6 @@
       "history": "발급/갱신 이력",
       "dnsProviders": "DNS 프로바이더",
       "ddns": "DDNS"
-    },
-    "waf": {
-      "ruleSettings": "WAF 정책 설정",
-      "bannedIps": "차단 IP 관리",
-      "uriBlocks": "차단 URI 관리",
-      "exploitRules": "취약점 차단 관리",
-      "fail2ban": "Fail2ban",
-      "tester": "WAF 테스터",
-      "globalGeo": "전역 GeoIP 기본값",
-      "globalBotFilter": "전역 봇 필터 기본값",
-      "globalSecurityHeaders": "전역 보안 헤더",
-      "globalCloud": "전역 클라우드 차단",
-      "globalRateLimit": "전역 레이트 리밋",
-      "globalFail2ban": "전역 Fail2ban",
-      "globalWAF": "전역 WAF"
     },
     "logs": {
       "access": "접근 로그",

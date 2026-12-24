@@ -3,43 +3,27 @@
     "dashboard": "Dashboard",
     "traffic": "Traffic",
     "proxyHosts": "Proxy Hosts",
-    "hosts": "Hosts",
     "redirects": "Redirects",
-    "redirectHosts": "Redirect Hosts",
-    "waf": "WAF",
-    "access": "Access",
     "accessControl": "Access Control",
-    "accessLists": "Access Lists",
     "authProviders": "Auth Providers",
-    "authProvidersShort": "Auth",
     "certificates": "Certificates",
-    "sslCerts": "SSL Certs",
     "logs": "Logs",
     "settings": "Settings"
   },
   "header": {
     "nginxProxyGuard": "Nginx Proxy Guard",
     "subtitle": "Secure Reverse Proxy Manager",
-    "testConfig": "Test Config",
-    "syncAll": "Sync All",
-    "notifications": "Notifications",
-    "noNotifications": "No new notifications",
     "lightMode": "Switch to light mode",
     "darkMode": "Switch to dark mode",
     "newVersion": "v{{version}} is available"
   },
   "account": {
     "myAccount": "My Account",
-    "settings": "Settings",
     "language": "Language",
-    "theme": "Theme",
-    "lightMode": "Light Mode",
     "darkMode": "Dark Mode",
-    "logout": "Logout",
-    "logoutConfirm": "Are you sure you want to logout?"
+    "logout": "Logout"
   },
   "footer": {
-    "version": "Version",
     "documentation": "Documentation",
     "support": "Support",
     "github": "GitHub",
@@ -52,21 +36,6 @@
       "history": "Issuance/Renewal History",
       "dnsProviders": "DNS Providers",
       "ddns": "DDNS"
-    },
-    "waf": {
-      "ruleSettings": "WAF Policy Settings",
-      "bannedIps": "IP Ban Management",
-      "uriBlocks": "URI Block Management",
-      "exploitRules": "Exploit Block Rules",
-      "fail2ban": "Fail2ban",
-      "tester": "WAF Tester",
-      "globalGeo": "Global GeoIP",
-      "globalBotFilter": "Global Bot Filter",
-      "globalSecurityHeaders": "Global Security Headers",
-      "globalCloud": "Global Cloud Blocking",
-      "globalRateLimit": "Global Rate Limit",
-      "globalFail2ban": "Global Fail2ban",
-      "globalWAF": "Global WAF"
     },
     "logs": {
       "access": "Access Logs",

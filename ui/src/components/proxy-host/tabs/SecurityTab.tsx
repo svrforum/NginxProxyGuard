@@ -214,9 +214,9 @@ export function SecurityTabContent({
         {formData.block_exploits && (
           <LinkRow
             to="/waf/exploit-rules"
-            title={t('form.security.exploitRulesManagement', 'Exploit Rules Management')}
-            description={t('form.security.exploitRulesDescription', 'Manage exploit blocking rules and exceptions in the centralized WAF settings.')}
-            action={t('form.security.manageRules', 'Manage Rules')}
+            title={t('form.security.exploitRulesManagement')}
+            description={t('form.security.exploitRulesDescription')}
+            action={t('form.security.manageRules')}
           />
         )}
       </CollapsibleSection>
@@ -227,19 +227,19 @@ export function SecurityTabContent({
           title={
             <span className="inline-flex items-center gap-2">
               <span className="inline-flex items-center">
-                {t('form.security.fail2ban', 'Fail2ban (Auto IP Ban)')}
+                {t('form.security.fail2ban')}
                 <HelpTip contentKey="help.security.fail2ban" />
               </span>
               {fail2banMutation.isPending && <Spinner size={14} label={t('common:status.saving')} />}
             </span>
           }
-          description={t('form.security.fail2banDescription', 'Automatically ban IPs after repeated failure responses (403 by default).')}
+          description={t('form.security.fail2banDescription')}
           action={
             <Switch
               checked={fail2banEnabled}
               onChange={handleFail2banToggle}
               disabled={fail2banMutation.isPending}
-              aria-label={t('form.security.fail2ban', 'Fail2ban (Auto IP Ban)')}
+              aria-label={t('form.security.fail2ban')}
             />
           }
         >
@@ -252,9 +252,9 @@ export function SecurityTabContent({
           {fail2banEnabled && (
             <LinkRow
               to="/waf/fail2ban"
-              title={t('form.security.fail2banSettings', 'Fail2ban Settings')}
-              description={t('form.security.fail2banSettingsDescription', 'Configure ban time, max retries, and other settings.')}
-              action={t('form.security.configureSettings', 'Configure')}
+              title={t('form.security.fail2banSettings')}
+              description={t('form.security.fail2banSettingsDescription')}
+              action={t('form.security.configureSettings')}
             />
           )}
         </Section>
@@ -309,7 +309,7 @@ export function SecurityTabContent({
 
       {/* Auth Provider (ForwardAuth / SSO) */}
       <CollapsibleSection
-        title={t('form.security.authProvider', 'Auth Provider (SSO)')}
+        title={t('form.security.authProvider')}
         summary={canReadAuthProviders ? selectedAuthProvider?.name ?? t('authProvider:list.none') : t('common:noPermission')}
       >
         {!canReadAuthProviders ? (

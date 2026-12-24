@@ -135,9 +135,9 @@ export default function SystemLogSettings() {
           className="items-start"
           label={
             <span className="flex flex-col gap-0.5">
-              <span className="text-label">{t('system.systemlogs.enable.label', 'Enable System Log Collection')}</span>
+              <span className="text-label">{t('system.systemlogs.enable.label')}</span>
               <span className="text-caption text-fg-subtle">
-                {t('system.systemlogs.enable.description', 'Collect logs from docker containers')}
+                {t('system.systemlogs.enable.description')}
               </span>
             </span>
           }
@@ -149,7 +149,7 @@ export default function SystemLogSettings() {
           level={2}
           title={
             <span className="inline-flex items-center gap-1.5">
-              {t('system.systemlogs.levels.title', 'Container Log Levels')}
+              {t('system.systemlogs.levels.title')}
               <HelpTip contentKey="system.systemlogs.help.levels" ns="settings" />
             </span>
           }
@@ -186,11 +186,11 @@ export default function SystemLogSettings() {
           level={2}
           title={
             <span className="inline-flex items-center gap-1.5">
-              <label htmlFor={`${id}exclude`}>{t('system.systemlogs.exclude.label', 'Exclude Patterns')}</label>
+              <label htmlFor={`${id}exclude`}>{t('system.systemlogs.exclude.label')}</label>
               <HelpTip contentKey="system.systemlogs.help.exclude" ns="settings" />
             </span>
           }
-          description={t('system.systemlogs.exclude.detailDescription', 'Log messages matching these patterns (regex) will be ignored. One pattern per line.')}
+          description={t('system.systemlogs.exclude.detailDescription')}
           action={t('system.systemlogs.exclude.count', { count: patternCount })}
         />
         <Textarea
@@ -209,7 +209,7 @@ export default function SystemLogSettings() {
           disabled={!canWrite}
           className="font-mono text-caption"
           rows={6}
-          placeholder={t('system.systemlogs.exclude.placeholder', '^/health\nHEAD /')}
+          placeholder={t('system.systemlogs.exclude.placeholder')}
         />
       </Card>
     </div>

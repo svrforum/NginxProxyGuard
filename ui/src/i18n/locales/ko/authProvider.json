@@ -1,17 +1,37 @@
 {
   "title": "인증 제공자 (ForwardAuth)",
-  "actions": { "add": "인증 제공자 추가", "edit": "편집", "delete": "삭제", "cancel": "취소", "update": "업데이트", "create": "생성", "save": "저장 중...", "more": "더보기", "discard": "버리기" },
+  "actions": {
+    "add": "인증 제공자 추가",
+    "edit": "편집",
+    "delete": "삭제",
+    "cancel": "취소",
+    "create": "생성",
+    "save": "저장 중...",
+    "more": "더보기",
+    "discard": "버리기"
+  },
   "form": {
-    "newTitle": "새 인증 제공자", "editTitle": "인증 제공자 편집",
-    "name": "이름", "namePlaceholder": "예: 홈 Authelia",
-    "type": "유형", "providerUrl": "인증 서비스 URL", "providerUrlPlaceholder": "http://127.0.0.1:9091",
-    "pickContainer": "도커 컨테이너에서 선택", "unbindContainer": "연결 해제",
-    "verifyPath": "검증 경로", "signinMode": "로그인 리다이렉트 방식", "signinRedirect": "로그인 리다이렉트 URL",
-    "signinModeLocationHeader": "Location 헤더 (검증기가 리다이렉트 제공)", "signinModeRedirectTemplate": "리다이렉트 템플릿 (사용자 지정 URL)",
-    "cookiePassthrough": "Set-Cookie 전달", "largeBuffers": "대용량 헤더 버퍼",
+    "newTitle": "새 인증 제공자",
+    "editTitle": "인증 제공자 편집",
+    "name": "이름",
+    "namePlaceholder": "예: 홈 Authelia",
+    "type": "유형",
+    "providerUrl": "인증 서비스 URL",
+    "providerUrlPlaceholder": "http://127.0.0.1:9091",
+    "pickContainer": "도커 컨테이너에서 선택",
+    "unbindContainer": "연결 해제",
+    "verifyPath": "검증 경로",
+    "signinMode": "로그인 리다이렉트 방식",
+    "signinRedirect": "로그인 리다이렉트 URL",
+    "signinModeLocationHeader": "Location 헤더 (검증기가 리다이렉트 제공)",
+    "signinModeRedirectTemplate": "리다이렉트 템플릿 (사용자 지정 URL)",
+    "cookiePassthrough": "Set-Cookie 전달",
+    "largeBuffers": "대용량 헤더 버퍼",
     "bypassPaths": "우회 경로 (한 줄에 하나씩)",
     "bypassPathsInvalid": "잘못된 경로: {{paths}} — '/'로 시작하고 공백·;{}# 문자가 없어야 합니다",
-    "typeAuthelia": "Authelia", "typeAuthentik": "Authentik", "typeCustom": "사용자 정의 (ForwardAuth)"
+    "typeAuthelia": "Authelia",
+    "typeAuthentik": "Authentik",
+    "typeCustom": "사용자 정의 (ForwardAuth)"
   },
   "usage": {
     "title": "사용 방법",
@@ -20,7 +40,6 @@
     "note": "보호 대상 호스트는 HTTPS여야 합니다 — Authelia/Authentik은 http 대상을 거부합니다."
   },
   "hosts": {
-    "manage": "호스트",
     "applied": "적용된 호스트",
     "noneApplied": "이 제공자를 사용하는 호스트가 없습니다.",
     "attachTitle": "호스트 연결",
@@ -32,9 +51,25 @@
     "attachError": "호스트 연결 실패",
     "detachError": "호스트 해제 실패"
   },
-  "list": { "title": "인증 제공자", "name": "이름", "type": "유형", "url": "URL", "actions": "작업", "empty": "인증 제공자가 없습니다. Authelia/Authentik으로 호스트를 보호하려면 생성하세요.", "none": "사용 안 함" },
-  "messages": { "deleteConfirm": "이 인증 제공자를 삭제하시겠습니까? 사용 중인 호스트는 보호가 해제됩니다.", "loadError": "인증 제공자를 불러오지 못했습니다", "saveError": "인증 제공자 저장 실패", "deleteConfirmNamed": "'{{name}}' 인증 제공자를 삭제할까요?", "deleteWarning": "되돌릴 수 없습니다.", "deleteHostsWarning": "이 제공자로 보호 중인 호스트 {{count}}개의 인증 보호가 해제됩니다. 되돌릴 수 없습니다.", "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?" },
-  "reconcile": { "down": "컨테이너 못 찾음", "synced": "동기화됨", "syncedTitle": "컨테이너 IP 자동 동기화됨" },
+  "list": {
+    "title": "인증 제공자",
+    "empty": "인증 제공자가 없습니다. Authelia/Authentik으로 호스트를 보호하려면 생성하세요.",
+    "none": "사용 안 함"
+  },
+  "messages": {
+    "deleteConfirm": "이 인증 제공자를 삭제하시겠습니까? 사용 중인 호스트는 보호가 해제됩니다.",
+    "loadError": "인증 제공자를 불러오지 못했습니다",
+    "saveError": "인증 제공자 저장 실패",
+    "deleteConfirmNamed": "'{{name}}' 인증 제공자를 삭제할까요?",
+    "deleteWarning": "되돌릴 수 없습니다.",
+    "deleteHostsWarning": "이 제공자로 보호 중인 호스트 {{count}}개의 인증 보호가 해제됩니다. 되돌릴 수 없습니다.",
+    "discardConfirm": "저장하지 않은 변경 사항을 버리고 닫을까요?"
+  },
+  "reconcile": {
+    "down": "컨테이너 못 찾음",
+    "synced": "동기화됨",
+    "syncedTitle": "컨테이너 IP 자동 동기화됨"
+  },
   "help": {
     "authelia": "Authelia 4.37 이상. 세션 쿠키 도메인은 모든 보호 호스트와 포털의 상위 도메인이어야 합니다.",
     "authentik": "outpost URL을 입력하세요 (임베디드 outpost = authentik 서버 host:9000).",

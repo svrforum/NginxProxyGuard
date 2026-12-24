@@ -60,7 +60,7 @@ export function LanguageFontTab({
       </div>
       <div className="flex flex-col gap-1.5 rounded-control bg-well p-4">
         <label htmlFor={fontId} className="text-caption text-fg-subtle">
-          {t('account.info.fontFamily', '폰트')}
+          {t('account.info.fontFamily')}
         </label>
         <Select
           id={fontId}

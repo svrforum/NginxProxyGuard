@@ -12,10 +12,6 @@
     "autoRefreshOn": "자동 새로고침 켜짐",
     "autoRefreshOff": "자동 새로고침 꺼짐",
     "lastUpdated": "마지막 업데이트: {{time}}",
-    "clear": "로그 지우기",
-    "export": "내보내기",
-    "exportCsv": "CSV 내보내기",
-    "exportJson": "JSON 내보내기",
     "showCharts": "차트 보기",
     "hideCharts": "차트 숨기기",
     "settings": "로그 설정",
@@ -68,7 +64,6 @@
     "excludeUris": "제외 URI",
     "excludeHosts": "제외 호스트",
     "excludeCountries": "제외 국가",
-    "commaSeparated": "쉼표로 구분",
     "containsMatch": "문자열 포함 일치",
     "countryCodes": "국가 코드 (예: US, CN)",
     "startDateHelp": "이 시간부터 로그 조회",
@@ -107,11 +102,6 @@
       "countryCodeExample": "국가코드 입력 (예: US)"
     },
     "tagInputHelp": "입력 후 Enter, Space 또는 쉼표로 추가",
-    "path": "경로",
-    "pathHelp": "요청 경로(URI)로 필터링",
-    "status": "상태 코드",
-    "statusHelp": "HTTP 상태 코드로 필터링",
-    "allStatuses": "모든 상태",
     "statusClass": "분류",
     "statusCommon": "자주 쓰는 코드",
     "statusCodePlaceholder": "코드나 분류를 직접 입력 (예: 499, 444, 4xx)",
@@ -133,13 +123,7 @@
   },
   "charts": {
     "loading": "시각화 데이터를 불러오는 중...",
-    "noData": "데이터 없음",
-    "statusGroups": {
-      "success": "성공 (2xx)",
-      "redirect": "리다이렉트 (3xx)",
-      "clientError": "클라이언트 오류 (4xx)",
-      "serverError": "서버 오류 (5xx)"
-    }
+    "noData": "데이터 없음"
   },
   "sort": {
     "time": "시간",
@@ -226,8 +210,7 @@
     "page": "페이지 {{current}} / {{total}}",
     "first": "첫 페이지",
     "previous": "이전",
-    "next": "다음",
-    "last": "마지막 페이지"
+    "next": "다음"
   },
   "detail": {
     "relatedLogsTitle": "연관 엑세스 로그",
@@ -268,7 +251,6 @@
     "userAgent": "User Agent",
     "referer": "Referer",
     "errorMessage": "오류 메시지",
-    "action": "조치",
     "ruleId": "정책 ID",
     "severity": "심각도",
     "ruleMessage": "정책 메시지",
@@ -296,7 +278,6 @@
     "perHost": "이 호스트만",
     "global": "전역 비활성화 (모든 호스트)",
     "globalDescription": "이 정책은 모든 프록시 호스트에서 비활성화됩니다.",
-    "perHostUnavailable": "호스트 정보가 없어 전역 비활성화만 가능합니다",
     "noHostInfo": "호스트 정보가 없는 로그입니다. 전역 비활성화만 가능합니다.",
     "reason": "비활성화 사유 (선택사항)",
     "reasonPlaceholder": "예: API 엔드포인트 오탐",
@@ -306,7 +287,6 @@
     "cancel": "취소",
     "description": "이 작업은 <1>{{host}}</1>에 대해 정책 {{ruleId}}를 비활성화합니다. WAF 설정에서 다시 활성화할 수 있습니다.",
     "globalNote": "정책 {{ruleId}}이(가) 모든 호스트에서 비활성화됩니다.",
-    "successGlobal": "정책 {{ruleId}}이(가) 전역으로 비활성화되었습니다.",
     "narrowTitle": "어디에서 끌까요",
     "scopes": {
       "host": "이 호스트 전체",
@@ -387,14 +367,10 @@
     "cancel": "취소",
     "success": "URI 패턴이 차단되었습니다",
     "failed": "URI 차단 실패: {{error}}",
-    "noHost": "URI를 차단할 수 없습니다: 호스트 정보가 없습니다",
     "loadingHost": "호스트 정보를 불러오는 중..."
   },
   "stats": {
     "total": "전체",
-    "access": "접근",
-    "waf": "WAF",
-    "errors": "오류",
     "totalRequests": "총 요청",
     "wafEvents": "WAF 이벤트",
     "errorLogs": "오류 로그",
@@ -477,9 +453,7 @@
       "statusCode": "상태 코드",
       "host": "호스트",
       "method": "메서드",
-      "requestUri": "요청 URI",
-      "userAgent": "User-Agent",
-      "rawLog": "원본 로그"
+      "userAgent": "User-Agent"
     },
     "empty": "이 기간에 차단된 봇이 없습니다",
     "loading": "로딩 중...",
@@ -678,8 +652,6 @@
       "title": "로테이션 설정",
       "save": "설정 저장",
       "saving": "저장 중...",
-      "enable": "원본 로그 저장 활성화",
-      "enableDesc": "활성화하면 nginx 로그가 파일로도 저장됩니다.",
       "alwaysOnLabel": "Raw 로그 저장 항상 활성화",
       "alwaysOnDescription": "v2.17.1 부터 LogCollector가 /etc/nginx/logs/access_raw.log를 직접 읽기 때문에 raw 로그 저장은 항상 활성화됩니다. 보관 기간 / 회전 / 압축은 아래에서 조정할 수 있습니다.",
       "maxSize": "최대 파일 크기 (MB)",
@@ -769,12 +741,9 @@
       "refresh": "새로고침"
     },
     "modal": {
-      "deleteTitle": "파일 삭제 확인",
       "deleteConfirm": "{{file}} 파일을 삭제하시겠습니까?",
       "irreversible": "이 작업은 되돌릴 수 없습니다.",
-      "cancel": "취소",
       "delete": "삭제",
-      "deleting": "삭제 중...",
       "close": "닫기",
       "noContent": "내용 없음"
     },

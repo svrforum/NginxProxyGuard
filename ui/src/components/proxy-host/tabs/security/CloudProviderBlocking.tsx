@@ -64,14 +64,14 @@ export function CloudProviderBlocking({
   return (
     <>
       <p className="inline-flex items-center text-caption text-fg-subtle">
-        {t('form.security.cloudProvider.description', 'Block traffic from known cloud service providers')}
+        {t('form.security.cloudProvider.description')}
         <HelpTip contentKey="help.security.cloudProvider" />
       </p>
 
       <InheritOverrideControl
         value={mode}
         onChange={handleModeChange}
-        label={t('form.security.cloudProvider.title', 'Cloud Provider Blocking')}
+        label={t('form.security.cloudProvider.title')}
       />
 
       {mode === 'inherit' && (

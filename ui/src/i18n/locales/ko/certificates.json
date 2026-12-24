@@ -16,12 +16,9 @@
   "list": {
     "title": "인증서 목록",
     "actionNew": "새 인증서",
-    "domains": "도메인",
     "status": "상태",
     "provider": "제공자",
     "expires": "만료일",
-    "daysLeft": "남은 기간",
-    "actions": "작업",
     "empty": "인증서가 없습니다. 시작하려면 인증서를 생성하세요.",
     "more": "+{{count}} 더보기",
     "cloudflareProxied": "Cloudflare 프록시(주황구름) 사용",
@@ -57,10 +54,8 @@
       "allProvider": "전체 제공자"
     },
     "pagination": {
-      "first": "처음",
       "previous": "이전",
-      "next": "다음",
-      "last": "마지막"
+      "next": "다음"
     },
     "redirectHost": "리다이렉트"
   },
@@ -111,7 +106,6 @@
       "create": "인증서 생성 실패",
       "upload": "인증서 업로드 실패",
       "update": "인증서 교체 실패",
-      "customOnly": "커스텀 인증서만 교체할 수 있습니다",
       "domainRequired": "최소 하나의 도메인이 필요합니다",
       "certKeyRequired": "인증서와 개인 키는 필수입니다"
     },
@@ -138,14 +132,9 @@
     "deleteConfirm": "이 인증서를 삭제하시겠습니까?",
     "renewConfirm": "이 인증서를 갱신하시겠습니까?",
     "loadError": "인증서를 불러오는데 실패했습니다",
-    "createSuccess": "인증서 요청이 제출되었습니다",
-    "createFailed": "인증서 요청에 실패했습니다",
-    "renewSuccess": "인증서 갱신이 시작되었습니다",
     "renewFailed": "인증서 갱신에 실패했습니다",
-    "deleteSuccess": "인증서가 삭제되었습니다",
     "deleteFailed": "인증서 삭제에 실패했습니다",
     "downloadError": "인증서 다운로드에 실패했습니다",
-    "updateSuccess": "인증서가 교체되었습니다",
     "updateFailed": "인증서 교체에 실패했습니다",
     "bulkDeleteConfirmCount_other": "오류 상태인 인증서 {{count}}개를 모두 삭제할까요?",
     "bulkDeleteSuccess": "{{count}}개의 오류 인증서가 삭제되었습니다.",
@@ -157,11 +146,6 @@
   "dnsProviders": {
     "title": "DNS 제공자",
     "loadError": "DNS 프로바이더를 불러오지 못했습니다",
-    "addProvider": "DNS 제공자 추가",
-    "editProvider": "DNS 제공자 수정",
-    "deleteProvider": "DNS 제공자 삭제",
-    "name": "이름",
-    "type": "유형",
     "types": {
       "cloudflare": "Cloudflare",
       "route53": "AWS Route 53",
@@ -175,14 +159,10 @@
     "default": "기본값",
     "configured": "설정됨",
     "notConfigured": "미설정",
-    "credentials": "자격 증명",
-    "test": "연결 테스트",
-    "actions": "작업",
     "empty": "구성된 DNS 공급자가 없습니다. Let's Encrypt 인증서를 사용하려면 공급자를 추가하세요.",
     "add": "공급자 추가",
     "edit": "수정",
     "delete": "삭제",
-    "confirmDelete": "이 DNS 공급자를 삭제하시겠습니까?",
     "deleteConfirmNamed": "'{{name}}' DNS 공급자를 삭제할까요?",
     "deleteWarning": "저장된 자격 증명도 함께 삭제됩니다. 되돌릴 수 없습니다.",
     "deleteFailed": "DNS 공급자를 삭제하지 못했습니다",
@@ -292,34 +272,6 @@
       }
     }
   },
-  "providers": {
-    "cloudflare": "Cloudflare",
-    "route53": "Amazon Route 53",
-    "godaddy": "GoDaddy",
-    "digitalocean": "DigitalOcean",
-    "namecheap": "Namecheap",
-    "gandi": "Gandi",
-    "ovh": "OVHcloud",
-    "custom": "사용자 정의"
-  },
-  "fields": {
-    "apiKey": "API 키",
-    "apiToken": "API 토큰",
-    "apiSecret": "API 시크릿",
-    "email": "이메일",
-    "accessKeyId": "Access Key ID",
-    "secretAccessKey": "Secret Access Key",
-    "region": "리전"
-  },
-  "validation": {
-    "domainRequired": "하나 이상의 도메인이 필요합니다",
-    "invalidDomain": "유효한 도메인을 입력하세요",
-    "providerRequired": "DNS 제공자를 선택하세요",
-    "certificateRequired": "인증서를 입력하세요",
-    "privateKeyRequired": "개인 키를 입력하세요",
-    "invalidCertificate": "유효한 인증서 형식이 아닙니다",
-    "invalidPrivateKey": "유효한 개인 키 형식이 아닙니다"
-  },
   "help": {
     "provider": "발급받을 인증서의 종류를 선택하세요.",
     "domains": "인증서를 발급받을 도메인들을 입력하세요.",
@@ -370,13 +322,7 @@
     "logTitle": "작업 로그",
     "noLogs": "상세 로그가 없습니다"
   },
-  "tabs": {
-    "list": "인증서 목록",
-    "history": "발급/갱신 이력",
-    "dnsProviders": "DNS 제공자"
-  },
   "pagination": {
-    "prev": "이전",
     "next": "다음"
   },
   "keyTypes": {

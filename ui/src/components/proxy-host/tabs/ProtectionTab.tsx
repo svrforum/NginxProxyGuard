@@ -106,14 +106,14 @@ export function ProtectionTabContent({ hostId }: ProtectionTabProps) {
         <Link to="/waf/fail2ban" className={rowLink}>
           <span className="min-w-0">
             <span className="block text-[0.9375rem] font-semibold text-fg">{t('form.protection.fail2ban.title')}</span>
-            <span className="block text-caption text-fg-subtle">{t('form.protection.fail2ban.linkDescription', 'Manage Fail2ban settings under Blocking')}</span>
+            <span className="block text-caption text-fg-subtle">{t('form.protection.fail2ban.linkDescription')}</span>
           </span>
           <IconChevronRight size={18} className="text-fg-subtle" />
         </Link>
         <Link to="/waf/banned-ips" className={rowLink}>
           <span className="min-w-0">
-            <span className="block text-[0.9375rem] font-semibold text-fg">{t('form.protection.bannedIPs.title', '차단된 IP 관리')}</span>
-            <span className="block text-caption text-fg-subtle">{t('form.protection.bannedIPs.description', '중앙에서 차단된 IP를 관리합니다')}</span>
+            <span className="block text-[0.9375rem] font-semibold text-fg">{t('form.protection.bannedIPs.title')}</span>
+            <span className="block text-caption text-fg-subtle">{t('form.protection.bannedIPs.description')}</span>
           </span>
           <IconChevronRight size={18} className="text-fg-subtle" />
         </Link>

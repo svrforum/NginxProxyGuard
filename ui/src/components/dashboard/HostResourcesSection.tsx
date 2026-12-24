@@ -90,7 +90,7 @@ export default function HostResourcesSection({
             aria-controls={chartsId}
             onClick={onToggleCharts}
           >
-            {showCharts ? t('hostResources.hideCharts', 'Hide') : t('hostResources.showCharts', 'Charts')}
+            {showCharts ? t('hostResources.hideCharts') : t('hostResources.showCharts')}
           </Button>
         }
       />

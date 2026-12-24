@@ -53,7 +53,7 @@ export function RelatedLogsModal({ clientIp, requestUri, timestamp, host, userAg
   return (
     <ModalShell isOpen onClose={onClose} panelClassName="max-w-5xl" bodyScroll labelledById={titleId}>
       <ModalHeader
-        title={t('detail.relatedLogsTitle', 'Related Access Logs')}
+        title={t('detail.relatedLogsTitle')}
         titleId={titleId}
         onClose={onClose}
         closeLabel={t('common:buttons.close')}

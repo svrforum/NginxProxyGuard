@@ -1,10 +1,6 @@
 {
   "title": "Filter Subscriptions",
   "subtitle": "Subscribe to external blocklists to automatically block malicious IPs, CIDRs, and User-Agents.",
-  "tabs": {
-    "catalog": "Catalog",
-    "subscriptions": "My Subscriptions"
-  },
   "howItWorks": {
     "title": "How It Works",
     "step1": "1. Add a recommended blocklist or enter an external URL to subscribe.",
@@ -14,16 +10,8 @@
   },
   "catalog": {
     "title": "NPG Filter Catalog",
-    "description": "Community-maintained security filter lists.",
     "empty": "Unable to load catalog.",
-    "subscribe": "Subscribe Selected",
-    "unsubscribe": "Unsubscribe",
-    "subscribed": "Subscribed",
-    "entries": "{{count}} entries",
-    "showEntries": "Show Entries",
-    "hideEntries": "Hide Entries",
-    "fetchError": "Failed to fetch catalog.",
-    "unsubscribeConfirm": "Are you sure you want to unsubscribe from this filter?"
+    "entries": "{{count}} entries"
   },
   "list": {
     "empty": "No active filter subscriptions.",
@@ -75,8 +63,7 @@
   },
   "entryExclusions": {
     "exclude": "Exclude",
-    "include": "Include",
-    "excluded": "Excluded"
+    "include": "Include"
   },
   "actions": {
     "refresh": "Refresh Now",
@@ -88,18 +75,6 @@
     "deleteConfirmTitle": "Delete the subscription '{{name}}'?",
     "deleteConfirmDescription": "All entries it brought in are removed.",
     "settings": "Settings"
-  },
-  "types": {
-    "ip": "IP",
-    "cidr": "CIDR",
-    "user_agent": "User Agent"
-  },
-  "messages": {
-    "created": "Filter subscription has been added.",
-    "deleted": "Filter subscription has been deleted.",
-    "refreshed": "Filter has been refreshed.",
-    "updated": "Settings have been saved.",
-    "catalogSubscribed": "Selected filters have been subscribed."
   },
   "presets": {
     "title": "Recommended Blocklists",
@@ -125,8 +100,5 @@
       "description": "Emerging Threats — compiled threat block list",
       "detail": "Operated by Proofpoint (formerly Emerging Threats). Aggregates Spamhaus, DShield, Abuse.ch data. Designed for firewall block rules."
     }
-  },
-  "badge": {
-    "filterSubscription": "Filter Subscription"
   }
 }

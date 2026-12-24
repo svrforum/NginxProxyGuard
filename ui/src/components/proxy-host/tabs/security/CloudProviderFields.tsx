@@ -106,9 +106,9 @@ export function CloudProviderFields({
   }
 
   const presets: Array<{ slugs: string[]; label: string }> = [
-    { slugs: QUICK_PRESETS.majorClouds, label: t('form.security.cloudProvider.majorClouds', 'Major Clouds') },
-    { slugs: QUICK_PRESETS.budgetVps, label: t('form.security.cloudProvider.budgetVps', 'Budget VPS') },
-    { slugs: QUICK_PRESETS.asiaProviders, label: t('form.security.cloudProvider.asiaProviders', 'Asian Clouds') },
+    { slugs: QUICK_PRESETS.majorClouds, label: t('form.security.cloudProvider.majorClouds') },
+    { slugs: QUICK_PRESETS.budgetVps, label: t('form.security.cloudProvider.budgetVps') },
+    { slugs: QUICK_PRESETS.asiaProviders, label: t('form.security.cloudProvider.asiaProviders') },
   ]
 
   return (
@@ -119,9 +119,9 @@ export function CloudProviderFields({
           id={`${fid}-challenge`}
           checked={challengeMode}
           onChange={setChallengeMode}
-          title={t('form.security.cloudProvider.challengeMode', 'Challenge Mode')}
+          title={t('form.security.cloudProvider.challengeMode')}
           titleExtra={<HelpTip contentKey="help.security.cloudProviderChallenge" />}
-          description={t('form.security.cloudProvider.challengeModeDescription', 'Show CAPTCHA verification instead of blocking')}
+          description={t('form.security.cloudProvider.challengeModeDescription')}
         />
 
         {/* Allow Search Bots */}
@@ -129,9 +129,9 @@ export function CloudProviderFields({
           id={`${fid}-search-bots`}
           checked={allowSearchBots}
           onChange={setAllowSearchBots}
-          title={t('form.security.cloudProvider.allowSearchBots', 'Allow Search Bots')}
+          title={t('form.security.cloudProvider.allowSearchBots')}
           titleExtra={<HelpTip contentKey="help.security.cloudProviderAllowSearchBots" />}
-          description={t('form.security.cloudProvider.allowSearchBotsDescription', 'Allow search engine bots (Google, Bing, etc.) to bypass cloud blocking')}
+          description={t('form.security.cloudProvider.allowSearchBotsDescription')}
         />
       </div>
 
@@ -139,21 +139,21 @@ export function CloudProviderFields({
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-label text-fg-muted">
-            {t('form.security.cloudProvider.selectProviders', 'Select Providers')}
+            {t('form.security.cloudProvider.selectProviders')}
           </span>
           <div className="flex gap-1">
             <Button size="sm" variant="ghost" onClick={selectAll}>
-              {t('common:buttons.selectAll', 'Select All')}
+              {t('common:buttons.selectAll')}
             </Button>
             <Button size="sm" variant="ghost" onClick={clearAll}>
-              {t('common:buttons.clearAll', 'Clear All')}
+              {t('common:buttons.clearAll')}
             </Button>
           </div>
         </div>
 
         {/* Quick Add Presets */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="me-1 text-caption text-fg-subtle">{t('form.security.cloudProvider.quickAdd', 'Quick Add')}:</span>
+          <span className="me-1 text-caption text-fg-subtle">{t('form.security.cloudProvider.quickAdd')}:</span>
           {presets.map((preset) => (
             <Chip key={preset.label} onClick={() => applyPreset(preset.slugs)}>
               + {preset.label}
