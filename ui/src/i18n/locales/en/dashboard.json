@@ -194,5 +194,10 @@
     "unwatched": "Whether hosts answer is not known right now.",
     "loadFailed": "Could not check whether anything needs attention.",
     "proxyDown": "All sites"
+  },
+  "firstHost": {
+    "title": "Add your first site",
+    "description": "A domain and a backend address are enough, and NPG takes care of HTTPS. To open it from outside, forward ports 80 and 443 on your router to this server.",
+    "action": "Add host"
   }
 }

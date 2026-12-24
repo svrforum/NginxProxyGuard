@@ -12,7 +12,7 @@
   },
   "header": {
     "nginxProxyGuard": "Nginx Proxy Guard",
-    "subtitle": "Secure reverse proxy manager",
+    "subtitle": "Reverse proxy manager",
     "lightMode": "Switch to light mode",
     "darkMode": "Switch to dark mode",
     "newVersion": "v{{version}} is available"
@@ -92,8 +92,8 @@
     },
     "sections": {
       "blocking": "Blocking",
-      "waf": "Attack check (WAF)",
-      "globalDefaults": "Defaults for all hosts"
+      "waf": "WAF",
+      "globalDefaults": "Host defaults"
     },
     "items": {
       "bannedIps": "Banned IPs",

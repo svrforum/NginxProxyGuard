@@ -173,7 +173,7 @@ export function AddHostDialog({ source, onClose, onOpenSettings }: AddHostDialog
   })
 
   const finish = (host: ProxyHost, start: boolean, refusal?: string) => {
-    for (const key of ['proxy-hosts', 'proxy-host-groups', 'certificates', 'host-precheck']) void queryClient.invalidateQueries({ queryKey: [key] })
+    for (const key of ['proxy-hosts', 'proxy-host-groups', 'certificates', 'host-precheck', 'dashboard']) void queryClient.invalidateQueries({ queryKey: [key] })
     setCreated({ host, refusal, start })
   }
   // "Set up first" goes on to the settings, once UnsavedGuard below has let go.

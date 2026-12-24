@@ -6,6 +6,7 @@ import HostResourcesSection from './dashboard/HostResourcesSection';
 import HostHistoryCharts from './dashboard/HostHistoryCharts';
 import StorageAlertBanner from './dashboard/StorageAlertBanner';
 import AttentionCard from './dashboard/AttentionCard';
+import { FirstHostCard } from './dashboard/FirstHostCard';
 import ContainerStatsSection from './dashboard/ContainerStatsSection';
 import SecurityCard from './dashboard/SecurityCard';
 import TopLists from './dashboard/TopLists';
@@ -14,6 +15,7 @@ import { formatNumber, splitBytes } from './dashboard/format';
 import { useDashboardLinks } from './dashboard/links';
 import { StatLink } from './dashboard/StatLink';
 import { HelpTip } from './common/HelpTip';
+import { usePermissions } from '../hooks/usePermissions';
 import { Badge, Button, Card, IconButton, IconRefresh, Notice, PageHeader, Skeleton, StatCard } from './ui';
 
 // Error rate counts 4xx as well as 5xx, and scanners alone keep a public home
@@ -38,6 +40,7 @@ function DashboardSkeleton() {
 
 export default function Dashboard() {
   const { t } = useTranslation('dashboard');
+  const { can } = usePermissions();
   const chartsId = useId();
   const [showCharts, setShowCharts] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -147,7 +150,7 @@ export default function Dashboard() {
 
       {/* A disk filling up (D4): above the rest of the dashboard on purpose. */}
       <StorageAlertBanner storage={dashboard?.storage} />
-      <AttentionCard />
+      {dashboard?.total_proxy_hosts === 0 && can('proxy:write') ? <FirstHostCard /> : <AttentionCard />}
 
       {/* Traffic (24h): neutral numbers; colour only when the error rate is an alarm. */}
       <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4 @4xl:gap-4">
