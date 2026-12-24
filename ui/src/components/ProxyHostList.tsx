@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useEffect } from 'react'
+import { useCallback, useMemo, useRef, useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -58,23 +58,41 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const [cloneCertElapsedTime, setCloneCertElapsedTime] = useState(0)
   const [cloneCertError, setCloneCertError] = useState<string | null>(null)
   const [cloneCertSuccess, setCloneCertSuccess] = useState(false)
-  const [searchInput, setSearchInput] = useState('')  // For controlled input
-  const [searchQuery, setSearchQuery] = useState('')  // For actual query (debounced)
+  // Search and filters live in the URL so a reload, a bookmark and back/forward
+  // all keep the view the operator was looking at, and other pages can link to
+  // one host (?q=).
+  const [searchParams, setSearchParams] = useSearchParams()
+  const searchQuery = searchParams.get('q') ?? ''  // For actual query (debounced)
+  const [searchInput, setSearchInput] = useState(searchQuery)  // For controlled input
   const [currentPage, setCurrentPage] = useState(1)
+  const writtenQuery = useRef(searchQuery)
+  const setSearchQuery = useCallback((value: string) => {
+    writtenQuery.current = value
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev)
+      if (value) p.set('q', value)
+      else p.delete('q')
+      return p
+    }, { replace: true })
+    setCurrentPage(1)
+  }, [setSearchParams])
   // A failed delete, toggle or favorite used to leave the list unchanged with
   // no word about why. The reason stays above the table until the next try.
   const [actionError, setActionError] = useState<{ title: string; detail: string } | null>(null)
 
   // Debounce search input
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchInput !== searchQuery) {
-        setSearchQuery(searchInput)
-        setCurrentPage(1)
-      }
-    }, 300)
+    // A link or back/forward changed the address: the box follows it.
+    if (searchQuery !== writtenQuery.current) {
+      writtenQuery.current = searchQuery
+      setSearchInput(searchQuery)
+      setCurrentPage(1)
+      return
+    }
+    if (searchInput === searchQuery) return
+    const timer = setTimeout(() => setSearchQuery(searchInput), 300)
     return () => clearTimeout(timer)
-  }, [searchInput, searchQuery])
+  }, [searchInput, searchQuery, setSearchQuery])
   const [perPage, setPerPage] = useState<number>(() => {
     const saved = localStorage.getItem('proxyHostPerPage')
     return saved ? parseInt(saved, 10) : 20
@@ -88,9 +106,6 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
     return (saved as SortOrder) || 'asc'
   })
 
-  // Filter state lives in the URL so a reload, a bookmark and back/forward all
-  // keep the view the operator was looking at.
-  const [searchParams, setSearchParams] = useSearchParams()
   const filter = useMemo<ProxyHostListFilter>(() => {
     const tags = searchParams.getAll('tag')
     const enabled = searchParams.get('enabled')
@@ -417,7 +432,6 @@ export function ProxyHostList({ onEdit, onAdd }: ProxyHostListProps) {
   const handleClearSearch = () => {
     setSearchInput('')
     setSearchQuery('')
-    setCurrentPage(1)
   }
 
   // Handle sort change

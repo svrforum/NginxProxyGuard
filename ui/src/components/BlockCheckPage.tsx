@@ -62,7 +62,7 @@ function settingPath(kind: string, host: string): string | null {
     case 'cloud_provider_challenge':
     case 'maintenance':
     case 'host_disabled':
-      return `/proxy-hosts?domain=${encodeURIComponent(host)}`;
+      return `/proxy-hosts?q=${encodeURIComponent(host)}`;
     default:
       return null;
   }
