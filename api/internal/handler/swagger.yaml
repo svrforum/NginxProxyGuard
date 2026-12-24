@@ -13327,6 +13327,9 @@ components:
           format: date-time
         dns_provider:
           $ref: '#/components/schemas/DNSProvider'
+        test:
+          type: boolean
+          description: Issued by Let's Encrypt's test service, which browsers do not trust. Absent otherwise.
     RateLimit:
       type: object
       description: A proxy host's own rate-limit row. This is the stored row, not the value in force after global-default resolution.
@@ -17522,6 +17525,18 @@ components:
             needs_renewal:
               type: boolean
               description: True when days_until_expiry is 30 or less (including negatives)
+            error_code:
+              type: string
+              description: >-
+                Why no certificate was obtained, read from error_message:
+                rate_limited, caa, dns_provider, private_address, dns_missing,
+                front_https, unreachable, blocked, wrong_server, not_allowed,
+                interrupted, authority_unreachable or other. Absent without an
+                error.
+            next_retry:
+              type: string
+              format: date-time
+              description: When a certificate that was never issued is ordered again by itself. Absent when it is not.
     CertificateListResponse:
       type: object
       properties:
@@ -19108,6 +19123,12 @@ components:
             type: string
           minItems: 1
           description: New domain names (or stream labels) for the clone.
+        auto_https:
+          type: boolean
+          description: |
+            The clone gets HTTPS by itself, as `auto_https` does for a new host.
+            Not together with certificate_id or cert_provider, and only for web
+            hosts. The redirect from HTTP is copied from a source that has HTTPS.
         certificate_id:
           type: string
           format: uuid

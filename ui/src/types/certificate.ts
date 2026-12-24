@@ -13,6 +13,12 @@ export interface Certificate {
   issued_at?: string;
   renewal_attempted_at?: string;
   error_message?: string;
+  /** error_message as a code (proxyHost:https.cause.*). */
+  error_code?: string;
+  /** When a certificate that was never issued is ordered again by itself. */
+  next_retry?: string;
+  /** From Let's Encrypt's test service: browsers warn. */
+  test?: boolean;
   certificate_path?: string;
   private_key_path?: string;
   created_at: string;

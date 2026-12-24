@@ -201,7 +201,8 @@
     "logType": {
       "pass": "통과 (예외)",
       "logged": "기록됨",
-      "blocked": "차단됨"
+      "blocked": "차단됨",
+      "wouldBlock": "막혔을 요청"
     }
   },
   "pagination": {
@@ -542,7 +543,8 @@
       "dns_entry_revoke_blocked": "도메인 항목 회수 막힘·풀림",
       "dns_entries_env_disabled": "도메인 항목 환경변수로 꺼짐",
       "dns_entry_settings_changed": "도메인 항목 설정 변경",
-      "dns_entries_changed": "예외 목록 도메인 변경"
+      "dns_entries_changed": "예외 목록 도메인 변경",
+      "exploit_rules_updated": "취약점 공격 차단 규칙 수정"
     },
     "tabs": {
       "admin": "관리자 활동",

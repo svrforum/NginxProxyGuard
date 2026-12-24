@@ -17,7 +17,9 @@ import {
   MenuItem,
   Notice,
 } from '../ui';
+import { HOUR_MINUTE, formatDateTime } from '../../utils/dateTime';
 import { ClampedText } from './ClampedText';
+import { certificateFailure } from './failure';
 import { DomainCell, ExpiryBadge, LinkedHostsCell, ProviderBadge, StatusBadge } from './CertificateBadges';
 
 // One certificate in the list. Line one is the domain, line two the state
@@ -34,6 +36,7 @@ interface CertificateRowProps {
   onView: () => void;
   onUpdate: () => void;
   onRenew: () => void;
+  onRetry: () => void;
   onDownload: () => void;
   onDelete: () => void;
   onDismissError: () => void;
@@ -59,36 +62,44 @@ function RowAction({ icon, label, ...rest }: { icon: ReactNode; label: string } 
   );
 }
 
-function StoredError({ cert, canDismiss, onDismiss, dismissPending }: {
+function StoredError({ cert, canWrite, canDismiss, onRetry, retryPending, onDismiss, dismissPending }: {
   cert: Certificate;
+  canWrite: boolean;
   canDismiss: boolean;
+  onRetry: () => void;
+  retryPending: boolean;
   onDismiss: () => void;
   dismissPending: boolean;
 }) {
-  const { t } = useTranslation(['certificates', 'common']);
+  const { t, i18n } = useTranslation(['certificates', 'common', 'proxyHost']);
   // An issued certificate keeps working after a failed renewal: a warning, with
   // a way to clear it. A certificate in the error state never got issued.
   const renewalFailure = cert.status === 'issued';
+  const ordered = cert.provider === 'letsencrypt';
+  const again = cert.next_retry && new Date(cert.next_retry) > new Date()
+    ? t('proxyHost:https.nextTry', { time: formatDateTime(cert.next_retry, HOUR_MINUTE, i18n.language) })
+    : '';
 
   return (
     <Notice
       tone={renewalFailure ? 'warning' : 'danger'}
       className="col-span-full"
       action={
-        renewalFailure && (
-          <Button
-            size="sm"
-            onClick={onDismiss}
-            loading={dismissPending}
-            disabled={!canDismiss}
-            title={canDismiss ? undefined : t('common:noPermission')}
-          >
+        renewalFailure ? (
+          <Button size="sm" onClick={onDismiss} loading={dismissPending} disabled={!canDismiss} title={canDismiss ? undefined : t('common:noPermission')}>
             {t('list.dismissError')}
           </Button>
+        ) : (
+          ordered && (
+            <Button size="sm" onClick={onRetry} loading={retryPending} disabled={!canWrite} title={canWrite ? undefined : t('common:noPermission')}>
+              {t('proxyHost:https.retry')}
+            </Button>
+          )
         )
       }
     >
       <p className="font-semibold">{renewalFailure ? t('list.renewalFailed') : t('list.error')}</p>
+      {ordered && <p className="mt-0.5">{[certificateFailure(t, cert.error_code), again].filter(Boolean).join(' ')}</p>}
       <ClampedText text={cert.error_message ?? ''} className="mt-0.5" />
     </Notice>
   );
@@ -100,6 +111,7 @@ export function CertificateRow({
   onView,
   onUpdate,
   onRenew,
+  onRetry,
   onDownload,
   onDelete,
   onDismissError,
@@ -131,6 +143,7 @@ export function CertificateRow({
           <StatusBadge status={cert.status} />
           {issued && <ExpiryBadge days={days} title={`${t('list.expires')}: ${formatDate(cert.expires_at)}`} />}
           <ProviderBadge provider={cert.provider} />
+          {cert.test && <Badge tone="warning" title={t('list.testHint')}>{t('list.test')}</Badge>}
           {cert.provider !== 'custom' && (
             <Badge>{cert.auto_renew ? t('detail.autoRenew') : `${t('detail.autoRenew')} ${t('common:status.off')}`}</Badge>
           )}
@@ -193,7 +206,15 @@ export function CertificateRow({
       </div>
 
       {cert.error_message && (
-        <StoredError cert={cert} canDismiss={canDelete} onDismiss={onDismissError} dismissPending={dismissPending} />
+        <StoredError
+          cert={cert}
+          canWrite={canWrite}
+          canDismiss={canDelete}
+          onRetry={onRetry}
+          retryPending={renewPending}
+          onDismiss={onDismissError}
+          dismissPending={dismissPending}
+        />
       )}
     </ListRow>
   );

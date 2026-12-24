@@ -6,6 +6,7 @@ import { formatLogTime } from '../../utils/logTime';
 import { StatusCodeBadge, BlockReasonBadge, MethodBadge, GeoIPBadge, BannedIPBadge } from './badges';
 import type { AccessColumnKey } from './hooks/useColumnVisibility';
 import { Badge, cx, type BadgeTone } from '../ui';
+import { wafAction } from './wafAction';
 
 interface LogRowTypedProps {
   log: Log;
@@ -178,15 +179,7 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
   }
 
   if (logType === 'modsec') {
-    const action =
-      log.action_taken === 'excluded'
-        ? { tone: 'neutral' as const, label: t('table.logType.pass') }
-        : log.action_taken === 'blocked'
-          ? { tone: 'danger' as const, label: t('table.logType.blocked') }
-          : {
-              tone: 'warning' as const,
-              label: !log.action_taken || log.action_taken === 'logged' ? t('table.logType.logged') : log.action_taken,
-            };
+    const action = wafAction(log, t);
     return (
       <tr {...rowProps}>
         <td className={timeCell}>{formatTime(log.timestamp)}</td>

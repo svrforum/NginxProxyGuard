@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { listCertificates } from '../../../api/certificates'
+import { listAllCertificates } from '../../../api/certificates'
 import { listDNSProviders } from '../../../api/dns-providers'
 import { getAllAccessLists, getCountryCodes, getGeoRestriction } from '../../../api/access'
 import { getAuthProviders } from '../../../api/auth-provider'
@@ -106,9 +106,9 @@ export function useProxyHostFormState(host: ProxyHost, live: ProxyHost) {
   // choice (certificate_id, access_list_id, ...) is kept as it is.
   const mayRead = (area: string) => !permissionsLoading && can(`${area}:read`)
 
-  const { data: certificatesData } = useQuery({
-    queryKey: ['certificates'],
-    queryFn: () => listCertificates(),
+  const { data: certificates } = useQuery({
+    queryKey: ['certificates', 'all'],
+    queryFn: listAllCertificates,
     enabled: mayRead('certificate'),
   })
 
@@ -183,8 +183,8 @@ export function useProxyHostFormState(host: ProxyHost, live: ProxyHost) {
   })
 
   // ───── Derived data ──────────────────────────────────────────────────
-  const availableCerts = certificatesData?.data?.filter((c) => c.status === 'issued') || []
-  const pendingCerts = certificatesData?.data?.filter((c) => c.status === 'pending') || []
+  const availableCerts = certificates?.filter((c) => c.status === 'issued') ?? []
+  const pendingCerts = certificates?.filter((c) => c.status === 'pending') ?? []
   const availableAccessLists = accessListsData || []
   const availableAuthProviders = authProvidersData?.data || []
   const dnsProviders = dnsProvidersData?.data || []

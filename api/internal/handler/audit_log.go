@@ -223,6 +223,7 @@ func formatActionLabel(action string) string {
 		"waf_enabled":              "WAF 활성화",
 		"waf_disabled":             "WAF 비활성화",
 		"waf_rules_updated":        "WAF 규칙 수정",
+		"exploit_rules_updated":    "취약점 공격 차단 규칙 수정",
 		"settings_updated":         "설정 변경",
 		"global_geo_updated":       "전역 지역 제한 수정",
 		"global_bot_filter_updated": "전역 봇 필터 수정",

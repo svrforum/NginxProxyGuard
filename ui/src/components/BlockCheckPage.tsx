@@ -8,7 +8,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import type { Log } from '../types/log';
 import { useCountryName } from '../utils/countryName';
 import { DATE, HOUR_MINUTE, formatDateTime } from '../utils/dateTime';
-import { addressFromSupportCode } from '../utils/supportCode';
+import { readBlockQuestion } from '../utils/blockQuestion';
 import { OfferedLink } from './common/OfferedLink';
 import { LogDetailModal } from './log-viewer';
 import { ALL_PROXY_HOSTS_KEY, fetchAllProxyHosts } from './waf-settings/allProxyHosts';
@@ -90,15 +90,15 @@ export function BlockCheckPage() {
   const [params, setParams] = useSearchParams();
   const host = params.get('host') ?? '';
   const ip = params.get('ip') ?? '';
-  const [hostInput, setHostInput] = useState(host);
-  const [ipInput, setIpInput] = useState(ip);
+  const [input, setInput] = useState([host, ip].filter(Boolean).join(' '));
+  const [unreadable, setUnreadable] = useState(false);
 
   // A link to another question arrives while the page is open.
   const [shown, setShown] = useState(`${host} ${ip}`);
   if (shown !== `${host} ${ip}`) {
     setShown(`${host} ${ip}`);
-    setHostInput(host);
-    setIpInput(ip);
+    setInput([host, ip].filter(Boolean).join(' '));
+    setUnreadable(false);
   }
 
   const { data: hosts } = useQuery({ queryKey: ALL_PROXY_HOSTS_KEY, queryFn: fetchAllProxyHosts, staleTime: 60_000 });
@@ -111,18 +111,15 @@ export function BlockCheckPage() {
   });
 
   const ask = (nextHost: string, nextIp: string) => {
-    // A pasted address of a page is as good as its domain.
-    const domain = nextHost.trim().replace(/^[a-z]+:\/\//i, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').toLowerCase();
-    if (!domain && !nextIp.trim()) return;
-    // The code of the block page stands for the visitor's address.
-    nextIp = addressFromSupportCode(nextIp) ?? nextIp;
-    if (domain === host && nextIp.trim() === ip) void refetch();
-    else setParams({ ...(domain ? { host: domain } : {}), ...(nextIp.trim() ? { ip: nextIp.trim() } : {}) });
+    if (nextHost === host && nextIp === ip) void refetch();
+    else setParams({ ...(nextHost && { host: nextHost }), ...(nextIp && { ip: nextIp }) });
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    ask(hostInput, ipInput);
+    const question = readBlockQuestion(input);
+    setUnreadable(!question.host && !question.ip);
+    if (question.host || question.ip) ask(question.host, question.ip);
   };
 
   return (
@@ -130,25 +127,21 @@ export function BlockCheckPage() {
       <PageHeader title={t('blockCheck.title')} description={t('blockCheck.description')} />
 
       <Section>
-        <form onSubmit={submit} className="grid items-start gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
-          <Field label={t('blockCheck.host')}>
+        <form onSubmit={submit} className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <Field label={t('blockCheck.ask')} hint={t('blockCheck.askHint')} error={unreadable ? t('blockCheck.unreadable') : undefined}>
             <Input
-              name="host"
+              name="question"
               list={listId}
-              value={hostInput}
-              onChange={(e) => setHostInput(e.target.value)}
-              placeholder="app.example.com"
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setUnreadable(false);
+              }}
+              placeholder="app.example.com SC07-2QS3"
+              autoCapitalize="none"
+              autoCorrect="off"
               autoComplete="off"
-            />
-          </Field>
-          <Field label={t('blockCheck.ip')} hint={t('blockCheck.ipHint')}>
-            <Input
-              name="ip"
-              value={ipInput}
-              onChange={(e) => setIpInput(e.target.value)}
-              placeholder="203.0.113.10"
-              autoComplete="off"
-              className="font-mono"
+              spellCheck={false}
             />
           </Field>
           <Button type="submit" variant="primary" loading={isFetching} className="sm:mt-[26px]">
@@ -169,7 +162,7 @@ export function BlockCheckPage() {
       {data && !error && (data.host && data.ip ? (
         <Answer data={data} ip={data.ip} />
       ) : (
-        <Choices data={data} onPick={(picked) => (data.host ? ask(data.host, picked) : ask(picked, data.ip ?? ''))} />
+        <Choices data={data} onPick={(picked) => (data.host ? ask(data.host, picked) : ask(picked.toLowerCase(), data.ip ?? ''))} />
       ))}
     </div>
   );

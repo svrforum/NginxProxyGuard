@@ -58,7 +58,9 @@
       "previous": "Previous",
       "next": "Next"
     },
-    "redirectHost": "redirect"
+    "redirectHost": "redirect",
+    "test": "Test",
+    "testHint": "From Let's Encrypt's test service, so browsers warn."
   },
   "form": {
     "title": "New Certificate",

@@ -7,13 +7,9 @@ import { usePermissions } from '../../hooks/usePermissions'
 import type { ProxyHost } from '../../types/proxy-host'
 import { DATE, HOUR_MINUTE, formatDateTime } from '../../utils/dateTime'
 import { canIssueCertificate } from '../../utils/dnsProviders'
+import { certificateFailure } from '../certificate/failure'
 import { Button, Menu, MenuItem } from '../ui'
 import { StatusLine } from './StatusLine'
-
-const KNOWN = [
-  'rate_limited', 'caa', 'dns_provider', 'dns_missing', 'private_address', 'front_https', 'unreachable', 'blocked',
-  'wrong_server', 'not_allowed', 'authority_unreachable', 'no_certificate',
-]
 
 /**
  * How a host's HTTPS stands, in words, with the way on when it failed. The host
@@ -54,7 +50,7 @@ export function HttpsStatus({ host }: { host: ProxyHost }) {
     return <StatusLine tone="busy" title={t('https.waiting')} detail={https.code === 'dns_missing' ? t('https.waitingDns') : t('https.waitingDetail')} />
   }
 
-  const cause = https.code && KNOWN.includes(https.code) ? t(`https.cause.${https.code}`) : t('https.cause.other')
+  const cause = certificateFailure(t, https.code)
   const next = https.next_retry && new Date(https.next_retry) > new Date() ? t('https.nextTry', { time: formatDateTime(https.next_retry, HOUR_MINUTE, i18n.language) }) : ''
   return (
     <StatusLine

@@ -14,6 +14,7 @@ import { StatusCodeBadge, MethodBadge, BlockReasonBadge } from '../badges';
 import { Badge, Button, Field, IconInfo, Input, Notice, Section, SegmentedControl, Select } from '../../ui';
 import { OfferedLink } from '../../common/OfferedLink';
 import { ActionWell, DetailGrid, DetailItem } from './DetailParts';
+import { wafAction } from '../wafAction';
 
 // IP Ban Form
 interface BanIPFormProps {
@@ -487,15 +488,7 @@ export function AccessLogBody({ log, onLeave }: { log: Log; onLeave: (to: string
 // ModSec-log specific body (identifying fields)
 export function ModsecLogBody({ log, children }: { log: Log; children?: ReactNode }) {
   const { t } = useTranslation('logs');
-  const action =
-    log.action_taken === 'excluded'
-      ? { tone: 'neutral' as const, label: t('table.logType.pass') }
-      : log.action_taken === 'blocked'
-        ? { tone: 'danger' as const, label: t('table.logType.blocked') }
-        : {
-            tone: 'warning' as const,
-            label: !log.action_taken || log.action_taken === 'logged' ? t('table.logType.logged') : log.action_taken,
-          };
+  const action = wafAction(log, t);
   return (
     <Section level={4} title={t('detail.ruleMessage')} action={<Badge tone={action.tone}>{action.label}</Badge>}>
       {log.rule_message && <p className="text-sm font-medium text-fg">{log.rule_message}</p>}

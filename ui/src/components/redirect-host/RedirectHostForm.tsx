@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { createRedirectHost, updateRedirectHost } from '../../api/access';
-import { listCertificates } from '../../api/certificates';
+import { listAllCertificates } from '../../api/certificates';
 import type { CreateRedirectHostRequest, RedirectHost } from '../../types/access';
 import { useDiscardGuard } from '../../hooks/useDiscardGuard';
 import { HelpTip } from '../common/HelpTip';
@@ -55,8 +55,8 @@ export function RedirectHostForm({ redirectHost, onClose, onSuccess }: RedirectH
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { data: certificates } = useQuery({
-    queryKey: ['certificates'],
-    queryFn: () => listCertificates(),
+    queryKey: ['certificates', 'all'],
+    queryFn: listAllCertificates,
   });
 
   // Esc and × ask before throwing typed input away; Cancel stays a plain close.
@@ -203,7 +203,7 @@ export function RedirectHostForm({ redirectHost, onClose, onSuccess }: RedirectH
                     aria-label={t('form.selectCertificate')}
                   >
                     <option value="">{t('form.selectCertificate')}</option>
-                    {certificates?.data?.map((cert) => (
+                    {certificates?.map((cert) => (
                       <option key={cert.id} value={cert.id}>
                         {cert.domain_names?.join(', ')}
                       </option>

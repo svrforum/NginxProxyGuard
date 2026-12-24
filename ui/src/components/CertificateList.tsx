@@ -180,7 +180,11 @@ export default function CertificateList() {
   };
 
   const handleRenew = async (cert: Certificate) => {
-    if (!(await confirm({ title: t('messages.renewConfirm'), confirmLabel: t('list.renew') }))) return;
+    if (await confirm({ title: t('messages.renewConfirm'), confirmLabel: t('list.renew') })) await order(cert);
+  };
+
+  // Renews a certificate, or orders one again that could not be obtained.
+  const order = async (cert: Certificate) => {
     setNotice(null);
 
     if (cert.provider === 'letsencrypt') {
@@ -284,6 +288,7 @@ export default function CertificateList() {
             onView={() => setSelectedCertId(cert.id)}
             onUpdate={() => setUpdatingCertId(cert.id)}
             onRenew={() => handleRenew(cert)}
+            onRetry={() => order(cert)}
             onDownload={() => handleDownload(cert.id)}
             onDelete={() => handleDelete(cert)}
             onDismissError={() => clearErrorMutation.mutate(cert.id)}

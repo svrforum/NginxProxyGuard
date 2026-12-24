@@ -162,19 +162,18 @@
         </div>
         <p class="error-code">403</p>
 
-        <h1 class="error-title"><span data-lang="ko">접근이 차단되었습니다</span><span data-lang="en">Access Blocked</span></h1>
+        <h1 class="error-title"><span data-lang="ko">요청이 차단되었습니다</span><span data-lang="en">This request was blocked</span></h1>
 
-        <p class="error-message" data-lang="ko">보안 정책에 의해 요청이 차단되었습니다. 이 보안 조치는 잠재적으로 유해한 요청으로부터 시스템을 보호합니다.</p>
-        <p class="error-message" data-lang="en">Your request has been blocked by the security policy. This security measure protects the system from potentially harmful requests.</p>
+        <p class="error-message" data-lang="ko">이 사이트의 보안 설정이 이 요청을 막았습니다. 잘못하신 것이 아닐 수 있습니다.</p>
+        <p class="error-message" data-lang="en">The security settings of this site stopped this request. You may have done nothing wrong.</p>
 
         <div class="info-box">
-            <h2 class="info-title"><span data-lang="ko">왜 차단되었나요?</span><span data-lang="en">Why was I blocked?</span></h2>
-            <p class="info-text" data-lang="ko">요청에 알려진 공격 패턴(SQL 인젝션, XSS, 경로 탐색 <span class="nowrap">등)과</span> 일치하는 내용이 포함되어 있습니다. 오류라고 생각되시면 관리자에게 문의해 주세요.</p>
-            <p class="info-text" data-lang="en">The request contained patterns that match known attack signatures (SQL injection, XSS, path traversal, etc.). Contact the administrator if you believe this is a mistake.</p>
-            <!-- nginx fills in the visitor's address (ssi, @blocked); the script shows it as a code. Without either, this stays hidden. -->
+            <h2 class="info-title"><span data-lang="ko">계속 막히나요?</span><span data-lang="en">Does it keep happening?</span></h2>
+            <p class="info-text" data-lang="ko">이 사이트의 관리자에게 알려 주세요.</p>
+            <p class="info-text" data-lang="en">Tell the person who runs this site.</p>
+            <!-- nginx fills in the visitor's address (ssi, @blocked); the script shows it as a code next to the site's name. Without either, this stays hidden. -->
             <div class="support" id="support" data-ip='<!--# echo var="remote_addr" -->' hidden>
-                <p class="info-title"><span data-lang="ko">문의 코드</span><span data-lang="en">Support code</span></p>
-                <p class="info-text"><span data-lang="ko">관리자에게 이 코드를 알려 주시면 원인을 빨리 찾을 수 있습니다.</span><span data-lang="en">Give this code to the administrator to find the cause faster.</span></p>
+                <p class="info-text"><span data-lang="ko">아래 내용을 함께 보내면 원인을 바로 찾을 수 있습니다.</span><span data-lang="en">Send this line along, and the cause can be found at once.</span></p>
                 <div class="support-row">
                     <code id="support-code"></code>
                     <button type="button" class="copy" id="support-copy"><span data-lang="ko">복사</span><span data-lang="en">Copy</span></button>
@@ -222,8 +221,8 @@
         applyLang(initialLang);
 
         // The visitor's address as a short code, so that a screenshot does not
-        // show it. "Why Blocked?" in the admin UI reads it back
-        // (ui/src/utils/supportCode.ts): keep the two in step.
+        // show it. "Why blocked?" in the admin UI reads it back, alone or with
+        // the site's name (ui/src/utils/supportCode.ts): keep the two in step.
         function supportCode(ip) {
             var bytes = [], i, v4 = /^(?:.*:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip);
             if (v4) {
@@ -247,12 +246,13 @@
         (function () {
             var box = document.getElementById('support'), code = supportCode(box.getAttribute('data-ip') || '');
             if (!code) return;
-            document.getElementById('support-code').textContent = code;
+            var line = location.hostname + ' ' + code;
+            document.getElementById('support-code').textContent = line;
             box.hidden = false;
             var copy = document.getElementById('support-copy');
             if (!navigator.clipboard) { copy.hidden = true; return; }
             copy.onclick = function () {
-                navigator.clipboard.writeText(code).then(function () {
+                navigator.clipboard.writeText(line).then(function () {
                     copy.textContent = document.body.className === 'en' ? 'Copied' : '복사됨';
                 });
             };

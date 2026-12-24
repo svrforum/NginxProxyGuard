@@ -201,7 +201,8 @@
     "logType": {
       "pass": "pass (excluded)",
       "logged": "logged",
-      "blocked": "blocked"
+      "blocked": "blocked",
+      "wouldBlock": "Would be blocked"
     }
   },
   "pagination": {
@@ -544,7 +545,8 @@
       "dns_entry_revoke_blocked": "Domain Entry Removal Blocked/Unblocked",
       "dns_entries_env_disabled": "Domain Entries Off by Environment",
       "dns_entry_settings_changed": "Domain Entry Settings Changed",
-      "dns_entries_changed": "Exception List Domains Changed"
+      "dns_entries_changed": "Exception List Domains Changed",
+      "exploit_rules_updated": "Exploit blocking rules edited"
     },
     "tabs": {
       "admin": "Admin Activity",

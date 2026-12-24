@@ -171,6 +171,10 @@ type CertificateWithDetails struct {
 	// the delete guard counts both. Always a list, never null, so the panel
 	// can tell "nothing is using it" apart from "nobody looked" (#302).
 	LinkedHosts []CertificateLinkedHost `json:"linked_hosts"`
+	// ErrorCode is error_message as one of the codes of CertificateFailure;
+	// NextRetry is when a certificate that was never issued is ordered again by itself.
+	ErrorCode string     `json:"error_code,omitempty"`
+	NextRetry *time.Time `json:"next_retry,omitempty"`
 }
 
 // CertificateLinkedHost is one host that references a certificate. It is
@@ -200,12 +204,17 @@ type CertificateLinkedHost struct {
 
 // ToWithDetails converts Certificate to CertificateWithDetails
 func (c *Certificate) ToWithDetails() CertificateWithDetails {
-	return CertificateWithDetails{
+	details := CertificateWithDetails{
 		Certificate:     *c,
 		DaysUntilExpiry: c.DaysUntilExpiry(),
 		NeedsRenewal:    c.NeedsRenewal(),
 		LinkedHosts:     []CertificateLinkedHost{},
+		NextRetry:       c.NextRetry(),
 	}
+	if c.ErrorMessage != nil && *c.ErrorMessage != "" {
+		details.ErrorCode = CertificateFailure(*c.ErrorMessage)
+	}
+	return details
 }
 
 // CertificateLog represents a log entry during certificate issuance
