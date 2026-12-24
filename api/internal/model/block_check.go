@@ -33,7 +33,7 @@ type BlockRecord struct {
 	RuleMessage string    `json:"rule_message,omitempty"`
 	Count       int       `json:"count"`
 	LastSeen    time.Time `json:"last_seen"`
-	LastURI     string    `json:"last_uri"`
+	LastURI     string    `json:"last_uri"` // without the query string
 }
 
 // BlockedClient is an address blocked at a host lately.
@@ -61,4 +61,6 @@ type BlockCheckResult struct {
 	Recent      []BlockRecord   `json:"recent"`
 	Clients     []BlockedClient `json:"clients"` // when no address was given
 	WindowHours int             `json:"window_hours"`
+	// LogsHidden: the caller may not read logs, so Recent and Clients are left empty.
+	LogsHidden bool `json:"logs_hidden"`
 }

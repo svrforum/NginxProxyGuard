@@ -46,7 +46,7 @@ func (r *BlockCheckRepository) Recent(ctx context.Context, host, ip string, hour
 			WHERE client_ip = $2::inet AND host = $1 AND `+blockWindow(hours)+`
 		)
 		SELECT kind, COALESCE(rule_id, 0), COALESCE(max(rule_message), ''), count(*), max(timestamp),
-		       COALESCE((array_agg(request_uri ORDER BY timestamp DESC))[1], '')
+		       COALESCE(split_part((array_agg(request_uri ORDER BY timestamp DESC))[1], '?', 1), '')
 		FROM scoped
 		WHERE kind IS NOT NULL
 		GROUP BY kind, rule_id

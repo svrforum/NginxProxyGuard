@@ -6,6 +6,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 
+	authMiddleware "nginx-proxy-guard/internal/middleware"
+	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/internal/service"
 )
 
@@ -18,9 +20,13 @@ func NewBlockCheckHandler(svc *service.BlockCheckService) *BlockCheckHandler {
 	return &BlockCheckHandler{service: svc}
 }
 
-// Get handles GET /api/v1/block-check?host=&ip=
+// Get handles GET /api/v1/block-check?host=&ip=. The route asks for waf:read;
+// visitors' requests and access lists need the permission of their own pages.
 func (h *BlockCheckHandler) Get(c echo.Context) error {
-	result, err := h.service.Check(c.Request().Context(), c.QueryParam("host"), c.QueryParam("ip"))
+	result, err := h.service.Check(c.Request().Context(), c.QueryParam("host"), c.QueryParam("ip"), service.BlockCheckAccess{
+		Logs:        authMiddleware.HasPermissionFromContext(c, model.PermissionLogsRead),
+		AccessLists: authMiddleware.HasPermissionFromContext(c, permAccessRead),
+	})
 	if err != nil {
 		if msg := err.Error(); strings.HasPrefix(msg, "invalid ip") || strings.HasPrefix(msg, "host is required") {
 			return badRequestError(c, msg)

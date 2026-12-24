@@ -786,7 +786,11 @@
       "listRule": "Denied by the rule {{rule}} of the access list \"{{name}}\".",
       "listMissing": "Not an address the access list \"{{name}}\" allows.",
       "host_disabled": "The host is switched off.",
-      "maintenance": "The host is showing its maintenance page."
-    }
+      "maintenance": "The host is showing its maintenance page.",
+      "listHidden": "Not an address the host's access list allows.",
+      "loginHidden": "The host's access list asks for an account."
+    },
+    "logsHidden": "Your role may not read logs, so blocked requests are not shown. It may have been blocked for what it asked for.",
+    "logsHiddenClients": "Your role may not read logs, so the addresses blocked lately are not shown. Enter the visitor's IP."
   }
 }

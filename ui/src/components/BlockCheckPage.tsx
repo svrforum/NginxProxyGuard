@@ -164,6 +164,7 @@ export function BlockCheckPage() {
 /** Which addresses were blocked lately, for an operator who does not know the visitor's. */
 function Clients({ data, onPick }: { data: BlockCheckResult; onPick: (ip: string) => void }) {
   const { t, i18n } = useTranslation('waf');
+  if (data.logs_hidden) return <Notice>{t('blockCheck.logsHiddenClients')}</Notice>;
   if (data.clients.length === 0) {
     return (
       <Section>
@@ -218,7 +219,7 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
         <Notice tone={outcome === 'blocks' ? 'danger' : outcome === 'passes' || outcome === 'undone' ? 'success' : 'warning'} role="status">
           <p className="font-semibold">{t(`blockCheck.verdict.${outcome}`)}</p>
           <p className="mt-0.5 text-caption">
-            {data.trusted ? t('blockCheck.trusted') : t(`blockCheck.verdictHint.${outcome}`)}
+            {data.trusted ? t('blockCheck.trusted') : t(outcome === 'passes' && data.logs_hidden ? 'blockCheck.logsHidden' : `blockCheck.verdictHint.${outcome}`)}
             {data.domain_entries && ` ${t('blockCheck.domainEntries')}`}
           </p>
         </Notice>
@@ -234,7 +235,7 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
         </Section>
       )}
 
-      <Section title={t('blockCheck.recentTitle', { hours: data.window_hours })} description={recent.length > 0 ? t('blockCheck.recentHint') : undefined}>
+      {!data.logs_hidden && <Section title={t('blockCheck.recentTitle', { hours: data.window_hours })} description={recent.length > 0 ? t('blockCheck.recentHint') : undefined}>
         {recent.length === 0 ? (
           <p className="text-sm text-fg-muted">{t('blockCheck.noRecent')}</p>
         ) : (
@@ -260,7 +261,7 @@ function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {
             ))}
           </ul>
         )}
-      </Section>
+      </Section>}
     </>
   );
 }
@@ -294,6 +295,7 @@ function CheckRow({ check, host, ip, label, country }: { check: BlockCheck; host
       case 'cloud_provider_challenge':
         return t('blockCheck.detail.cloud', { range: check.matched });
       case 'access_denied':
+        if (!check.source_name) return t(check.verdict === 'login' ? 'blockCheck.detail.loginHidden' : 'blockCheck.detail.listHidden');
         if (check.verdict === 'login') return t('blockCheck.detail.login', { name: check.source_name });
         return check.matched
           ? t('blockCheck.detail.listRule', { name: check.source_name, rule: check.matched })

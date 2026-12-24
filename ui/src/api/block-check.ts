@@ -38,6 +38,8 @@ export interface BlockCheckResult {
   recent: BlockRecord[];
   clients: { ip: string; count: number; last_seen: string }[];
   window_hours: number;
+  /** The role may not read logs: recent and clients are empty for that reason. */
+  logs_hidden: boolean;
 }
 
 /** Why an address is blocked at a host; without an ip, which addresses were blocked lately. */

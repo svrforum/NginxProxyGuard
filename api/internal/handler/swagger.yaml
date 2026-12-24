@@ -8087,7 +8087,9 @@ paths:
         exploits, paths, rate) appears only among the recent blocks.
 
         Without `ip`, the addresses blocked at the host lately. Requires the
-        waf:read permission.
+        waf:read permission. The blocked requests and addresses are left out
+        without logs:read (`logs_hidden`), and the names and rules of access
+        lists without access:read.
       security:
         - BearerAuth: []
       parameters:
@@ -18047,6 +18049,9 @@ components:
               count: { type: integer }
               last_seen: { type: string, format: date-time }
         window_hours: { type: integer }
+        logs_hidden:
+          type: boolean
+          description: The caller may not read logs, so recent and clients are empty
 
     BannedIPStats:
       type: object
