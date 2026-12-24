@@ -214,8 +214,7 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 		s.addCertLog(cert.ID, "info", "Using HTTP-01 challenge", "challenge")
 		if first {
 			if err := checkable(ctx, s.published, []string(cert.DomainNames)); err != nil {
-				s.updateRenewalError(ctx, cert.ID, err.Error())
-				return
+				s.addCertLog(cert.ID, "warn", err.Error(), "validation")
 			}
 		}
 
@@ -312,7 +311,7 @@ func (s *CertificateService) renewLetsEncrypt(ctx context.Context, cert *model.C
 	}
 
 	// Notify that certificate is ready - regenerate nginx configs for proxy hosts using this cert
-	s.notifyCertificateReady(cert.ID)
+	s.notifyCertificateReady(cert.ID, first)
 
 	// A renewal that succeeds after failing is worth one message (#221).
 	s.emitRenewalState(ctx, cert, false, "")
@@ -331,11 +330,32 @@ func (s *CertificateService) RetryFailed(ctx context.Context) {
 		if next == nil || next.After(time.Now()) {
 			continue
 		}
+		if certs[i].DNSProviderID == nil {
+			if err := checkable(ctx, s.published, certs[i].DomainNames); err != nil {
+				s.NotOrdered(ctx, certs[i].ID, err)
+				continue
+			}
+		}
 		log.Printf("[Certificate] Ordering the certificate for %v again", []string(certs[i].DomainNames))
 		if err := s.Renew(ctx, certs[i].ID); err != nil {
 			log.Printf("[Certificate] Could not order it again: %v", err)
 		}
 	}
+}
+
+// NotOrdered records why NPG did not order a certificate that it orders by
+// itself, as an attempt: the next one is after the usual pause.
+func (s *CertificateService) NotOrdered(ctx context.Context, certID string, reason error) {
+	cert, err := s.repo.GetByID(ctx, certID)
+	if err != nil || cert == nil {
+		return
+	}
+	now := time.Now()
+	cert.RenewalAttemptedAt = &now
+	if err := s.repo.Update(ctx, cert); err != nil {
+		log.Printf("[Certificate] Could not record why %s was not ordered: %v", certID, err)
+	}
+	s.updateCertError(ctx, certID, reason.Error())
 }
 
 // GetExpiringSoon returns certificates expiring within days

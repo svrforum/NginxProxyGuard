@@ -21,8 +21,7 @@ import (
 
 // WAFConfigRegenerator renders hosts after a WAF rule was switched off or on.
 type WAFConfigRegenerator interface {
-	RegenerateConfigForHost(ctx context.Context, hostID string) error
-	RegenerateConfigsForWAF(ctx context.Context) error
+	RegenerateConfigsForWAF(ctx context.Context, hostIDs ...string) error
 }
 
 type WAFHandler struct {
@@ -330,7 +329,7 @@ func (h *WAFHandler) DisableRule(w http.ResponseWriter, r *http.Request) {
 	h.wafRepo.CreatePolicyHistory(ctx, history)
 	h.auditRules(ctx, proxyHostID, map[string]interface{}{"rule_id": ruleID, "action": "disabled", "scope_type": exclusion.ScopeType, "scope_value": exclusion.ScopeValue})
 
-	if err := h.configs.RegenerateConfigForHost(ctx, proxyHostID); err != nil {
+	if err := h.configs.RegenerateConfigsForWAF(ctx, proxyHostID); err != nil {
 		configFailed(w, "Rule exclusion saved", err)
 		return
 	}
@@ -441,7 +440,7 @@ func (h *WAFHandler) DisableRuleByHost(w http.ResponseWriter, r *http.Request) {
 	h.wafRepo.CreatePolicyHistory(ctx, history)
 	h.auditRules(ctx, proxyHostID, map[string]interface{}{"rule_id": req.RuleID, "action": "disabled", "scope_type": exclusion.ScopeType, "scope_value": exclusion.ScopeValue})
 
-	if err := h.configs.RegenerateConfigForHost(ctx, proxyHostID); err != nil {
+	if err := h.configs.RegenerateConfigsForWAF(ctx, proxyHostID); err != nil {
 		configFailed(w, "Rule exclusion saved", err)
 		return
 	}
@@ -537,7 +536,7 @@ func (h *WAFHandler) EnableRule(w http.ResponseWriter, r *http.Request) {
 	}
 	h.auditRules(ctx, proxyHostID, details)
 
-	if err := h.configs.RegenerateConfigForHost(ctx, proxyHostID); err != nil {
+	if err := h.configs.RegenerateConfigsForWAF(ctx, proxyHostID); err != nil {
 		configFailed(w, "Rule exclusion removed", err)
 		return
 	}

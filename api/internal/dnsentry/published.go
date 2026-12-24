@@ -9,6 +9,8 @@ import (
 
 	"github.com/miekg/dns"
 	"golang.org/x/net/publicsuffix"
+
+	"nginx-proxy-guard/internal/model"
 )
 
 const (
@@ -47,9 +49,11 @@ func publishedWith(ctx context.Context, name string, servers serversFunc, ask as
 				if err != nil || m == nil || m.Rcode != dns.RcodeSuccess && m.Rcode != dns.RcodeNameError {
 					continue // this one does not know; ask the next
 				}
-				if !m.Authoritative {
+				if !m.Authoritative || m.RecursionAvailable {
 					// A delegation to a deeper zone, or a resolver in between that
-					// answers in the name of the server.
+					// answers in the name of the server. One with records of its
+					// own for the home network calls those authoritative, but it
+					// offers recursion, which the servers of a public zone do not.
 					deeper = delegatedTo(ctx, m, name)
 					if len(deeper) == 0 {
 						continue
@@ -113,9 +117,11 @@ func delegatedTo(ctx context.Context, m *dns.Msg, name string) []string {
 		if !ok || !dns.IsSubDomain(ns.Hdr.Name, dns.Fqdn(name)) || len(out) == publishedServers {
 			continue
 		}
-		if ip := glue[strings.ToLower(ns.Ns)]; ip != "" {
-			out = append(out, net.JoinHostPort(ip, "53"))
-		} else if ip := hostAddress(ctx, ns.Ns); ip != "" {
+		ip := glue[strings.ToLower(ns.Ns)]
+		if ip == "" {
+			ip = hostAddress(ctx, ns.Ns)
+		}
+		if outside(ip) {
 			out = append(out, net.JoinHostPort(ip, "53"))
 		}
 	}
@@ -142,7 +148,7 @@ func zoneServers(ctx context.Context, zone string) []string {
 	}
 	var out []string
 	for _, ns := range list {
-		if ip := hostAddress(ctx, ns.Host); ip != "" {
+		if ip := hostAddress(ctx, ns.Host); outside(ip) {
 			out = append(out, net.JoinHostPort(ip, "53"))
 		}
 		if len(out) == publishedServers {
@@ -150,6 +156,14 @@ func zoneServers(ctx context.Context, zone string) []string {
 		}
 	}
 	return out
+}
+
+// outside reports whether a name server is on the internet. One in the home
+// network answers for the home network: what it says about a name is not what a
+// certificate authority sees.
+func outside(ip string) bool {
+	a, err := netip.ParseAddr(ip)
+	return err == nil && !model.IsHomeAddress(a)
 }
 
 // hostAddress returns an IPv4 address of a name server: the API container often

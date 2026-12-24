@@ -665,7 +665,8 @@ func (r *ProxyHostRepository) Update(ctx context.Context, id string, req *model.
 			tags = $48,
 			waf_since = CASE WHEN (waf_enabled, waf_mode, waf_paranoia_level, waf_anomaly_threshold, waf_use_global)
 				IS DISTINCT FROM ($27::boolean, $28::varchar, $29::integer, $30::integer, $47::boolean) THEN now() ELSE waf_since END,
-			ssl_force_https_pending = ssl_force_https_pending AND NOT $17::boolean
+			ssl_force_https_pending = ssl_force_https_pending AND $16::boolean AND NOT $17::boolean
+				AND certificate_id IS NOT DISTINCT FROM $20::uuid
 		WHERE id = $43
 		RETURNING updated_at
 	`

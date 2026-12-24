@@ -199,10 +199,7 @@ func (h *SecurityHandler) UpsertUpstream(c echo.Context) error {
 	}
 
 	upstream, err := h.securityService.UpsertUpstream(c.Request().Context(), proxyHostID, &req)
-	if upstream != nil && err != nil { // stored, not applied
-		return internalError(c, "apply the backends", err)
-	}
-	if err != nil {
+	if err != nil && upstream == nil {
 		if errors.Is(err, model.ErrUpstreamNameTaken) {
 			return conflictError(c, err.Error())
 		}
@@ -222,6 +219,9 @@ func (h *SecurityHandler) UpsertUpstream(c echo.Context) error {
 		"health_check": upstream.HealthCheckEnabled,
 		"server_count": len(upstream.Servers),
 	})
+	if err != nil { // stored, not applied
+		return internalError(c, "apply the backends", err)
+	}
 
 	return c.JSON(http.StatusOK, upstream)
 }

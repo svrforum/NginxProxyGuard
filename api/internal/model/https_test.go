@@ -88,9 +88,12 @@ func TestNewHostHTTPS(t *testing.T) {
 		{"no certificate", nil, HTTPSFailed, "no_certificate"},
 		{"pending", &Certificate{Status: CertStatusPending, Provider: CertProviderLetsEncrypt}, HTTPSWaiting, ""},
 		{"failed", failed, HTTPSFailed, "dns_missing"},
-		{"issued", &Certificate{Status: CertStatusIssued, IssuedAt: &now}, HTTPSActive, ""},
+		{"issued", &Certificate{Status: CertStatusIssued, IssuedAt: &now, CertificatePEM: "PEM"}, HTTPSActive, ""},
+		{"restored from a backup, which has no issued_at", &Certificate{Status: CertStatusIssued, CertificatePEM: "PEM"}, HTTPSActive, ""},
+		{"being renewed", &Certificate{Status: CertStatusRenewing, CertificatePEM: "PEM"}, HTTPSActive, ""},
 		// A failed renewal does not take a working certificate away.
-		{"failed renewal", &Certificate{Status: CertStatusError, IssuedAt: &now, ErrorMessage: &message}, HTTPSActive, ""},
+		{"failed renewal", &Certificate{Status: CertStatusError, IssuedAt: &now, ErrorMessage: &message, CertificatePEM: "PEM"}, HTTPSActive, ""},
+		{"said to be issued, but there is none", &Certificate{Status: CertStatusIssued, Provider: CertProviderLetsEncrypt}, HTTPSFailed, "no_certificate"},
 	} {
 		h := NewHostHTTPS(c.cert)
 		if h.State != c.state || h.Code != c.code {

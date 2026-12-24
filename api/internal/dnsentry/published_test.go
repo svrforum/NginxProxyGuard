@@ -40,6 +40,9 @@ func TestPublished(t *testing.T) {
 	missing := &dns.Msg{MsgHdr: dns.MsgHdr{Rcode: dns.RcodeNameError, Authoritative: true}}
 	// A resolver that answers in the name of the server.
 	hijacked := &dns.Msg{MsgHdr: dns.MsgHdr{Rcode: dns.RcodeNameError}}
+	// The same, with a record of its own for the home network.
+	home := answer("app.example.com. 60 IN A 192.168.1.5")
+	home.RecursionAvailable = true
 	delegation := &dns.Msg{}
 	for _, r := range []string{"home.example.com. 60 IN NS ns.home.example.com."} {
 		rr, _ := dns.NewRR(r)
@@ -60,6 +63,7 @@ func TestPublished(t *testing.T) {
 		{"the first server refuses", map[string]*dns.Msg{"s1 app.example.com A": refused, "s2 app.example.com A": answer("app.example.com. 60 IN A 198.51.100.7"), "s1 app.example.com AAAA": refused, "s2 app.example.com AAAA": answer()}, "198.51.100.7", true},
 		{"nobody answers", nil, "", false},
 		{"a resolver in between", map[string]*dns.Msg{"s1 app.example.com A": hijacked, "s1 app.example.com AAAA": hijacked, "s2 app.example.com A": hijacked, "s2 app.example.com AAAA": hijacked}, "", false},
+		{"a resolver in between with a record for the home network", map[string]*dns.Msg{"s1 app.example.com A": home, "s1 app.example.com AAAA": home, "s2 app.example.com A": home, "s2 app.example.com AAAA": home}, "", false},
 		{"an alias in another zone", map[string]*dns.Msg{
 			"s1 app.example.com A": answer("app.example.com. 60 IN CNAME myhome.duckdns.org."), "s1 app.example.com AAAA": answer("app.example.com. 60 IN CNAME myhome.duckdns.org."),
 			"s1 myhome.duckdns.org A": answer("myhome.duckdns.org. 60 IN A 198.51.100.9"), "s1 myhome.duckdns.org AAAA": answer()}, "198.51.100.9", true},
@@ -100,5 +104,13 @@ func TestPublished(t *testing.T) {
 		})
 	if len(addrs) != 1 || !known {
 		t.Errorf("a delegated subdomain: %v %v", addrs, known)
+	}
+}
+
+func TestOutside(t *testing.T) {
+	for ip, want := range map[string]bool{"198.51.100.53": true, "2001:db8::53": true, "192.168.0.5": false, "10.0.0.53": false, "127.0.0.11": false, "100.64.0.1": false, "": false} {
+		if got := outside(ip); got != want {
+			t.Errorf("outside(%q) = %v", ip, got)
+		}
 	}
 }

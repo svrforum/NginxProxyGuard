@@ -2751,6 +2751,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RedirectHost'
+        '409':
+          description: Another host that is on answers to one of the domains
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '400':
           description: domain_names empty or forward_domain_name missing
   /redirect-hosts/{id}:
@@ -19190,13 +19196,15 @@ components:
         expires_at: { type: string, format: date-time }
         self_signed: { type: boolean }
         test: { type: boolean, description: From Let's Encrypt's test service; browsers warn. }
-        redirect_pending: { type: boolean, description: Whether visitors are sent from HTTP to HTTPS is decided when the certificate arrives. }
+        redirect_pending: { type: boolean, description: 'Whether visitors are sent from HTTP to HTTPS is still open. NPG decides once the certificate is there and every name has a public DNS record.' }
         code:
           type: string
           enum: [rate_limited, caa, dns_provider, dns_missing, private_address, front_https, unreachable, blocked, wrong_server, not_allowed, interrupted, authority_unreachable, no_certificate, other]
           description: Why it failed, or `dns_missing` while it waits for the name to appear in DNS.
         message: { type: string, description: The certificate authority's own words. }
         next_retry: { type: string, format: date-time, description: When it is tried again by itself. }
+      description: |
+        `expires_at`, `self_signed`, `test`, `message` and `next_retry` are left out without `certificate:read`.
     ProxyHostPrecheck:
       type: object
       required: [names]

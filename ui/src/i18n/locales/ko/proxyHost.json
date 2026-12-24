@@ -226,6 +226,7 @@
       "automaticOnItsWay": "NPG가 인증서를 받습니다. 진행 상태는 위에 나옵니다.",
       "uncovered": "이 인증서에는 {{names}}이(가) 없습니다. 이 도메인으로 열면 브라우저가 경고합니다.",
       "forceHttpsLater": "인증서를 받으면 HTTP 접속을 HTTPS로 보낼지 NPG가 정합니다.",
+      "forceHttpsDns": "이 도메인의 DNS 레코드가 확인되면 NPG가 켭니다. Cloudflare를 거치는 도메인이면 꺼 둡니다.",
       "forceHttpsProxy": "HTTP로 들어온 방문자를 HTTPS로 보냅니다. 앞에 Cloudflare 같은 프록시가 있으면 그쪽 SSL 모드가 '전체(Full)'인지 확인한 뒤 켜세요."
     },
     "security": {

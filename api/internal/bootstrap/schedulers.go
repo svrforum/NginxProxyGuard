@@ -129,6 +129,10 @@ func NewSchedulers(cfg *config.Config, db *database.DB, nginxManager *nginx.Mana
 		s.DNSEntries = scheduler.NewDNSEntryScheduler(svcs.DNSEntries)
 	}
 
+	if svcs.AutoHTTPS != nil {
+		s.Renewal.AlsoOnRetry(svcs.AutoHTTPS.SettleOpen)
+	}
+
 	if svcs.HostMonitor != nil {
 		s.HostMonitor = scheduler.NewHostMonitorScheduler(svcs.HostMonitor, service.HostMonitorInterval)
 	}

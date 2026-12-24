@@ -48,6 +48,9 @@ func TestPlanHTTPS(t *testing.T) {
 		{"an ordinary name with a DNS provider", []string{"app.example.com"}, nil, []model.DNSProvider{cloudflareDefault}, reachedDirectly, model.HTTPSWeb, ""},
 		{"a zone it issued for before", []string{"app.example.com"}, []model.Certificate{cert("c7", le, &duck, "old.example.com")}, []model.DNSProvider{cloudflareDefault, duckDNS}, reachedDirectly, model.HTTPSDNS, duck},
 		{"another zone it issued for", []string{"app.example.net"}, []model.Certificate{cert("c7", le, &duck, "old.example.com")}, []model.DNSProvider{duckDNS, cloudflare}, reachedDirectly, model.HTTPSWeb, ""},
+		{"two domains, one of them at another registrar", []string{"photos.example.com", "photos.example.net"}, []model.Certificate{cert("c7", le, &cf, "old.example.com")}, []model.DNSProvider{cloudflare, duckDNS}, reachedDirectly, model.HTTPSWeb, ""},
+		{"the same the other way round", []string{"photos.example.net", "photos.example.com"}, []model.Certificate{cert("c7", le, &cf, "old.example.com")}, []model.DNSProvider{cloudflare, duckDNS}, reachedDirectly, model.HTTPSWeb, ""},
+		{"two domains it issued for", []string{"photos.example.com", "photos.example.net"}, []model.Certificate{cert("c7", le, &cf, "old.example.com"), cert("c9", le, &cf, "old.example.net")}, []model.DNSProvider{cloudflare, duckDNS}, reachedDirectly, model.HTTPSDNS, cf},
 		{"a zone under a shared ending", []string{"b.example.co.kr"}, []model.Certificate{cert("c8", le, &cf, "other.co.kr")}, []model.DNSProvider{cloudflare, duckDNS}, reachedDirectly, model.HTTPSWeb, ""},
 		{"behind the tunnel", []string{"app.example.com"}, nil, nil, reachedByTunnel, model.HTTPSSelfSigned, ""},
 		{"behind the tunnel with a DNS provider", []string{"app.example.com"}, nil, []model.DNSProvider{cloudflareDefault}, reachedByTunnel, model.HTTPSDNS, cf},
@@ -141,5 +144,60 @@ func TestCheckable(t *testing.T) {
 	}
 	if err := checkable(context.Background(), nil, []string{"none.example.com"}); err != nil {
 		t.Errorf("an authority of one's own: %v", err)
+	}
+}
+
+// A site is often added before its DNS record. Until every name leads somewhere
+// nobody can tell whether Cloudflare will be in front of it.
+func TestInFront(t *testing.T) {
+	published := map[string][]netip.Addr{
+		"here.example.com":      {netip.MustParseAddr("198.51.100.7")},
+		"proxied.example.com":   {netip.MustParseAddr("104.16.1.1")},
+		"home.example.com":      {netip.MustParseAddr("192.168.0.10")},
+		"new.example.com":       nil,
+		"npg-check.example.org": {netip.MustParseAddr("198.51.100.8")},
+		"npg-check.example.net": nil,
+	}
+	a := &AutoHTTPS{published: func(_ context.Context, name string) ([]netip.Addr, bool) {
+		addrs, ok := published[name]
+		if !ok {
+			t.Errorf("asked for %q", name)
+		}
+		return addrs, true
+	}}
+	for _, c := range []struct {
+		names            []string
+		cloudflare, sure bool
+	}{
+		{[]string{"here.example.com"}, false, true},
+		{[]string{"home.example.com"}, false, true}, // published that way: only the home network comes
+		{[]string{"proxied.example.com"}, true, true},
+		{[]string{"new.example.com"}, false, false},
+		{[]string{"here.example.com", "new.example.com"}, false, false},
+		{[]string{"proxied.example.com", "new.example.com"}, true, false},
+		{[]string{"*.example.org"}, false, true},
+		{[]string{"*.example.net"}, false, false},
+		{[]string{"nas.local"}, false, true},
+	} {
+		if cloudflare, sure := a.inFront(context.Background(), c.names); cloudflare != c.cloudflare || sure != c.sure {
+			t.Errorf("%v: Cloudflare %v, sure %v; want %v, %v", c.names, cloudflare, sure, c.cloudflare, c.sure)
+		}
+	}
+}
+
+// An order that failed for a name the host no longer has is not taken up again.
+func TestNoneLeftOver(t *testing.T) {
+	for _, c := range []struct {
+		cert, host []string
+		want       bool
+	}{
+		{[]string{"example.com", "www.example.com"}, []string{"example.com", "WWW.example.com"}, true},
+		{[]string{"example.com", "www.example.com"}, []string{"example.com"}, false},
+		{[]string{"*.example.com"}, []string{"app.example.com"}, true},
+		{[]string{"*.example.com", "example.com"}, []string{"app.example.com"}, false},
+	} {
+		if got := noneLeftOver(c.cert, c.host); got != c.want {
+			t.Errorf("%v for %v: %v", c.cert, c.host, got)
+		}
 	}
 }

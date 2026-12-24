@@ -39,7 +39,7 @@ func NewHostHTTPS(cert *Certificate) *HostHTTPS {
 	switch {
 	case cert == nil:
 		return &HostHTTPS{State: HTTPSFailed, Code: "no_certificate"}
-	case cert.IssuedAt != nil:
+	case cert.CertificatePEM != "": // whatever its status and dates say: a restored one has no issued_at
 		return &HostHTTPS{State: HTTPSActive, ExpiresAt: cert.ExpiresAt, SelfSigned: cert.Provider == CertProviderSelfSigned, Test: cert.Test}
 	case cert.Status == CertStatusError:
 		h := &HostHTTPS{State: HTTPSFailed, NextRetry: cert.NextRetry()}
@@ -48,6 +48,10 @@ func NewHostHTTPS(cert *Certificate) *HostHTTPS {
 		}
 		h.Code = CertificateFailure(h.Message)
 		return h
+	case cert.Status == CertStatusIssued, cert.Status == CertStatusExpired:
+		// Nothing there and nobody orders it: before 2.79 a failed retry of a
+		// certificate that was never issued left it "issued".
+		return &HostHTTPS{State: HTTPSFailed, Code: "no_certificate"}
 	default:
 		return &HostHTTPS{State: HTTPSWaiting}
 	}
@@ -157,12 +161,29 @@ func CertificateFailure(message string) string {
 // IsTestCertificate reports whether a certificate comes from Let's Encrypt's
 // test service, which browsers do not trust.
 func IsTestCertificate(certificatePEM string) bool {
+	cert := parseCertificate(certificatePEM)
+	return cert != nil && strings.Contains(cert.Issuer.String(), "(STAGING)")
+}
+
+// CertificateIssuedAt returns from when a certificate is valid, nil when it
+// cannot be read.
+func CertificateIssuedAt(certificatePEM string) *time.Time {
+	if cert := parseCertificate(certificatePEM); cert != nil {
+		return &cert.NotBefore
+	}
+	return nil
+}
+
+func parseCertificate(certificatePEM string) *x509.Certificate {
 	block, _ := pem.Decode([]byte(certificatePEM))
 	if block == nil {
-		return false
+		return nil
 	}
 	cert, err := x509.ParseCertificate(block.Bytes)
-	return err == nil && strings.Contains(cert.Issuer.String(), "(STAGING)")
+	if err != nil {
+		return nil
+	}
+	return cert
 }
 
 // Kinds of DomainOwner.

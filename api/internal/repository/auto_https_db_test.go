@@ -44,6 +44,27 @@ func TestAutoHTTPSQueries(t *testing.T) {
 		}
 	}
 
+	// A site that is off answers to nothing: a redirect may take its names over.
+	// Another web host may not, and a redirect that is off keeps nobody out.
+	if _, err := db.Exec(`UPDATE proxy_hosts SET enabled = false WHERE id = $1`, web); err != nil {
+		t.Fatal(err)
+	}
+	if o, err := redirects.DomainOwners(ctx, []string{"app.example.com"}); err != nil || len(o) != 0 {
+		t.Errorf("names of a site that is off are kept from a redirect: %v, %v", o, err)
+	}
+	if o, err := hosts.DomainOwners(ctx, []string{"app.example.com", "www.example.com"}); err != nil || len(o) != 2 {
+		t.Errorf("owners for a web host: %v, %v", o, err)
+	}
+	if _, err := db.Exec(`UPDATE redirect_hosts SET enabled = false`); err != nil {
+		t.Fatal(err)
+	}
+	if o, err := hosts.DomainOwners(ctx, []string{"www.example.com"}); err != nil || len(o) != 0 {
+		t.Errorf("a redirect that is off keeps its names: %v, %v", o, err)
+	}
+	if _, err := db.Exec(`UPDATE proxy_hosts SET enabled = true WHERE id = $1`, web); err != nil {
+		t.Fatal(err)
+	}
+
 	// Which certificates a new host may take.
 	cert := func(name, provider, pem, expires string, renew bool) string {
 		return id(`INSERT INTO certificates (domain_names, status, provider, certificate_pem, expires_at, auto_renew)
@@ -117,6 +138,61 @@ func TestAutoHTTPSQueries(t *testing.T) {
 		if h, err := hosts.GetByID(ctx, web); err != nil || h.SSLForceHTTPS != on || pending() {
 			t.Errorf("settled as %v: redirect %v, open %v, %v", on, h.SSLForceHTTPS, pending(), err)
 		}
+	}
+
+	// HTTPS switched off while the certificate is on its way: nothing is left open,
+	// and a certificate that arrives later does not switch a redirect on.
+	if err := hosts.SetRedirectPending(ctx, web); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := hosts.Update(ctx, web, &model.UpdateProxyHostRequest{SSLEnabled: &off, SSLForceHTTPS: &off}); err != nil || pending() {
+		t.Errorf("open without HTTPS: %v", err)
+	}
+	if err := hosts.SetRedirectPending(ctx, web); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := hosts.RedirectPendingFor(ctx, created.ID); err != nil || len(list) != 0 {
+		t.Errorf("hosts without HTTPS: %+v, %v", list, err)
+	}
+	if err := hosts.SettleRedirect(ctx, web, true); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := hosts.GetByID(ctx, web); err != nil || h.SSLForceHTTPS {
+		t.Errorf("a redirect to HTTPS that is not there: %v", err)
+	}
+	if _, err := db.Exec(`UPDATE proxy_hosts SET ssl_enabled = true WHERE id = $1`, web); err != nil {
+		t.Fatal(err)
+	}
+
+	// Left open with a certificate that is there: asked again until a name leads
+	// somewhere. One that is still to come decides when it arrives.
+	if err := hosts.SetRedirectPending(ctx, web); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := hosts.RedirectOpen(ctx); err != nil || len(list) != 0 {
+		t.Errorf("open without a certificate: %+v, %v", list, err)
+	}
+	if _, err := db.Exec(`UPDATE certificates SET certificate_pem = 'PEM' WHERE id = $1`, created.ID); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := hosts.RedirectOpen(ctx); err != nil || len(list) != 1 || list[0].ID != web || *list[0].CertificateID != created.ID || list[0].UpdatedAt.IsZero() {
+		t.Errorf("open: %+v, %v", list, err)
+	}
+	if _, err := db.Exec(`UPDATE certificates SET certificate_pem = NULL WHERE id = $1`, created.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Another certificate ends the open question: "off" was stored with it, and a
+	// renewal weeks later must not switch the redirect on.
+	if err := hosts.SetRedirectPending(ctx, web); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := hosts.Update(ctx, web, &model.UpdateProxyHostRequest{SSLForceHTTPS: &off, CertificateID: &long}); err != nil || pending() {
+		t.Errorf("still open with another certificate: %v", err)
+	}
+	briefs, err := certs.Briefs(ctx, []string{long, created.ID})
+	if err != nil || model.NewHostHTTPS(briefs[long]).State != model.HTTPSActive || model.NewHostHTTPS(briefs[created.ID]).State != model.HTTPSWaiting {
+		t.Errorf("states %+v, %v", briefs, err)
 	}
 
 	// The clock of the WAF settings starts again only when they change.

@@ -303,14 +303,16 @@ func wireServiceCallbacks(svcs *Services, repos *Repositories) {
 	// otherwise starve user API mutex acquisitions). Each regen run runs in
 	// its own goroutine with a bounded timeout; if it overruns, the next
 	// host edit will pick up the new cert anyway.
-	svcs.Certificate.SetCertificateReadyCallback(func(_ context.Context, certificateID string) error {
+	svcs.Certificate.SetCertificateReadyCallback(func(_ context.Context, certificateID string, first bool) error {
 		go func(certID string) {
-			runCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			// Long enough to wait for its turn: several certificates may arrive at once,
+			// and nginx takes them one by one.
+			runCtx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 			defer cancel()
 			log.Printf("Certificate %s is ready, regenerating nginx configs for affected proxy/redirect hosts", certID)
 			defer svcs.AutoHTTPS.Served(certID)
 			svcs.AutoHTTPS.Arrived(runCtx, certID)
-			if err := svcs.ProxyHost.RegenerateConfigsForCertificate(runCtx, certID); err != nil {
+			if err := svcs.ProxyHost.RegenerateConfigsForCertificate(runCtx, certID, first); err != nil {
 				log.Printf("Failed to regenerate configs for certificate %s: %v", certID, err)
 			}
 		}(certificateID)

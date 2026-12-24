@@ -226,6 +226,7 @@
       "automaticOnItsWay": "NPG gets the certificate. Its progress is shown above.",
       "uncovered": "This certificate does not include {{names}}. Browsers warn on those names.",
       "forceHttpsLater": "Once the certificate is there, NPG decides whether to send HTTP visitors to HTTPS.",
+      "forceHttpsDns": "NPG turns this on once it finds the DNS record of the domain. It stays off when the domain goes through Cloudflare.",
       "forceHttpsProxy": "Sends HTTP visitors to HTTPS. If a proxy like Cloudflare is in front, check that its SSL mode is Full before turning this on."
     },
     "security": {

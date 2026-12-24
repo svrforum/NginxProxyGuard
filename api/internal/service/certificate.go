@@ -26,7 +26,7 @@ import (
 
 // CertificateReadyCallback is called when a certificate is successfully issued
 // It receives the certificate ID and should regenerate nginx configs for affected proxy hosts
-type CertificateReadyCallback func(ctx context.Context, certificateID string) error
+type CertificateReadyCallback func(ctx context.Context, certificateID string, first bool) error
 
 type CertificateService struct {
 	repo               *repository.CertificateRepository
@@ -141,10 +141,11 @@ func (s *CertificateService) SetCertificateReadyCallback(cb CertificateReadyCall
 }
 
 // notifyCertificateReady calls the callback if set
-func (s *CertificateService) notifyCertificateReady(certID string) {
+// first: its hosts have been without it until now.
+func (s *CertificateService) notifyCertificateReady(certID string, first bool) {
 	if s.onCertReady != nil {
 		ctx := context.Background()
-		if err := s.onCertReady(ctx, certID); err != nil {
+		if err := s.onCertReady(ctx, certID, first); err != nil {
 			log.Printf("Failed to regenerate configs for certificate %s: %v", certID, err)
 		}
 	}
@@ -331,8 +332,7 @@ func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []stri
 		// Use HTTP-01 challenge (no DNS provider needed)
 		s.addCertLog(certID, "info", "Using HTTP-01 challenge method", "challenge")
 		if err := checkable(ctx, s.published, domains); err != nil {
-			s.updateCertError(ctx, certID, err.Error())
-			return
+			s.addCertLog(certID, "warn", err.Error(), "validation")
 		}
 		s.addCertLog(certID, "info", "Requesting certificate from Let's Encrypt...", "acme")
 		s.addCertLog(certID, "warn", "Make sure the domain points to this server and port 80 is accessible", "validation")
@@ -389,7 +389,7 @@ func (s *CertificateService) obtainLetsEncryptCert(certID string, domains []stri
 	s.saveHistory(cert, "issued", "success", fmt.Sprintf("Certificate issued for %v", []string(cert.DomainNames)))
 
 	// Notify that certificate is ready - regenerate nginx configs for proxy hosts using this cert
-	s.notifyCertificateReady(certID)
+	s.notifyCertificateReady(certID, true)
 }
 
 // generateSelfSignedCert generates a self-signed certificate
@@ -449,7 +449,7 @@ func (s *CertificateService) generateSelfSignedCert(certID string, domains []str
 	s.saveHistory(cert, "issued", "success", fmt.Sprintf("Self-signed certificate created for %v", []string(cert.DomainNames)))
 
 	// Notify that certificate is ready - regenerate nginx configs for proxy hosts using this cert
-	s.notifyCertificateReady(certID)
+	s.notifyCertificateReady(certID, true)
 }
 
 // UploadCustom uploads a custom certificate
@@ -569,7 +569,7 @@ func (s *CertificateService) UpdateCustom(ctx context.Context, certID string, re
 	}
 
 	// Notify that certificate is ready - regenerate nginx configs
-	s.notifyCertificateReady(certID)
+	s.notifyCertificateReady(certID, false)
 
 	return cert, nil
 }

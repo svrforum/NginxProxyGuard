@@ -193,9 +193,48 @@ func (s *Service) AccountMatchesDirectory(user *ACMEUser) bool {
 // know the account, or no longer accepts it.
 func IsUnknownAccount(err error) bool {
 	var problem *legoacme.ProblemDetails
-	return errors.As(err, &problem) &&
-		(problem.Type == "urn:ietf:params:acme:error:accountDoesNotExist" ||
-			problem.Type == "urn:ietf:params:acme:error:unauthorized" && strings.Contains(strings.ToLower(problem.Detail), "account"))
+	if !errors.As(err, &problem) {
+		return false
+	}
+	if problem.Type == "urn:ietf:params:acme:error:accountDoesNotExist" {
+		return true
+	}
+	// "Account is not valid, has status ..." is the answer to a request, which
+	// lego names. The result of a failed check is "unauthorized" too, and holds
+	// the domain name, which may have the word in it.
+	return problem.Type == "urn:ietf:params:acme:error:unauthorized" && problem.URL != "" &&
+		strings.Contains(strings.ToLower(problem.Detail), "account is not valid")
+}
+
+// PubliclyTrusted reports whether a certificate, with the intermediates that
+// come with it, leads to an authority the system trusts.
+func PubliclyTrusted(certificatePEM, issuerPEM string) bool {
+	return trustedBy(nil, certificatePEM, issuerPEM)
+}
+
+func trustedBy(roots *x509.CertPool, certificatePEM, issuerPEM string) bool {
+	var leaf *x509.Certificate
+	between := x509.NewCertPool()
+	for rest := []byte(certificatePEM + "\n" + issuerPEM); ; {
+		var block *pem.Block
+		if block, rest = pem.Decode(rest); block == nil {
+			break
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			continue
+		}
+		if leaf == nil {
+			leaf = cert
+		} else {
+			between.AddCert(cert)
+		}
+	}
+	if leaf == nil {
+		return false
+	}
+	_, err := leaf.Verify(x509.VerifyOptions{Roots: roots, Intermediates: between})
+	return err == nil
 }
 
 // CertificateResult contains the issued certificate data

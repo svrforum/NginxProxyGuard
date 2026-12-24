@@ -76,8 +76,8 @@ func (r *BackupRepository) importCertificate(ctx context.Context, tx *sql.Tx, ce
 	query := `
 		INSERT INTO certificates (domain_names, expires_at, certificate_path, private_key_path, provider,
 		                          dns_provider_id, status, auto_renew, certificate_pem, private_key_pem,
-		                          issuer_certificate_pem, key_type)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		                          issuer_certificate_pem, key_type, issued_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		RETURNING id
 	`
 
@@ -96,7 +96,7 @@ func (r *BackupRepository) importCertificate(ctx context.Context, tx *sql.Tx, ce
 	err = tx.QueryRowContext(ctx, query,
 		pq.Array(cert.DomainNames), cert.ExpiresAt, cert.CertificatePath, cert.PrivateKeyPath, cert.Provider,
 		dnsProviderID, cert.Status, cert.AutoRenew, cert.CertificatePEM, cert.PrivateKeyPEM,
-		cert.IssuerCertificatePEM, keyType,
+		cert.IssuerCertificatePEM, keyType, model.CertificateIssuedAt(cert.CertificatePEM),
 	).Scan(&newID)
 	return newID, err
 }

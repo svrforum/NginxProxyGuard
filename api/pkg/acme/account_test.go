@@ -2,7 +2,10 @@ package acme
 
 import (
 	"errors"
+	"fmt"
 	"testing"
+
+	legoacme "github.com/go-acme/lego/v4/acme"
 
 	"nginx-proxy-guard/internal/model"
 )
@@ -62,5 +65,10 @@ func TestIsUnknownAccount(t *testing.T) {
 	}
 	if IsUnknownAccount(errors.New("connection refused")) {
 		t.Error("a network error was taken for an unknown account")
+	}
+	// The result of a failed check holds the domain name.
+	check := &legoacme.ProblemDetails{Type: "urn:ietf:params:acme:error:unauthorized", Detail: "Invalid response from http://accounts.example.com/.well-known/acme-challenge/x: 404"}
+	if IsUnknownAccount(fmt.Errorf("invalid authorization: %w", check)) {
+		t.Error("a domain with the word account in it was taken for an unknown account")
 	}
 }

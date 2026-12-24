@@ -371,7 +371,7 @@ export function SSLTabContent({
                   title={t('form.ssl.forceHttps')}
                   titleExtra={<HelpTip contentKey="help.ssl.forceHttps" />}
                   description={
-                    live.https?.redirect_pending ? t('form.ssl.forceHttpsLater')
+                    live.https?.redirect_pending ? t(active ? 'form.ssl.forceHttpsDns' : 'form.ssl.forceHttpsLater')
                       : active && !stored.ssl_force_https ? t('form.ssl.forceHttpsProxy')
                         : t('form.ssl.forceHttpsDescription')
                   }

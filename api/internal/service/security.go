@@ -778,21 +778,23 @@ func (s *SecurityService) UpsertBotFilter(ctx context.Context, proxyHostID strin
 	return filter, nil
 }
 
-func (s *SecurityService) DeleteBotFilter(ctx context.Context, proxyHostID string) error {
+// DeleteBotFilter deletes a host's own bot filter and applies that. deleted is
+// true when it is gone, also when nginx did not take the change (err).
+func (s *SecurityService) DeleteBotFilter(ctx context.Context, proxyHostID string) (deleted bool, err error) {
 	if err := s.botFilterRepo.Delete(ctx, proxyHostID); err != nil {
-		return fmt.Errorf("failed to delete bot filter: %w", err)
+		return false, fmt.Errorf("failed to delete bot filter: %w", err)
 	}
 	// The host follows the global bot filter again: nginx has to know.
 	host, err := s.proxyHostRepo.GetByID(ctx, proxyHostID)
 	if err != nil {
-		return fmt.Errorf("failed to read the host after deleting its bot filter: %w", err)
+		return true, fmt.Errorf("failed to read the host after deleting its bot filter: %w", err)
 	}
 	if host != nil && host.Enabled && s.proxyHostService != nil {
 		if _, err := s.proxyHostService.Update(ctx, proxyHostID, &model.UpdateProxyHostRequest{}); err != nil {
-			return fmt.Errorf("failed to regenerate nginx config after deleting the bot filter: %w", err)
+			return true, fmt.Errorf("failed to regenerate nginx config after deleting the bot filter: %w", err)
 		}
 	}
-	return nil
+	return true, nil
 }
 
 // GetGlobalBotFilter returns the singleton global bot-filter default (#198).

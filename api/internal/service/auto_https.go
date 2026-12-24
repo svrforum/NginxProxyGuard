@@ -127,7 +127,16 @@ func (a *AutoHTTPS) Plan(ctx context.Context, names []string, mayOrder bool) (*m
 	if err != nil {
 		return nil, err
 	}
-	plan := planHTTPS(names, certs, providers, a.reached(ctx, names, tunnel.Enabled))
+	reached := a.reached(ctx, names, tunnel.Enabled)
+	if reached == reachedDirectly && slices.ContainsFunc(names, model.IsPublicName) {
+		// Visitors come straight here. Through Cloudflare nobody but Cloudflare
+		// sees the certificate, and at home the operator's own authority may be
+		// known to every device.
+		certs = slices.DeleteFunc(certs, func(c model.Certificate) bool {
+			return c.Provider == model.CertProviderCustom && coversAll(c.DomainNames, names) && !publiclyTrusted(&c) && !a.throughCloudflare(ctx, names)
+		})
+	}
+	plan := planHTTPS(names, certs, providers, reached)
 	if !mayOrder && plan.Method != model.HTTPSExisting && plan.Method != model.HTTPSNone {
 		plan = &model.HTTPSPlan{Method: model.HTTPSNone, Reason: "needs_permission", Tunnel: plan.Tunnel}
 	}
@@ -135,6 +144,14 @@ func (a *AutoHTTPS) Plan(ctx context.Context, names []string, mayOrder bool) (*m
 		plan.Staging = settings.ACMEStaging
 	}
 	return plan, nil
+}
+
+// throughCloudflare reports whether every public name leads to Cloudflare.
+func (a *AutoHTTPS) throughCloudflare(ctx context.Context, names []string) bool {
+	return !slices.ContainsFunc(names, func(name string) bool {
+		addrs, _ := a.addresses(ctx, name)
+		return model.IsPublicName(name) && !slices.ContainsFunc(addrs, model.IsCloudflare)
+	})
 }
 
 // planHTTPS decides without looking anything up. certs are the usable ones,
@@ -188,8 +205,8 @@ func coversAll(certNames, names []string) bool {
 }
 
 // dnsProviderFor returns the DNS provider to check the names with. known: it
-// has obtained a certificate for the same domain before, so it holds the zone.
-// Otherwise it is the default one, or the only one.
+// has obtained a certificate for the domain of every name before, so it holds
+// these zones. Otherwise it is the default one, or the only one.
 func dnsProviderFor(names []string, certs []model.Certificate, providers []model.DNSProvider) (provider *model.DNSProvider, known bool) {
 	usable := map[string]*model.DNSProvider{}
 	for i := range providers {
@@ -202,14 +219,25 @@ func dnsProviderFor(names []string, certs []model.Certificate, providers []model
 			provider = p
 		}
 	}
-	zone := registeredDomain(names[0])
+	held := map[string]map[string]bool{} // provider -> domains it obtained certificates for
 	for i := range certs {
-		if id := certs[i].DNSProviderID; id != nil && usable[*id] != nil {
-			for _, name := range certs[i].DomainNames {
-				if zone != "" && registeredDomain(name) == zone {
-					return usable[*id], true
-				}
-			}
+		id := certs[i].DNSProviderID
+		if id == nil || usable[*id] == nil {
+			continue
+		}
+		if held[*id] == nil {
+			held[*id] = map[string]bool{}
+		}
+		for _, name := range certs[i].DomainNames {
+			held[*id][registeredDomain(name)] = true
+		}
+	}
+	for i := range certs { // in their order, so the answer is always the same
+		if id := certs[i].DNSProviderID; id != nil && usable[*id] != nil && !slices.ContainsFunc(names, func(name string) bool {
+			zone := registeredDomain(name)
+			return zone == "" || !held[*id][zone]
+		}) {
+			return usable[*id], true
 		}
 	}
 	return provider, false
@@ -288,8 +316,9 @@ func (a *AutoHTTPS) CreateHost(ctx context.Context, req *model.CreateProxyHostRe
 	}
 	// Until the certificate's files are there the renderer serves HTTP.
 	req.CertificateID, req.SSLEnabled, req.SSLHTTP2, req.SSLForceHTTPS = &certID, true, true, false
+	open := true
 	if cert == nil {
-		req.SSLForceHTTPS = a.redirectSafe(ctx, certID, names, req.DDNSEnabled && req.DDNSProxied)
+		req.SSLForceHTTPS, open = a.redirect(ctx, certID, names, req.DDNSEnabled && req.DDNSProxied)
 	}
 	// With managed DNS records the certificate has to wait for them.
 	host, err := a.hosts.create(ctx, req, cert == nil)
@@ -297,7 +326,7 @@ func (a *AutoHTTPS) CreateHost(ctx context.Context, req *model.CreateProxyHostRe
 		a.discard(ctx, cert)
 		return nil, err
 	}
-	a.obtain(ctx, host, cert, true)
+	a.obtain(ctx, host, cert, open)
 	return host, err // nil, or nginx.ErrReloadRejected
 }
 
@@ -369,11 +398,14 @@ func (a *AutoHTTPS) Enable(ctx context.Context, id, dnsProviderID string, mayOrd
 		return host, nil // it has HTTPS
 	}
 
-	if host.SSLEnabled && current != nil && current.Provider == model.CertProviderLetsEncrypt && coversAll(current.DomainNames, names) {
+	// An order with a name the host no longer has is not taken up again: that
+	// name may be the one it fails for.
+	if host.SSLEnabled && current != nil && current.Provider == model.CertProviderLetsEncrypt &&
+		coversAll(current.DomainNames, names) && noneLeftOver(current.DomainNames, names) {
 		if !mayOrder {
 			return nil, &NoHTTPSError{Reason: "needs_permission"}
 		}
-		if current.Status != model.CertStatusError {
+		if current.Status == model.CertStatusPending || current.Status == model.CertStatusRenewing {
 			return host, nil // on its way
 		}
 		if dnsProviderID != "" {
@@ -381,9 +413,13 @@ func (a *AutoHTTPS) Enable(ctx context.Context, id, dnsProviderID string, mayOrd
 				return nil, err
 			}
 		}
-		if current.IssuedAt == nil {
-			a.ordered.Store(current.ID, struct{}{})
+		if current.DNSProviderID == nil && dnsProviderID == "" {
+			if err := checkable(ctx, a.published, current.DomainNames); err != nil {
+				a.certs.NotOrdered(ctx, current.ID, err)
+				return host, nil
+			}
 		}
+		a.ordered.Store(current.ID, struct{}{})
 		return host, a.certs.Renew(ctx, current.ID)
 	}
 
@@ -403,8 +439,10 @@ func (a *AutoHTTPS) Enable(ctx context.Context, id, dnsProviderID string, mayOrd
 	}
 	on := true
 	update := &model.UpdateProxyHostRequest{SSLEnabled: &on, SSLHTTP2: &on, CertificateID: &certID}
+	var open bool
 	if cert == nil {
-		redirect := a.redirectSafe(ctx, certID, names, host.DDNSEnabled && host.DDNSProxied)
+		var redirect bool
+		redirect, open = a.redirect(ctx, certID, names, host.DDNSEnabled && host.DDNSProxied)
 		update.SSLForceHTTPS = &redirect
 	}
 	updated, err := a.hosts.Update(ctx, id, update)
@@ -415,21 +453,36 @@ func (a *AutoHTTPS) Enable(ctx context.Context, id, dnsProviderID string, mayOrd
 	if updated != nil {
 		host = updated
 	}
-	a.obtain(ctx, host, cert, true)
+	if current != nil && current.ID != certID && current.CertificatePEM == "" {
+		// Never issued, and this host was the one it was for. One another host
+		// waits for stays.
+		if err := a.certs.Delete(ctx, current.ID); err != nil && !errors.Is(err, model.ErrCertificateInUse) {
+			log.Printf("[AutoHTTPS] Could not remove the certificate %v no longer waits for: %v", names, err)
+		}
+	}
+	a.obtain(ctx, host, cert, cert != nil || open)
 	return host, err
+}
+
+// noneLeftOver reports whether every name of a certificate is there for one of
+// the names.
+func noneLeftOver(certNames, names []string) bool {
+	return !slices.ContainsFunc(certNames, func(c string) bool {
+		return !slices.ContainsFunc(names, func(name string) bool { return model.CertificateCovers([]string{c}, name) })
+	})
 }
 
 // obtain starts obtaining a host's certificate, once its DNS records are
 // written and its names have appeared in DNS. A nil certificate is there
-// already. decideRedirect: see Arrived.
+// already. decideRedirect leaves the redirect open, see Arrived and SettleOpen.
 func (a *AutoHTTPS) obtain(ctx context.Context, host *model.ProxyHost, cert *model.Certificate, decideRedirect bool) {
-	if cert == nil {
-		return
-	}
 	if decideRedirect {
 		if err := a.hosts.repo.SetRedirectPending(ctx, host.ID); err != nil {
 			log.Printf("[AutoHTTPS] The redirect to HTTPS of %v stays off: %v", []string(host.DomainNames), err)
 		}
+	}
+	if cert == nil {
+		return
 	}
 	id, managed := host.ID, host.DDNSEnabled
 	go func() {
@@ -440,14 +493,26 @@ func (a *AutoHTTPS) obtain(ctx context.Context, host *model.ProxyHost, cert *mod
 		}
 		if cert.Provider == model.CertProviderLetsEncrypt && cert.DNSProviderID == nil {
 			a.awaitDNS(ctx, cert)
+			// Not ctx: it may be over, the wait took all of it.
+			late, done := context.WithTimeout(context.Background(), dnsPause)
+			defer done()
+			if err := checkable(late, a.published, cert.DomainNames); err != nil {
+				a.certs.NotOrdered(late, cert.ID, err)
+				return
+			}
 		}
 		a.ordered.Store(cert.ID, struct{}{})
 		a.certs.Start(cert, 0)
 	}()
 }
 
-// Served is called when nginx has been given a certificate, or refused it: the
-// host's config state says which.
+// Ordered reports whether NPG ordered a certificate for hosts that have had none
+// so far, and Served is called when nginx has it, or refused it.
+func (a *AutoHTTPS) Ordered(certificateID string) bool {
+	_, ok := a.ordered.Load(certificateID)
+	return ok
+}
+
 func (a *AutoHTTPS) Served(certificateID string) { a.ordered.Delete(certificateID) }
 
 const (
@@ -479,45 +544,115 @@ func (a *AutoHTTPS) Arrived(ctx context.Context, certificateID string) {
 		return
 	}
 	for i := range hosts {
+		a.settle(ctx, &hosts[i], certificateID)
+	}
+}
+
+// settle ends the open question of a host's redirect if it can be told by now,
+// and reports whether it switched the redirect on.
+func (a *AutoHTTPS) settle(ctx context.Context, h *model.ProxyHost, certificateID string) bool {
+	on, open := a.redirect(ctx, certificateID, h.DomainNames, h.DDNSEnabled && h.DDNSProxied)
+	if open && time.Since(h.UpdatedAt) < redirectOpenFor {
+		return false
+	}
+	if err := a.hosts.repo.SettleRedirect(ctx, h.ID, on); err != nil {
+		log.Printf("[AutoHTTPS] Could not store the redirect to HTTPS of %v: %v", []string(h.DomainNames), err)
+		return false
+	}
+	return on
+}
+
+// SettleOpen decides about the redirects that were left open because a name was
+// not in DNS when the certificate was there: a site is often added first and
+// its record afterwards. After a week without one the redirect stays off.
+func (a *AutoHTTPS) SettleOpen(ctx context.Context) {
+	hosts, err := a.hosts.repo.RedirectOpen(ctx)
+	if err != nil {
+		log.Printf("[AutoHTTPS] %v", err)
+		return
+	}
+	for i := range hosts {
 		h := &hosts[i]
-		on := a.redirectSafe(ctx, certificateID, h.DomainNames, h.DDNSEnabled && h.DDNSProxied)
-		if err := a.hosts.repo.SettleRedirect(ctx, h.ID, on); err != nil {
-			log.Printf("[AutoHTTPS] Could not store the redirect to HTTPS of %v: %v", []string(h.DomainNames), err)
+		if !a.settle(ctx, h, *h.CertificateID) {
+			continue
+		}
+		log.Printf("[AutoHTTPS] %v are in DNS: visitors are sent from HTTP to HTTPS", []string(h.DomainNames))
+		if err := a.hosts.RegenerateConfigForHost(ctx, h.ID); err != nil {
+			log.Printf("[AutoHTTPS] nginx did not take the redirect of %v: %v", []string(h.DomainNames), err)
 		}
 	}
 }
 
-// redirectSafe reports whether a redirect from HTTP to HTTPS leads somewhere: the
-// certificate is one browsers trust, and nothing known stands in front of NPG
-// that could itself ask over HTTP, for which the redirect would never end.
-func (a *AutoHTTPS) redirectSafe(ctx context.Context, certificateID string, names []string, cloudflareInFront bool) bool {
+// redirect decides whether visitors are sent from HTTP to HTTPS: when the
+// certificate is one browsers trust, and nothing stands in front of NPG that
+// could itself ask over HTTP, for which the redirect would never end. open: a
+// name has no public address yet, so nobody can tell whether Cloudflare will be
+// in front of it.
+func (a *AutoHTTPS) redirect(ctx context.Context, certificateID string, names []string, cloudflareInFront bool) (on, open bool) {
 	certs, err := a.certRepo.Briefs(ctx, []string{certificateID})
 	cert := certs[certificateID]
-	if err != nil || cert == nil || cert.Provider == model.CertProviderSelfSigned || cert.Test || cloudflareInFront {
-		return false
+	if err != nil || cert == nil || !publiclyTrusted(cert) || cloudflareInFront {
+		return false, false
 	}
 	tunnel, err := a.tunnel.GetSingleton(ctx)
 	if err != nil || tunnel.Enabled {
-		return false
+		return false, false
 	}
 	s, err := a.settings.Get(ctx)
 	if err != nil || strings.TrimSpace(s.TrustedProxyCIDRs) != "" || s.TrustedProxyPreset != "" && s.TrustedProxyPreset != model.TrustedProxyPresetNone {
-		return false
+		return false, false
 	}
+	cloudflare, sure := a.inFront(ctx, names)
+	return sure && !cloudflare, !sure && !cloudflare
+}
+
+// inFront reports whether Cloudflare is in front of one of the names, and
+// whether that is sure: every name leads somewhere by now.
+func (a *AutoHTTPS) inFront(ctx context.Context, names []string) (cloudflare, sure bool) {
+	sure = true
 	for _, name := range names {
-		if strings.HasPrefix(name, "*.") {
+		if !model.IsPublicName(name) {
 			continue
 		}
-		addrs, known := a.Published(ctx, name)
-		if !known && model.IsPublicName(name) {
-			// The resolver may answer now: the certificate says the name exists.
-			addrs, _ = net.DefaultResolver.LookupNetIP(ctx, "ip", strings.TrimSuffix(name, ".")+".")
-		}
-		if slices.ContainsFunc(addrs, model.IsCloudflare) {
-			return false
-		}
+		addrs, known := a.addresses(ctx, name)
+		cloudflare = cloudflare || slices.ContainsFunc(addrs, model.IsCloudflare)
+		sure = sure && known
 	}
-	return true
+	return cloudflare, sure
+}
+
+// redirectOpenFor is how long a redirect stays open after the last change of a
+// host.
+const redirectOpenFor = 7 * 24 * time.Hour
+
+// addresses returns where a name leads: what is published for it, or else what
+// the resolver says. sure: that is where visitors from the internet go. The
+// resolver of a home network may know another address than they do. For a
+// wildcard it asks for a name nobody has a record for.
+func (a *AutoHTTPS) addresses(ctx context.Context, name string) (addrs []netip.Addr, sure bool) {
+	if rest, ok := strings.CutPrefix(name, "*."); ok {
+		name = "npg-check." + rest
+	}
+	addrs, known := a.Published(ctx, name)
+	if known {
+		return addrs, len(addrs) > 0
+	}
+	addrs, _ = net.DefaultResolver.LookupNetIP(ctx, "ip", strings.TrimSuffix(name, ".")+".")
+	return addrs, slices.ContainsFunc(addrs, func(ip netip.Addr) bool { return !model.IsHomeAddress(ip) })
+}
+
+// publiclyTrusted reports whether browsers accept a certificate without being
+// told to: not a self-signed one, not one of Let's Encrypt's test service, and
+// of the uploaded ones not those of a private authority, such as Cloudflare's
+// for the way between Cloudflare and a server.
+func publiclyTrusted(cert *model.Certificate) bool {
+	switch cert.Provider {
+	case model.CertProviderSelfSigned:
+		return false
+	case model.CertProviderCustom:
+		return acme.PubliclyTrusted(cert.CertificatePEM, cert.IssuerCertificatePEM)
+	}
+	return !cert.Test
 }
 
 // Describe fills in how the HTTPS of web hosts stands.
@@ -546,13 +681,12 @@ func (a *AutoHTTPS) Describe(ctx context.Context, hosts ...*model.ProxyHost) {
 			cert = certs[*h.CertificateID]
 		}
 		h.HTTPS = model.NewHostHTTPS(cert)
-		if h.HTTPS.State == model.HTTPSActive {
-			if _, ok := a.ordered.Load(cert.ID); !ok {
-				continue
-			}
+		if h.HTTPS.State == model.HTTPSActive && a.Ordered(cert.ID) {
 			h.HTTPS = &model.HostHTTPS{State: model.HTTPSWaiting}
 		}
-		unsettled = append(unsettled, h.ID)
+		if !h.SSLForceHTTPS {
+			unsettled = append(unsettled, h.ID)
+		}
 		if cert != nil && h.HTTPS.State == model.HTTPSWaiting {
 			if _, ok := a.waiting.Load(cert.ID); ok {
 				h.HTTPS.Code = "dns_missing"

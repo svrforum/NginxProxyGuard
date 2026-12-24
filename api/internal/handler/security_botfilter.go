@@ -66,13 +66,17 @@ func (h *SecurityHandler) DeleteBotFilter(c echo.Context) error {
 	// Get host name for audit
 	hostName := h.securityService.GetHostName(c.Request().Context(), proxyHostID)
 
-	if err := h.securityService.DeleteBotFilter(c.Request().Context(), proxyHostID); err != nil {
+	deleted, err := h.securityService.DeleteBotFilter(c.Request().Context(), proxyHostID)
+	if !deleted {
 		return databaseError(c, "delete bot filter", err)
 	}
 
 	// Audit log
 	auditCtx := service.ContextWithAudit(c.Request().Context(), c)
 	h.audit.LogSecurityFeatureUpdate(auditCtx, "bot_filter", hostName, false, nil)
+	if err != nil { // deleted, not applied
+		return internalError(c, "apply the deletion of the bot filter", err)
+	}
 
 	return c.NoContent(http.StatusNoContent)
 }

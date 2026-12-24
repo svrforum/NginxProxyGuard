@@ -769,7 +769,7 @@ func (r *CertificateRepository) Briefs(ctx context.Context, ids []string) (map[s
 func (r *CertificateRepository) briefs(ctx context.Context, where string, args ...any) ([]model.Certificate, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, domain_names, dns_provider_id, status, provider, expires_at, issued_at,
-		       renewal_attempted_at, error_message, created_at, certificate_pem
+		       renewal_attempted_at, error_message, created_at, certificate_pem, COALESCE(issuer_certificate_pem, '')
 		FROM certificates `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list certificates: %w", err)
@@ -780,10 +780,10 @@ func (r *CertificateRepository) briefs(ctx context.Context, where string, args .
 		var c model.Certificate
 		var provider, message, pem sql.NullString
 		var expires, issued, attempted sql.NullTime
-		if err := rows.Scan(&c.ID, &c.DomainNames, &provider, &c.Status, &c.Provider, &expires, &issued, &attempted, &message, &c.CreatedAt, &pem); err != nil {
+		if err := rows.Scan(&c.ID, &c.DomainNames, &provider, &c.Status, &c.Provider, &expires, &issued, &attempted, &message, &c.CreatedAt, &pem, &c.IssuerCertificatePEM); err != nil {
 			return nil, err
 		}
-		c.Test = model.IsTestCertificate(pem.String)
+		c.CertificatePEM, c.Test = pem.String, model.IsTestCertificate(pem.String)
 		c.DNSProviderID, c.ErrorMessage = fromNullString(provider), fromNullString(message)
 		c.ExpiresAt, c.IssuedAt, c.RenewalAttemptedAt = fromNullTime(expires), fromNullTime(issued), fromNullTime(attempted)
 		certs = append(certs, c)
@@ -801,7 +801,7 @@ func (r *CertificateRepository) SetDNSProvider(ctx context.Context, id, provider
 // that an enabled host is waiting for.
 func (r *CertificateRepository) FailedInUse(ctx context.Context) ([]model.Certificate, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, domain_names, status, provider, renewal_attempted_at, created_at
+		SELECT id, domain_names, status, provider, renewal_attempted_at, created_at, dns_provider_id
 		FROM certificates c
 		WHERE status = 'error' AND provider = 'letsencrypt' AND COALESCE(certificate_pem, '') = ''
 		  AND (EXISTS (SELECT 1 FROM proxy_hosts p WHERE p.certificate_id = c.id AND p.enabled AND p.ssl_enabled)
@@ -815,10 +815,11 @@ func (r *CertificateRepository) FailedInUse(ctx context.Context) ([]model.Certif
 	for rows.Next() {
 		var c model.Certificate
 		var attempted sql.NullTime
-		if err := rows.Scan(&c.ID, &c.DomainNames, &c.Status, &c.Provider, &attempted, &c.CreatedAt); err != nil {
+		var provider sql.NullString
+		if err := rows.Scan(&c.ID, &c.DomainNames, &c.Status, &c.Provider, &attempted, &c.CreatedAt, &provider); err != nil {
 			return nil, err
 		}
-		c.RenewalAttemptedAt = fromNullTime(attempted)
+		c.RenewalAttemptedAt, c.DNSProviderID = fromNullTime(attempted), fromNullString(provider)
 		certs = append(certs, c)
 	}
 	return certs, rows.Err()

@@ -3,8 +3,10 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"slices"
 	"strings"
 
 	"nginx-proxy-guard/internal/metrics"
@@ -63,7 +65,8 @@ func (s *ProxyHostService) SetRedirectHostRepo(repo redirectHostsByCertificate) 
 // hosts matter even when no proxy host uses the cert: their configs embed the
 // cert file paths, and without a reload nginx keeps serving the old
 // certificate from memory until an unrelated reload happens.
-func (s *ProxyHostService) RegenerateConfigsForCertificate(ctx context.Context, certificateID string) error {
+// first: the hosts have been without this certificate until now.
+func (s *ProxyHostService) RegenerateConfigsForCertificate(ctx context.Context, certificateID string, first bool) error {
 	hosts, err := s.repo.GetByCertificateID(ctx, certificateID)
 	if err != nil {
 		return fmt.Errorf("failed to get proxy hosts for certificate %s: %w", certificateID, err)
@@ -104,19 +107,44 @@ func (s *ProxyHostService) RegenerateConfigsForCertificate(ctx context.Context, 
 		renders = append(renders, render)
 	}
 
-	// Single lock acquisition: write all + test + reload, rollback on failure
-	err = s.nginx.RegenerateConfigsAtomicWithRedirects(ctx, renders, redirectHosts, true)
-	// Nobody waits for this: a host that did not get its certificate says so.
-	for i := range hosts {
-		switch {
-		case !hosts[i].Enabled:
-		case err != nil:
-			_ = s.repo.UpdateConfigStatus(ctx, hosts[i].ID, "error", err.Error())
-		case hosts[i].ConfigStatus != "ok":
-			_ = s.repo.UpdateConfigStatus(ctx, hosts[i].ID, "ok", "")
+	// Single lock acquisition: write all + test + reload, rollback on failure.
+	// Once more without a host whose own settings nginx refuses: the others get
+	// their certificate, and only it says what is wrong.
+	var refused error
+	note := context.WithoutCancel(ctx) // what came of it is stored in any case
+	for {
+		err = s.nginx.RegenerateConfigsAtomicWithRedirects(ctx, renders, redirectHosts, true)
+		if err == nil || errors.Is(err, nginx.ErrReloadRejected) {
+			break
+		}
+		bad := findHostByConfigError(hosts, err.Error())
+		at := slices.IndexFunc(renders, func(r nginx.HostConfigRender) bool { return bad != nil && r.Data.Host.ID == bad.ID })
+		if at < 0 {
+			break
+		}
+		log.Printf("[Certificate] nginx refuses the settings of %s, trying the other hosts of certificate %s: %v", bad.DomainNames[0], certificateID, err)
+		_ = s.repo.UpdateConfigStatus(note, bad.ID, "error", err.Error())
+		refused = err
+		if renders = slices.Delete(renders, at, at+1); len(renders) == 0 && len(redirectHosts) == 0 {
+			return refused
 		}
 	}
-	return err
+	if err != nil {
+		// Nobody waits for this: a host that has had no certificate so far says
+		// that it still has none. The others go on with the one they had.
+		if first {
+			for _, r := range renders {
+				_ = s.repo.UpdateConfigStatus(note, r.Data.Host.ID, "error", err.Error())
+			}
+		}
+		return err
+	}
+	for _, r := range renders {
+		if r.Data.Host.ConfigStatus != "ok" {
+			_ = s.repo.UpdateConfigStatus(note, r.Data.Host.ID, "ok", "")
+		}
+	}
+	return refused
 }
 
 // RegenerateConfigsForAccessList regenerates nginx configs for all proxy hosts
@@ -223,10 +251,11 @@ func (s *ProxyHostService) RegenerateConfigsForHostIDs(ctx context.Context, host
 	return s.nginx.RegenerateConfigsAtomic(ctx, renders, true)
 }
 
-// RegenerateConfigsForWAF renders every enabled host that runs the WAF, with its
-// own settings or those of the global default, and reloads once: a rule was
-// switched off or on for all of them.
-func (s *ProxyHostService) RegenerateConfigsForWAF(ctx context.Context) error {
+// RegenerateConfigsForWAF writes the ModSecurity file of every enabled host that
+// runs the WAF, with its own settings or those of the global default, and
+// reloads once: a rule was switched off or on, for all of them or for the hosts
+// given.
+func (s *ProxyHostService) RegenerateConfigsForWAF(ctx context.Context, hostIDs ...string) error {
 	hosts, err := s.repo.GetAllEnabled(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to get proxy hosts: %w", err)
@@ -236,11 +265,15 @@ func (s *ProxyHostService) RegenerateConfigsForWAF(ctx context.Context) error {
 		if hosts[i].IsStream() || !hosts[i].WAFEnabled && !hosts[i].WAFUseGlobal {
 			continue
 		}
+		if len(hostIDs) > 0 && !slices.Contains(hostIDs, hosts[i].ID) {
+			continue
+		}
 		render, err := s.buildHostRender(ctx, &hosts[i])
 		if err != nil {
 			return err
 		}
 		if render.Data.Host.WAFEnabled {
+			render.WAFOnly = true
 			renders = append(renders, render)
 		}
 	}

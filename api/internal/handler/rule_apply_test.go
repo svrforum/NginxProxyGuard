@@ -25,7 +25,9 @@ func (f *fakeRegenerator) note(what string) error { f.calls = append(f.calls, wh
 func (f *fakeRegenerator) RegenerateConfigForHost(_ context.Context, id string) error {
 	return f.note("host " + id)
 }
-func (f *fakeRegenerator) RegenerateConfigsForWAF(context.Context) error { return f.note("waf") }
+func (f *fakeRegenerator) RegenerateConfigsForWAF(_ context.Context, ids ...string) error {
+	return f.note(strings.TrimSpace("waf " + strings.Join(ids, " ")))
+}
 func (f *fakeRegenerator) RegenerateConfigsForExploitRules(context.Context) error {
 	return f.note("exploit")
 }

@@ -31,6 +31,7 @@ type RenewalScheduler struct {
 	daysBuffer  int // Used when the settings cannot be read
 	stopChan    chan struct{}
 	running     bool
+	alsoOnRetry func(context.Context)
 }
 
 // NewRenewalScheduler creates a new renewal scheduler
@@ -57,6 +58,10 @@ func NewRenewalScheduler(
 		stopChan:    make(chan struct{}),
 	}
 }
+
+// AlsoOnRetry has f called every five minutes, after the certificates that
+// could not be issued yet. Call it before Start.
+func (s *RenewalScheduler) AlsoOnRetry(f func(context.Context)) { s.alsoOnRetry = f }
 
 // Start begins the renewal scheduler
 func (s *RenewalScheduler) Start() {
@@ -96,6 +101,9 @@ func (s *RenewalScheduler) run() {
 			s.checkAndRenew()
 		case <-retry.C:
 			s.certService.RetryFailed(context.Background())
+			if s.alsoOnRetry != nil {
+				s.alsoOnRetry(context.Background())
+			}
 		case <-s.stopChan:
 			return
 		}

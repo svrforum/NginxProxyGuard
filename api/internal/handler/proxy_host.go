@@ -138,7 +138,7 @@ func (h *ProxyHostHandler) Create(c echo.Context) error {
 			host = saved
 		}
 	}
-	h.autoHTTPS.Describe(c.Request().Context(), host)
+	h.describe(c, host)
 
 	return c.JSON(http.StatusCreated, host)
 }
@@ -166,7 +166,7 @@ func (h *ProxyHostHandler) GetByID(c echo.Context) error {
 	if host == nil {
 		return notFoundError(c, "Proxy host")
 	}
-	h.autoHTTPS.Describe(c.Request().Context(), host)
+	h.describe(c, host)
 
 	return c.JSON(http.StatusOK, host)
 }
@@ -250,7 +250,7 @@ func (h *ProxyHostHandler) List(c echo.Context) error {
 	for i := range response.Data {
 		hosts[i] = &response.Data[i]
 	}
-	h.autoHTTPS.Describe(c.Request().Context(), hosts...)
+	h.describe(c, hosts...)
 
 	return c.JSON(http.StatusOK, response)
 }
@@ -515,7 +515,7 @@ func (h *ProxyHostHandler) Clone(c echo.Context) error {
 	}
 
 	h.auditClone(c, sourceHost, host, &req)
-	h.autoHTTPS.Describe(c.Request().Context(), host)
+	h.describe(c, host)
 
 	return c.JSON(http.StatusCreated, host)
 }

@@ -23,6 +23,9 @@ type HostConfigRender struct {
 	// Remove removes this host's config files instead of generating them
 	// (disabled hosts).
 	Remove bool
+	// WAFOnly writes only the host's ModSecurity file: a rule was switched, and
+	// a host whose other settings nginx refuses must not keep it from the rest.
+	WAFOnly bool
 	// RemoveOldFilename optionally removes a stale config file whose name
 	// changed (domain rename) before nginx -t runs, preventing duplicate
 	// limit_req_zone errors.
@@ -191,8 +194,10 @@ func (m *Manager) regenerateAtomic(ctx context.Context, build func(context.Conte
 				continue
 			}
 
-			if err := m.GenerateConfigFull(ctx, r.Data); err != nil {
-				return rollback(fmt.Errorf("failed to generate config for host %s: %w", host.ID, err))
+			if !r.WAFOnly {
+				if err := m.GenerateConfigFull(ctx, r.Data); err != nil {
+					return rollback(fmt.Errorf("failed to generate config for host %s: %w", host.ID, err))
+				}
 			}
 
 			if host.WAFEnabled && !host.IsStream() {
