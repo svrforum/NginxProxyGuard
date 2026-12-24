@@ -18,8 +18,10 @@ func InitDB(cfg *config.Config) (*database.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	db.SetPool(cfg.DBMaxOpenConns, cfg.DBMaxIdleConns)
-	log.Printf("Connected to database (pool: max_open=%d max_idle=%d)", cfg.DBMaxOpenConns, cfg.DBMaxIdleConns)
+	maxOpen := db.FitPool(cfg.DBMaxOpenConns)
+	maxIdle := min(cfg.DBMaxIdleConns, maxOpen)
+	db.SetPool(maxOpen, maxIdle)
+	log.Printf("Connected to database (pool: max_open=%d max_idle=%d)", maxOpen, maxIdle)
 
 	if err := db.RunMigrations(); err != nil {
 		db.Close()

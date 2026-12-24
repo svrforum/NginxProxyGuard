@@ -110,6 +110,25 @@ func (db *DB) SetPool(maxOpen, maxIdle int) {
 	db.SetMaxIdleConns(maxIdle)
 }
 
+// connectionsLeftFree are not taken by the pool: psql, a dump, a monitor.
+const connectionsLeftFree = 4
+
+// FitPool returns the pool size to use of the one asked for: no more than the
+// database takes. On a small server TimescaleDB tunes itself to 25 connections
+// at its first start, and a pool of 80 then failed with "too many clients
+// already" as soon as several things were applied at once.
+func (db *DB) FitPool(maxOpen int) int {
+	var takes int
+	if err := db.QueryRow(`SELECT current_setting('max_connections')::int - current_setting('superuser_reserved_connections')::int`).Scan(&takes); err != nil {
+		return maxOpen
+	}
+	if fits := max(takes-connectionsLeftFree, 5); fits < maxOpen {
+		log.Printf("[DB] The database takes %d connections, so the pool uses %d instead of %d (max_connections in PostgreSQL)", takes, fits, maxOpen)
+		return fits
+	}
+	return maxOpen
+}
+
 // BackgroundContext returns a context that is cancelled when the DB is
 // closed. Long-running background migration goroutines should derive their
 // timeout from this context so SIGTERM stops them cleanly.
