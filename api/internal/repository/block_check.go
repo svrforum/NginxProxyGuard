@@ -28,10 +28,14 @@ const blockKind = `CASE
 	WHEN log_type = 'access' AND status_code = 403 AND COALESCE(upstream_addr, '') = '' THEN 'unrecorded'
 END`
 
-// The window is closed on created_at as well, the column the chunks are cut
-// by; an address cannot use an index in compressed ones. (#242)
-const blockWindow = `timestamp > now() - make_interval(hours => $2)
-	AND created_at > now() - make_interval(hours => $2 + 1)`
+// blockWindow closes the window on created_at as well, the column the chunks
+// are cut by; an address cannot use an index in compressed ones (#242). The
+// hours are written into the query: TimescaleDB leaves chunks out while
+// planning only for a constant interval, not for a parameter, and planning the
+// hundreds of a long retention took far longer than the query.
+func blockWindow(hours int) string {
+	return fmt.Sprintf("timestamp > now() - interval '%d hours' AND created_at > now() - interval '%d hours'", hours, hours+1)
+}
 
 // Recent returns what blocked the address at the host within the window, the most frequent first.
 func (r *BlockCheckRepository) Recent(ctx context.Context, host, ip string, hours int) ([]model.BlockRecord, error) {
@@ -39,7 +43,7 @@ func (r *BlockCheckRepository) Recent(ctx context.Context, host, ip string, hour
 		WITH scoped AS MATERIALIZED (
 			SELECT `+blockKind+` AS kind, rule_id, rule_message, timestamp, request_uri
 			FROM logs_partitioned
-			WHERE client_ip = $3::inet AND host = $1 AND `+blockWindow+`
+			WHERE client_ip = $2::inet AND host = $1 AND `+blockWindow(hours)+`
 		)
 		SELECT kind, COALESCE(rule_id, 0), COALESCE(max(rule_message), ''), count(*), max(timestamp),
 		       COALESCE((array_agg(request_uri ORDER BY timestamp DESC))[1], '')
@@ -47,7 +51,7 @@ func (r *BlockCheckRepository) Recent(ctx context.Context, host, ip string, hour
 		WHERE kind IS NOT NULL
 		GROUP BY kind, rule_id
 		ORDER BY count(*) DESC, max(timestamp) DESC
-		LIMIT 20`, host, hours, ip)
+		LIMIT 20`, host, ip)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read recent blocks: %w", err)
 	}
@@ -72,10 +76,10 @@ func (r *BlockCheckRepository) Clients(ctx context.Context, host string, hours i
 		       GREATEST(count(*) FILTER (WHERE log_type = 'modsec'), count(*) FILTER (WHERE log_type <> 'modsec')),
 		       max(timestamp)
 		FROM logs_partitioned
-		WHERE host = $1 AND client_ip IS NOT NULL AND `+blockWindow+` AND `+blockKind+` IS NOT NULL
+		WHERE host = $1 AND client_ip IS NOT NULL AND `+blockWindow(hours)+` AND `+blockKind+` IS NOT NULL
 		GROUP BY client_ip
 		ORDER BY max(timestamp) DESC
-		LIMIT 20`, host, hours)
+		LIMIT 20`, host)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read blocked addresses: %w", err)
 	}
