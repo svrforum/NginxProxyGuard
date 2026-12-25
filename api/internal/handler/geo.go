@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
+	"sync"
 
 	"github.com/labstack/echo/v4"
 
@@ -23,6 +24,9 @@ type GeoHandler struct {
 	// dnsStatus is the same service as the GETs read it: the state of the
 	// priority allow domains. Without it they show none.
 	dnsStatus dnsStatusReader
+	// priorityMu makes single changes of a host's allowed addresses follow
+	// one another.
+	priorityMu sync.Mutex
 }
 
 func NewGeoHandler(

@@ -189,7 +189,8 @@ func parseRulesFromFile(filePath string, ruleIDRegex, msgRegex *regexp.Regexp, o
 			categoryName = catInfo.Name
 		}
 
-		if description == "" {
+		control := description == ""
+		if control {
 			description = generateDefaultDescription(ruleID, line, categoryName)
 		}
 
@@ -202,6 +203,7 @@ func parseRulesFromFile(filePath string, ruleIDRegex, msgRegex *regexp.Regexp, o
 			Description:      description,
 			Enabled:          !isDisabled,
 			GloballyDisabled: opts.GlobalExcludedRules[ruleID],
+			Control:          control,
 		}
 
 		// Add host-specific exclusion details

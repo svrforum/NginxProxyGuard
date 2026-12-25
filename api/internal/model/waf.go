@@ -137,6 +137,9 @@ type WAFRule struct {
 	// narrow ones. A rule can be exempted on several paths at once, and
 	// reporting only one of them hid the rest from the operator. (#286)
 	Exclusions []WAFRuleExclusion `json:"exclusions,omitempty"`
+	// Control marks a rule without a message of its own: it steers the rule
+	// set, sets a value or skips a part, and never finds anything.
+	Control bool `json:"control,omitempty"`
 }
 
 // WAFRuleCategory represents a group of related WAF rules

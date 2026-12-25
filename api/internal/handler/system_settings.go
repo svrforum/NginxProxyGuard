@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -25,6 +26,8 @@ const (
 type SystemSettingsHandler struct {
 	// What a save starts in the background.
 	trustedApply, hostListsApply latestOnly
+	// trustedMu makes changes of the trusted addresses follow one another.
+	trustedMu sync.Mutex
 
 	repo                 *repository.SystemSettingsRepository
 	globalSettingsRepo   *repository.GlobalSettingsRepository
@@ -146,6 +149,15 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return badRequestError(c, err.Error())
 	}
+	if req.GlobalTrustedIPs != nil || req.GlobalTrustedHostnames != nil {
+		h.trustedMu.Lock()
+		defer h.trustedMu.Unlock()
+	}
+	return h.save(c, &req)
+}
+
+// save checks, stores and applies req, and answers with the stored settings.
+func (h *SystemSettingsHandler) save(c echo.Context, req *model.UpdateSystemSettingsRequest) error {
 	if req.InstanceName != nil {
 		name, err := model.NormalizeInstanceName(*req.InstanceName)
 		if err != nil {
@@ -197,7 +209,7 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 	// 9999 files on long-running installs) must never block another save.
 	archiveSwitched := false
 	if rawLogFields {
-		if err := model.ValidateRawLogSettings(&req, cur); err != nil {
+		if err := model.ValidateRawLogSettings(req, cur); err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"error": trimInvalidInputPrefix(err)})
 		}
 		// Switching the archive on needs a directory this install has
@@ -243,14 +255,14 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 
 	// The global trusted list (#320): the IP lines a save changes, the
 	// domain names and their limits.
-	trustedNames, err := h.checkTrustedLists(c.Request().Context(), &req, cur)
+	trustedNames, err := h.checkTrustedLists(c.Request().Context(), req, cur)
 	if err != nil {
 		return trustedListsRefused(c, err)
 	}
 
 	// Domain entry tunables (#320): merged over the stored object and saved
 	// whole; a refused key is named.
-	dnsSave, err := prepareDNSEntrySettings(&req, cur)
+	dnsSave, err := prepareDNSEntrySettings(req, cur)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": trimInvalidInputPrefix(err)})
 	}
@@ -265,7 +277,7 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 		}
 	}
 	req.DirectIPAccessAction = nil
-	settings, err := h.repo.Update(c.Request().Context(), &req)
+	settings, err := h.repo.Update(c.Request().Context(), req)
 	req.DirectIPAccessAction = directIPAction
 	if err != nil {
 		return directInternalError(c, err)
@@ -347,7 +359,7 @@ func (h *SystemSettingsHandler) UpdateSystemSettings(c echo.Context) error {
 
 	// Audit log
 	auditCtx := service.ContextWithAudit(c.Request().Context(), c)
-	h.audit.LogSettingsUpdate(auditCtx, "시스템 설정", systemSettingsAuditDetails(&req, cur))
+	h.audit.LogSettingsUpdate(auditCtx, "시스템 설정", systemSettingsAuditDetails(req, cur))
 
 	return c.JSON(http.StatusOK, settings.ToResponse())
 }

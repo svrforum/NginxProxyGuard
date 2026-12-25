@@ -37,6 +37,7 @@ type Services struct {
 	Settings           *service.SettingsService
 	GeoIP              *service.GeoIPService
 	BlockCheck         *service.BlockCheckService
+	WAFObservation     *service.WAFObservationService
 	HostMonitor        *service.HostMonitor // nil when switched off
 	AutoHTTPS          *service.AutoHTTPS
 	CloudProvider      *service.CloudProviderService
@@ -161,6 +162,7 @@ func InitServices(
 
 	svcs.GeoIP = service.NewGeoIPServiceWithCache(redisCache)
 	svcs.BlockCheck = service.NewBlockCheckService(repos.BlockCheck, repos.ProxyHost, repos.FilterSubscription, repos.WAF, svcs.ProxyHost, svcs.GeoIP)
+	svcs.WAFObservation = service.NewWAFObservationService(repos.BlockCheck, repos.ProxyHost, repos.WAF, repos.Log, repos.RateLimit, repos.SystemSettings, svcs.ProxyHost)
 
 	svcs.CloudProvider = service.NewCloudProviderService(repos.CloudProvider)
 

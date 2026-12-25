@@ -2,6 +2,10 @@ package model
 
 import "time"
 
+// SeededGlobalWAFID is the default for all hosts as 001_init.sql writes it into
+// a new install.
+const SeededGlobalWAFID = "6e706700-0000-4000-8000-000000000001"
+
 // GlobalWAF is the singleton global WAF default (#198 slice 6). Hosts with
 // waf_use_global=true inherit its enabled/mode/paranoia/threshold instead of
 // their own proxy_hosts WAF columns. WAF/ModSecurity changes only take effect

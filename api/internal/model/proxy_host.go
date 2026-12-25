@@ -335,6 +335,9 @@ type ProxyHost struct {
 	// the host list fills it in for its WAF badge, which read the own columns
 	// and so showed an inheriting host's stale ones (#369).
 	WAFEffective *HostWAFState `json:"waf_effective,omitempty"`
+	// Protection names how the host is checked for attacks (ProtectionOf). Read
+	// only: a value sent with a request is ignored.
+	Protection *HostProtection `json:"protection,omitempty"`
 	// MaintenanceEnabled is whether the host serves its maintenance page
 	// (#419). Not a column: the list fills it in.
 	MaintenanceEnabled bool `json:"maintenance_enabled,omitempty"`

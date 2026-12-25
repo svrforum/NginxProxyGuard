@@ -48,6 +48,10 @@ func (r *ProxyHostRepository) List(ctx context.Context, page, perPage int, searc
 		conds = append(conds, fmt.Sprintf("enabled = $%d", len(args)+1))
 		args = append(args, *filter.Enabled)
 	}
+	if filter.IDs != nil {
+		conds = append(conds, fmt.Sprintf("id = ANY($%d::uuid[])", len(args)+1))
+		args = append(args, pq.Array(filter.IDs))
+	}
 	var whereClause string
 	if len(conds) > 0 {
 		whereClause = " WHERE " + strings.Join(conds, " AND ")

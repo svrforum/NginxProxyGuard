@@ -320,6 +320,11 @@ func (r *BackupRepository) ImportAllData(ctx context.Context, data *model.Export
 		if err := r.importGlobalWAF(ctx, tx, data.GlobalWAF); err != nil {
 			return nil, fmt.Errorf("failed to import global WAF: %w", err)
 		}
+	} else if _, err := tx.ExecContext(ctx, `DELETE FROM global_waf WHERE id = $1 AND updated_at = created_at`, model.SeededGlobalWAFID); err != nil {
+		// The backup is from an install that had no default. The one a new
+		// install begins with would start checking the restored hosts, so it
+		// goes, unless somebody has set it by hand.
+		return nil, fmt.Errorf("failed to clear the global WAF default: %w", err)
 	}
 
 	// Import Cloudflare Tunnel (Phase 1 token mode singleton)

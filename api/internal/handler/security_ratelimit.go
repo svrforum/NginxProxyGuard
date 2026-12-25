@@ -511,6 +511,9 @@ func (h *SecurityHandler) UpdateGlobalWAF(c echo.Context) error {
 		if reloadRefused(err) {
 			h.audit.LogGlobalWAFUpdate(service.ContextWithAudit(c.Request().Context(), c))
 		}
+		if refused, ok := protectionRefused(err); ok {
+			return c.JSON(http.StatusUnprocessableEntity, refused)
+		}
 		return internalError(c, "update global WAF", err)
 	}
 

@@ -4,6 +4,7 @@ import (
 	"nginx-proxy-guard/internal/database"
 	"nginx-proxy-guard/internal/handler"
 	"nginx-proxy-guard/internal/nginx"
+	"nginx-proxy-guard/internal/service"
 	"nginx-proxy-guard/pkg/cache"
 )
 
@@ -40,6 +41,8 @@ type Handlers struct {
 	CloudProvider      *handler.CloudProviderHandler
 	FilterSubscription *handler.FilterSubscriptionHandler
 	BlockCheck         *handler.BlockCheckHandler
+	WAFObservation     *handler.WAFObservationHandler
+	Exceptions         *handler.ExceptionHandler
 	HostMonitor        *handler.HostMonitorHandler
 	Swagger            *handler.SwaggerHandler
 	Metrics            *handler.MetricsHandler
@@ -85,6 +88,8 @@ func InitHandlers(
 	h.Security = handler.NewSecurityHandler(svcs.Security, svcs.Audit)
 	h.Security.SetDNSEntries(svcs.DNSEntries)
 	h.BlockCheck = handler.NewBlockCheckHandler(svcs.BlockCheck)
+	h.WAFObservation = handler.NewWAFObservationHandler(svcs.WAFObservation)
+	h.Exceptions = handler.NewExceptionHandler(service.NewExceptionService(repos.Exceptions, repos.SystemSettings, svcs.ProxyHost))
 	h.HostMonitor = handler.NewHostMonitorHandler(repos.HostMonitor, svcs.HostMonitor, svcs.ProxyHost, svcs.Audit)
 	h.Settings = handler.NewSettingsHandler(svcs.Settings, svcs.Audit, svcs.CloudflareTunnel)
 	h.Traffic = handler.NewTrafficHandler(repos.Dashboard)

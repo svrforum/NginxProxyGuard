@@ -325,6 +325,12 @@ paths:
           schema:
             type: boolean
           description: Only enabled (`true`) or only disabled (`false`) hosts.
+        - name: protection
+          in: query
+          schema:
+            type: string
+            enum: ['off', minimal, normal, strong, custom, log_only, blocking]
+          description: Only hosts with this level of protection, or whose WAF only logs or blocks.
       responses:
         '200':
           description: List of proxy hosts
@@ -418,6 +424,69 @@ paths:
                 $ref: '#/components/schemas/ProxyHostPrecheck'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /proxy-hosts/protection:
+    get:
+      tags: [Proxy Hosts]
+      summary: What every host is protected with
+      description: |
+        One row per host, with the state of each kind of protection as nginx runs
+        it, and which of the defaults for all hosts are on. Requires `proxy:read`.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProtectionOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Proxy Hosts]
+      summary: Change the protection of one or many hosts
+      description: |
+        Changes all hosts named, or none of them, with one reload of nginx. A
+        level is a name for `block_exploits`, `waf_use_global`, `waf_enabled`,
+        `waf_mode`, `waf_paranoia_level` and `waf_anomaly_threshold` of a host:
+        setting these with `PUT /proxy-hosts/{id}` does the same for one host.
+
+        With `dry_run` nothing is changed and the answer tells what would be. To
+        undo a change, send the `stored` values of its answer back as `values`.
+        Requires `proxy:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeProtectionRequest'
+      responses:
+        '200':
+          description: What was changed, or would be
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeProtectionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The change is stored, but the running nginx refused to load it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: |
+            nginx refused the configuration (`code` nginx_refused). No host was
+            changed; `host` names the one nginx complains about, if it names one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /proxy-hosts/groups:
     get:
       tags: [Proxy Hosts]
@@ -843,6 +912,92 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /proxy-hosts/{id}/priority-addresses:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [GeoIP]
+      summary: Let an address in on one host
+      description: |
+        The address skips the country, cloud and bot rules of this host and, unless it is a domain name, its WAF. An IP address, a range (CIDR) or a domain name. Only this entry
+        changes, so two people can edit the list at the same time. Requires
+        `proxy:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowedAddress'
+      responses:
+        '204':
+          description: Done, or it was so already.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: nginx refused the configuration (`code` nginx_refused); the list is as it was.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Stored, but the running nginx refused to load it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: '`address_invalid`: neither an address nor a domain name.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [GeoIP]
+      summary: No longer let an address in on one host
+      description: |
+        Takes the address off the list of this host. An IP address, a range (CIDR) or a domain name. Only this entry
+        changes, so two people can edit the list at the same time. Requires
+        `proxy:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowedAddress'
+      responses:
+        '204':
+          description: Done, or it was so already.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: nginx refused the configuration (`code` nginx_refused); the list is as it was.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Stored, but the running nginx refused to load it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: '`address_invalid`: neither an address nor a domain name.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /proxy-hosts/{id}/geo:
     get:
       tags: [GeoIP]
@@ -1408,6 +1563,13 @@ paths:
                       last_hour: { type: integer }
                       usual: { type: integer }
                   backup_failed: { type: string, format: date-time }
+                  recorded:
+                    type: object
+                    description: Hosts whose WAF has only logged for a week by now. Needs `waf:read` and `proxy:read`.
+                    properties:
+                      count: { type: integer }
+                      proxy_host_id: { type: string, format: uuid }
+                      domain: { type: string }
                   monitoring: { type: boolean }
   /proxy-hosts/{proxyHostId}/monitor:
     parameters:
@@ -3339,6 +3501,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DNSConfirmConflict'
+  /system-settings/trusted-addresses:
+    post:
+      tags: [Settings]
+      summary: Let an address in on every host
+      description: |
+        The address skips bans, blocklists, country, cloud and bot rules, rate limits, access lists and the maintenance page of every host. An IP address, a range (CIDR) or a domain name. Only this entry
+        changes, so two people can edit the list at the same time. Requires
+        `settings:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowedAddress'
+      responses:
+        '200':
+          description: Done; the settings as PUT answers them. nginx takes the change in the background.
+        '204':
+          description: Done, or it was so already.
+        '400':
+          description: '`address_invalid`: neither an address nor a domain name.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Settings]
+      summary: No longer let an address in on every host
+      description: |
+        Takes the address off the list of trusted addresses. An IP address, a range (CIDR) or a domain name. Only this entry
+        changes, so two people can edit the list at the same time. Requires
+        `settings:write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowedAddress'
+      responses:
+        '200':
+          description: Done; the settings as PUT answers them. nginx takes the change in the background.
+        '204':
+          description: Done, or it was so already.
+        '400':
+          description: '`address_invalid`: neither an address nor a domain name.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /system-settings/trusted-dns-confirm:
     post:
       tags: [Settings]
@@ -4550,10 +4769,10 @@ paths:
         when empty, and `paranoia_level` / `anomaly_threshold` are ignored when
         `<= 0`.
 
-        On success all proxy host configs are regenerated before the response is
-        sent; a regeneration failure returns 500 with the new values already
-        persisted. The reload that follows applies it to the running WAF; no
-        proxy restart is needed.
+        The hosts that use the default are regenerated and nginx is reloaded
+        before the response is sent; no proxy restart is needed. When nginx
+        refuses the configuration, the default is put back as it was and the
+        answer is 422 (`code` nginx_refused).
       security:
         - BearerAuth: []
       requestBody:
@@ -4569,6 +4788,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GlobalWAF'
+        '422':
+          description: nginx refused the configuration (`code` nginx_refused); the default is as it was.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -11247,6 +11472,117 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /exceptions:
+    get:
+      tags: [WAF]
+      summary: Everything that is let past a protection
+      description: |
+        One reading of every list of exceptions: addresses that are let in on all
+        hosts or on one, entries of access lists, rate limits and blocked paths,
+        and rules, bots, paths and blocklist entries that are left out. `unused`
+        says why a row changes nothing at the moment. Rows whose own page the
+        caller may not read are only counted in `hidden`. Requires `waf:read`.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /waf/observations:
+    get:
+      tags: [WAF]
+      summary: What the WAF of each host met in seven days
+      description: |
+        By proxy host id. `would_block` counts the requests that a host whose WAF
+        only logs would have blocked. Kept for five minutes. Requires `waf:read`.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hosts:
+                    type: object
+                    additionalProperties:
+                      $ref: '#/components/schemas/WAFObservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /waf/hosts/{id}/observation:
+    get:
+      tags: [WAF]
+      summary: What one host would have blocked, sorted
+      description: |
+        The requests of the last seven days that would have been blocked, in groups
+        that look alike, and what else would start with blocking. The verdicts are
+        for sorting; nothing is allowed because of one. Requires `waf:read`. The
+        groups and `one_address` are left out without `logs:read`.
+      parameters:
+        - $ref: '#/components/parameters/ProxyHostId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WAFHostObservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /waf/hosts/{id}/exclusions:
+    post:
+      tags: [WAF]
+      summary: One exception for several rules
+      description: |
+        Switches the rules off for one address, one argument or the whole host, with
+        one reload of nginx. Rules that have this exception are left alone. Requires
+        `waf:write`.
+      parameters:
+        - $ref: '#/components/parameters/ProxyHostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rule_ids]
+              properties:
+                rule_ids: { type: array, minItems: 1, maxItems: 50, items: { type: integer } }
+                scope_type: { type: string, enum: [host, uri, param], default: host }
+                scope_value: { type: string }
+                reason: { type: string }
+      responses:
+        '201':
+          description: The rules that got the exception
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  added: { type: array, items: { type: integer } }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          description: nginx refused the configuration (`code` nginx_refused); no exception was stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /waf/hosts/{id}/history:
     get:
       tags: [WAF]
@@ -12902,6 +13238,13 @@ components:
             row is never mutated, so this endpoint keeps returning the host's own
             stored WAF columns, not the effective ones. If no global WAF row
             exists, the host's own columns are used.
+        protection:
+          allOf:
+            - $ref: '#/components/schemas/HostProtection'
+          readOnly: true
+          description: |
+            How the host is checked for attacks, as nginx runs it. Left out for
+            TCP/UDP hosts. Ignored when it is sent.
         waf_effective:
           type: object
           readOnly: true
@@ -19237,6 +19580,208 @@ components:
         next_retry: { type: string, format: date-time, description: When it is tried again by itself. }
       description: |
         `expires_at`, `self_signed`, `test`, `message` and `next_retry` are left out without `certificate:read`.
+    AllowedAddress:
+      type: object
+      required: [address]
+      properties:
+        address: { type: string, example: 192.0.2.24 }
+    ExceptionList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Exception'
+        trusted_skip_waf: { type: boolean, description: Addresses let in on every host are not checked by the WAF either. }
+        hidden: { type: object, additionalProperties: { type: integer }, description: Rows held back, by the permission they need. }
+    Exception:
+      type: object
+      description: Without `host_id` it applies to all hosts, or to the `hosts` that use what it belongs to.
+      properties:
+        kind:
+          type: string
+          enum: [trusted, priority, country, access_list, rate_limit, paths, waf_rule, exploit_rule, exploit_paths, bot, sign_in, blocklist]
+        value: { type: string }
+        is_name: { type: boolean, description: A domain name, let in at whatever address it has. }
+        host_id: { type: string, format: uuid }
+        host: { type: string }
+        hosts: { type: integer }
+        ref_id: { type: string, description: 'The access list, blocklist or exploit rule it belongs to.' }
+        ref_name: { type: string }
+        rule_id: { type: string }
+        scope_type: { type: string, enum: [host, uri, param] }
+        scope_value: { type: string }
+        reason: { type: string }
+        by: { type: string }
+        at: { type: string, format: date-time }
+        unused: { type: string, enum: [host_off, feature_off, no_host, ignored], description: 'Why it changes nothing at the moment; `ignored`: neither an address nor a range, so nginx does not get it.' }
+    WAFObservation:
+      type: object
+      properties:
+        would_block: { type: integer }
+        matched: { type: integer, description: Requests at least one rule matched. }
+        last_seen: { type: string, format: date-time }
+    WAFHostObservation:
+      allOf:
+        - $ref: '#/components/schemas/WAFObservation'
+        - type: object
+          properties:
+            since: { type: string, format: date-time, description: Counted from here. At most seven days back, and not before the WAF ran with these values. }
+            refused_anyway: { type: integer, description: Would-be blocks the site itself answered with 401, 403 or 429. }
+            too_many: { type: boolean, description: Counted, but too many to sort in time. }
+            more_groups: { type: integer, description: Smaller groups that are counted and left out of `groups`. }
+            auto_ban_hidden: { type: boolean, description: 'The caller lacks `settings:read`, so `auto_ban` is left out whether automatic bans are on or not.' }
+            auto_ban:
+              type: object
+              description: Set when the WAF bans addresses by itself, which only a host that blocks causes.
+              properties:
+                addresses: { type: integer, description: At least so many would have been banned. }
+                from_home: { type: boolean }
+            fail2ban: { type: boolean, description: The Fail2ban of the host counts 403. }
+            one_address: { type: string, description: Nearly all visitors come from this address. }
+            groups:
+              type: array
+              items:
+                type: object
+                properties:
+                  rules: { type: array, items: { type: object, properties: { rule_id: { type: integer }, message: { type: string } } } }
+                  attack_type: { type: string }
+                  target: { type: string }
+                  path: { type: string }
+                  paths: { type: integer }
+                  methods: { type: array, items: { type: string } }
+                  requests: { type: integer }
+                  clients: { type: integer }
+                  days: { type: integer }
+                  accepted: { type: integer }
+                  unknown: { type: integer }
+                  refused: { type: integer }
+                  from_home: { type: integer }
+                  verdict: { type: string, enum: [normal, unsure, attack] }
+                  reasons: { type: array, items: { type: string, enum: [answered, refused, unknown_paths, from_home, protocol, several_days, scanner, many_findings] } }
+                  allowed: { type: boolean, description: Exceptions made since cover all rules. }
+                  offer:
+                    type: object
+                    description: The smallest exception that lets these requests through.
+                    properties:
+                      rule_ids: { type: array, items: { type: integer } }
+                      scope_type: { type: string, enum: [host, uri, param] }
+                      scope_value: { type: string }
+                  unreadable_body: { type: boolean, description: The body could not be read. No exception is offered. }
+                  log_id: { type: string }
+                  log_created_at: { type: string, format: date-time }
+    HostProtection:
+      type: object
+      description: A name for the exploit blocking and WAF values a host runs with.
+      properties:
+        level:
+          type: string
+          enum: ['off', minimal, normal, strong, custom]
+          description: |
+            `minimal` is exploit blocking only; `normal` and `strong` add the WAF
+            at sensitivity 1 or 2 with score 5; `custom` is any other mix.
+        waf: { type: string, enum: ['off', log_only, blocking] }
+        sensitivity: { type: integer, description: Paranoia level nginx runs with. Left out while the WAF is off. }
+        score: { type: integer, description: Anomaly threshold nginx runs with. Left out while the WAF is off. }
+        block_exploits: { type: boolean }
+        source: { type: string, enum: [default, host], description: Whether the WAF follows the default for all hosts. }
+        since: { type: string, format: date-time, description: Since when the WAF runs with these values. }
+    StoredProtection:
+      type: object
+      description: The six fields of a host a level is a name for.
+      properties:
+        block_exploits: { type: boolean }
+        waf_use_global: { type: boolean }
+        waf_enabled: { type: boolean }
+        waf_mode: { type: string }
+        waf_paranoia_level: { type: integer, minimum: 1, maximum: 4 }
+        waf_anomaly_threshold: { type: integer, minimum: 1, maximum: 100 }
+    ChangeProtectionRequest:
+      type: object
+      description: |
+        Give exactly one of `use_default`, `level` and `values`, or `waf` alone to
+        switch between logging and blocking and keep the rest.
+      properties:
+        host_ids:
+          type: array
+          maxItems: 1000
+          items: { type: string, format: uuid }
+        use_default: { type: boolean, description: The WAF of the hosts follows the default for all hosts. Exploit blocking stays as it is. }
+        block_exploits: { type: boolean, description: 'With `use_default`: also turn exploit blocking on.' }
+        level: { type: string, enum: ['off', minimal, normal, strong], description: For these hosts only. }
+        waf:
+          type: string
+          enum: [log_only, blocking]
+          description: |
+            For `normal` and `strong`. Left out, a host that blocks now goes on
+            blocking unless the level is stricter, and every other host only logs.
+        values:
+          type: object
+          description: Stored values by host id, as `stored` gave them. Undoes a change.
+          additionalProperties:
+            $ref: '#/components/schemas/StoredProtection'
+        expected:
+          type: object
+          description: |
+            Goes with `values`: what the hosts have to have now, as `written`
+            gave it. A host that has something else was changed since; it stays as
+            it is and is listed under `skipped` as `changed`.
+          additionalProperties:
+            $ref: '#/components/schemas/StoredProtection'
+        dry_run: { type: boolean }
+    ChangeProtectionResponse:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              enabled: { type: boolean }
+              before: { $ref: '#/components/schemas/HostProtection' }
+              after: { $ref: '#/components/schemas/HostProtection' }
+              stored: { $ref: '#/components/schemas/StoredProtection' }
+              written: { $ref: '#/components/schemas/StoredProtection' }
+              notes:
+                type: array
+                items: { type: string, enum: [stops_blocking, starts_blocking, blocks_unseen, exploits_off, exploits_stay_off, holds_uploads] }
+        skipped:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              reason: { type: string, enum: [stream, missing, unchanged, changed] }
+    ProtectionOverview:
+      type: object
+      description: '`default` and `defaults` are left out without `waf:read`; a host that follows one then has the state `default`.'
+      properties:
+        default: { $ref: '#/components/schemas/HostProtection' }
+        defaults:
+          type: object
+          description: Which defaults for all hosts are on, by country, cloud, bots, rate_limit and headers.
+          additionalProperties: { type: boolean }
+        hosts:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              enabled: { type: boolean }
+              proxy_type: { type: string, enum: [http, stream] }
+              config_status: { type: string }
+              tags: { type: array, items: { type: string } }
+              protection: { $ref: '#/components/schemas/HostProtection' }
+              states:
+                type: object
+                description: |
+                  By country, cloud, bots, rate_limit, headers, fail2ban, sign_in and
+                  access_list. Left out for TCP/UDP hosts.
+                additionalProperties: { type: string, enum: ['on', 'off', default_on, default_off, default] }
     ProxyHostPrecheck:
       type: object
       required: [names]

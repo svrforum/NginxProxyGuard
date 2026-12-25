@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -219,6 +220,12 @@ func parseProxyHostListFilter(c echo.Context) (model.ProxyHostListFilter, error)
 			return f, fmt.Errorf("%w: enabled must be true or false", model.ErrInvalidInput)
 		}
 		f.Enabled = &b
+	}
+	if v := c.QueryParam("protection"); v != "" {
+		if !slices.Contains(model.ProtectionFilters, v) {
+			return f, fmt.Errorf("%w: protection must be one of %s", model.ErrInvalidInput, strings.Join(model.ProtectionFilters, ", "))
+		}
+		f.Protection, f.DefaultHidden = v, !authMiddleware.HasPermissionFromContext(c, model.PermissionWAFRead)
 	}
 	return f, nil
 }

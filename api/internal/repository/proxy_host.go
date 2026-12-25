@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"strings"
 
 	"nginx-proxy-guard/internal/database"
 	"nginx-proxy-guard/internal/model"
@@ -134,7 +135,7 @@ func (r *ProxyHostRepository) Create(ctx context.Context, req *model.CreateProxy
 	// Set default block_exploits_exceptions when block_exploits is enabled
 	blockExploitsExceptions := req.BlockExploitsExceptions
 	if req.BlockExploits && blockExploitsExceptions == "" {
-		blockExploitsExceptions = "^/wp-json/\n^/api/v1/challenge/\n^/webapi/"
+		blockExploitsExceptions = strings.Join(model.NewHostExploitPaths, "\n")
 	}
 
 	// Set default cache TTL if not provided

@@ -962,25 +962,16 @@ func (s *SecurityService) GetGlobalWAF(ctx context.Context) (*model.GlobalWAF, e
 	return s.globalWAFRepo.GetGlobal(ctx)
 }
 
-// UpdateGlobalWAF updates the global WAF default and regenerates every
-// inheriting host so the new default takes effect (#198 slice 6). Note: WAF/
-// ModSecurity changes only apply after a proxy container restart (reload does
-// not reparse ModSec rules) — the regenerated host_{id}.conf files are correct,
-// but the running WAF picks them up on the next restart.
+// UpdateGlobalWAF changes the WAF default for all hosts, for the hosts that
+// follow it too (#198 slice 6).
 func (s *SecurityService) UpdateGlobalWAF(ctx context.Context, req *model.UpdateGlobalWAFRequest) (*model.GlobalWAF, error) {
 	if s.globalWAFRepo == nil {
 		return nil, fmt.Errorf("global WAF is not available")
 	}
-	g, err := s.globalWAFRepo.Upsert(ctx, req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to update global WAF: %w", err)
+	if s.proxyHostService == nil {
+		return s.globalWAFRepo.Upsert(ctx, req)
 	}
-	if s.proxyHostService != nil {
-		if err := s.proxyHostService.SyncAllConfigs(ctx); err != nil {
-			return nil, fmt.Errorf("failed to regenerate configs: %w", err)
-		}
-	}
-	return g, nil
+	return s.proxyHostService.ChangeDefaultWAF(ctx, req)
 }
 
 func (s *SecurityService) ApplySecurityHeaderPreset(ctx context.Context, proxyHostID string, preset string) (*model.SecurityHeaders, error) {

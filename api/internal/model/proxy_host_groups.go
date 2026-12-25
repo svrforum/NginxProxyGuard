@@ -8,6 +8,12 @@ type ProxyHostListFilter struct {
 	Domain   string // parent domain of the first domain name, e.g. "example.com"
 	Upstream string // exact forward_host
 	Enabled  *bool
+	// Protection is one of ProtectionFilters; the service turns it into IDs, as
+	// it is computed and not stored. IDs nil means all.
+	Protection string
+	// DefaultHidden: the caller may not read the WAF default for all hosts.
+	DefaultHidden bool
+	IDs        []string
 }
 
 // ProxyHostGroupCount is one bucket of an auto-group.

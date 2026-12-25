@@ -231,24 +231,36 @@ func (s *ProxyHostService) GetHostIDsByAccessList(ctx context.Context, accessLis
 
 // RegenerateConfigsForHostIDs regenerates nginx configs for the specified
 // hosts (e.g. after an access list they referenced was deleted).
+//
+// They are rendered under the nginx lock, as the database has them then: with
+// many hosts, one rendered before somebody else's change would otherwise be
+// written after it.
 func (s *ProxyHostService) RegenerateConfigsForHostIDs(ctx context.Context, hostIDs []string) error {
-	var renders []nginx.HostConfigRender
-	for _, hostID := range hostIDs {
-		host, err := s.repo.GetByID(ctx, hostID)
-		if err != nil {
-			return fmt.Errorf("failed to get proxy host %s: %w", hostID, err)
+	var failed error
+	err := s.nginx.RegenerateConfigsAtomicFunc(ctx, func(ctx context.Context) []nginx.HostConfigRender {
+		var renders []nginx.HostConfigRender
+		for _, hostID := range hostIDs {
+			host, err := s.repo.GetByID(ctx, hostID)
+			if err != nil {
+				failed = fmt.Errorf("failed to get proxy host %s: %w", hostID, err)
+				return nil
+			}
+			if host == nil || !host.Enabled {
+				continue
+			}
+			render, err := s.buildHostRender(ctx, host)
+			if err != nil {
+				failed = err
+				return nil
+			}
+			renders = append(renders, render)
 		}
-		if host == nil || !host.Enabled {
-			continue
-		}
-		render, err := s.buildHostRender(ctx, host)
-		if err != nil {
-			return err
-		}
-		renders = append(renders, render)
+		return renders
+	}, true)
+	if failed != nil {
+		return failed
 	}
-
-	return s.nginx.RegenerateConfigsAtomic(ctx, renders, true)
+	return err
 }
 
 // RegenerateConfigsForWAF writes the ModSecurity file of every enabled host that

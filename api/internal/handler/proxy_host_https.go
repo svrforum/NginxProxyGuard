@@ -197,11 +197,19 @@ func (h *ProxyHostHandler) EnableHTTPS(c echo.Context) error {
 	return c.JSON(http.StatusOK, host)
 }
 
-// describe fills in how the HTTPS of hosts stands. What only the certificate
+// describe fills in how the HTTPS and the protection of hosts stand. What only the certificate
 // itself says, its days and the authority's words, needs certificate:read, as
 // it does on the certificates page.
 func (h *ProxyHostHandler) describe(c echo.Context, hosts ...*model.ProxyHost) {
 	h.autoHTTPS.Describe(c.Request().Context(), hosts...)
+	h.service.DescribeProtection(c.Request().Context(), hosts...)
+	if !authMiddleware.HasPermissionFromContext(c, model.PermissionWAFRead) {
+		for _, host := range hosts {
+			if host != nil {
+				host.Protection = host.Protection.WithoutDefault()
+			}
+		}
+	}
 	if authMiddleware.HasPermissionFromContext(c, model.PermissionCertRead) {
 		return
 	}

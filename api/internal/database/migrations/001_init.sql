@@ -5105,3 +5105,27 @@ ALTER TABLE public.global_waf ADD COLUMN IF NOT EXISTS waf_since timestamp with 
 -- NPG got this host its HTTPS and decides, when the first certificate arrives,
 -- whether visitors are sent from HTTP to it.
 ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS ssl_force_https_pending boolean DEFAULT false NOT NULL;
+
+-- A new install checks its sites for attacks from the start, and only writes
+-- down what it finds: "Normal, log only" for every site that follows the
+-- default. Only in this file, which runs once, on an empty database: in
+-- migration.go it would start on every install that has never opened the page.
+-- The restore of a backup without a default takes the row away as long as
+-- nobody has changed it; model.SeededGlobalWAFID is how it is told apart.
+INSERT INTO public.global_waf (id, enabled, mode, paranoia_level, anomaly_threshold)
+VALUES ('6e706700-0000-4000-8000-000000000001', true, 'detection', 1, 5) ON CONFLICT DO NOTHING;
+
+-- Rules about the form of a request that everyday apps on a home server do not
+-- keep: calendars and file sync (WebDAV), git, Android uploads, resumable
+-- uploads. They say nothing about an attack, so a new install starts without
+-- them. The rules page lists them and can switch them on.
+INSERT INTO public.global_waf_rule_exclusions (rule_id, rule_category, rule_description, reason, disabled_by) VALUES
+    ('911100', 'METHOD', 'Method is not allowed by policy',
+     'Off by default: calendars, contacts and file sync (WebDAV) use other methods.', 'system'),
+    ('920420', 'PROTOCOL', 'Request content type is not allowed by policy',
+     'Off by default: git, calendars and file uploads send other content types.', 'system'),
+    ('920450', 'PROTOCOL', 'HTTP header is restricted by policy',
+     'Off by default: WebDAV, resumable uploads and curl send these headers.', 'system'),
+    ('922120', 'MULTIPART', 'Content-Transfer-Encoding was deprecated by rfc7578 in 2015 and should not be used',
+     'Off by default: uploads from Android apps send it.', 'system')
+ON CONFLICT DO NOTHING;

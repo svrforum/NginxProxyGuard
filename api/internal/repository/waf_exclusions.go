@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/lib/pq"
+
 	"nginx-proxy-guard/internal/model"
 )
 
@@ -100,6 +102,38 @@ func (r *WAFRepository) execDeleteExclusion(ctx context.Context, query string, a
 	}
 
 	return nil
+}
+
+// AddExclusions excludes several rules of a host in one scope, all or none, and
+// returns the ones that were not excluded there before.
+func (r *WAFRepository) AddExclusions(ctx context.Context, proxyHostID string, ruleIDs []int, scope model.WAFRuleExclusion, reason, by string) ([]int, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		INSERT INTO waf_rule_exclusions (proxy_host_id, rule_id, reason, scope_type, scope_value, disabled_by)
+		SELECT DISTINCT $1::uuid, wanted.rule, $3, $4, $5, NULLIF($6, '') FROM unnest($2::int[]) AS wanted(rule)
+		WHERE NOT EXISTS (SELECT 1 FROM waf_rule_exclusions e
+			WHERE e.proxy_host_id = $1::uuid AND e.rule_id = wanted.rule AND e.scope_type = $4 AND e.scope_value = $5)
+		RETURNING rule_id`, proxyHostID, pq.Array(ruleIDs), reason, scope.ScopeType, scope.ScopeValue, by)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create WAF rule exclusions: %w", err)
+	}
+	defer rows.Close()
+	added := []int{}
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		added = append(added, id)
+	}
+	return added, rows.Err()
+}
+
+// RemoveExclusions takes them out again.
+func (r *WAFRepository) RemoveExclusions(ctx context.Context, proxyHostID string, ruleIDs []int, scope model.WAFRuleExclusion) error {
+	_, err := r.db.ExecContext(ctx, `
+		DELETE FROM waf_rule_exclusions WHERE proxy_host_id = $1 AND rule_id = ANY($2::int[]) AND scope_type = $3 AND scope_value = $4`,
+		proxyHostID, pq.Array(ruleIDs), scope.ScopeType, scope.ScopeValue)
+	return err
 }
 
 // GetExclusionsByProxyHost returns all rule exclusions for a specific proxy host

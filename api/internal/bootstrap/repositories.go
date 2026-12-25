@@ -26,6 +26,7 @@ type Repositories struct {
 	GlobalCloud        *repository.GlobalCloudProvidersRepository
 	GlobalRateLimit    *repository.GlobalRateLimitRepository
 	GlobalWAF          *repository.GlobalWAFRepository
+	Exceptions         *repository.ExceptionRepository
 	RateLimit          *repository.RateLimitRepository
 	IPBanHistory       *repository.IPBanHistoryRepository
 	BannedIPStats      *repository.BannedIPStatsRepository
@@ -89,6 +90,7 @@ func InitRepositories(db *database.DB, redisCache *cache.RedisClient) *Repositor
 		GlobalCloud:        repository.NewGlobalCloudProvidersRepository(db.DB),
 		GlobalRateLimit:    repository.NewGlobalRateLimitRepository(db.DB),
 		GlobalWAF:          repository.NewGlobalWAFRepository(db.DB),
+		Exceptions:         repository.NewExceptionRepository(db.DB),
 		Upstream:           repository.NewUpstreamRepository(db.DB),
 		GlobalSettings:     repository.NewGlobalSettingsRepository(db.DB),
 		Dashboard:          repository.NewDashboardRepository(db.DB),

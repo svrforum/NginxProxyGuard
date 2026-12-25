@@ -214,6 +214,7 @@ func formatActionLabel(action string) string {
 		"proxy_host_created":       "프록시 호스트 생성",
 		"proxy_host_updated":       "프록시 호스트 수정",
 		"proxy_host_deleted":       "프록시 호스트 삭제",
+		"protection_changed":        "보호 수준 변경",
 		"proxy_host_cloned":        "프록시 호스트 복제",
 		"proxy_host_enabled":       "프록시 호스트 켜기",
 		"proxy_host_disabled":      "프록시 호스트 끄기",

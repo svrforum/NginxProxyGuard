@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"nginx-proxy-guard/internal/model"
@@ -157,6 +158,15 @@ func (s *AuditService) LogProxyHostUpdate(ctx context.Context, domains []string,
 		domainStr = domains[0]
 	}
 	return s.logEntry(ctx, "proxy_host_updated", "proxy_host", "", domainStr, changes)
+}
+
+// LogProtectionChange logs a change of the protection of one or many hosts.
+func (s *AuditService) LogProtectionChange(ctx context.Context, names []string, details map[string]interface{}) error {
+	target := names[0]
+	if len(names) > 1 {
+		target = fmt.Sprintf("%s (+%d)", names[0], len(names)-1)
+	}
+	return s.logEntry(ctx, "protection_changed", "proxy_host", "", target, details)
 }
 
 // LogProxyHostDelete logs proxy host deletion

@@ -63,6 +63,13 @@ type BlockSurge struct {
 	Usual    int64 `json:"usual"` // the hourly average of the day before
 }
 
+// RecordedHosts names the first of some hosts, and counts them.
+type RecordedHosts struct {
+	Count       int    `json:"count"`
+	ProxyHostID string `json:"proxy_host_id"`
+	Domain      string `json:"domain"`
+}
+
 // Attention is what the dashboard shows first. All empty means nothing to do.
 type Attention struct {
 	// ProxyDown: nginx does not run since then, so no site answers.
@@ -71,6 +78,8 @@ type Attention struct {
 	Certificates []AttentionCert `json:"certificates"`
 	Blocks       *BlockSurge     `json:"blocks,omitempty"`
 	BackupFailed *time.Time      `json:"backup_failed,omitempty"`
+	// Recorded are hosts whose WAF has only logged for a week by now.
+	Recorded *RecordedHosts `json:"recorded,omitempty"`
 	// Monitoring: false while the monitor is switched off, has just started or
 	// cannot check, so "nothing down" is not claimed.
 	Monitoring bool `json:"monitoring"`

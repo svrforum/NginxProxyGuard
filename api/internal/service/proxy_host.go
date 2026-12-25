@@ -928,6 +928,13 @@ func (s *ProxyHostService) GetByDomain(ctx context.Context, domain string) (*mod
 }
 
 func (s *ProxyHostService) List(ctx context.Context, page, perPage int, search, sortBy, sortOrder string, filter model.ProxyHostListFilter) (*model.ProxyHostListResponse, error) {
+	if filter.Protection != "" {
+		ids, err := s.hostsProtectedAs(ctx, filter.Protection, filter.DefaultHidden)
+		if err != nil {
+			return nil, err
+		}
+		filter.IDs = ids
+	}
 	hosts, total, err := s.repo.List(ctx, page, perPage, search, sortBy, sortOrder, filter)
 	if err != nil {
 		return nil, err

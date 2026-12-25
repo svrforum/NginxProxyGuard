@@ -122,6 +122,15 @@ func (h *HostMonitorHandler) Attention(c echo.Context) error {
 			return databaseError(c, "check the last automatic backup", err)
 		}
 	}
+	if may(model.PermissionWAFRead) && may(model.PermissionProxyRead) {
+		if ready, err := h.hosts.ReadyToReview(ctx); err != nil {
+			log.Printf("[Dashboard] Could not tell which hosts have logged for a week: %v", err)
+		} else if len(ready) > 0 {
+			if host, err := h.hosts.GetByID(ctx, ready[0]); err == nil && host != nil && len(host.DomainNames) > 0 {
+				out.Recorded = &model.RecordedHosts{Count: len(ready), ProxyHostID: host.ID, Domain: host.DomainNames[0]}
+			}
+		}
+	}
 	// A trouble with the logs must not hide a site that is down.
 	if last, usual, known, err := h.repo.BlockCounts(ctx); err != nil {
 		log.Printf("[Dashboard] Could not count the blocked requests of the last hour: %v", err)

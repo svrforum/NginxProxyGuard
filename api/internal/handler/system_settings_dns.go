@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	"github.com/labstack/echo/v4"
 
@@ -128,8 +129,28 @@ func systemSettingsAuditDetails(req *model.UpdateSystemSettingsRequest, cur *mod
 	if req.GlobalTrustedIPsBypassWAF != nil && cur != nil && *req.GlobalTrustedIPsBypassWAF != cur.GlobalTrustedIPsBypassWAF {
 		details["global_trusted_ips_bypass_waf"] = []bool{cur.GlobalTrustedIPsBypassWAF, *req.GlobalTrustedIPsBypassWAF}
 	}
+	if req.GlobalTrustedIPs != nil && cur != nil {
+		before, after := service.ParseGlobalTrustedIPs(cur.GlobalTrustedIPs), service.ParseGlobalTrustedIPs(*req.GlobalTrustedIPs)
+		if added := without(after, before); len(added) > 0 {
+			details["trusted_added"] = added
+		}
+		if removed := without(before, after); len(removed) > 0 {
+			details["trusted_removed"] = removed
+		}
+	}
 	if req.WAFAutoBanDuration != nil && cur != nil && *req.WAFAutoBanDuration != cur.WAFAutoBanDuration {
 		details["waf_auto_ban_duration"] = []int{cur.WAFAutoBanDuration, *req.WAFAutoBanDuration}
 	}
 	return details
+}
+
+// without returns the entries of list that are not in other.
+func without(list, other []string) []string {
+	var out []string
+	for _, e := range list {
+		if !slices.Contains(other, e) {
+			out = append(out, e)
+		}
+	}
+	return out
 }

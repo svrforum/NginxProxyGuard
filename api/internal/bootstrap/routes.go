@@ -386,6 +386,9 @@ func registerTokenProtectedRoutes(v1 *echo.Group, c *Container) {
 	registerLogRulesRoutes(v1, c.Handlers.LogRules)
 	registerWAFTestRoutes(v1, c.Handlers.WAFTest)
 	registerWAFRoutes(v1, c.Handlers.WAF)
+	v1.GET("/waf/observations", c.Handlers.WAFObservation.Counts, authMiddleware.RequireAPIPermission(model.PermissionWAFRead))
+	v1.GET("/waf/hosts/:id/observation", c.Handlers.WAFObservation.Host, authMiddleware.RequireAPIPermission(model.PermissionWAFRead))
+	v1.GET("/exceptions", c.Handlers.Exceptions.List, authMiddleware.RequireAPIPermission(model.PermissionWAFRead))
 	registerExploitRuleRoutes(v1, c.Handlers.ExploitBlockRule)
 	registerAccessListRoutes(v1, c.Handlers.AccessList)
 	registerAuthProviderRoutes(v1, c.Handlers.AuthProvider)
@@ -538,6 +541,8 @@ func registerProxyHostRoutes(v1 *echo.Group, h *handler.ProxyHostHandler) {
 	g.GET("/by-domain/:domain", h.GetByDomain, proxyRead)
 	// Must stay ahead of GET "/:id" or Echo matches "groups" as a host id.
 	g.GET("/groups", h.Groups, proxyRead)
+	g.GET("/protection", h.ProtectionOverview, proxyRead)
+	g.PUT("/protection", h.ChangeProtection, proxyWrite)
 	g.POST("/precheck", h.Precheck, proxyWrite)
 	g.POST("/sync", h.SyncAll, proxyWrite)
 	g.GET("/:id", h.GetByID, proxyRead)
@@ -686,6 +691,7 @@ func registerWAFRoutes(v1 *echo.Group, h *handler.WAFHandler) {
 	// Every rule behind one WAF event, not just the one the log row kept (#306).
 	g.GET("/events/:logId/rules", h.GetEventRules, wafRead)
 	g.POST("/hosts/:id/rules/:ruleId/disable", handler.WithUsername(h.DisableRule), wafWrite)
+	g.POST("/hosts/:id/exclusions", handler.WithUsername(h.AddExclusions), wafWrite)
 	g.POST("/rules/disable-by-host", handler.WithUsername(h.DisableRuleByHost), wafWrite)
 	g.DELETE("/hosts/:id/rules/:ruleId/disable", handler.WithUsername(h.EnableRule), wafWrite)
 	g.GET("/global/rules", echo.WrapHandler(http.HandlerFunc(h.GetGlobalRules)), wafRead)
@@ -793,6 +799,8 @@ func registerGeoRoutes(v1 *echo.Group, h *handler.GeoHandler) {
 	v1.POST("/proxy-hosts/:id/geo", h.SetForProxyHost, proxyWrite)
 	v1.PUT("/proxy-hosts/:id/geo", h.UpdateForProxyHost, proxyWrite)
 	v1.DELETE("/proxy-hosts/:id/geo", h.DeleteForProxyHost, proxyWrite)
+	v1.POST("/proxy-hosts/:id/priority-addresses", h.AddPriorityAddress, proxyWrite)
+	v1.DELETE("/proxy-hosts/:id/priority-addresses", h.RemovePriorityAddress, proxyWrite)
 	v1.GET("/geo/countries", h.GetCountryCodes, proxyRead)
 }
 
@@ -951,6 +959,8 @@ func registerSystemSettingsRoutes(v1 *echo.Group, h *handler.SystemSettingsHandl
 	g := v1.Group("/system-settings")
 	g.GET("", h.GetSystemSettings, settingsRead)
 	g.PUT("", h.UpdateSystemSettings, settingsWrite)
+	g.POST("/trusted-addresses", h.AddTrustedAddress, settingsWrite)
+	g.DELETE("/trusted-addresses", h.RemoveTrustedAddress, settingsWrite)
 	g.GET("/geoip/status", h.GetGeoIPStatus, settingsRead)
 	g.POST("/geoip/update", h.UpdateGeoIPDatabases, settingsWrite)
 	g.GET("/geoip/history", h.GetGeoIPHistory, settingsRead)
