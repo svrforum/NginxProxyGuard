@@ -72,7 +72,7 @@ Analyze Nginx access/error logs with powerful filtering and exclusion patterns. 
 ![WAF events log](./docs/images/waf-events.en.png)
 
 ### 🛡️ Web Application Firewall
-ModSecurity v3 with OWASP Core Rule Set v4.26. Paranoia Level 1-4, a global WAF default with per-host override, rule exclusions that are global or per host and can be scoped host-wide, to a URI path, or to a single argument, plus exploit blocking rules.
+ModSecurity v3 with OWASP Core Rule Set v4.26. Pick one protection level per host: Off, Minimal, Normal or Strong. A new install only logs: see what would have been blocked, allow the normal requests, then turn blocking on. Exceptions can be as narrow as one path or one argument, and the sensitivity (Paranoia Level 1-4) and the score can be set by hand.
 
 ![Security tab of the proxy host editor](./docs/images/host-security.en.png)
 
@@ -154,8 +154,8 @@ Sign in through any OpenID Connect provider (Keycloak preset included). Password
 ### 🔔 Notifications (v2.36.0)
 Discord, Telegram and generic webhook channels. Each of the ten alerts can be off, immediate, or held for a daily summary that also reports CPU/memory/disk.
 
-### 🌐 Global Security Defaults (v2.31.0)
-Set GeoIP restriction, bot filter, security headers, cloud-provider blocking, rate limit and WAF mode/paranoia once, globally; every host inherits the default or overrides it.
+### 🌐 Protection for All Hosts (v2.31.0)
+Set the defaults for the attack check, countries, bots, security headers, clouds and the rate limit once; every host uses them or has its own. One table shows what is on for each host, and many hosts can be changed at once.
 
 ### 🛰️ Proxies in front of NPG (v2.51.0)
 Running behind Cloudflare or another proxy? Settings › Proxies in front (Cloudflare preset or custom CIDRs) tells nginx which hops to trust for the real client IP, so bans, access lists, GeoIP and fail2ban act on the visitor instead of the proxy.

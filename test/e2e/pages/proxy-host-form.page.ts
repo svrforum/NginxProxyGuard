@@ -42,15 +42,14 @@ export class ProxyHostFormPage {
   readonly certificateSelect: Locator;
 
   // Security tab fields
-  // WAF, countries and bots each have three states (#198): a shared
+  // The WAF and exploit blocking are one choice, the level of attack
+  // protection. Countries and bots each have three states (#198): a shared
   // InheritOverrideControl (Use default / Custom / Off). Each
   // feature's radiogroup is named after the feature, so the sibling tri-states
   // (identical radio labels) are told apart by name.
   readonly wafGroup: Locator;
   readonly geoipGroup: Locator;
   readonly botFilterGroup: Locator;
-  // WAF mode / paranoia / threshold live in the WAF section (a region named
-  // after it), which only renders its inner fields in the Override state.
   readonly wafCard: Locator;
 
   // Save progress modal
@@ -98,10 +97,10 @@ export class ProxyHostFormPage {
     // Security tab fields: each tri-state radiogroup carries its feature's
     // (English, in e2e) title as its name.
     const groupFor = (title: string): Locator => formArea.getByRole('radiogroup', { name: title, exact: true });
-    this.wafGroup = groupFor('Attack check (WAF)');
+    this.wafGroup = groupFor('Attack protection');
     this.geoipGroup = groupFor('Country restriction');
     this.botFilterGroup = groupFor('Bot blocking');
-    this.wafCard = formArea.getByRole('region', { name: 'Attack check (WAF)', exact: true });
+    this.wafCard = formArea.getByRole('region', { name: /^Attack protection/ });
 
     // Save progress modal
     this.saveProgressModal = page.getByRole('dialog').filter({ has: page.locator('ol') }).first();
@@ -233,46 +232,34 @@ export class ProxyHostFormPage {
     }
   }
 
-  /**
-   * Enable/disable WAF via the tri-state control.
-   *   enable=true  → "Custom" (host runs its own WAF, waf_enabled=true)
-   *   enable=false → "Off"  (WAF off regardless of the global default)
-   * "Use default" is a third state not exercised by these on/off helpers.
-   */
+  /** Pick a level of attack protection by the start of its name. */
+  async setProtection(level: 'Use the default' | 'Off' | 'Minimal' | 'Normal' | 'Strong'): Promise<void> {
+    await this.switchTab('security');
+    const radio = this.wafGroup.getByRole('radio', { name: new RegExp(`^${level}`) });
+    // The radio is under its card's label; a click on the card is what a person does.
+    if (!(await radio.isChecked())) await radio.locator('..').click();
+    await expect(radio).toBeChecked();
+  }
+
+  /** The WAF on (Normal) or off (Minimal) for this host only. */
   async toggleWAF(enable: boolean): Promise<void> {
-    await this.switchTab('security');
-    await this.setTriState(this.wafGroup, enable ? 'override' : 'disable');
+    await this.setProtection(enable ? 'Normal' : 'Minimal');
   }
 
-  /**
-   * Set the WAF tri-state directly. `inherit` makes the host follow the global
-   * WAF default (#198); `override`/`disable` are the other two states.
-   */
+  /** `inherit` follows the default for all hosts; the other two are toggleWAF. */
   async setWAF(state: 'inherit' | 'override' | 'disable'): Promise<void> {
-    await this.switchTab('security');
-    await this.setTriState(this.wafGroup, state);
+    await this.setProtection(state === 'inherit' ? 'Use the default' : state === 'override' ? 'Normal' : 'Minimal');
   }
 
-  /**
-   * Check if WAF is enabled (i.e. the "Custom" state is selected).
-   */
+  /** Whether the WAF of this host is on by its own choice. */
   async isWAFEnabled(): Promise<boolean> {
-    const radio = this.wafGroup.getByRole('radio', { name: 'Custom', exact: true });
-    if (await radio.isVisible()) {
-      return (await radio.getAttribute('aria-checked')) === 'true';
-    }
-    return false;
+    return (await this.wafGroup.getByRole('radio', { name: /^(Normal|Strong|Custom)/, checked: true }).count()) > 0;
   }
 
-  /**
-   * Set WAF mode. The mode cards only render in "Custom" state, so switch to
-   * Custom first, then click the Blocking / Log only card.
-   */
+  /** Normal, with the WAF blocking or only logging. */
   async setWAFMode(mode: 'blocking' | 'detection'): Promise<void> {
-    await this.switchTab('security');
-    await this.setTriState(this.wafGroup, 'override');
-    const label = mode === 'blocking' ? 'Blocking' : 'Log only';
-    await this.wafCard.locator('label').filter({ hasText: label }).first().click({ force: true });
+    await this.setProtection('Normal');
+    await this.wafCard.getByRole('radio', { name: mode === 'blocking' ? 'Block now' : 'Log only first' }).click();
   }
 
   /**

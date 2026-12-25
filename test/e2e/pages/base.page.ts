@@ -7,22 +7,13 @@ import { TIMEOUTS } from '../fixtures/test-data';
  * prefix (filter subscriptions and auto-ban are Settings pages).
  */
 export const SIDEBAR_SUB_PAGES: Record<string, string[]> = {
-  blocking: ['/waf/banned-ips', '/waf/uri-blocks', '/waf/fail2ban', '/waf/global-fail2ban', '/settings/filter-subscriptions'],
-  waf: ['/waf/settings', '/waf/exploit-rules', '/settings/waf-auto-ban', '/waf/tester'],
-  globalDefaults: [
-    '/waf/global-waf',
-    '/waf/global-geo',
-    '/waf/global-bot-filter',
-    '/waf/global-rate-limit',
-    '/waf/global-cloud',
-    '/waf/global-security-headers',
-  ],
+  blocked: ['/waf/block-check', '/waf/blocked', '/waf/banned-ips', '/waf/recorded'],
+  protection: ['/waf/protection', '/waf/settings', '/waf/exploit-rules', '/waf/uri-blocks', '/settings/filter-subscriptions', '/waf/fail2ban'],
+  exceptions: ['/waf/exceptions', '/access/lists', '/settings/dns-entries'],
   certificates: ['/certificates/list', '/certificates/history', '/certificates/dns-providers', '/certificates/ddns'],
   logs: [
     '/logs/access',
     '/logs/waf-events',
-    '/logs/bot-filter',
-    '/logs/exploit-blocks',
     '/logs/stream',
     '/logs/system',
     '/logs/audit',
@@ -33,7 +24,6 @@ export const SIDEBAR_SUB_PAGES: Record<string, string[]> = {
     '/settings/ssl',
     '/settings/error-pages',
     '/settings/trusted-proxies',
-    '/settings/dns-entries',
     '/settings/captcha',
     '/settings/geoip',
     '/settings/botfilter',
@@ -88,14 +78,15 @@ export abstract class BasePage {
     this.navDashboard = navLink(/^dashboard$/i);
     this.navProxyHosts = navLink(/^proxy hosts?$/i);
     this.navRedirects = navLink(/^redirects?$/i);
-    this.navWaf = navLink(/^waf\b/i);
-    this.navAccess = navLink(/^access lists$/i);
+    this.navWaf = navLink(/^protection$/i);
+    this.navAccess = navLink(/^allow and exceptions$/i);
     this.navCertificates = navLink(/^certificates?$/i);
     this.navLogs = navLink(/^logs$/i);
     this.navSettings = navLink(/^settings$/i);
 
     // Sidebar foot
-    this.syncAllButton = this.sidebar.getByRole('button', { name: /apply everything again|모든 설정 다시 적용/i });
+    // On the host list.
+    this.syncAllButton = page.getByRole('button', { name: /apply everything again|모든 설정 다시 적용/i });
     // Icon toggle at the end of the account row. Its tooltip says what a click
     // does and follows the UI language: "Switch to dark mode" / "다크 모드로 전환".
     this.darkModeToggle = this.sidebar.locator('button[title*="mode" i], button[title*="모드"]').first();
@@ -124,6 +115,7 @@ export abstract class BasePage {
    * Click Sync All button and wait for completion.
    */
   async clickSyncAll(): Promise<void> {
+    if (!(await this.syncAllButton.isVisible())) await this.goto('/proxy-hosts');
     await this.syncAllButton.click();
     // Wait for sync modal to appear and complete
     await this.page.locator('[role="dialog"]').first().waitFor({ state: 'visible', timeout: TIMEOUTS.medium });
@@ -150,11 +142,16 @@ export abstract class BasePage {
   /**
    * Open a sub-page through the sidebar. A folded section is opened through
    * its own link first (it goes to the section's first sub-page and expands it).
+   * A page the sidebar does not list is opened by its address.
    */
   async openSubPage(route: string): Promise<void> {
     if (!(await this.subPageLink(route).isVisible())) {
       const routes = Object.values(SIDEBAR_SUB_PAGES).find((list) => list.includes(route));
-      if (!routes) throw new Error(`${route} is not listed in SIDEBAR_SUB_PAGES`);
+      if (!routes) {
+        // Not in the menu: its own page links to it. (goto of a page object may go elsewhere.)
+        await this.page.goto(route);
+        return;
+      }
       const sectionLink = this.sidebar.locator(routes.map((r) => `a[aria-expanded][href="${r}"]`).join(', ')).first();
       await sectionLink.click();
       await expect(this.subPageLink(route)).toBeVisible();

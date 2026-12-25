@@ -41,8 +41,8 @@ test.describe('Host form choices keep the dialog in place (#410)', () => {
     const dialog = page.locator('[role="dialog"]').first();
     const panelTop = () => dialog.evaluate((el) => (el.firstElementChild as HTMLElement).getBoundingClientRect().top);
     const before = await panelTop();
-    await formPage.wafCard.locator('label:has(input[value="detection"])').click();
-    await expect(formPage.wafCard.locator('input[value="detection"]')).toBeChecked();
+    await formPage.wafCard.locator('label').filter({ hasText: /^Strong/ }).click();
+    await expect(formPage.wafCard.getByRole('radio', { name: /^Strong/ })).toBeChecked();
     expect(await panelTop()).toBe(before);
     expect(await dialog.evaluate((el) => el.scrollTop)).toBe(0);
   });
