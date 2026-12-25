@@ -2,7 +2,7 @@ import { Page, Locator, expect } from '@playwright/test';
 import { AddHostPage } from './add-host.page';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
-import { acceptConfirm } from '../utils/confirm-dialog';
+import { acceptDelete } from '../utils/confirm-dialog';
 
 /**
  * Proxy Host List page object model.
@@ -219,10 +219,7 @@ export class ProxyHostListPage extends BasePage {
   async deleteHost(domain: string): Promise<void> {
     await this.openRowMenu(domain);
     await this.getDeleteButton(domain).click();
-    await acceptConfirm(this.page);
-
-    // Wait for host to be removed
-    await this.page.waitForTimeout(1000);
+    await acceptDelete(this.page, '/proxy-hosts/');
     await this.page.waitForLoadState('networkidle');
   }
 

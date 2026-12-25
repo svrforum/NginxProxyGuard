@@ -1,7 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base.page';
 import { ROUTES, TIMEOUTS } from '../fixtures/test-data';
-import { acceptConfirm } from '../utils/confirm-dialog';
+import { acceptDelete } from '../utils/confirm-dialog';
 
 /**
  * Redirect Host List page object model.
@@ -146,7 +146,7 @@ export class RedirectHostListPage extends BasePage {
     const hostCard = this.getHostByDomain(domain);
     await hostCard.getByRole('button', { name: /more actions|더 보기/i }).click();
     await this.page.getByRole('menuitem', { name: /^(delete|삭제)$/i }).click();
-    await acceptConfirm(this.page);
+    await acceptDelete(this.page, '/redirect-hosts/');
     await this.waitForHostsLoad();
   }
 
