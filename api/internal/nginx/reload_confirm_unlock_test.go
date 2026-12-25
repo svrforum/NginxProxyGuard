@@ -255,3 +255,49 @@ func TestPanicInsideTheLockReleasesIt(t *testing.T) {
 		t.Error("the next lock holder confirmed a reload it did not signal")
 	}
 }
+
+const deletedFileLine = `2026/12/25 00:11:23 [emerg] 1#1: open() "/etc/nginx/conf.d/proxy_host_other_example_com.conf" failed (2: No such file or directory) in /etc/nginx/nginx.conf:258`
+
+// The next operation may delete a host's files as soon as the lock is free,
+// while nginx still reads them for the reload before. That reload is refused
+// although nothing is wrong with the files, so it is sent once more.
+func TestReloadThatMetADeletedFileIsSentAgain(t *testing.T) {
+	old := fakeProcs{master: 1, children: []int{10}}
+	probe := &fakeReloadProbe{emerg: []string{deletedFileLine}}
+	cli := &fakeNginxCLI{}
+	m := newConfirmManager(cli, probe)
+	probe.answer = func() fakeProcs {
+		if cli.reloadCalls < 2 {
+			return old
+		}
+		return fakeProcs{master: 1, children: []int{10, 20}}
+	}
+	if err := m.executeWithLock(context.Background(), func() error { return m.testAndReloadNginx(context.Background()) }); err != nil {
+		t.Fatalf("err = %v, want none: the second reload was taken", err)
+	}
+	if cli.testCalls != 2 || cli.reloadCalls != 2 {
+		t.Errorf("tests = %d, reloads = %d, want 2 and 2", cli.testCalls, cli.reloadCalls)
+	}
+}
+
+func TestReloadThatMetADeletedFileIsSentAgainOnlyOnce(t *testing.T) {
+	probe := &fakeReloadProbe{procs: []fakeProcs{{master: 1, children: []int{10}}}, emerg: []string{deletedFileLine}}
+	cli := &fakeNginxCLI{}
+	m := newConfirmManager(cli, probe)
+	err := m.executeWithLock(context.Background(), func() error { return m.testAndReloadNginx(context.Background()) })
+	if !errors.Is(err, ErrReloadRejected) || cli.reloadCalls != 2 {
+		t.Fatalf("err = %v after %d reloads, want ErrReloadRejected after 2", err, cli.reloadCalls)
+	}
+}
+
+// A file that is really missing fails nginx -t: the refusal stays the answer
+// and nothing more is signalled.
+func TestReloadIsNotSentAgainWhenTheFilesFailTheTest(t *testing.T) {
+	probe := &fakeReloadProbe{procs: []fakeProcs{{master: 1, children: []int{10}}}, emerg: []string{deletedFileLine}}
+	cli := &fakeNginxCLI{testErrs: []error{nil, errors.New("nginx config test failed")}}
+	m := newConfirmManager(cli, probe)
+	err := m.executeWithLock(context.Background(), func() error { return m.testAndReloadNginx(context.Background()) })
+	if !errors.Is(err, ErrReloadRejected) || cli.reloadCalls != 1 {
+		t.Fatalf("err = %v after %d reloads, want ErrReloadRejected after 1", err, cli.reloadCalls)
+	}
+}

@@ -304,6 +304,30 @@ func (m *Manager) executeWithLockOutcome(ctx context.Context, fn func() error) (
 	}
 	outcome, err := m.confirmReload(ctx, pending.before, pending.sentAt)
 	pending.report(outcome)
+	if metDeletedFile(err) {
+		return m.reloadOnceMore(ctx, outcome, err)
+	}
+	return outcome, err
+}
+
+// reloadOnceMore sends the reload again that nginx refused with (outcome,
+// refused) because a file was deleted while it read them. nginx -t had passed,
+// and it runs again: when a file is really missing, the refusal stays the answer.
+func (m *Manager) reloadOnceMore(ctx context.Context, outcome ReloadOutcome, refused error) (ReloadOutcome, error) {
+	log.Printf("[NginxReload] that file was deleted by the next change while nginx was reading; reloading once more")
+	pending, err := m.runLocked(ctx, func() error { return m.testAndReloadNginx(ctx) })
+	if err != nil {
+		if pending != nil {
+			pending.report(ReloadNotChecked)
+		}
+		log.Printf("[WARN] [NginxReload] the second reload was not possible: %v", err)
+		return outcome, refused
+	}
+	if pending == nil {
+		return "", nil // its outcome was known, and reported, at once
+	}
+	outcome, err = m.confirmReload(ctx, pending.before, pending.sentAt)
+	pending.report(outcome)
 	return outcome, err
 }
 

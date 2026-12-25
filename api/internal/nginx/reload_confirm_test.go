@@ -34,6 +34,7 @@ type fakeProcs struct {
 // to read from.
 type fakeReloadProbe struct {
 	procs      []fakeProcs
+	answer     func() fakeProcs // instead of procs, when set
 	emerg      []string
 	emergErr   error
 	childCalls int
@@ -47,7 +48,12 @@ func (f *fakeReloadProbe) Children(ctx context.Context) (int, map[int]bool, erro
 	if i >= len(f.procs) {
 		i = len(f.procs) - 1
 	}
-	p := f.procs[i]
+	var p fakeProcs
+	if f.answer != nil {
+		p = f.answer()
+	} else {
+		p = f.procs[i]
+	}
 	if p.err != nil {
 		return 0, nil, p.err
 	}

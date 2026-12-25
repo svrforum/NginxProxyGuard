@@ -138,3 +138,25 @@ func indexOf(haystack, needle string) int {
 	}
 	return -1
 }
+
+// A docker that does not answer in time says nothing about nginx. Rolling back
+// for it undid good saves on machines that were only busy.
+func TestHealthProber_DockerThatDoesNotAnswerIsNoFailure(t *testing.T) {
+	for name, f := range map[string]*fakeHealthExec{
+		"both":    {errs: []error{errNoDockerAnswer, errNoDockerAnswer}},
+		"workers": {outputs: []string{"", "200"}, errs: []error{errNoDockerAnswer}},
+		"http":    {outputs: []string{"4\n"}, errs: []error{nil, errNoDockerAnswer}},
+	} {
+		if err := (&HealthProber{exec: f, httpPort: "80", workerWait: time.Millisecond}).Verify(context.Background()); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if f.calls != 2 {
+			t.Errorf("%s: %d looks at nginx, want 2", name, f.calls)
+		}
+	}
+	// nginx's own answer still counts.
+	f := &fakeHealthExec{outputs: []string{"", "000"}, errs: []error{errNoDockerAnswer, errors.New("exit status 7")}}
+	if err := (&HealthProber{exec: f, httpPort: "80", workerWait: time.Millisecond}).Verify(context.Background()); err == nil {
+		t.Error("nginx refused the connection, and the reload passed")
+	}
+}

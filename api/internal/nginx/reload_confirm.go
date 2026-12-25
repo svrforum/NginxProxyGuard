@@ -55,6 +55,15 @@ func (e *ReloadRejectedError) Error() string {
 // Is makes errors.Is(err, ErrReloadRejected) match.
 func (e *ReloadRejectedError) Is(target error) bool { return target == ErrReloadRejected }
 
+// metDeletedFile reports whether nginx refused a reload over a file that was
+// not there. The lock is free while nginx reads its files, so the next
+// operation may delete a host's in the meantime.
+func metDeletedFile(err error) bool {
+	var refused *ReloadRejectedError
+	return errors.As(err, &refused) &&
+		(strings.Contains(refused.Detail, "No such file or directory") || strings.Contains(refused.Detail, "Failed to open the file"))
+}
+
 // reloadProbe reads what confirming a reload needs from the nginx container.
 // Tests substitute a fake.
 type reloadProbe interface {

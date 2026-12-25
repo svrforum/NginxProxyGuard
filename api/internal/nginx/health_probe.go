@@ -3,7 +3,9 @@ package nginx
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -33,21 +35,29 @@ type dockerHealthExecutor struct {
 // when dockerd itself is stuck, not on a slow-but-working probe.
 const dockerExecTimeout = 10 * time.Second
 
+// errNoDockerAnswer is the error of a docker exec cut off at
+// dockerExecTimeout. It says nothing about nginx.
+var errNoDockerAnswer = errors.New("docker did not answer in time")
+
 func (e *dockerHealthExecutor) Exec(ctx context.Context, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, dockerExecTimeout)
+	limited, cancel := context.WithTimeout(ctx, dockerExecTimeout)
 	defer cancel()
 	full := append([]string{"exec", e.containerName}, args...)
-	cmd := exec.CommandContext(ctx, "docker", full...)
+	cmd := exec.CommandContext(limited, "docker", full...)
 	out, err := cmd.CombinedOutput()
+	if err != nil && limited.Err() != nil && ctx.Err() == nil {
+		err = fmt.Errorf("%w: %v", errNoDockerAnswer, err)
+	}
 	return string(out), err
 }
 
 // HealthProber verifies nginx is serving traffic after a reload by checking
 // (1) worker processes exist and (2) nginx accepts TCP connections on its HTTP port.
 type HealthProber struct {
-	exec     healthExecutor
-	httpPort string
-	disabled bool
+	exec       healthExecutor
+	httpPort   string
+	disabled   bool
+	workerWait time.Duration // zero is config.WorkerReadyTimeout
 }
 
 // NewHealthProber returns a prober targeting containerName probing on httpPort.
@@ -67,14 +77,22 @@ func NewHealthProber(containerName, httpPort string, disabled bool) *HealthProbe
 }
 
 // Verify runs the two-stage probe. Returns nil on success; any failure message
-// is suitable to include in user-facing error reporting.
+// is suitable to include in user-facing error reporting. A stage docker gave no
+// answer to is passed with a warning: a caller rolls back on an error, and on a
+// busy machine that undid changes nginx had taken.
 func (p *HealthProber) Verify(ctx context.Context) error {
 	if p.disabled {
 		return nil
 	}
 
+	wait := p.workerWait
+	if wait <= 0 {
+		wait = config.WorkerReadyTimeout
+	}
 	start := time.Now()
-	if err := p.waitForWorkersReady(ctx, config.WorkerReadyTimeout); err != nil {
+	if err := p.waitForWorkersReady(ctx, wait); errors.Is(err, errNoDockerAnswer) {
+		log.Printf("[WARN] [NginxReload] could not look at nginx's workers after the reload: %v", err)
+	} else if err != nil {
 		metrics.NginxHealthProbeDurationSeconds.WithLabelValues("workers").Observe(time.Since(start).Seconds())
 		metrics.NginxHealthProbeFailureTotal.WithLabelValues("workers").Inc()
 		return fmt.Errorf("worker readiness: %w", err)
@@ -82,7 +100,9 @@ func (p *HealthProber) Verify(ctx context.Context) error {
 	metrics.NginxHealthProbeDurationSeconds.WithLabelValues("workers").Observe(time.Since(start).Seconds())
 
 	start = time.Now()
-	if err := p.probeHTTP(ctx, config.HealthProbeTimeout); err != nil {
+	if err := p.probeHTTP(ctx, config.HealthProbeTimeout); errors.Is(err, errNoDockerAnswer) {
+		log.Printf("[WARN] [NginxReload] could not ask nginx for /health after the reload: %v", err)
+	} else if err != nil {
 		metrics.NginxHealthProbeDurationSeconds.WithLabelValues("http").Observe(time.Since(start).Seconds())
 		metrics.NginxHealthProbeFailureTotal.WithLabelValues("http").Inc()
 		return fmt.Errorf("http probe: %w", err)
@@ -96,8 +116,10 @@ func (p *HealthProber) Verify(ctx context.Context) error {
 // `nginx: worker` process is visible, or the timeout elapses.
 func (p *HealthProber) waitForWorkersReady(ctx context.Context, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
+	var err error
 	for time.Now().Before(deadline) {
-		workers, err := p.countWorkers(ctx)
+		var workers int
+		workers, err = p.countWorkers(ctx)
 		if err == nil && workers > 0 {
 			return nil
 		}
@@ -106,6 +128,9 @@ func (p *HealthProber) waitForWorkersReady(ctx context.Context, timeout time.Dur
 		case <-ctx.Done():
 			return ctx.Err()
 		}
+	}
+	if errors.Is(err, errNoDockerAnswer) {
+		return err
 	}
 	return fmt.Errorf("no nginx worker process visible within %v", timeout)
 }
