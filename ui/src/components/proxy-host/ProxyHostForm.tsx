@@ -307,6 +307,7 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
                   <SecurityTabContent
                     unread={unread}
                     hostId={host.id}
+                    protection={host.protection}
                     formData={formData}
                     setFormData={setFormData}
                     botFilterData={botFilterData}

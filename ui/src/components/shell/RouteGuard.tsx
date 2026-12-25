@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { usePermissions } from '../../hooks/usePermissions';
 import { firstOfferedPage, isPathOffered } from '../../navigation';
-import { buttonClasses, cx } from '../ui';
+import { QUICK_SEARCH_KEY } from './useQuickSearchKey';
+import { Button, buttonClasses, cx, EmptyState, IconSearch } from '../ui';
 
 /**
  * Renders the current route only when the sidebar offers it to the caller
@@ -37,5 +38,18 @@ export function NoPermissionPage() {
         </Link>
       )}
     </div>
+  );
+}
+
+/** An address nothing answers for: an old bookmark, or a typo. It used to be an empty page. */
+export function UnknownPage({ onSearch }: { onSearch: () => void }) {
+  const { t } = useTranslation('navigation');
+  return (
+    <EmptyState
+      icon={<IconSearch />}
+      title={t('unknown.title')}
+      description={t('unknown.hint', { key: QUICK_SEARCH_KEY })}
+      action={<Button onClick={onSearch}>{t('quickSearch.open')}</Button>}
+    />
   );
 }

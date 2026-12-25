@@ -103,7 +103,7 @@ export function GlobalSecurityHeadersManager() {
           onChange: (enabled) => setDataDirty((prev) => ({ ...prev, enabled })),
         },
       }}
-      info={{ title: t('globalSecurityHeaders.infoTitle'), description: t('globalSecurityHeaders.infoDesc') }}
+      info={t('globalSecurityHeaders.infoDesc')}
       save={{
         dirty,
         saving: mutation.isPending,

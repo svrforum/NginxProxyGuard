@@ -212,7 +212,7 @@ export function GlobalGeoManager() {
           </Section>
         )
       }
-      info={{ title: t('globalGeo.infoTitle'), description: t('globalGeo.infoDesc') }}
+      info={t('globalGeo.infoDesc')}
       save={{
         dirty,
         saving: mutation.isPending,

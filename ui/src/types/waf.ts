@@ -13,6 +13,8 @@ export interface WAFRule {
   global_exclusion?: GlobalWAFRuleExclusion;
   /** Every host exclusion on this rule, narrow ones included. (#286) */
   exclusions?: WAFRuleExclusion[];
+  /** Steers the rule set and finds nothing by itself. */
+  control?: boolean;
 }
 
 export interface WAFRuleCategory {

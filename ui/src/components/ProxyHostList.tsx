@@ -109,6 +109,7 @@ export function ProxyHostList({ onEdit, onAdd, onClone }: ProxyHostListProps) {
       domain: searchParams.get('domain') ?? undefined,
       upstream: searchParams.get('upstream') ?? undefined,
       enabled: enabled === null ? undefined : enabled === 'true',
+      protection: searchParams.get('protection') ?? undefined,
     }
   }, [searchParams])
 
@@ -121,10 +122,12 @@ export function ProxyHostList({ onEdit, onAdd, onClone }: ProxyHostListProps) {
     p.delete('domain')
     p.delete('upstream')
     p.delete('enabled')
+    p.delete('protection')
     for (const tag of next.tags ?? []) p.append('tag', tag)
     if (next.domain) p.set('domain', next.domain)
     if (next.upstream) p.set('upstream', next.upstream)
     if (next.enabled !== undefined) p.set('enabled', String(next.enabled))
+    if (next.protection) p.set('protection', next.protection)
     setSearchParams(p, { replace: true })
     setCurrentPage(1)
   }, [searchParams, setSearchParams])

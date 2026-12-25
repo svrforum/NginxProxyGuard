@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { fetchLogs, fetchLogStats, fetchLogSettings } from '../../api/logs';
-import type { LogFilter, LogType, BlockReason } from '../../types/log';
+import type { LogFilter, LogType } from '../../types/log';
 import { useDebounce, getDefaultDateRange } from './utils';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 
@@ -23,6 +23,9 @@ function filterFromParams(searchParams: URLSearchParams): Partial<LogFilter> {
   if (searchParams.get('client_ip')) fromUrl.client_ip = searchParams.get('client_ip') || undefined;
   if (searchParams.get('host')) fromUrl.host = searchParams.get('host') || undefined;
   if (searchParams.get('uri')) fromUrl.uri = searchParams.get('uri') || undefined;
+  // The WAF rules page links to the events of one rule.
+  const ruleId = Number(searchParams.get('rule_id'));
+  if (Number.isInteger(ruleId) && ruleId > 0) fromUrl.rule_id = ruleId;
   // The dashboard's country list links here (#367).
   if (searchParams.get('geo_country_code')) fromUrl.geo_country_code = searchParams.get('geo_country_code') || undefined;
   // The dashboard's error rate (4xx, 5xx) and blocked counts (blocked) link here.
@@ -35,7 +38,7 @@ function filterFromParams(searchParams: URLSearchParams): Partial<LogFilter> {
 
 interface UseLogQueryArgs {
   logType?: 'access' | 'error' | 'modsec' | 'stream';
-  defaultBlockReason?: BlockReason;
+  defaultBlockReason?: LogFilter['block_reason'];
 }
 
 // Central data + filter state for the log viewer.

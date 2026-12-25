@@ -134,7 +134,7 @@ export function Fail2banManagement() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title={t('navigation:sidebar.items.fail2ban')}
+        title={t('navigation:autoBans.perHost')}
         description={t('subtitle')}
         actions={
           <Link to="/waf/banned-ips" className={buttonClasses({ variant: 'secondary' })}>
@@ -142,11 +142,6 @@ export function Fail2banManagement() {
           </Link>
         }
       />
-
-      <Notice tone="info">
-        <p className="font-semibold">{t('info.title')}</p>
-        <p className="mt-0.5">{t('info.description')}</p>
-      </Notice>
 
       <Card padding="none" className="flex flex-col gap-2 pt-4 pb-2">
         <div className="px-4">

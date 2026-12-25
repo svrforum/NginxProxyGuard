@@ -15,7 +15,7 @@ const FOLD_AFTER = 5;
 
 interface Row {
   key: string;
-  tone: 'danger' | 'warning';
+  tone: 'danger' | 'warning' | 'accent';
   kind: string;
   title: ReactNode;
   detail: string;
@@ -84,6 +84,16 @@ export default function AttentionCard() {
           title: t('attention.surge', { count: data.blocks.last_hour, formatted: formatNumber(data.blocks.last_hour) }),
           detail: t('attention.usual', { count: data.blocks.usual, formatted: formatNumber(data.blocks.usual) }),
           to: `/logs/access?${new URLSearchParams({ start_time: new Date(dataUpdatedAt - HOUR_MS).toISOString(), block_reason: 'blocked' })}`,
+        }]
+      : []),
+    ...(data.recorded
+      ? [{
+          key: 'recorded',
+          tone: 'accent' as const,
+          kind: t('attention.kinds.recorded'),
+          title: data.recorded.count > 1 ? t('attention.recordedMany', { domain: data.recorded.domain, count: data.recorded.count - 1 }) : data.recorded.domain,
+          detail: t('attention.recorded'),
+          to: `/waf/recorded?host=${data.recorded.proxy_host_id}`,
         }]
       : []),
   ];

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProxyHostGroups, ProxyHostListFilter } from '../../types/proxy-host'
+import { PROTECTION_FILTERS } from '../../types/protection'
+import { protectionFilterText } from '../protection/protectionText'
 import { Button, Chip, IconX, Select, cx } from '../ui'
 
 interface ProxyHostGroupFilterProps {
@@ -18,10 +20,10 @@ const MAX_VISIBLE_GROUP_TAGS = 12
 // buckets that actually match something. Tag chips toggle (AND semantics, the
 // same rule the API applies); the three selects are single-valued.
 export function ProxyHostGroupFilter({ groups, filter, onChange }: ProxyHostGroupFilterProps) {
-  const { t } = useTranslation('proxyHost')
+  const { t } = useTranslation(['proxyHost', 'protection'])
   const [showAllTags, setShowAllTags] = useState(false)
   const active = filter.tags ?? []
-  const hasAny = active.length > 0 || !!filter.domain || !!filter.upstream || filter.enabled !== undefined
+  const hasAny = active.length > 0 || !!filter.domain || !!filter.upstream || filter.enabled !== undefined || !!filter.protection
   if (!groups) return null
   const toggleTag = (tag: string) =>
     onChange({ ...filter, tags: active.includes(tag) ? active.filter((x) => x !== tag) : [...active, tag] })
@@ -130,6 +132,24 @@ export function ProxyHostGroupFilter({ groups, filter, onChange }: ProxyHostGrou
             <option value="false">
               {t('list.filter.disabled')} ({groups.status.disabled})
             </option>
+          </Select>
+        </div>
+        <div className={selectBox}>
+          <Select
+            size="sm"
+            value={filter.protection ?? ''}
+            onChange={(e) => onChange({ ...filter, protection: e.target.value || undefined })}
+            aria-label={t('protection:page.filter')}
+            data-testid="group-protection"
+          >
+            <option value="">
+              {t('protection:kind.attacks')}: {t('list.groups.any')}
+            </option>
+            {PROTECTION_FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {protectionFilterText(t, f)}
+              </option>
+            ))}
           </Select>
         </div>
         {hasAny && (

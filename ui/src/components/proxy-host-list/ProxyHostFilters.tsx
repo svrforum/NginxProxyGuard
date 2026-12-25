@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '../../hooks/usePermissions';
+import { ApplyAgain } from '../ApplyAgain';
 import { ProxyHostGroupFilter } from './ProxyHostGroupFilter';
 import type { ProxyHostGroups, ProxyHostListFilter } from '../../types/proxy-host';
 import { Button, IconPlus, PageHeader, SearchInput, Select } from '../ui';
@@ -74,6 +75,7 @@ export function ProxyHostFilters({
                 <option value="created-desc">{t('list.sort.createdDesc')}</option>
                 <option value="created-asc">{t('list.sort.createdAsc')}</option>
               </Select>
+              <ApplyAgain />
               <Button
                 variant="primary"
                 leadingIcon={<IconPlus />}

@@ -20,9 +20,12 @@ import { TIME, formatDateTime } from '../utils/dateTime';
 interface LogViewerProps {
   logType?: "access" | "error" | "modsec" | "stream";
   defaultBlockReason?: BlockReason;
+  /** The access log as the list of what was blocked: its own name, and the reason first. */
+  blocked?: boolean;
 }
 
-export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
+export function LogViewer({ logType, defaultBlockReason: opensWith, blocked }: LogViewerProps) {
+  const defaultBlockReason = blocked ? "blocked" : opensWith;
   const { t, i18n } = useTranslation("logs");
   const [selectedLog, setSelectedLog] = useState<Log | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -87,6 +90,10 @@ export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
     <div className="space-y-4">
       <LogToolbar
         logType={logType}
+        blocked={blocked && {
+          reason: filter.block_reason,
+          onReason: (block_reason) => handleFilterChange({ ...filter, block_reason, bot_category: undefined }),
+        }}
         statsQuery={statsQuery}
         showVisualization={showVisualization}
         setShowVisualization={setShowVisualization}
@@ -139,6 +146,7 @@ export function LogViewer({ logType, defaultBlockReason }: LogViewerProps) {
       {/* Log Table */}
       <LogTable
         logType={logType}
+        blocked={blocked}
         logsQuery={logsQuery}
         filter={filter}
         page={page}

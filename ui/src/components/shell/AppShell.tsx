@@ -5,10 +5,10 @@ import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { DocumentTitle, InstanceNameBadge } from '../header/InstanceHeader';
 import { findNavLocation } from '../../navigation';
-import { BrandMark, Button, IconButton, IconMenu, IconRefresh, IconX, IconSearch } from '../ui';
+import { BrandMark, Button, IconButton, IconMenu, IconX, IconSearch } from '../ui';
 import { SidebarFoot, type SidebarFootProps } from './SidebarFoot';
 import { SidebarNav } from './SidebarNav';
-import { IS_MAC } from './useQuickSearchKey';
+import { IS_MAC, QUICK_SEARCH_KEY } from './useQuickSearchKey';
 
 const DESKTOP = '(min-width: 1024px)';
 
@@ -48,10 +48,6 @@ export function AppShell({ homePath, onOpenSearch, children, ...foot }: AppShell
   // Actions taken from the drawer close it first, so their dialog is not under it.
   const footFromDrawer: SidebarFootProps = {
     ...foot,
-    onSyncAll: () => {
-      closeDrawer();
-      foot.onSyncAll();
-    },
     onOpenAccount: (tab) => {
       closeDrawer();
       foot.onOpenAccount(tab);
@@ -70,7 +66,7 @@ export function AppShell({ homePath, onOpenSearch, children, ...foot }: AppShell
           <SidebarBody homePath={homePath} foot={foot} onOpenSearch={onOpenSearch} />
         </aside>
       ) : (
-        <MobileTopBar homePath={homePath} onOpenMenu={() => setDrawerOpen(true)} onOpenSearch={onOpenSearch} {...foot} />
+        <MobileTopBar homePath={homePath} onOpenMenu={() => setDrawerOpen(true)} onOpenSearch={onOpenSearch} />
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -189,7 +185,6 @@ function SidebarBody({ homePath, foot, onOpenSearch, onNavigate, closeButton, dr
   );
 }
 
-const SHORTCUT = IS_MAC ? '⌘K' : 'Ctrl K';
 
 function SearchButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation('navigation');
@@ -203,7 +198,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
     >
       <IconSearch size={16} aria-hidden="true" />
       <span className="flex-1 text-start">{t('quickSearch.open')}</span>
-      <kbd className="font-sans text-caption text-fg-subtle">{SHORTCUT}</kbd>
+      <kbd className="font-sans text-caption text-fg-subtle">{QUICK_SEARCH_KEY}</kbd>
     </button>
   );
 }
@@ -236,11 +231,8 @@ function Brand({ homePath, onClick }: { homePath: string; onClick?: () => void }
 function MobileTopBar({
   homePath,
   onOpenMenu,
-  isSyncing,
-  canSync,
-  onSyncAll,
   onOpenSearch,
-}: { homePath: string; onOpenMenu: () => void; onOpenSearch: () => void } & SidebarFootProps) {
+}: { homePath: string; onOpenMenu: () => void; onOpenSearch: () => void }) {
   const { t } = useTranslation(['navigation', 'common']);
   return (
     <header className="surface sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-subtle bg-surface px-2">
@@ -260,17 +252,6 @@ function MobileTopBar({
       </Link>
       <CurrentLocation />
       <IconButton variant="ghost" size="lg" icon={<IconSearch />} onClick={onOpenSearch} aria-haspopup="dialog" aria-label={t('quickSearch.title')} title={t('quickSearch.title')} />
-      {/* Sync All stays one tap away, as it was in the old header. */}
-      <IconButton
-        variant="ghost"
-        size="lg"
-        icon={<IconRefresh />}
-        loading={isSyncing}
-        onClick={onSyncAll}
-        disabled={!canSync}
-        aria-label={t('common:actions.syncAll')}
-        title={canSync ? t('common:actions.syncAll') : t('common:noPermission')}
-      />
     </header>
   );
 }

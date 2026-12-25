@@ -1,3 +1,4 @@
+import type { HostProtection } from './protection'
 export type ProxyType = 'http' | 'stream'
 export type ForwardScheme = 'http' | 'https' | 'tcp' | 'udp'
 export type StreamProtocol = 'tcp' | 'udp'
@@ -42,6 +43,8 @@ export interface ProxyHost {
   ssl_http3: boolean
   certificate_id?: string
   https?: HostHTTPS
+  /** What the host is protected with, as nginx runs it. Not for TCP/UDP. */
+  protection?: HostProtection
   allow_websocket_upgrade: boolean
   cache_enabled: boolean
   cache_static_only: boolean
@@ -306,6 +309,7 @@ export interface ProxyHostListFilter {
   domain?: string
   upstream?: string
   enabled?: boolean
+  protection?: string
 }
 
 export interface ProxyHostGroupCount {

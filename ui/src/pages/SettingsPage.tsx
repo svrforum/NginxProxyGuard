@@ -19,6 +19,7 @@ import UserManager from '../components/settings/UserManager'
 import ErrorPageSettings from '../components/settings/error-pages/ErrorPageSettings'
 import { usePermissions } from '../hooks/usePermissions'
 import { NoPermissionPage } from '../components/shell/RouteGuard'
+import { AutoBanTabs } from '../components/shell/PageTrail'
 
 type SubTab =
   | 'global'
@@ -115,6 +116,7 @@ export default function SettingsPage({ subTab }: { subTab: SubTab }) {
 
   return (
     <div className="space-y-6">
+      {subTab === 'waf-auto-ban' && <AutoBanTabs />}
       {subTab === 'global' && <GlobalSettings />}
       {subTab === 'captcha' && <ChallengeSettings />}
       {subTab === 'geoip' && <GeoIPSettings />}

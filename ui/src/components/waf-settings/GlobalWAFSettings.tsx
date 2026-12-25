@@ -15,6 +15,7 @@ import { RuleBrowser } from '../rule-browser/RuleBrowser';
 import { CategoryHeader, DetailPanel, PaneMessage, RuleIdBadge, RuleRow, RuleText } from '../rule-browser/RuleParts';
 import { DisableReasonDialog } from '../rule-browser/DisableReasonDialog';
 import { PolicyHistoryList } from '../rule-browser/PolicyHistoryList';
+import { familyName, withoutControlRules } from './ruleFamilies';
 
 export function GlobalWAFSettings() {
   const { t, i18n } = useTranslation('waf');
@@ -82,15 +83,13 @@ export function GlobalWAFSettings() {
     }
   };
 
+  const listed = useMemo(() => withoutControlRules(rulesQuery.data?.categories), [rulesQuery.data]);
+
   const filteredData = useMemo(() => {
-    if (!rulesQuery.data) return { categories: [], totalRules: 0, disabledRules: 0 };
     const query = searchQuery.toLowerCase();
     let totalRules = 0;
     let disabledRules = 0;
-    if (!rulesQuery.data.categories) {
-      return { categories: [], totalRules: 0, disabledRules: 0 };
-    }
-    const categories = rulesQuery.data.categories
+    const categories = listed.categories
       .map((cat) => {
         let rules = cat.rules || [];
         if (query) {
@@ -110,7 +109,7 @@ export function GlobalWAFSettings() {
         return cat.id === activeCategory;
       });
     return { categories, totalRules, disabledRules };
-  }, [rulesQuery.data, searchQuery, showDisabledOnly, activeCategory]);
+  }, [listed, searchQuery, showDisabledOnly, activeCategory]);
 
   const isPending = disableMutation.isPending || enableMutation.isPending;
 
@@ -125,7 +124,7 @@ export function GlobalWAFSettings() {
       <CardHeader
         className="px-5 pt-[18px]"
         title={t('global.title')}
-        description={t('global.ruleCount', { total: rulesQuery.data?.total_rules || 0, disabled: rulesQuery.data?.global_exclusions?.length || 0 })}
+        description={t('global.ruleCount', { total: listed.categories.reduce((n, c) => n + c.rule_count, 0), disabled: rulesQuery.data?.global_exclusions?.length || 0 })}
       />
       <Tabs className="mt-2 px-3.5" aria-label={t('global.title')}>
         <Tab selected={activeTab === 'rules'} onClick={() => setActiveTab('rules')}>
@@ -160,12 +159,13 @@ export function GlobalWAFSettings() {
                 {filteredData.disabledRules > 0 && (
                   <span className="ms-1">{t('global.globallyDisabled', { count: filteredData.disabledRules })}</span>
                 )}
+                {listed.hidden > 0 && <span className="ms-1">{t('policyManager.hiddenControl', { count: listed.hidden })}</span>}
               </>
             }
             allLabel={t('policyManager.allCategories')}
-            categories={(rulesQuery.data?.categories ?? []).map((cat) => ({
+            categories={listed.categories.map((cat) => ({
               id: cat.id,
-              name: cat.name,
+              name: familyName(t, cat.id, cat.name),
               ruleCount: cat.rule_count,
               disabledCount: cat.rules?.filter((r) => r.globally_disabled).length || 0,
             }))}
@@ -254,13 +254,13 @@ function GlobalCategoryRulesSection({
   const disabledCount = (category.rules?.length || 0) - enabledCount;
 
   return (
-    <section aria-label={category.name}>
+    <section aria-label={familyName(t, category.id, category.name)}>
       {showCategoryHeader && (
         <CategoryHeader
-          name={category.name}
+          name={familyName(t, category.id, category.name)}
           meta={
             <>
-              {category.description} · {t('policyManager.ruleCount', { count: category.rules?.length || 0 })}
+              {t('policyManager.ruleCount', { count: category.rules?.length || 0 })}
               {disabledCount > 0 && <span className="ms-1">{t('global.globallyDisabled', { count: disabledCount })}</span>}
             </>
           }

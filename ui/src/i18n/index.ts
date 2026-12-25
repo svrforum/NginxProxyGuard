@@ -43,6 +43,8 @@ const LAZY_NAMESPACES = [
   'filterSubscription',
   'ddns',
   'dnsEntries',
+  'protection',
+  'exceptions',
 ] as const
 
 export const ALL_NAMESPACES = [...EAGER_NAMESPACES, ...LAZY_NAMESPACES]
@@ -76,6 +78,7 @@ async function loadLocaleNamespace(lng: string, ns: string): Promise<Record<stri
 // Minimal i18next backend plugin. The `read` callback signature matches
 // what i18next.services.backendConnector expects so loadNamespaces() and
 // the automatic useTranslation trigger both work.
+let loading = 0
 const dynamicBackend = {
   type: 'backend' as const,
   init: () => {},
@@ -84,10 +87,13 @@ const dynamicBackend = {
     ns: string,
     callback: (err: unknown, data?: Record<string, unknown>) => void,
   ) {
-    loadLocaleNamespace(lng, ns).then(
-      (data) => callback(null, data),
-      (err) => callback(err),
-    )
+    loading++
+    loadLocaleNamespace(lng, ns)
+      .then(
+        (data) => callback(null, data),
+        (err) => callback(err),
+      )
+      .finally(() => loading--)
   },
 }
 
@@ -98,6 +104,9 @@ i18n
   .init({
     resources,
     partialBundledLanguages: true,
+    // While a page's texts are on their way it stays blank for a moment; the
+    // names of the texts ("overview.caught") used to stand there.
+    parseMissingKeyHandler: (key: string, defaultValue?: string) => defaultValue ?? (loading > 0 ? '' : key),
     fallbackLng: 'ko',
     supportedLngs: SUPPORTED_LANGUAGES,
     defaultNS: 'common',

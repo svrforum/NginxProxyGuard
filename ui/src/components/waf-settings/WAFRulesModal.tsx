@@ -22,6 +22,7 @@ import { RuleBrowser } from '../rule-browser/RuleBrowser';
 import { CategoryHeader, DetailPanel, PaneMessage, RuleIdBadge, RuleRow, RuleText, SeverityBadge } from '../rule-browser/RuleParts';
 import { DisableReasonDialog } from '../rule-browser/DisableReasonDialog';
 import { PolicyHistoryList } from '../rule-browser/PolicyHistoryList';
+import { familyName, withoutControlRules } from './ruleFamilies';
 
 export function WAFRulesModal({
   host,
@@ -121,13 +122,13 @@ export function WAFRulesModal({
     });
   };
 
+  const listed = useMemo(() => withoutControlRules(rulesQuery.data?.categories), [rulesQuery.data]);
+
   const filteredData = useMemo(() => {
-    if (!rulesQuery.data) return { categories: [], totalRules: 0, disabledRules: 0 };
     const query = searchQuery.toLowerCase();
     let totalRules = 0;
     let disabledRules = 0;
-    if (!rulesQuery.data.categories) return { categories: [], totalRules: 0, disabledRules: 0 };
-    const categories = rulesQuery.data.categories
+    const categories = listed.categories
       .map((cat) => {
         let rules = cat.rules || [];
         if (query) { rules = rules.filter((r) => r.id.toString().includes(query) || r.description?.toLowerCase().includes(query)); }
@@ -140,26 +141,26 @@ export function WAFRulesModal({
       })
       .filter((cat) => { if (activeCategory === 'all') return cat.rules && cat.rules.length > 0; return cat.id === activeCategory; });
     return { categories, totalRules, disabledRules };
-  }, [rulesQuery.data, searchQuery, showDisabledOnly, activeCategory]);
+  }, [listed, searchQuery, showDisabledOnly, activeCategory]);
 
   // The header pairs this with the unfiltered rule total, so it must be counted
   // over every rule — filteredData is narrowed by the search box. (#286)
   const totalDisabledRules = useMemo(
-    () => (rulesQuery.data?.categories ?? []).reduce(
+    () => listed.categories.reduce(
       (n, cat) => n + (cat.rules ?? []).filter((r) => !r.enabled).length, 0
     ),
-    [rulesQuery.data]
+    [listed]
   );
 
   const handleBulkDisable = async (categoryId: string) => {
-    const category = rulesQuery.data?.categories.find((c) => c.id === categoryId);
+    const category = listed.categories.find((c) => c.id === categoryId);
     if (!category?.rules) return;
     setToggleError(null);
     const toDisable = category.rules.filter((r) => r.enabled);
     if (
       !(await ask({
         title: t('policyManager.confirmBulkDisable', { count: toDisable.length }),
-        description: category.name,
+        description: familyName(t, category.id, category.name),
         confirmLabel: t('policyManager.bulkDisable'),
         tone: 'danger',
       }))
@@ -173,7 +174,7 @@ export function WAFRulesModal({
   };
 
   const handleBulkEnable = (categoryId: string) => {
-    const category = rulesQuery.data?.categories.find((c) => c.id === categoryId);
+    const category = listed.categories.find((c) => c.id === categoryId);
     if (!category?.rules) return;
     setToggleError(null);
     category.rules.filter((r) => !r.enabled).forEach((rule) => { enableMutation.mutate({ ruleId: rule.id }); });
@@ -194,7 +195,7 @@ export function WAFRulesModal({
         <ModalHeader
           titleId={titleId}
           title={t('policyManager.title', { name: hostName })}
-          subtitle={t('policyManager.subtitle', { total: rulesQuery.data?.total_rules || 0, disabled: totalDisabledRules })}
+          subtitle={t('policyManager.subtitle', { total: listed.categories.reduce((n, c) => n + c.rule_count, 0), disabled: totalDisabledRules })}
           onClose={onClose}
           closeLabel={t('common:buttons.close')}
         />
@@ -230,12 +231,13 @@ export function WAFRulesModal({
                     {filteredData.disabledRules > 0 && (
                       <span className="ms-1">{t('policyManager.disabledCount', { count: filteredData.disabledRules })}</span>
                     )}
+                    {listed.hidden > 0 && <span className="ms-1">{t('policyManager.hiddenControl', { count: listed.hidden })}</span>}
                   </>
                 }
                 allLabel={t('policyManager.allCategories')}
-                categories={(rulesQuery.data?.categories ?? []).map((cat) => ({
+                categories={listed.categories.map((cat) => ({
                   id: cat.id,
-                  name: cat.name,
+                  name: familyName(t, cat.id, cat.name),
                   ruleCount: cat.rule_count,
                   disabledCount: cat.rules?.filter((r) => !r.enabled).length || 0,
                 }))}
@@ -323,13 +325,13 @@ function CategoryRulesSection({ category, onToggleRule, onRemoveScope, onBulkDis
   const noPermission = canWrite ? undefined : t('common:noPermission');
 
   return (
-    <section aria-label={category.name}>
+    <section aria-label={familyName(t, category.id, category.name)}>
       {showCategoryHeader && (
         <CategoryHeader
-          name={category.name}
+          name={familyName(t, category.id, category.name)}
           meta={
             <>
-              {category.description} · {t('policyManager.ruleCount', { count: category.rules?.length || 0 })}
+              {t('policyManager.ruleCount', { count: category.rules?.length || 0 })}
               {disabledCount > 0 && <span className="ms-1">{t('policyManager.disabledCount', { count: disabledCount })}</span>}
             </>
           }

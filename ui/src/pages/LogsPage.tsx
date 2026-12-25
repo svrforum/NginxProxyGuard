@@ -4,11 +4,13 @@ import AuditLog from '../components/AuditLog'
 import BotFilterLogs from '../components/BotFilterLogs'
 import ExploitBlockLogs from '../components/ExploitBlockLogs'
 import RawLogFiles from '../components/RawLogFiles'
+import { BackToListed } from '../components/shell/PageTrail'
 
-export default function LogsPage({ subTab }: { subTab: 'access' | 'waf-events' | 'bot-filter' | 'exploit-blocks' | 'stream' | 'system' | 'audit' | 'raw-files' }) {
-  // Sub-pages are listed in the sidebar (navigation.ts); this only renders the current one.
+export default function LogsPage({ subTab }: { subTab: 'access' | 'blocked' | 'waf-events' | 'bot-filter' | 'exploit-blocks' | 'stream' | 'system' | 'audit' | 'raw-files' }) {
+  // Sub-pages are listed in the sidebar (navigation.ts; "blocked" under Security); this only renders the current one.
   return (
     <div className="space-y-6">
+      <BackToListed />
       {subTab === 'system' ? (
         <SystemLogViewer />
       ) : subTab === 'audit' ? (
@@ -23,6 +25,8 @@ export default function LogsPage({ subTab }: { subTab: 'access' | 'waf-events' |
         // Its own key: the access filters (URI, user agent, method) would
         // otherwise carry over into a list that has none of those fields.
         <LogViewer key="stream" logType="stream" />
+      ) : subTab === 'blocked' ? (
+        <LogViewer key="blocked" logType="access" blocked />
       ) : (
         <LogViewer logType={subTab === 'waf-events' ? 'modsec' : subTab} />
       )}

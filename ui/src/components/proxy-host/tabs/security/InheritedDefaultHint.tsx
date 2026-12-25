@@ -114,7 +114,7 @@ export function InheritedDefaultHint({ feature, hint }: InheritedDefaultHintProp
     enabled: allowed,
   })
 
-  const page = `${t('navigation:sidebar.sections.globalDefaults')} › ${t(`navigation:${def.pageKey}`)}`
+  const page = `${t('navigation:sidebar.sections.protection')} › ${t(`navigation:${def.pageKey}`)}`
 
   return (
     <div className="flex flex-col gap-1">

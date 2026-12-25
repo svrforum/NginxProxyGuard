@@ -91,17 +91,15 @@
       "operations": "Operations"
     },
     "sections": {
-      "blocking": "Blocking",
-      "waf": "WAF",
-      "globalDefaults": "Host defaults"
+      "blocked": "Blocked",
+      "protection": "Protection",
+      "exceptions": "Exceptions"
     },
     "items": {
       "bannedIps": "Banned IPs",
       "uriBlocks": "Blocked paths",
-      "fail2ban": "Fail2ban (per host)",
       "globalFail2ban": "Fail2ban (unknown domains)",
       "filterSubscriptions": "Blocklist subscriptions",
-      "wafPolicy": "Rules and exceptions",
       "exploitRules": "Exploit blocking",
       "autoBan": "Auto-ban, trusted IPs",
       "tester": "Attack test",
@@ -114,7 +112,13 @@
       "geoipDatabase": "GeoIP database",
       "botLists": "Bot lists",
       "systemLogCollection": "System log collection",
-      "blockCheck": "Why blocked?"
+      "blockCheck": "Why blocked?",
+      "blocked": "Blocked requests",
+      "recorded": "Would be blocked",
+      "protection": "Overview",
+      "wafRules": "WAF rules",
+      "autoBans": "Automatic bans",
+      "exceptions": "All in one list"
     },
     "skipToContent": "Skip to main content"
   },
@@ -163,7 +167,7 @@
       "access_lists": "ip allow whitelist password basic auth access control",
       "auth-providers": "authelia authentik forward auth",
       "redirects": "www 301",
-      "proxy-hosts": "domain site add",
+      "proxy-hosts": "domain site add apply everything again sync all",
       "certificates_list": "ssl https expiry upload",
       "certificates_ddns": "dynamic public ip",
       "certificates_dns-providers": "cloudflare route53 duckdns dynu wildcard",
@@ -174,7 +178,11 @@
       "traffic": "statistics bandwidth",
       "dashboard": "home status cpu memory",
       "account": "theme color colour dark mode font language password two-factor 2fa sign out",
-      "certificates_history": "certificate history failed renewal"
+      "certificates_history": "certificate history failed renewal",
+      "waf_blocked": "blocked requests log bot filter exploit block 403",
+      "waf_recorded": "log only would block detection mode false positive review",
+      "waf_protection": "protection level global defaults global waf off normal strict blocking detection mode",
+      "waf_exceptions": "whitelist trusted ip allow address priority false positive rule exception exclusion"
     }
   },
   "theme": {
@@ -185,5 +193,15 @@
     "lilac": "Lilac",
     "sunset": "Sunset",
     "ink": "Ink"
+  },
+  "unknown": {
+    "title": "There is no page at this address",
+    "hint": "It may have moved, or the address has a typo. Use the menu, or press {{key}} to search."
+  },
+  "autoBans": {
+    "label": "Kinds of automatic bans",
+    "perHost": "Fail2ban per host",
+    "unknown": "Unknown domains",
+    "waf": "WAF and trusted IPs"
   }
 }

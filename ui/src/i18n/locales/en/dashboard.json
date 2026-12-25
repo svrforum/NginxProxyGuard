@@ -183,7 +183,8 @@
       "down": "Not answering",
       "certificate": "Certificate",
       "backup": "Backup",
-      "blocks": "More blocks"
+      "blocks": "More blocks",
+      "recorded": "Would be blocked"
     },
     "reasons": {
       "backend_connect": "The backend accepts no connection",
@@ -197,7 +198,9 @@
     },
     "unwatched": "Whether hosts answer is not known right now.",
     "loadFailed": "Could not check whether anything needs attention.",
-    "proxyDown": "All sites"
+    "proxyDown": "All sites",
+    "recorded": "Logged for a week. See what would have been blocked, then turn blocking on.",
+    "recordedMany": "{{domain}} and {{count}} more"
   },
   "firstHost": {
     "title": "Add your first host",

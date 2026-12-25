@@ -1,0 +1,133 @@
+{
+  "title": "Exceptions",
+  "description": "Every visitor and request that is let past a protection.",
+  "add": "Allow an address",
+  "visitors": "Visitors",
+  "requests": "Requests",
+  "which": "Visitors and requests",
+  "search": "Search by address, domain, host or rule",
+  "onlyUnused": "Only those not in use",
+  "none": {
+    "visitors": "No visitor is let past a protection",
+    "requests": "No request is let past a protection"
+  },
+  "noneHint": {
+    "visitors": "Addresses and domains you allow are listed here.",
+    "requests": "Rules you turn off and paths that skip a check are listed here."
+  },
+  "noMatch": "No exception matches.",
+  "allHosts": "All hosts",
+  "usedBy_one": "{{count}} host",
+  "usedBy_other": "{{count}} hosts",
+  "follows_one": "{{count}} host that follows the default",
+  "follows_other": "{{count}} hosts that follow the default",
+  "by": "{{name}}, {{date}}",
+  "byNPG": "Set by NPG",
+  "remove": "Remove",
+  "turnOn": "Turn back on",
+  "open": "Open settings",
+  "state": "Check its address",
+  "hidden_one": "{{count}} exception is not shown, because you lack the permission {{permission}}.",
+  "hidden_other": "{{count}} exceptions are not shown, because you lack the permission {{permission}}.",
+  "removeFailed": "Could not remove it.",
+  "skipsToo": "The attack check (WAF) is skipped too.",
+  "unused": {
+    "host_off": "Host is off",
+    "feature_off": "Not in use",
+    "no_host": "Used by no host",
+    "ignored": "Not applied"
+  },
+  "unusedHint": {
+    "host_off": "This host is off.",
+    "feature_off": "The protection it is an exception from is off.",
+    "no_host": "No host uses this access list.",
+    "ignored": "This is neither an IP address nor a range, so nginx does not use it. Remove it and add it again as a domain."
+  },
+  "group": {
+    "trusted_ip": {
+      "title": "Addresses allowed on all hosts",
+      "skips": "Skipped: banned IPs, blocklists, country, cloud and bot blocking, rate limits, access lists, the maintenance page.",
+      "keeps": "Still apply: attack check (WAF), exploit blocking, blocked paths, sign-in.",
+      "keepsNoWaf": "Still apply: exploit blocking, blocked paths, sign-in."
+    },
+    "trusted_name": {
+      "title": "Domains allowed on all hosts",
+      "skips": "Skipped: country, cloud and bot blocking, rate limits, access lists, the maintenance page.",
+      "keeps": "Still apply: banned IPs, blocklists, attack check (WAF), exploit blocking, blocked paths, sign-in. It can also be banned automatically."
+    },
+    "priority_ip": {
+      "title": "Addresses allowed on one host",
+      "skips": "Skipped: country, cloud and bot blocking, attack check (WAF).",
+      "keeps": "Still apply: banned IPs, blocklists, rate limits, access lists, exploit blocking, blocked paths."
+    },
+    "priority_name": {
+      "title": "Domains allowed on one host",
+      "skips": "Skipped: country, cloud and bot blocking.",
+      "keeps": "Still apply: everything else, the attack check (WAF) included."
+    },
+    "country": {
+      "title": "Exceptions from the country rule for all hosts",
+      "skips": "Applies only while the country rule for all hosts is on, on the hosts that follow it."
+    },
+    "access_list": {
+      "title": "Addresses allowed by an access list",
+      "skips": "Passes that list only. Every other protection still applies."
+    },
+    "rate_limit": {
+      "title": "Addresses whose requests are not counted",
+      "skips": "Skips the rate limit only."
+    },
+    "paths": {
+      "title": "Addresses that may open blocked paths",
+      "skips": "Skips the blocked paths only."
+    },
+    "waf_rule": {
+      "title": "WAF rules that are off",
+      "skips": "Only this rule is not checked. All others are."
+    },
+    "exploit_rule": {
+      "title": "Exploit rules that are off",
+      "skips": "Only this rule is not used. All others still block."
+    },
+    "exploit_paths": {
+      "title": "Paths left out of exploit blocking",
+      "skips": "Query and path rules are skipped on these paths. Scanner and HTTP method rules still apply."
+    },
+    "bot": {
+      "title": "Bots that are let in",
+      "skips": "Skips bot blocking only."
+    },
+    "sign_in": {
+      "title": "Paths without a sign-in",
+      "skips": "Skips the sign-in of the auth provider only."
+    },
+    "blocklist": {
+      "title": "Entries left out of a blocklist",
+      "skips": "Not blocked although a subscribed list has it. Applies to all hosts."
+    }
+  },
+  "scope": {
+    "uri": "only under {{value}}",
+    "param": "only for the argument '{{value}}'"
+  },
+  "dialog": {
+    "title": "Allow an address",
+    "address": "IP address, range or domain",
+    "addressHint": "For example 192.0.2.24, 192.0.2.0/24, home.example.com",
+    "where": "Where",
+    "all": "All hosts",
+    "one": "One host only",
+    "host": "Host",
+    "pickHost": "Pick a host",
+    "submit": "Allow",
+    "failed": "Could not allow it.",
+    "invalid": "This is neither an IP address nor a domain.",
+    "needsSettings": "Allowing an address on all hosts needs permission to change settings."
+  },
+  "confirm": {
+    "address": "No longer allow {{value}}?",
+    "addressHint": "Every protection applies to it again.",
+    "rule": "Turn rule {{id}} back on?",
+    "ruleHint": "On hosts that block, requests this rule catches are blocked again."
+  }
+}

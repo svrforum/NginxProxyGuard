@@ -70,7 +70,7 @@ export function GlobalCloudProviderManager() {
       readOnly={readOnly}
       // No on/off switch and no heading: the default is on while a provider is selected.
       card={{}}
-      info={{ title: t('globalCloudProviders.infoTitle'), description: t('globalCloudProviders.infoDesc') }}
+      info={t('globalCloudProviders.infoDesc')}
       save={{
         dirty,
         saving: mutation.isPending,

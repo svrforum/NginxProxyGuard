@@ -262,10 +262,7 @@ export function GlobalTab({
         </label>
       </Section>
 
-      <Notice tone="info">
-        <p className="font-semibold">{t('uriBlock.global.infoTitle')}</p>
-        <p className="mt-0.5">{t('uriBlock.global.infoDesc')}</p>
-      </Notice>
+      <p className="px-1 text-caption text-fg-subtle">{t('uriBlock.global.infoDesc')}</p>
     </div>
   );
 }

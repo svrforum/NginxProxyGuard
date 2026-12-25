@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getGlobalWAF, updateGlobalWAF, type GlobalWAF } from '../api/global-waf'
 import { usePermissions } from '../hooks/usePermissions'
-import { WAFFields } from './proxy-host/tabs/security/WAFFields'
+import { LevelPicker } from './protection/LevelPicker'
+import { levelOf, type LevelValues } from './protection/levels'
 import { GlobalDefaultLayout } from './global-defaults/GlobalDefaultLayout'
 import { useSaveFeedback } from './global-defaults/useSaveFeedback'
 import { GLOBAL_DEFAULTS_USAGE_KEY } from '../api/global-defaults-usage'
@@ -27,7 +28,7 @@ function hydrate(g: GlobalWAF): Draft {
 }
 
 export function GlobalWAFManager() {
-  const { t } = useTranslation('waf')
+  const { t } = useTranslation(['waf', 'protection'])
   const queryClient = useQueryClient()
   const { can } = usePermissions()
   const readOnly = !can('waf:write')
@@ -71,6 +72,15 @@ export function GlobalWAFManager() {
     setDirty(false)
   }
 
+  // Exploit blocking has no default for all hosts: a level here is about the WAF.
+  const values = (d: Draft): LevelValues => ({
+    exploits: true,
+    waf: !d.enabled ? 'off' : d.mode === 'detection' ? 'log_only' : 'blocking',
+    sensitivity: d.paranoia_level,
+    score: d.anomaly_threshold,
+  })
+  const stored = global && values(hydrate(global))
+
   return (
     <GlobalDefaultLayout
       usage="waf"
@@ -80,12 +90,8 @@ export function GlobalWAFManager() {
       loadFailed={isError && !global}
       onRetry={() => refetch()}
       readOnly={readOnly}
-      card={{
-        title: t('globalWAF.enableTitle'),
-        description: t('globalWAF.enableDescription'),
-        enabled: { checked: data.enabled, onChange: (enabled) => patch({ enabled }) },
-      }}
-      info={{ title: t('globalWAF.infoTitle'), description: t('globalWAF.infoDesc') }}
+      card={{ title: t('protection:kind.attacks'), description: t('protection:page.defaultsHint') }}
+      info={t('globalWAF.infoDesc')}
       save={{
         dirty,
         saving: mutation.isPending,
@@ -96,20 +102,16 @@ export function GlobalWAFManager() {
         onDismissFeedback: clear,
       }}
     >
-      {data.enabled && (
-        <WAFFields
-          values={{
-            waf_mode: data.mode,
-            waf_paranoia_level: data.paranoia_level,
-            waf_anomaly_threshold: data.anomaly_threshold,
-          }}
-          onChange={(p) => patch({
-            mode: p.waf_mode ?? data.mode,
-            paranoia_level: p.waf_paranoia_level ?? data.paranoia_level,
-            anomaly_threshold: p.waf_anomaly_threshold ?? data.anomaly_threshold,
-          })}
-        />
-      )}
+      <LevelPicker
+        values={values(data)}
+        now={stored && { level: levelOf(stored), waf: stored.waf, sensitivity: stored.sensitivity, score: stored.score, block_exploits: true, source: 'default' }}
+        onChange={(p) => patch({
+          ...(p.waf !== undefined && { enabled: p.waf !== 'off' }),
+          ...(p.waf !== undefined && p.waf !== 'off' && { mode: p.waf === 'blocking' ? 'blocking' : 'detection' }),
+          ...(p.sensitivity !== undefined && { paranoia_level: p.sensitivity }),
+          ...(p.score !== undefined && { anomaly_threshold: p.score }),
+        })}
+      />
     </GlobalDefaultLayout>
   )
 }

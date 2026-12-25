@@ -8,9 +8,8 @@ import { InitialSetup } from './components/InitialSetup'
 import { ForcePasswordChange } from './components/ForcePasswordChange'
 import { SSOComplete } from './components/SSOComplete'
 import { getAuthStatus, logout, getToken, User } from './api/auth'
-import { apiPost } from './api/client'
 import { AppShell } from './components/shell/AppShell'
-import { RouteGuard } from './components/shell/RouteGuard'
+import { RouteGuard, UnknownPage } from './components/shell/RouteGuard'
 import { UnsavedChangesPrompt } from './components/shell/UnsavedChangesPrompt'
 import { hasUnsavedChanges } from './utils/unsavedChanges'
 import { useLeaveConfirm } from './components/shell/useLeaveConfirm'
@@ -20,7 +19,6 @@ import { OverlaySpinner, Spinner } from './components/ui'
 import { useDarkMode } from './hooks/useDarkMode'
 import { usePermissions } from './hooks/usePermissions'
 import { firstOfferedPage } from './navigation'
-import { SyncProgressModal, SyncAllResult } from './components/SyncProgressModal'
 import type { AccountTab } from './components/AccountSettings'
 
 // Lazy-loaded route components
@@ -72,56 +70,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
   const [searchOpen, setSearchOpen] = useState(false)
   const openSearch = useCallback(() => setSearchOpen(true), [])
   useQuickSearchKey(openSearch)
-  const [isSyncing, setIsSyncing] = useState(false)
-  const [showSyncModal, setShowSyncModal] = useState(false)
-  const [syncResult, setSyncResult] = useState<SyncAllResult | null>(null)
-
   const health = useQuery({ queryKey: ['health'], queryFn: fetchHealth, refetchInterval: 30000 })
-
-  const handleSyncAll = async () => {
-    if (isSyncing) return
-
-    // Show modal immediately
-    setShowSyncModal(true)
-    setSyncResult(null)
-    setIsSyncing(true)
-
-    try {
-      // Sync proxy hosts
-      const proxyResult = await apiPost<SyncAllResult>('/api/v1/proxy-hosts/sync')
-
-      // Sync redirect hosts (this uses the simpler endpoint)
-      try {
-        await apiPost('/api/v1/redirect-hosts/sync')
-      } catch (redirectError) {
-        // If redirect sync fails, add it to the result but don't override proxy result
-        console.error('Redirect hosts sync failed:', redirectError)
-        // Proxy result already has the nginx test/reload status
-      }
-
-      setSyncResult(proxyResult)
-    } catch (error) {
-      console.error('Sync failed:', error)
-      // Create a minimal error result
-      const apiError = error as { message: string; details?: string }
-      setSyncResult({
-        total_hosts: 0,
-        success_count: 0,
-        failed_count: 1,
-        hosts: [],
-        test_success: false,
-        test_error: apiError.details || apiError.message,
-        reload_success: false,
-      })
-    } finally {
-      setIsSyncing(false)
-    }
-  }
-
-  const closeSyncModal = () => {
-    setShowSyncModal(false)
-    setSyncResult(null)
-  }
 
   const confirmLeave = useLeaveConfirm()
   const handleLogout = async () => {
@@ -135,9 +84,6 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
       homePath={landingPath}
       user={user}
       version={health.data?.version}
-      isSyncing={isSyncing}
-      canSync={can('proxy:write')}
-      onSyncAll={handleSyncAll}
       isDark={isDark}
       onToggleTheme={onToggleTheme}
       onOpenAccount={(tab) => setAccountTab(tab ?? 'info')}
@@ -164,7 +110,11 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
         <Route path="/certificates/dns-providers" element={<CertificatesPage subTab="dns-providers" />} />
         <Route path="/certificates/ddns" element={<CertificatesPage subTab="ddns" />} />
         <Route path="/redirects" element={<RedirectHostManager />} />
-        <Route path="/waf" element={<Navigate to="/waf/settings" replace />} />
+        <Route path="/waf" element={<Navigate to={can('proxy:read') ? '/waf/protection' : '/waf/settings'} replace />} />
+        <Route path="/waf/protection" element={<WAFPage subTab="protection" />} />
+        <Route path="/waf/recorded" element={<WAFPage subTab="recorded" />} />
+        <Route path="/waf/exceptions" element={<WAFPage subTab="exceptions" />} />
+        <Route path="/waf/blocked" element={<LogsPage subTab="blocked" />} />
         <Route path="/waf/settings" element={<WAFPage subTab="settings" />} />
         <Route path="/waf/banned-ips" element={<WAFPage subTab="banned-ips" />} />
         <Route path="/waf/block-check" element={<WAFPage subTab="block-check" />} />
@@ -210,6 +160,7 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
         <Route path="/settings/notifications" element={<SettingsPage subTab="notifications" />} />
         <Route path="/settings/users" element={<SettingsPage subTab="users" />} />
         <Route path="/settings/roles" element={<SettingsPage subTab="roles" />} />
+        <Route path="*" element={<UnknownPage onSearch={openSearch} />} />
         </Routes>
         </RouteGuard>
       </Suspense>
@@ -224,14 +175,6 @@ function AppContent({ user, onLogout, isDark, onToggleTheme }: AppContentProps) 
           />
         </Suspense>
       )}
-
-      {/* Sync Progress Modal */}
-      <SyncProgressModal
-        isOpen={showSyncModal}
-        isLoading={isSyncing}
-        result={syncResult}
-        onClose={closeSyncModal}
-      />
     </AppShell>
   )
 }

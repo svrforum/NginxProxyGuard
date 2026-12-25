@@ -112,7 +112,7 @@ export function GlobalBotFilterManager() {
           onChange: (enabled) => setDataDirty((prev) => ({ ...prev, enabled })),
         },
       }}
-      info={{ title: t('globalBotFilter.infoTitle'), description: t('globalBotFilter.infoDesc') }}
+      info={t('globalBotFilter.infoDesc')}
       save={{
         dirty,
         saving: mutation.isPending,

@@ -82,7 +82,6 @@
     "editFeatureHint": "설정 열기",
     "loadFailed": "프록시 호스트 목록을 불러오지 못했습니다. 다시 시도하세요.",
     "actionFailed": "변경 사항을 적용하지 못했습니다.",
-    "editWaf": "WAF 설정 수정 ({{mode}})",
     "editAccessList": "접근 목록 바꾸기 ({{name}})",
     "result": {
       "created": "'{{name}}' 호스트를 만들었습니다.",
@@ -91,7 +90,8 @@
       "enabled": "'{{name}}' 호스트를 켰습니다.",
       "disabled": "'{{name}}' 호스트를 껐습니다.",
       "deleted": "'{{name}}' 호스트를 삭제했습니다."
-    }
+    },
+    "editProtection": "공격 방어: {{value}}. 눌러서 바꾸기"
   },
   "form": {
     "editTitle": "호스트 설정",
@@ -241,8 +241,6 @@
       },
       "blockExploits": "취약점 공격 차단",
       "blockExploitsDescription": "흔한 공격 패턴 차단",
-      "exploitRulesManagement": "취약점 공격 차단 규칙",
-      "exploitRulesDescription": "정상 요청이 막히면 규칙을 끄거나 예외를 추가하세요.",
       "manageRules": "규칙 관리",
       "fail2ban": "Fail2ban (자동 IP 차단)",
       "fail2banDescription": "실패 응답(기본 403)이 반복되면 IP를 자동으로 차단합니다.",
@@ -346,7 +344,6 @@
         "disableHint": "기본값이 켜져 있어도 이 호스트에서는 클라우드를 차단하지 않습니다.",
         "selected_other": "{{count}}곳 선택"
       },
-      "uriBlock": {},
       "matchAny": "하나만 맞으면 허용",
       "matchAll": "모두 맞아야 허용",
       "cloudProviders": {
@@ -354,7 +351,6 @@
       }
     },
     "protection": {
-      "notAvailable": {},
       "rateLimit": {
         "title": "요청 수 제한",
         "description": "한 IP가 보내는 요청 수를 제한합니다.",
@@ -418,8 +414,6 @@
         "bufferingOff_global": "설정 › nginx 설정에서 꺼져 있습니다. 이 호스트에서 캐시를 쓰려면 아래 \"프록시 버퍼링\"을 켜세요.",
         "bufferingOff_advanced": "\"고급\" 탭의 nginx 설정에 proxy_buffering off가 있습니다. 캐시를 쓰려면 그 줄을 지우세요."
       },
-      "compression": {},
-      "timeout": {},
       "proxySettings": {
         "title": "업로드와 버퍼링",
         "description": "비워 두면 기본값(설정 › nginx 설정)을 씁니다.",
@@ -475,21 +469,10 @@
     },
     "waf": {
       "title": "공격 검사 (WAF)",
-      "description": "요청에서 공격을 찾아 막거나 기록합니다.",
-      "memoryWarningTitle": "업로드가 느려질 수 있습니다",
-      "memoryWarningDescription": "파일을 다 받아 검사한 뒤 백엔드로 보내기 때문입니다. 메모리는 거의 더 쓰지 않습니다.",
-      "mode": "모드",
-      "modeBlocking": "차단",
-      "modeBlockingDescription": "공격 요청을 막습니다.",
-      "modeDetection": "기록만",
-      "modeDetectionDescription": "막지 않고 기록만 남깁니다.",
       "paranoiaLevel": "민감도",
       "paranoiaLevelDescription": "1-4, 높을수록 엄격",
       "anomalyThreshold": "차단 기준 점수",
       "anomalyThresholdDescription": "낮을수록 많이 차단",
-      "inheritHint": "이 호스트는 기본값을 따릅니다.",
-      "disableHint": "기본값이 켜져 있어도 이 호스트에서는 공격을 검사하지 않습니다.",
-      "paranoiaLabels": {},
       "paranoiaHint": "대부분의 사이트는 1이면 충분합니다. 높일수록 정상 요청이 막히는 일도 늘어납니다.",
       "thresholdStrict": "엄격 (3)",
       "thresholdStandard": "표준 (5)",
@@ -536,7 +519,6 @@
     "security": {
       "priorityAllowIPs": "내 서버나 기기가 국가, 봇, WAF에 막힐 때 그 IP를 넣으세요. WAF 검사도 하지 않으니 믿을 수 있는 IP만 넣으세요. 모든 호스트에 쓸 IP는 공격 검사 (WAF) › 자동 차단·신뢰 IP에 넣으세요.",
       "blockExploits": "SQL 인젝션, XSS 같은 흔한 공격을 막습니다. WAF보다 단순하며 함께 켤 수 있습니다.",
-      "waf": "요청을 OWASP CRS 규칙(ModSecurity)으로 검사합니다. 정상 요청이 막히면 로그 › WAF 기록에서 그 규칙만 끄세요.",
       "botFilter": "방문자가 보낸 이름(User-Agent)을 봇 목록과 비교해 막습니다. 이름을 속인 봇은 막지 못합니다.",
       "geoip": "특정 국가에서의 접속을 막거나, 반대로 우리나라에서만 접속되게 할 수 있습니다.",
       "cloudProvider": "클라우드 서버에서 오는 봇과 스크래퍼를 막을 때 씁니다. VPN을 쓰는 방문자도 막힐 수 있습니다.",

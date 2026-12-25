@@ -3,8 +3,7 @@
   "subtitle": "실패가 반복되는 IP를 호스트마다 자동으로 차단합니다.",
   "viewBannedIPs": "차단된 IP 보기",
   "info": {
-    "title": "Fail2ban 소개",
-    "description": "실패 응답(기본 403)을 반복해서 받는 IP를 자동으로 차단합니다. 호스트마다 켜고 끌 수 있습니다."
+    "title": "Fail2ban 소개"
   },
   "hostList": {
     "title": "호스트",

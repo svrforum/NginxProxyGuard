@@ -4,7 +4,8 @@ import type { TFunction } from 'i18next';
 import type { ProxyHost } from '../../types/proxy-host';
 import type { TabType } from '../proxy-host/types';
 import { formatHostPort } from '../common/hostPort';
-import { Badge, IconExternalLink, IconLock, IconRefresh, cx } from '../ui';
+import { protectionText } from '../protection/protectionText';
+import { Badge, IconExternalLink, IconLock, IconRefresh, IconShield, cx } from '../ui';
 
 // The cells of a host row. ProxyHostRow lays them out; each one owns its own
 // small state (domain and tag "+N" toggles) so a toggle re-renders one cell.
@@ -199,9 +200,11 @@ interface Feature {
   label: string;
   tab: TabType;
   title: string;
+  /** With the shield: the level of protection, whose name alone says little. */
+  icon?: boolean;
 }
 
-function features(host: ProxyHost, t: TFunction<'proxyHost'>, accessListName?: string): Feature[] {
+function features(host: ProxyHost, t: TFunction<readonly ['proxyHost', 'protection']>, accessListName?: string): Feature[] {
   const hint = t('list.editFeatureHint');
   if (isStreamHost(host)) {
     const list: Feature[] = [
@@ -211,19 +214,18 @@ function features(host: ProxyHost, t: TFunction<'proxyHost'>, accessListName?: s
     if (host.stream_accept_proxy_protocol || host.stream_send_proxy_protocol) list.push({ label: 'PROXY', tab: 'basic', title: hint });
     return list;
   }
-  // The WAF badge shows what runs: an inheriting host runs the global
-  // default, whatever its own columns still say (#369).
-  const waf = host.waf_effective ?? { enabled: host.waf_enabled, mode: host.waf_mode };
-  // Blocking and detection-only used to differ only by badge colour; the mode is spelled out.
-  const wafMode = waf.mode === 'blocking' ? t('form.waf.modeBlocking') : t('form.waf.modeDetection');
   const list: Feature[] = [];
+  // What nginx runs, not what the columns of the host say: one that follows
+  // the default for all hosts runs that (#369).
+  if (host.protection) {
+    const label = protectionText(t, host.protection);
+    list.push({ label, tab: 'security', title: t('list.editProtection', { value: label }), icon: true });
+  }
   if (hasHTTPS(host)) {
     list.push({ label: `HTTPS${host.ssl_http2 ? '+H2' : ''}${host.ssl_http3 ? '+H3' : ''}`, tab: 'ssl', title: hint });
   }
-  if (waf.enabled) list.push({ label: `WAF · ${wafMode}`, tab: 'security', title: t('list.editWaf', { mode: wafMode }) });
   if (host.allow_websocket_upgrade) list.push({ label: 'WebSocket', tab: 'performance', title: hint });
   if (host.cache_enabled) list.push({ label: t('form.performance.cache.enabled'), tab: 'performance', title: hint });
-  if (host.block_exploits) list.push({ label: t('form.security.blockExploits'), tab: 'security', title: hint });
   if (host.access_list_id) {
     list.push({
       label: t('form.security.accessList'),
@@ -249,7 +251,7 @@ export function FeatureBadges({
   onEdit: (host: ProxyHost, tab?: TabType) => void;
   className?: string;
 }) {
-  const { t } = useTranslation('proxyHost');
+  const { t } = useTranslation(['proxyHost', 'protection']);
   const list = features(host, t, accessListName);
   if (list.length === 0) return null;
   return (
@@ -263,6 +265,7 @@ export function FeatureBadges({
           data-hue={tabHue[f.tab]}
           className="hue-badge inline-flex h-[22px] items-center rounded-badge bg-chip px-2 text-micro whitespace-nowrap text-fg-muted transition-[background-color,color] duration-150 ease-out hover:bg-control-hover hover:text-fg"
         >
+          {f.icon && <IconShield size={12} className="me-1" />}
           {f.label}
         </button>
       ))}

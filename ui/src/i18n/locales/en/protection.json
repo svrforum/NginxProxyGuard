@@ -1,0 +1,248 @@
+{
+  "values": "sensitivity {{sensitivity}}, score {{score}}",
+  "level": {
+    "off": {
+      "name": "Off",
+      "description": "Does not look for attacks. Banned IPs, blocklists and blocked paths still apply."
+    },
+    "minimal": {
+      "name": "Minimal",
+      "description": "Blocks well-known attack requests only, without the WAF. Fits sites with large uploads, such as photos, videos and files."
+    },
+    "normal": {
+      "name": "Normal",
+      "description": "The WAF also checks what is inside each request. Fits most sites."
+    },
+    "strong": {
+      "name": "Strong",
+      "description": "Looks for more. It also catches more normal requests, so use it for admin and sign-in pages."
+    },
+    "custom": {
+      "name": "Custom",
+      "description": "You set the sensitivity and the score yourself."
+    },
+    "default": {
+      "name": "Default"
+    }
+  },
+  "mode": {
+    "log_only": "Log only",
+    "blocking": "Blocking"
+  },
+  "kind": {
+    "attacks": "Attack protection",
+    "country": "Country restriction",
+    "cloud": "Cloud blocking",
+    "bots": "Bot blocking",
+    "rate_limit": "Rate limit",
+    "headers": "Security headers"
+  },
+  "short": {
+    "country": "Country",
+    "cloud": "Cloud",
+    "bots": "Bots",
+    "rate_limit": "Rate",
+    "headers": "Headers",
+    "fail2ban": "Fail2ban",
+    "sign_in": "Sign-in",
+    "access_list": "Access"
+  },
+  "state": {
+    "on": "On, with the settings of this host",
+    "off": "Off on this host",
+    "default_on": "Uses the default: on",
+    "default_off": "Uses the default: off",
+    "default": "Default"
+  },
+  "page": {
+    "title": "Protection",
+    "description": "See what is on for each site, and change many sites at once.",
+    "defaults": "Defaults for all hosts",
+    "defaultsHint": "They apply to the hosts that use the default.",
+    "hosts": "Protection of each host",
+    "hostsHint": "This is what nginx runs now. Tick the hosts you want to change.",
+    "search": "Search hosts",
+    "filter": "Filter by attack protection",
+    "all": "All",
+    "noHosts": "No hosts yet",
+    "noMatch": "No host matches.",
+    "host": "Host",
+    "tick": "Select {{name}}",
+    "tickAll": "Select all hosts shown",
+    "hostOff": "Host is off",
+    "follows": "Uses the default",
+    "own": "This host only",
+    "bansOnly": "IP bans only",
+    "ticked_one": "{{count}} selected",
+    "ticked_other": "{{count}} selected",
+    "untick": "Clear selection",
+    "change": "Change attack protection",
+    "changed_one": "Changed {{count}} host.",
+    "changed_other": "Changed {{count}} hosts.",
+    "skippedChanged_one": "{{count}} was changed elsewhere in the meantime and stays as it is.",
+    "skippedChanged_other": "{{count}} were changed elsewhere in the meantime and stay as they are.",
+    "undo": "Undo",
+    "undoFailed": "Could not undo.",
+    "usage": {
+      "follow": "{{count}} use it",
+      "own": "{{count}} with their own",
+      "off": "{{count}} off"
+    },
+    "offer": "A new NPG checks the requests of every site and only logs what it finds. Set the default to Normal here too, and you see what would be blocked while nothing is.",
+    "offerOpen": "Change the default",
+    "notApplied": "The saved settings are not applied: nginx keeps running the old ones. See the reason on the host.",
+    "notAppliedShort": "Settings not applied"
+  },
+  "change": {
+    "titleOne": "Attack protection of {{name}}",
+    "titleMany_one": "Attack protection of {{count}} host",
+    "titleMany_other": "Attack protection of {{count}} hosts",
+    "default": "Use the default for all hosts",
+    "defaultNow": "The default now: {{value}}",
+    "recommended": "Recommended",
+    "waf": "What the WAF does with a request it catches",
+    "logFirst": "Log only first",
+    "blockNow": "Block now",
+    "logFirstHint": "Nothing is blocked, only logged. After a few days, see what would have been blocked and switch to blocking.",
+    "blockNowHint": "A request it catches gets a 403 at once.",
+    "exploitsToo": "Also turn exploit blocking on where it is off",
+    "previewFailed": "Could not work out what would change.",
+    "nothing": "No host would change.",
+    "hosts_one": "{{count}} host",
+    "hosts_other": "{{count}} hosts",
+    "leaveOut_one": "Leave {{count}} out",
+    "leaveOut_other": "Leave {{count}} out",
+    "more": "and {{count}} more",
+    "refused": "nginx did not accept the new configuration, so nothing was changed.",
+    "notLoaded": "Saved, but nginx did not load the new configuration and keeps running the old one.",
+    "failed": "Could not make the change.",
+    "apply": "Apply",
+    "applyMany_one": "Apply to {{count}} host",
+    "applyMany_other": "Apply to {{count}} hosts"
+  },
+  "note": {
+    "stops_blocking_one": "The WAF of {{count}} host blocks now and would stop.",
+    "stops_blocking_other": "The WAF of {{count}} hosts blocks now and would stop.",
+    "blocks_unseen_one": "{{count}} host starts blocking at once, without logging first. Normal requests may be blocked.",
+    "blocks_unseen_other": "{{count}} hosts start blocking at once, without logging first. Normal requests may be blocked.",
+    "exploits_off_one": "Exploit blocking goes off on {{count}} host.",
+    "exploits_off_other": "Exploit blocking goes off on {{count}} hosts.",
+    "exploits_stay_off_one": "Exploit blocking stays off on {{count}} host.",
+    "exploits_stay_off_other": "Exploit blocking stays off on {{count}} hosts.",
+    "holds_uploads_one": "{{count}} host passes uploads straight on to its backend. With the WAF they are received completely first, so large uploads may get slower or break off.",
+    "holds_uploads_other": "{{count}} hosts pass uploads straight on to their backends. With the WAF they are received completely first, so large uploads may get slower or break off."
+  },
+  "block": {
+    "title": "Start blocking on {{name}}",
+    "intro": "From now on, requests the WAF catches get a 403. You can go back to logging at any time.",
+    "start": "Start blocking",
+    "onlyThis": "This host only",
+    "onlyThisHint": "The default stays as it is, and this host gets its own setting.",
+    "all_one": "The {{count}} host that uses the default",
+    "all_other": "All {{count}} hosts that use the default",
+    "allHint": "Switches the default for all hosts to blocking. Hosts you add later block from the start, too.",
+    "oneAddress": "Most visitors seem to come from {{ip}}. If a proxy stands in front of NPG, enter it in Settings › Proxies in front first: one ban of that address would keep everybody out.",
+    "autoBan_one": "Automatic IP bans are on. Going by what was logged, at least {{count}} IP would have been banned on all hosts.",
+    "autoBan_other": "Automatic IP bans are on. Going by what was logged, at least {{count}} IPs would have been banned on all hosts.",
+    "autoBanNone": "Automatic IP bans are on. An IP the WAF catches often will be banned on all hosts.",
+    "autoBanHome": "One of them looks like a device in your home.",
+    "fail2ban": "Fail2ban of this host also counts the newly blocked requests (403).",
+    "autoBanHidden": "If automatic IP bans are on, an IP the WAF catches often is banned on all hosts. Your role cannot see whether they are on."
+  },
+  "recorded": {
+    "title": "Would be blocked",
+    "description": "See what hosts whose WAF only logs would have blocked, allow the normal requests, then turn blocking on.",
+    "none": "No host uses the WAF",
+    "noneHint": "Set attack protection to Normal on the Protection page, and logging starts.",
+    "toProtection": "Go to Protection",
+    "since": "Logging since {{date}}",
+    "blockingSince": "Blocking since {{date}}",
+    "isBlocking": "This host is blocking.",
+    "count_one": "{{formatted}} request would have been blocked.",
+    "count_other": "{{formatted}} requests would have been blocked.",
+    "zero": "Nothing would have been blocked.",
+    "tooEarly": "It is too early to tell.",
+    "refusedAnyway_one": "The site itself refused {{count}} of them.",
+    "refusedAnyway_other": "The site itself refused {{count}} of them.",
+    "look_one": "Look at {{count}} request below.",
+    "look_other": "Look at {{count}} requests below.",
+    "nothingOrdinary": "None of them looks like normal use.",
+    "days_one": "It has been logging for {{count}} day. About a week shows how the site is normally used.",
+    "days_other": "It has been logging for {{count}} days. About a week shows how the site is normally used.",
+    "onlyWaf": "This counts the WAF only. Requests stopped earlier, by a country restriction or a ban, are not included.",
+    "tooMany": "There are too many requests to group. See Logs › WAF events.",
+    "needsLogs": "You need permission to read logs to see which requests these were.",
+    "started": "{{name}} is blocking now. If a normal request gets blocked, \"Why blocked?\" lets you allow it.",
+    "backToLog": "Back to logging only",
+    "verdict": {
+      "normal": "Looks like normal use",
+      "unsure": "Not sure",
+      "attack": "Looks like an attack"
+    },
+    "verdictHint": {
+      "normal": "Better allow these before you turn blocking on.",
+      "unsure": "Look at an example and decide.",
+      "attack": "These should be blocked. Leave them as they are."
+    },
+    "requests_one": "{{formatted}} request",
+    "requests_other": "{{formatted}} requests",
+    "visitors_one": "{{count}} IP",
+    "visitors_other": "{{count}} IPs",
+    "onDays_one": "{{count}} day",
+    "onDays_other": "{{count}} days",
+    "morePaths_one": "and {{count}} more path",
+    "morePaths_other": "and {{count}} more paths",
+    "reason": {
+      "answered": "the site answered normally",
+      "refused": "the site itself refused",
+      "unknown_paths": "the site has no such address",
+      "from_home": "from your local network",
+      "protocol": "a rule about the form of a request, not about an attack",
+      "several_days": "on several days",
+      "scanner": "a known scanner",
+      "many_findings": "the same IP tripped many rules"
+    },
+    "body": "A request whose body could not be read (too large or malformed)",
+    "bodyHint": "This rule takes no exception. For a site with large uploads, Minimal is the right level.",
+    "toMinimal": "Change to Minimal",
+    "example": "See an example",
+    "allow": "Allow",
+    "allowed": "Allowed",
+    "allowFailed": "Could not allow it.",
+    "allowDoes_one": "Allowing means that {{count}} rule no longer checks {{scope}}.",
+    "allowDoes_other": "Allowing means that {{count}} rules no longer check {{scope}}.",
+    "scope": {
+      "param": "the argument '{{value}}'",
+      "uri": "{{value}} and below",
+      "host": "this host"
+    },
+    "reasonStored": "Allowed from what would be blocked",
+    "pick": "Choose a host",
+    "notHere": "This host does not use the WAF now.",
+    "moreGroups_one": "{{count}} smaller group is not listed. See Logs › WAF events.",
+    "moreGroups_other": "{{count}} smaller groups are not listed. See Logs › WAF events.",
+    "backTitle": "Go back to logging only on {{name}}?",
+    "backHint": "Requests the WAF catches are logged and no longer blocked. The sensitivity and the exceptions stay as they are.",
+    "backHintDefault": "Requests the WAF catches are logged and no longer blocked. This host stops using the default; the sensitivity and the exceptions stay as they are."
+  },
+  "noteOne": {
+    "stops_blocking": "The WAF of this host stops blocking.",
+    "blocks_unseen": "This host starts blocking at once, without logging first. Normal requests may be blocked.",
+    "exploits_off": "Exploit blocking goes off on this host.",
+    "exploits_stay_off": "Exploit blocking stays off on this host.",
+    "holds_uploads": "This host passes uploads straight on to its backend. With the WAF they are received completely first, so large uploads may get slower or break off."
+  },
+  "pick": {
+    "details": "Details",
+    "seenNone": "Nothing would have been blocked in the last 7 days",
+    "look": "Look at them",
+    "lookFirst": "Look at what would have been blocked before you start blocking.",
+    "memory": "The WAF needs more memory, and a request body is received completely before the backend gets it.",
+    "seen_one": "{{formatted}} request would have been blocked in the last 7 days",
+    "seen_other": "{{formatted}} requests would have been blocked in the last 7 days"
+  },
+  "noteAll": {
+    "stops_blocking": "Every host that uses the default stops blocking.",
+    "blocks_unseen": "Every host that uses the default starts blocking at once, without logging first. Normal requests may be blocked."
+  }
+}

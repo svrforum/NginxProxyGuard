@@ -113,7 +113,7 @@ export function GlobalRateLimitManager() {
         description: t('globalRateLimit.enableDescription'),
         enabled: { checked: data.enabled, onChange: (enabled) => patch({ enabled }) },
       }}
-      info={{ title: t('globalRateLimit.infoTitle'), description: t('globalRateLimit.infoDesc') }}
+      info={t('globalRateLimit.infoDesc')}
       save={{
         dirty,
         saving: mutation.isPending,

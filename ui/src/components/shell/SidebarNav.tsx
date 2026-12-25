@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { usePermissions } from '../../hooks/usePermissions';
-import { NAV_GROUPS, isInSection, sectionTarget, subPageRuns, visibleSubPages, type NavDialog, type NavSection } from '../../navigation';
+import { NAV_GROUPS, findNavLocation, isInSection, listedAs, sectionTarget, subPageRuns, visibleSubPages, type NavDialog, type NavSection } from '../../navigation';
 import { cx, IconChevronDown, IconChevronRight } from '../ui';
 
 // Rows are 36px, so the whole tree fits a 1280x800 screen with nothing
@@ -182,7 +182,10 @@ function SubPageList({ id, section, onNavigate, onOpenDialog }: {
 }) {
   const { t } = useTranslation('navigation');
   const perms = usePermissions();
+  const { pathname } = useLocation();
   const subPages = visibleSubPages(section, perms);
+  const here = findNavLocation(pathname);
+  const current = here.section === section && here.subPage ? listedAs(section, here.subPage, perms) : undefined;
   const baseId = useId();
   return (
     <>
@@ -215,16 +218,16 @@ function SubPageList({ id, section, onNavigate, onOpenDialog }: {
                       {t(labelKey)}
                     </button>
                   ) : (
-                    <NavLink
+                    <Link
                       key={key}
                       to={route ?? '/'}
                       onClick={onNavigate}
-                      className={({ isActive }) =>
-                        cx(subClass, isActive ? 'bg-chip font-semibold text-fg' : 'font-medium text-fg-muted')
-                      }
+                      // "true" when the page is one this entry leads to.
+                      aria-current={current?.key !== key ? undefined : here.subPage?.key === key ? 'page' : 'true'}
+                      className={cx(subClass, current?.key === key ? 'bg-chip font-semibold text-fg' : 'font-medium text-fg-muted')}
                     >
                       {t(labelKey)}
-                    </NavLink>
+                    </Link>
                   ),
                 )}
               </div>

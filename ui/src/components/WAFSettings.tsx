@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchWAFHostConfigs } from '../api/waf';
 import type { WAFHostConfig } from '../types/waf';
 import { HelpTip } from './common/HelpTip';
 import { GlobalWAFSettings } from './waf-settings/GlobalWAFSettings';
+import { RuleOverview } from './waf-settings/RuleOverview';
 import { WAFRulesModal } from './waf-settings/WAFRulesModal';
 import {
   Badge,
@@ -18,8 +20,10 @@ import {
   ListRow,
   PageHeader,
   SearchInput,
+  Section,
   SegmentedControl,
   Spinner,
+  buttonClasses,
 } from './ui';
 
 type Scope = 'global' | 'hosts';
@@ -29,6 +33,7 @@ export function WAFSettings() {
   const [mainTab, setMainTab] = useState<Scope>('global');
   const [selectedHost, setSelectedHost] = useState<WAFHostConfig | null>(null);
   const [search, setSearch] = useState('');
+  const [browsing, setBrowsing] = useState(false);
 
   const hostsQuery = useQuery({
     queryKey: ['waf-hosts'],
@@ -46,13 +51,21 @@ export function WAFSettings() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={t('navigation:sidebar.items.wafPolicy')}
-        description={mainTab === 'hosts' ? t('hostList.subtitle') : t('global.subtitle')}
+        title={t('navigation:sidebar.items.wafRules')}
+        description={t('global.subtitle')}
+        actions={<Link to="/waf/tester" className={buttonClasses()}>{t('navigation:sidebar.items.tester')}</Link>}
       />
+      <RuleOverview />
 
+      <Section
+        title={t('overview.all')}
+        description={t('overview.allHint')}
+        action={<Button size="sm" aria-expanded={browsing} onClick={() => setBrowsing(!browsing)}>{t(browsing ? 'overview.hide' : 'overview.show')}</Button>}
+      />
+      {browsing && (<>
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl<Scope>
-          aria-label={t('navigation:sidebar.items.wafPolicy')}
+          aria-label={t('navigation:sidebar.items.wafRules')}
           value={mainTab}
           onChange={setMainTab}
           options={[
@@ -102,6 +115,8 @@ export function WAFSettings() {
           </List>
         </div>
       )}
+
+      </>)}
 
       {selectedHost && <WAFRulesModal host={selectedHost} onClose={() => setSelectedHost(null)} />}
     </div>

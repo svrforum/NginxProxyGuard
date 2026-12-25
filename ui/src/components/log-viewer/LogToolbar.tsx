@@ -1,7 +1,8 @@
 import React, { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UseQueryResult } from '@tanstack/react-query';
-import type { LogStats } from '../../types/log';
+import { Link } from 'react-router-dom';
+import type { LogFilter, LogStats } from '../../types/log';
 import { VisualizationPanel, ColumnChooser, type AccessColumnKey } from './index';
 import { StatStrip } from './StatStrip';
 
@@ -9,6 +10,7 @@ const STAT_GRID = 'grid-cols-2 gap-4 md:grid-cols-4';
 import {
   Badge,
   Button,
+  buttonClasses,
   Card,
   IconButton,
   IconChevronDown,
@@ -16,12 +18,15 @@ import {
   IconSettings,
   PageHeader,
   SearchInput,
+  Select,
   Switch,
   cx,
 } from '../ui';
 
 interface LogToolbarProps {
   logType?: 'access' | 'error' | 'modsec' | 'stream';
+  /** Set on the page of blocked requests, which asks for the reason first. */
+  blocked?: false | { reason: LogFilter['block_reason']; onReason: (reason: LogFilter['block_reason']) => void };
   statsQuery: UseQueryResult<LogStats>;
   showVisualization: boolean;
   setShowVisualization: (v: boolean) => void;
@@ -95,8 +100,22 @@ function WordedIconButton({ icon, label, onClick }: { icon: ReactNode; label: st
   );
 }
 
+/** The reasons an access line can carry, in the order they are asked about. */
+const REASONS = [
+  ['banned_ip', 'reasons.bannedIp'],
+  ['filter_subscription', 'reasons.filterSubscription'],
+  ['exploit_block', 'reasons.exploitBlock'],
+  ['geo_block', 'reasons.geoBlock'],
+  ['bot_filter', 'reasons.botFilter'],
+  ['rate_limit', 'reasons.rateLimit'],
+  ['uri_block', 'reasons.uriBlock'],
+  ['access_denied', 'reasons.accessDenied'],
+  ['cloud_provider_block', 'reasons.cloudBlock'],
+] as const;
+
 export function LogToolbar({
   logType,
+  blocked,
   statsQuery,
   showVisualization,
   setShowVisualization,
@@ -134,7 +153,8 @@ export function LogToolbar({
   return (
     <>
       <PageHeader
-        title={t(titleKeys[logType ?? 'access'])}
+        title={t(blocked ? 'blocked.title' : titleKeys[logType ?? 'access'])}
+        description={blocked ? t('blocked.description') : undefined}
         count={stats ? stats.total_logs.toLocaleString() : undefined}
         actions={
           <>
@@ -146,14 +166,14 @@ export function LogToolbar({
             >
               {showVisualization ? t('viewer.hideCharts') : t('viewer.showCharts')}
             </Button>
-            {logType === 'access' && (
+            {logType === 'access' && !blocked && (
               <WordedIconButton
                 icon={<RulesIcon />}
                 label={t('collectionRules.button')}
                 onClick={() => setShowCollectionRules(true)}
               />
             )}
-            <WordedIconButton icon={<IconSettings />} label={t('viewer.settings')} onClick={() => setShowSettings(true)} />
+            {!blocked && <WordedIconButton icon={<IconSettings />} label={t('viewer.settings')} onClick={() => setShowSettings(true)} />}
           </>
         }
       />
@@ -163,7 +183,7 @@ export function LogToolbar({
       )}
 
       {/* Summary tiles: plain numbers; only a 5xx count is coloured, because it is an alarm by itself. */}
-      {logType === 'access' && (
+      {logType === 'access' && !blocked && (
         <StatStrip
           gridClassName={STAT_GRID}
           items={[
@@ -214,6 +234,29 @@ export function LogToolbar({
           placeholder={searchPlaceholder}
           className="min-w-[200px] flex-1"
         />
+
+        {blocked && (
+          <div className="w-44 max-sm:w-full">
+            <Select
+              value={blocked.reason ?? 'blocked'}
+              onChange={(e) => blocked.onReason(e.target.value as LogFilter['block_reason'])}
+              aria-label={t('blocked.reason')}
+            >
+              <option value="blocked">{t('blocked.all')}</option>
+              {REASONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {t(label)}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
+
+        {blocked && (blocked.reason === 'bot_filter' || blocked.reason === 'exploit_block') && (
+          <Link to={blocked.reason === 'bot_filter' ? '/logs/bot-filter' : '/logs/exploit-blocks'} className={buttonClasses({ variant: 'ghost' })}>
+            {t(blocked.reason === 'bot_filter' ? 'blocked.byBot' : 'blocked.byRule')}
+          </Link>
+        )}
 
         <Button
           leadingIcon={<FilterIcon />}

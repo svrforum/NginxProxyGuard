@@ -82,7 +82,6 @@
     "editFeatureHint": "Open this setting",
     "loadFailed": "Could not load the hosts. Try again.",
     "actionFailed": "Could not apply the change.",
-    "editWaf": "Edit the WAF settings ({{mode}})",
     "editAccessList": "Change the access list ({{name}})",
     "result": {
       "created": "Created the host '{{name}}'.",
@@ -91,7 +90,8 @@
       "enabled": "Turned on the host '{{name}}'.",
       "disabled": "Turned off the host '{{name}}'.",
       "deleted": "Deleted the host '{{name}}'."
-    }
+    },
+    "editProtection": "Attack protection: {{value}}. Click to change"
   },
   "form": {
     "editTitle": "Host settings",
@@ -241,8 +241,6 @@
       },
       "blockExploits": "Exploit blocking",
       "blockExploitsDescription": "Block common attack patterns",
-      "exploitRulesManagement": "Exploit blocking rules",
-      "exploitRulesDescription": "If a normal request is blocked, turn the rule off or add an exception.",
       "manageRules": "Manage rules",
       "fail2ban": "Fail2ban (automatic IP ban)",
       "fail2banDescription": "Automatically ban IPs after repeated failure responses (403 by default).",
@@ -347,7 +345,6 @@
         "selected_one": "{{count}} selected",
         "selected_other": "{{count}} selected"
       },
-      "uriBlock": {},
       "matchAny": "one match is enough",
       "matchAll": "all must match",
       "cloudProviders": {
@@ -355,7 +352,6 @@
       }
     },
     "protection": {
-      "notAvailable": {},
       "rateLimit": {
         "title": "Rate limit",
         "description": "Limits the requests one IP can send.",
@@ -419,8 +415,6 @@
         "bufferingOff_global": "It is off in Settings › nginx settings. To use the cache on this host, turn \"Proxy buffering\" on below.",
         "bufferingOff_advanced": "The nginx configuration on the Advanced tab contains proxy_buffering off. Remove that line to use the cache."
       },
-      "compression": {},
-      "timeout": {},
       "proxySettings": {
         "title": "Uploads and buffering",
         "description": "Left empty, the default in Settings › nginx settings applies.",
@@ -476,21 +470,10 @@
     },
     "waf": {
       "title": "Attack check (WAF)",
-      "description": "Finds attacks in requests and blocks or records them.",
-      "memoryWarningTitle": "Uploads can get slower",
-      "memoryWarningDescription": "A file is received whole and checked before the backend gets it. Memory use hardly changes.",
-      "mode": "Mode",
-      "modeBlocking": "Blocking",
-      "modeBlockingDescription": "Stops attacks.",
-      "modeDetection": "Log only",
-      "modeDetectionDescription": "Records attacks, blocks nothing.",
       "paranoiaLevel": "Sensitivity",
       "paranoiaLevelDescription": "1-4, higher is stricter",
       "anomalyThreshold": "Blocking score",
       "anomalyThresholdDescription": "lower blocks more",
-      "inheritHint": "This host uses the default.",
-      "disableHint": "This host is not checked for attacks, even while the default is on.",
-      "paranoiaLabels": {},
       "paranoiaHint": "1 is enough for most sites. Higher levels also block more normal requests.",
       "thresholdStrict": "Strict (3)",
       "thresholdStandard": "Standard (5)",
@@ -540,7 +523,6 @@
     "security": {
       "priorityAllowIPs": "Add your own server or device when the country, bot or WAF checks stop it. The WAF is off for it, so add only IPs you trust. For all hosts, use WAF › Auto-ban, trusted IPs.",
       "blockExploits": "Stops common attacks like SQL injection and XSS. Simpler than the WAF; both can be on.",
-      "waf": "Checks each request against the OWASP CRS rules (ModSecurity). If a normal request is blocked, turn only that rule off in Logs › WAF events.",
       "botFilter": "Compares the name a visitor sends (User-Agent) with the bot lists. A bot under a false name gets through.",
       "geoip": "Keeps some countries out, or lets only some in.",
       "cloudProvider": "Use it against bots and scrapers that run on cloud servers. Visitors on a VPN may be blocked too.",

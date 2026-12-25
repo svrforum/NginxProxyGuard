@@ -150,7 +150,6 @@
     "acme": {
       "saveSuccess": "Saved.",
       "saveFailed": "Could not save: {{error}}",
-      "status": {},
       "enable": {
         "description": "Gets free Let's Encrypt certificates and renews them automatically."
       },
@@ -209,12 +208,10 @@
           "placeholder": "curl\nwget\npython-requests\n…"
         },
         "patternCount": "Lines: {{count}}"
-      },
-      "summary": {}
+      }
     },
     "waf": {
       "description": "Ban IPs that keep attacking, and list the IPs you trust.",
-      "status": {},
       "enable": {
         "label": "WAF auto-ban",
         "description": "Bans IPs that keep setting off the WAF, on all hosts."
@@ -283,10 +280,6 @@
           "description": "Figures for the dashboard and traffic page"
         },
         "backupHint": "Automatic backups are set in Settings › Backups."
-      },
-      "backup": {},
-      "rawlogs": {
-        "estimate": {}
       },
       "rawReclaim": {
         "title": "Delete raw copies in old logs",
@@ -367,7 +360,6 @@
         }
       }
     },
-    "nginx": {},
     "update": {
       "title": "Updates",
       "currentVersion": "Current version",
@@ -473,7 +465,6 @@
       "resetDone": "The nginx settings are back to their defaults.",
       "resetFailed": "Could not reset to defaults"
     },
-    "presets": {},
     "tabs": {
       "worker": "Worker",
       "http": "HTTP",
@@ -799,16 +790,13 @@
           "burst": "Burst (excess allowed)",
           "zoneSize": "Memory size (e.g. 10m)"
         },
-        "responseLimit": {},
         "bandwidthLimit": {
           "title": "Bandwidth limit",
           "description": "Limits the download speed of each connection. 0 means no limit.",
           "rate": "Maximum speed (bytes/s)",
           "ratePlaceholder": "0 (unlimited)",
           "after": "Start limiting after"
-        },
-        "connectionReset": {},
-        "info": {}
+        }
       },
       "errorLogLevels": {
         "debug": "debug - all info (development)",

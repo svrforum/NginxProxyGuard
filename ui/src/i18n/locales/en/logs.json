@@ -474,6 +474,7 @@
       "proxy_host_created": "Proxy host created",
       "proxy_host_updated": "Proxy host edited",
       "proxy_host_deleted": "Proxy host deleted",
+      "protection_changed": "Protection level changed",
       "proxy_host_cloned": "Proxy host cloned",
       "certificate_created": "Certificate created",
       "certificate_updated": "Certificate edited",
@@ -865,5 +866,16 @@
     "binary": "Binary",
     "rawData": "Raw data",
     "copy": "Copy"
+  },
+  "blocked": {
+    "title": "Blocked requests",
+    "description": "Requests NPG stopped. Open one to see why, and how to allow it.",
+    "reason": "Reason",
+    "all": "Any reason",
+    "none": "Nothing was blocked in this period",
+    "noneHint": "The protection page shows what is on.",
+    "toProtection": "To the protection page",
+    "byBot": "By kind of bot",
+    "byRule": "By rule"
   }
 }

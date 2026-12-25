@@ -150,7 +150,6 @@
     "acme": {
       "saveSuccess": "저장했습니다.",
       "saveFailed": "저장하지 못했습니다: {{error}}",
-      "status": {},
       "enable": {
         "description": "Let's Encrypt 무료 인증서를 받고 자동으로 갱신합니다."
       },
@@ -209,12 +208,10 @@
           "placeholder": "curl\nwget\npython-requests\n…"
         },
         "patternCount": "{{count}}줄"
-      },
-      "summary": {}
+      }
     },
     "waf": {
       "description": "공격하는 IP를 자동으로 차단하고, 막지 않을 IP를 정합니다.",
-      "status": {},
       "enable": {
         "label": "WAF 자동 차단",
         "description": "WAF에 되풀이해서 걸리는 IP를 모든 호스트에서 차단합니다."
@@ -283,10 +280,6 @@
           "description": "대시보드와 트래픽 화면에 쓰는 통계"
         },
         "backupHint": "자동 백업은 설정 › 백업에서 정합니다."
-      },
-      "backup": {},
-      "rawlogs": {
-        "estimate": {}
       },
       "rawReclaim": {
         "title": "오래된 로그의 원문 사본 삭제",
@@ -367,7 +360,6 @@
         }
       }
     },
-    "nginx": {},
     "update": {
       "title": "업데이트",
       "currentVersion": "현재 버전",
@@ -473,7 +465,6 @@
       "resetDone": "nginx 설정을 기본값으로 초기화했습니다.",
       "resetFailed": "기본값으로 초기화하지 못했습니다"
     },
-    "presets": {},
     "tabs": {
       "worker": "워커",
       "http": "HTTP",
@@ -799,16 +790,13 @@
           "burst": "초과 허용 (버스트)",
           "zoneSize": "메모리 크기 (예: 10m)"
         },
-        "responseLimit": {},
         "bandwidthLimit": {
           "title": "대역폭 제한",
           "description": "연결 하나의 다운로드 속도를 제한합니다. 0이면 제한이 없습니다.",
           "rate": "최대 속도 (바이트/초)",
           "ratePlaceholder": "0 (제한 없음)",
           "after": "제한을 시작할 크기"
-        },
-        "connectionReset": {},
-        "info": {}
+        }
       },
       "errorLogLevels": {
         "debug": "debug - 모든 정보 (개발용)",

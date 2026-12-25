@@ -3,8 +3,7 @@
   "subtitle": "Automatically bans IPs that keep failing, host by host.",
   "viewBannedIPs": "View banned IPs",
   "info": {
-    "title": "About Fail2ban",
-    "description": "Automatically bans IPs that keep getting failure responses (403 by default). Turn it on or off for each host."
+    "title": "About Fail2ban"
   },
   "hostList": {
     "title": "Host",

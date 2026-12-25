@@ -11,7 +11,6 @@ import {
   IconAccess,
   IconBan,
   IconCert,
-  IconGlobe,
   IconGrid,
   IconLock,
   IconLogs,
@@ -50,6 +49,12 @@ export interface NavSubPage {
   labelKey: string
   /** Hidden when this returns false. Omitted: visible whenever the section is. */
   visible?: NavPredicate
+  /**
+   * The listed sub-page this one is reached from. The sidebar then leaves it
+   * out for whoever may open that one, and marks that one as current. Its
+   * address, its title and the quick search know it all the same.
+   */
+  under?: string
   /** Sub-pages are drawn in runs; a new value starts a run with a small gap (Settings). */
   group?: string
   /**
@@ -97,32 +102,42 @@ const perm = (name: string): NavPredicate => (p) => p.can(name)
 /** Visible when the caller may open at least one of the sub-pages. */
 const anyOf = (subPages: NavSubPage[]): NavPredicate => (p) => subPages.some((s) => !s.visible || s.visible(p))
 
-// The Security group's three sections list pages of the WAF wrapper (gated by
-// the waf area, as the old single WAF section was) and two Settings pages,
-// which keep the settings gate SettingsPage applies to them.
-const BLOCKING_SUB_PAGES: NavSubPage[] = [
-  { key: 'banned-ips', route: '/waf/banned-ips', labelKey: 'sidebar.items.bannedIps', visible: area('waf'), writeArea: 'waf' },
+// Security is three places: what was blocked, what protects, and what gets past
+// it. Their pages live under /waf, /settings and /access, and keep the address
+// and the permission they had before the three places existed.
+const BLOCKED_SUB_PAGES: NavSubPage[] = [
   { key: 'block-check', route: '/waf/block-check', labelKey: 'sidebar.items.blockCheck', visible: area('waf') },
-  { key: 'uri-blocks', route: '/waf/uri-blocks', labelKey: 'sidebar.items.uriBlocks', visible: area('waf') },
-  { key: 'fail2ban', route: '/waf/fail2ban', labelKey: 'sidebar.items.fail2ban', visible: area('proxy'), writeArea: 'proxy' },
-  { key: 'global-fail2ban', route: '/waf/global-fail2ban', labelKey: 'sidebar.items.globalFail2ban', visible: area('waf'), writeArea: 'waf' },
-  { key: 'filter-subscriptions', route: '/settings/filter-subscriptions', labelKey: 'sidebar.items.filterSubscriptions', visible: area('waf'), writeArea: 'waf' },
+  { key: 'blocked', route: '/waf/blocked', labelKey: 'sidebar.items.blocked', visible: area('logs') },
+  // The same requests with more detail on two of their reasons.
+  { key: 'bot-filter', route: '/logs/bot-filter', under: 'blocked', labelKey: 'subTabs.logs.botFilter', visible: area('logs') },
+  { key: 'exploit-blocks', route: '/logs/exploit-blocks', under: 'blocked', labelKey: 'subTabs.logs.exploitBlocks', visible: area('logs') },
+  { key: 'banned-ips', route: '/waf/banned-ips', labelKey: 'sidebar.items.bannedIps', visible: area('waf'), writeArea: 'waf' },
+  { key: 'recorded', route: '/waf/recorded', labelKey: 'sidebar.items.recorded', visible: (p) => p.can('waf:read') && p.can('proxy:read') },
 ]
 
-const WAF_SUB_PAGES: NavSubPage[] = [
-  { key: 'settings', route: '/waf/settings', labelKey: 'sidebar.items.wafPolicy', visible: area('waf'), writeArea: 'waf' },
+const PROTECTION_SUB_PAGES: NavSubPage[] = [
+  { key: 'protection', route: '/waf/protection', labelKey: 'sidebar.items.protection', visible: perm('proxy:read') },
+  { key: 'global-waf', route: '/waf/global-waf', under: 'protection', labelKey: 'sidebar.items.globalWaf', visible: area('waf'), writeArea: 'waf' },
+  { key: 'global-geo', route: '/waf/global-geo', under: 'protection', labelKey: 'sidebar.items.globalGeo', visible: area('waf'), writeArea: 'waf' },
+  { key: 'global-bot-filter', route: '/waf/global-bot-filter', under: 'protection', labelKey: 'sidebar.items.globalBotFilter', visible: area('waf'), writeArea: 'waf' },
+  { key: 'global-rate-limit', route: '/waf/global-rate-limit', under: 'protection', labelKey: 'sidebar.items.globalRateLimit', visible: area('waf'), writeArea: 'waf' },
+  { key: 'global-cloud', route: '/waf/global-cloud', under: 'protection', labelKey: 'sidebar.items.globalCloud', visible: area('waf'), writeArea: 'waf' },
+  { key: 'global-security-headers', route: '/waf/global-security-headers', under: 'protection', labelKey: 'sidebar.items.globalSecurityHeaders', visible: area('waf'), writeArea: 'waf' },
+  { key: 'settings', route: '/waf/settings', labelKey: 'sidebar.items.wafRules', visible: area('waf'), writeArea: 'waf' },
+  { key: 'tester', route: '/waf/tester', under: 'settings', labelKey: 'sidebar.items.tester', visible: area('waf'), writeArea: 'waf' },
   { key: 'exploit-rules', route: '/waf/exploit-rules', labelKey: 'sidebar.items.exploitRules', visible: area('waf') },
-  { key: 'waf-auto-ban', route: '/settings/waf-auto-ban', labelKey: 'sidebar.items.autoBan', visible: area('settings'), writeArea: 'settings' },
-  { key: 'tester', route: '/waf/tester', labelKey: 'sidebar.items.tester', visible: area('waf'), writeArea: 'waf' },
+  { key: 'uri-blocks', route: '/waf/uri-blocks', labelKey: 'sidebar.items.uriBlocks', visible: area('waf') },
+  { key: 'filter-subscriptions', route: '/settings/filter-subscriptions', labelKey: 'sidebar.items.filterSubscriptions', visible: area('waf'), writeArea: 'waf' },
+  // Three pages of one kind, with a row of links between them on each.
+  { key: 'fail2ban', route: '/waf/fail2ban', labelKey: 'sidebar.items.autoBans', visible: area('proxy'), writeArea: 'proxy' },
+  { key: 'global-fail2ban', route: '/waf/global-fail2ban', under: 'fail2ban', labelKey: 'sidebar.items.globalFail2ban', visible: area('waf'), writeArea: 'waf' },
+  { key: 'waf-auto-ban', route: '/settings/waf-auto-ban', under: 'fail2ban', labelKey: 'sidebar.items.autoBan', visible: area('settings'), writeArea: 'settings' },
 ]
 
-const GLOBAL_DEFAULT_SUB_PAGES: NavSubPage[] = [
-  { key: 'global-waf', route: '/waf/global-waf', labelKey: 'sidebar.items.globalWaf', visible: area('waf'), writeArea: 'waf' },
-  { key: 'global-geo', route: '/waf/global-geo', labelKey: 'sidebar.items.globalGeo', visible: area('waf'), writeArea: 'waf' },
-  { key: 'global-bot-filter', route: '/waf/global-bot-filter', labelKey: 'sidebar.items.globalBotFilter', visible: area('waf'), writeArea: 'waf' },
-  { key: 'global-rate-limit', route: '/waf/global-rate-limit', labelKey: 'sidebar.items.globalRateLimit', visible: area('waf'), writeArea: 'waf' },
-  { key: 'global-cloud', route: '/waf/global-cloud', labelKey: 'sidebar.items.globalCloud', visible: area('waf'), writeArea: 'waf' },
-  { key: 'global-security-headers', route: '/waf/global-security-headers', labelKey: 'sidebar.items.globalSecurityHeaders', visible: area('waf'), writeArea: 'waf' },
+const EXCEPTION_SUB_PAGES: NavSubPage[] = [
+  { key: 'exceptions', route: '/waf/exceptions', labelKey: 'sidebar.items.exceptions', visible: perm('waf:read') },
+  { key: 'access-lists', route: '/access/lists', labelKey: 'menu.accessControl', visible: area('access'), writeArea: 'access' },
+  { key: 'dns-entries', route: '/settings/dns-entries', labelKey: 'subTabs.settings.dnsEntries', visible: area('settings') },
 ]
 
 const CERTIFICATE_SUB_PAGES: NavSubPage[] = [
@@ -135,8 +150,6 @@ const CERTIFICATE_SUB_PAGES: NavSubPage[] = [
 const LOG_SUB_PAGES: NavSubPage[] = [
   { key: 'access', route: '/logs/access', labelKey: 'subTabs.logs.access' },
   { key: 'waf-events', route: '/logs/waf-events', labelKey: 'subTabs.logs.wafEvents' },
-  { key: 'bot-filter', route: '/logs/bot-filter', labelKey: 'subTabs.logs.botFilter' },
-  { key: 'exploit-blocks', route: '/logs/exploit-blocks', labelKey: 'subTabs.logs.exploitBlocks' },
   { key: 'stream', route: '/logs/stream', labelKey: 'subTabs.logs.stream' },
   { key: 'system', route: '/logs/system', labelKey: 'subTabs.logs.system' },
   // GET /audit-logs needs audit:read; the raw files list lives under /system-settings.
@@ -144,14 +157,13 @@ const LOG_SUB_PAGES: NavSubPage[] = [
   { key: 'raw-files', route: '/logs/raw-files', labelKey: 'subTabs.logs.rawFiles', visible: perm('settings:read'), writeArea: 'settings' },
 ]
 
-// The gates are the ones pages/SettingsPage.tsx applies. Filter subscriptions
-// and WAF auto-ban are Settings pages listed under Blocking and WAF.
+// The gates are the ones pages/SettingsPage.tsx applies. Blocklists, automatic
+// bans and allowed domains are Settings pages listed under Security.
 const SETTINGS_SUB_PAGES: NavSubPage[] = [
   { key: 'global', route: '/settings/global', labelKey: 'subTabs.settings.global', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general', writeArea: 'settings' },
   { key: 'ssl', route: '/settings/ssl', labelKey: 'subTabs.settings.ssl', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general', writeArea: 'settings' },
   { key: 'error-pages', route: '/settings/error-pages', labelKey: 'subTabs.settings.errorPages', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general', writeArea: 'settings' },
   { key: 'trusted-proxies', route: '/settings/trusted-proxies', labelKey: 'subTabs.settings.trustedProxies', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general', writeArea: 'settings' },
-  { key: 'dns-entries', route: '/settings/dns-entries', labelKey: 'subTabs.settings.dnsEntries', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.general' },
   { key: 'captcha', route: '/settings/captcha', labelKey: 'subTabs.settings.captcha', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.security', writeArea: 'settings' },
   { key: 'geoip', route: '/settings/geoip', labelKey: 'sidebar.items.geoipDatabase', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.security', writeArea: 'settings' },
   { key: 'botfilter', route: '/settings/botfilter', labelKey: 'sidebar.items.botLists', visible: area('settings'), groupLabelKey: 'subTabs.settings.groups.security', writeArea: 'settings' },
@@ -180,17 +192,16 @@ export const NAV_GROUPS: NavGroup[] = [
     sections: [
       { key: 'proxy-hosts', route: '/proxy-hosts', basePath: '/proxy-hosts', labelKey: 'menu.proxyHosts', icon: IconServer, hue: 1, visible: area('proxy'), writeArea: 'proxy' },
       { key: 'redirects', route: '/redirects', basePath: '/redirects', labelKey: 'menu.redirects', icon: IconRedirect, hue: 2, visible: area('redirect'), writeArea: 'redirect' },
+      { key: 'auth-providers', route: '/auth-providers', basePath: '/auth-providers', labelKey: 'menu.authProviders', icon: IconLock, hue: 2, visible: area('authprovider'), writeArea: 'authprovider' },
     ],
   },
   {
     key: 'security',
     labelKey: 'sidebar.groups.security',
     sections: [
-      { key: 'blocking', route: '/waf/banned-ips', labelKey: 'sidebar.sections.blocking', icon: IconBan, hue: 5, visible: anyOf(BLOCKING_SUB_PAGES), subPages: BLOCKING_SUB_PAGES },
-      { key: 'waf', route: '/waf/settings', basePath: '/waf', labelKey: 'sidebar.sections.waf', icon: IconShield, hue: 4, visible: anyOf(WAF_SUB_PAGES), subPages: WAF_SUB_PAGES },
-      { key: 'global-defaults', route: '/waf/global-waf', labelKey: 'sidebar.sections.globalDefaults', icon: IconGlobe, hue: 3, visible: anyOf(GLOBAL_DEFAULT_SUB_PAGES), subPages: GLOBAL_DEFAULT_SUB_PAGES },
-      { key: 'access', route: '/access/lists', basePath: '/access', labelKey: 'menu.accessControl', icon: IconAccess, hue: 6, visible: area('access'), writeArea: 'access' },
-      { key: 'auth-providers', route: '/auth-providers', basePath: '/auth-providers', labelKey: 'menu.authProviders', icon: IconLock, hue: 2, visible: area('authprovider'), writeArea: 'authprovider' },
+      { key: 'blocked', route: '/waf/block-check', labelKey: 'sidebar.sections.blocked', icon: IconBan, hue: 5, visible: anyOf(BLOCKED_SUB_PAGES), subPages: BLOCKED_SUB_PAGES },
+      { key: 'protection', route: '/waf/protection', basePath: '/waf', labelKey: 'sidebar.sections.protection', icon: IconShield, hue: 4, visible: anyOf(PROTECTION_SUB_PAGES), subPages: PROTECTION_SUB_PAGES },
+      { key: 'exceptions', route: '/waf/exceptions', basePath: '/access', labelKey: 'sidebar.sections.exceptions', icon: IconAccess, hue: 6, visible: anyOf(EXCEPTION_SUB_PAGES), subPages: EXCEPTION_SUB_PAGES },
     ],
   },
   {
@@ -261,8 +272,19 @@ export function isInSection(section: NavSection, pathname: string): boolean {
   return findNavLocation(pathname).section === section
 }
 
-export function visibleSubPages(section: NavSection, perms: NavPermissions): NavSubPage[] {
+/** The sub-pages the caller may open. */
+export function allowedSubPages(section: NavSection, perms: NavPermissions): NavSubPage[] {
   return (section.subPages ?? []).filter((s) => !s.visible || s.visible(perms))
+}
+
+/** The sub-page the sidebar lists `subPage` as: itself, or the one it is reached from. */
+export function listedAs(section: NavSection, subPage: NavSubPage, perms: NavPermissions): NavSubPage {
+  return (subPage.under && allowedSubPages(section, perms).find((s) => s.key === subPage.under)) || subPage
+}
+
+/** The sub-pages the sidebar lists. */
+export function visibleSubPages(section: NavSection, perms: NavPermissions): NavSubPage[] {
+  return allowedSubPages(section, perms).filter((s) => listedAs(section, s, perms) === s)
 }
 
 /** Consecutive sub-pages drawn together; a run starts where `group` or `groupLabelKey` changes. */

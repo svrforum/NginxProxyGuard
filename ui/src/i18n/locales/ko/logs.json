@@ -472,6 +472,7 @@
       "proxy_host_created": "프록시 호스트 생성",
       "proxy_host_updated": "프록시 호스트 수정",
       "proxy_host_deleted": "프록시 호스트 삭제",
+      "protection_changed": "보호 수준 변경",
       "proxy_host_cloned": "프록시 호스트 복제",
       "certificate_created": "인증서 생성",
       "certificate_updated": "인증서 수정",
@@ -863,5 +864,16 @@
     "binary": "바이너리",
     "rawData": "원본 데이터",
     "copy": "복사"
+  },
+  "blocked": {
+    "title": "차단된 요청",
+    "description": "NPG가 막은 요청입니다. 하나를 열면 막은 이유와 푸는 방법이 나옵니다.",
+    "reason": "이유",
+    "all": "모든 이유",
+    "none": "이 기간에 막은 요청이 없습니다",
+    "noneHint": "무엇이 켜져 있는지는 보호 화면에서 볼 수 있습니다.",
+    "toProtection": "보호 화면으로",
+    "byBot": "봇 종류별로 보기",
+    "byRule": "규칙별로 보기"
   }
 }

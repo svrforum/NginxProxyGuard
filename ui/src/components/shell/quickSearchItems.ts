@@ -1,4 +1,4 @@
-import { NAV_SECTIONS, visibleSubPages, type NavDialog, type NavPermissions } from '../../navigation'
+import { NAV_SECTIONS, allowedSubPages, type NavDialog, type NavPermissions } from '../../navigation'
 
 /** A page, or a dialog a menu entry opens, as the quick search lists it. */
 export interface QuickPage {
@@ -12,7 +12,7 @@ export interface QuickPage {
 }
 
 /**
- * Every page the sidebar offers the role, in menu order, then the account
+ * Every page the role may open, in menu order, then the account
  * dialog, which holds language, font and theme. `translate` resolves
  * `navigation` keys; `quickSearch.keywords.<route>` holds what else a page is
  * looked for by, mostly settings on it whose name the menu does not show.
@@ -25,7 +25,7 @@ export function quickPages(perms: NavPermissions, translate: (key: string) => st
   }
   const pages = NAV_SECTIONS.filter((s) => !s.visible || s.visible(perms)).flatMap((section): QuickPage[] => {
     const name = translate(section.labelKey)
-    const pages = visibleSubPages(section, perms)
+    const pages = allowedSubPages(section, perms)
     if (pages.length === 0) {
       return [{ id: section.key, label: name, section: '', route: section.route, keywords: keywords(section.route) }]
     }

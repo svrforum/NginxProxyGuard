@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 
 export const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
+/** The keys, as they are written on screen. */
+export const QUICK_SEARCH_KEY = IS_MAC ? '⌘K' : 'Ctrl K'
 
 /** Ctrl+K, ⌘K on a Mac (there Ctrl+K deletes to the end of the line), by the key's place so that it works in the Korean layout too. */
 export function useQuickSearchKey(onOpen: () => void) {

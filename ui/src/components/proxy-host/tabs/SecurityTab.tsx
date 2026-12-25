@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CreateProxyHostRequest } from '../../../types/proxy-host'
 import type { BotFilterState, GeoDataState, UnreadSettings } from '../types'
 import type { CreateFail2banRequest } from '../../../types/security'
-import { WAFSettings } from './security/WAFSettings'
+import type { HostProtection } from '../../../types/protection'
+import { AttackProtection } from './security/AttackProtection'
 import { BotFilterSettings } from './security/BotFilterSettings'
 import { GeoIPSettings } from './security/GeoIPSettings'
 import { PriorityAllowIPs } from './security/PriorityAllowIPs'
@@ -20,11 +21,12 @@ import { DnsLoginBypassWarning } from '../../common/dns/DnsLoginBypassWarning'
 import { advancedConfigHasAuth } from '../../common/dns/advancedConfigAuth'
 import type { DnsNamesError } from '../../common/dns/dnsListField'
 import { ErrorBanner, Field, IconChevronRight, Notice, Section, Select, Spinner, Switch } from '../../ui'
-import { OptionCheckbox } from '../OptionCheckbox'
 
 interface SecurityTabProps {
   unread: UnreadSettings
   hostId?: string
+  /** What nginx runs for this host now. */
+  protection?: HostProtection
   formData: CreateProxyHostRequest
   setFormData: React.Dispatch<React.SetStateAction<CreateProxyHostRequest>>
   botFilterData: BotFilterState
@@ -66,6 +68,7 @@ interface SecurityTabProps {
 export function SecurityTabContent({
   unread,
   hostId,
+  protection,
   formData,
   setFormData,
   botFilterData,
@@ -176,7 +179,9 @@ export function SecurityTabContent({
 
   return (
     <>
-      {/* Priority Allow IPs - Always visible at the top */}
+      {hostId && <AttackProtection hostId={hostId} now={protection} formData={formData} setFormData={setFormData} />}
+
+      {/* Priority Allow IPs */}
       <CollapsibleSection
         title={t('form.security.priorityAllowIPs.title')}
         summary={unread.geo ? t('common:messages.loadingError') : registered > 0 ? t('form.security.priorityAllowIPs.registeredCount', { count: registered }) : t('common:status.off')}
@@ -198,31 +203,6 @@ export function SecurityTabContent({
             }}
           />
         </Unread>
-      </CollapsibleSection>
-
-      {/* Block Exploits */}
-      <CollapsibleSection
-        title={t('form.security.blockExploits')}
-        summary={formData.block_exploits ? t('common:status.on') : t('common:status.off')}
-      >
-        {/* The section already says "Block Exploits": the box states what it does. */}
-        <OptionCheckbox
-          id={`${fid}-block-exploits`}
-          checked={formData.block_exploits ?? false}
-          onChange={(checked) => setFormData((prev) => ({ ...prev, block_exploits: checked }))}
-          title={t('form.security.blockExploitsDescription')}
-          titleExtra={<HelpTip contentKey="help.security.blockExploits" />}
-        />
-
-        {/* Link to Exploit Rules Management - shown when block_exploits is enabled */}
-        {formData.block_exploits && (
-          <LinkRow
-            to="/waf/exploit-rules"
-            title={t('form.security.exploitRulesManagement')}
-            description={t('form.security.exploitRulesDescription')}
-            action={t('form.security.manageRules')}
-          />
-        )}
       </CollapsibleSection>
 
       {/* Fail2ban - Auto IP Ban: applies at once, so a switch */}
@@ -263,11 +243,6 @@ export function SecurityTabContent({
           )}
         </Section>
       )}
-
-      {/* WAF Settings */}
-      <CollapsibleSection title={t('form.waf.title')} summary={modeLabel(wafMode(formData))}>
-        <WAFSettings formData={formData} setFormData={setFormData} />
-      </CollapsibleSection>
 
       {/* Access Control */}
       <CollapsibleSection
@@ -391,11 +366,6 @@ export function SecurityTabContent({
 function Unread({ retry, children }: { retry?: () => void; children: ReactNode }) {
   const { t } = useTranslation('common')
   return retry ? <ErrorBanner title={t('messages.loadingError')} onRetry={retry} /> : children
-}
-
-/** The WAF's tri-state, as WAFSettings derives it. */
-function wafMode(formData: CreateProxyHostRequest): 'inherit' | 'override' | 'disable' {
-  return formData.waf_use_global ? 'inherit' : formData.waf_enabled ? 'override' : 'disable'
 }
 
 /** A settings page elsewhere in the app, one row: what it is, and a way there. */

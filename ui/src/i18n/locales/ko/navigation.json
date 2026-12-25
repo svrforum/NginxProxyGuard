@@ -91,17 +91,15 @@
       "operations": "운영"
     },
     "sections": {
-      "blocking": "차단",
-      "waf": "공격 검사 (WAF)",
-      "globalDefaults": "모든 호스트 기본값"
+      "blocked": "차단 현황",
+      "protection": "보호",
+      "exceptions": "허용과 예외"
     },
     "items": {
       "bannedIps": "차단된 IP",
       "uriBlocks": "차단 경로",
-      "fail2ban": "Fail2ban (호스트별)",
       "globalFail2ban": "Fail2ban (모르는 도메인)",
       "filterSubscriptions": "차단 목록 구독",
-      "wafPolicy": "규칙과 예외",
       "exploitRules": "취약점 공격 차단",
       "autoBan": "자동 차단·신뢰 IP",
       "tester": "공격 시험",
@@ -114,7 +112,13 @@
       "geoipDatabase": "GeoIP 데이터베이스",
       "botLists": "봇 목록",
       "systemLogCollection": "시스템 로그 수집",
-      "blockCheck": "차단 원인 찾기"
+      "blockCheck": "차단 원인 찾기",
+      "blocked": "차단된 요청",
+      "recorded": "막혔을 요청",
+      "protection": "한눈에 보기",
+      "wafRules": "WAF 규칙",
+      "autoBans": "자동 IP 차단",
+      "exceptions": "모아 보기"
     },
     "skipToContent": "본문으로 건너뛰기"
   },
@@ -163,7 +167,7 @@
       "access_lists": "ip 허용 화이트리스트 비밀번호 basic auth whitelist 접근 제어",
       "auth-providers": "authelia authentik forward auth",
       "redirects": "www 이동 301 redirect",
-      "proxy-hosts": "도메인 사이트 추가 domain host",
+      "proxy-hosts": "도메인 사이트 추가 domain host 모든 설정 다시 적용 동기화 sync",
       "certificates_list": "ssl https 만료 인증서 업로드",
       "certificates_ddns": "유동 ip 공인 ip",
       "certificates_dns-providers": "cloudflare route53 duckdns dynu 와일드카드 wildcard dns 프로바이더",
@@ -174,7 +178,11 @@
       "traffic": "통계 사용량 bandwidth",
       "dashboard": "홈 상태 cpu 메모리 home",
       "account": "테마 색 컬러 다크 모드 글꼴 폰트 언어 비밀번호 2단계 인증 로그아웃 theme color dark font 2fa",
-      "certificates_history": "인증서 이력 발급 실패 갱신 기록"
+      "certificates_history": "인증서 이력 발급 실패 갱신 기록",
+      "waf_blocked": "차단된 요청 차단 로그 봇 필터 로그 취약점 차단 로그 막힌 요청 403 blocked",
+      "waf_recorded": "기록만 막혔을 요청 탐지 모드 오탐 검토 detection log only would block",
+      "waf_protection": "보호 수준 전역 기본값 전역 waf 끔 최소 보통 강함 차단 모드 탐지 모드 waf 켜기 protection level",
+      "waf_exceptions": "예외 허용 ip 신뢰 ip 화이트리스트 우선 허용 오탐 규칙 예외 제외 whitelist trusted ip exception"
     }
   },
   "theme": {
@@ -185,5 +193,15 @@
     "lilac": "라일락",
     "sunset": "노을",
     "ink": "먹"
+  },
+  "unknown": {
+    "title": "없는 주소입니다",
+    "hint": "주소가 바뀌었거나 잘못 입력했습니다. 메뉴에서 고르거나 {{key}}로 찾으세요."
+  },
+  "autoBans": {
+    "label": "자동 IP 차단 종류",
+    "perHost": "호스트별 Fail2ban",
+    "unknown": "모르는 도메인",
+    "waf": "WAF와 신뢰 IP"
   }
 }

@@ -46,6 +46,9 @@ export async function fetchProxyHosts(
   if (filter.enabled !== undefined) {
     params.append('enabled', String(filter.enabled))
   }
+  if (filter.protection) {
+    params.append('protection', filter.protection)
+  }
   return apiGet<ProxyHostListResponse>(
     `${API_BASE}/proxy-hosts?${params.toString()}`
   )

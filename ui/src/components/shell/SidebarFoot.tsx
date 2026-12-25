@@ -3,16 +3,12 @@ import type { User } from '../../api/auth';
 import type { NavDialog } from '../../navigation';
 import { HeaderVersion } from '../header/InstanceHeader';
 import { accountRoleLabel } from '../settings/roleLabel';
-import { Button, IconButton, IconMoon, IconRefresh, IconSun } from '../ui';
+import { Button, IconButton, IconMoon, IconSun } from '../ui';
 import { ThemeMenu } from './ThemeMenu';
 
 export interface SidebarFootProps {
   user: User;
   version?: string;
-  isSyncing: boolean;
-  /** False without proxy:write: Sync All is shown disabled rather than failing with a 403. */
-  canSync: boolean;
-  onSyncAll: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
   /** Opens the account dialog, on the given tab (from the API tokens entry) or its first. */
@@ -21,16 +17,13 @@ export interface SidebarFootProps {
 }
 
 /**
- * Three short rows, so the foot can stay pinned without crowding the tree:
- * Sync All; the account (with the colours and dark mode at its end); versions and logout.
+ * Two short rows, so the foot can stay pinned without crowding the tree:
+ * the account (with the colours and dark mode at its end); versions and logout.
  * The language is chosen in Account settings and on the sign-in screens.
  */
 export function SidebarFoot({
   user,
   version,
-  isSyncing,
-  canSync,
-  onSyncAll,
   isDark,
   onToggleTheme,
   onOpenAccount,
@@ -43,24 +36,10 @@ export function SidebarFoot({
   const { t: tRoles, ready: rolesReady } = useTranslation('settings');
   const roleText =
     user.role_name?.startsWith('builtin.') && !rolesReady ? '\u00a0' : accountRoleLabel(user, tRoles);
-  const syncLabel = t('common:actions.syncAll');
   const themeAction = isDark ? t('header.lightMode') : t('header.darkMode');
 
   return (
     <div className="flex flex-col gap-1 px-3">
-      <Button
-        size="sm"
-        block
-        loading={isSyncing}
-        leadingIcon={<IconRefresh />}
-        onClick={onSyncAll}
-        disabled={!canSync}
-        title={canSync ? syncLabel : t('common:noPermission')}
-        className="mb-1 max-lg:h-11"
-      >
-        {syncLabel}
-      </Button>
-
       <div className="flex items-center gap-1">
         <button
           type="button"

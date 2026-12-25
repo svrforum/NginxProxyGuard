@@ -175,7 +175,8 @@
       "down": "응답 없음",
       "certificate": "인증서",
       "backup": "백업",
-      "blocks": "차단 급증"
+      "blocks": "차단 급증",
+      "recorded": "막혔을 요청"
     },
     "reasons": {
       "backend_connect": "백엔드에 연결되지 않습니다",
@@ -189,7 +190,9 @@
     },
     "unwatched": "호스트가 응답하는지는 지금 알 수 없습니다.",
     "loadFailed": "지금 볼 것이 있는지 확인하지 못했습니다.",
-    "proxyDown": "모든 사이트"
+    "proxyDown": "모든 사이트",
+    "recorded": "일주일 동안 기록했습니다. 막혔을 요청을 확인하고 차단을 켤 수 있습니다.",
+    "recordedMany": "{{domain}} 외 {{count}}개"
   },
   "firstHost": {
     "title": "첫 호스트를 추가하세요",

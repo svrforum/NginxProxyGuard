@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { Log, LogFilter, LogListResponse } from '../../types/log';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { LogRowTyped, type AccessColumnKey } from './index';
-import { Button, Card, DataTable, EmptyState, IconAlert, IconLogs, IconSearch, Select, Spinner, cx } from '../ui';
+import { Link } from 'react-router-dom';
+import { Button, buttonClasses, Card, DataTable, EmptyState, IconAlert, IconLogs, IconSearch, Select, Spinner, cx } from '../ui';
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 
@@ -21,6 +22,8 @@ interface LogTableProps {
   onFilterChange: (f: LogFilter) => void;
   onRowSelect: (log: Log) => void;
   onClientIPClick: (ip: string) => void;
+  /** On the page of blocked requests: an empty list is good news there. */
+  blocked?: boolean;
   /** The filter differs from the default: an empty result offers to reset it. */
   isFiltered?: boolean;
   onResetFilters?: () => void;
@@ -56,6 +59,7 @@ type SortKey = 'body_bytes_sent' | 'request_time';
 
 export function LogTable({
   logType,
+  blocked,
   logsQuery,
   filter,
   page,
@@ -131,7 +135,9 @@ export function LogTable({
         ? t('table.noErrors')
         : logType === 'stream'
           ? t('table.noStream')
-          : t('table.noLogs');
+          : blocked
+            ? t('blocked.none')
+            : t('table.noLogs');
 
   // The flexible column needs room too: below this width the table scrolls
   // sideways inside its own box (the page never does).
@@ -249,7 +255,12 @@ export function LogTable({
                     }
                   />
                 ) : (
-                  <EmptyState icon={<IconLogs />} title={emptyText} />
+                  <EmptyState
+                    icon={<IconLogs />}
+                    title={emptyText}
+                    description={blocked && t('blocked.noneHint')}
+                    action={blocked && <Link to="/waf/protection" className={buttonClasses({ size: 'sm' })}>{t('blocked.toProtection')}</Link>}
+                  />
                 )}
               </td>
             </tr>

@@ -61,6 +61,8 @@ export type LocaleParity = {
   filterSubscription: Same<Keys<typeof import('./locales/ko/filterSubscription.json')>, Keys<typeof import('./locales/en/filterSubscription.json')>>
   ddns: Same<Keys<typeof import('./locales/ko/ddns.json')>, Keys<typeof import('./locales/en/ddns.json')>>
   dnsEntries: Same<Keys<typeof import('./locales/ko/dnsEntries.json')>, Keys<typeof import('./locales/en/dnsEntries.json')>>
+  protection: Same<Keys<typeof import('./locales/ko/protection.json')>, Keys<typeof import('./locales/en/protection.json')>>
+  exceptions: Same<Keys<typeof import('./locales/ko/exceptions.json')>, Keys<typeof import('./locales/en/exceptions.json')>>
 }
 
 // A namespace added to ALL_NAMESPACES without a line above fails here, so a

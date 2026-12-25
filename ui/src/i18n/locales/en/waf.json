@@ -2,7 +2,19 @@
   "title": "Attack check (WAF)",
   "subtitle": "Web application firewall",
   "overview": {
-    "title": "Overview"
+    "caught": "Rules that caught something in 7 days",
+    "caughtHint": "Counts the first rule of each request. If a normal request was caught, open the events and allow only its path or argument.",
+    "none": "No request was caught.",
+    "events": "See events",
+    "off": "Rules that are off",
+    "offHint": "These are not checked. Turn one back on when its reason is gone.",
+    "allOff": "See all {{count}}",
+    "all": "All rules",
+    "allHint": "Turn rules on and off by hand. You rarely need this.",
+    "show": "Open",
+    "hide": "Close",
+    "times_one": "{{formatted}} time",
+    "times_other": "{{formatted}} times"
   },
   "status": {
     "enabled": "WAF on",
@@ -303,7 +315,9 @@
     "enableRuleTitle": "Turn rule {{id}} back on?",
     "confirmDropScopes": "This rule has partial exceptions ({{count}}). Turning it back on deletes them.",
     "scopePath": "Path",
-    "scopeParam": "Argument"
+    "scopeParam": "Argument",
+    "hiddenControl_one": "{{count}} rule that only steers the others is hidden.",
+    "hiddenControl_other": "{{count}} rules that only steer the others are hidden."
   },
   "disableModal": {
     "title": "Turn off rule",
@@ -500,7 +514,6 @@
       "description": "Applies to every proxy host.",
       "rules": "Paths",
       "exceptionIPsDesc": "Can open blocked paths on every host.",
-      "infoTitle": "When to use this",
       "infoDesc": "For paths nobody needs on any host, such as the WordPress admin page (/wp-admin), XML-RPC or sensitive files like /.env.",
       "unsavedChanges": "You have unsaved changes.",
       "saveSuccess": "Saved and applied to all hosts ({{count}}).",
@@ -550,7 +563,7 @@
   },
   "global": {
     "title": "WAF rules for all hosts",
-    "subtitle": "Turn off rules that stop normal requests, on all hosts.",
+    "subtitle": "See what was caught, and turn off only what blocks normal requests.",
     "ruleCount": "{{disabled}} of {{total}} rules are off",
     "showDisabledOnly": "Only rules that are off",
     "globallyDisabled": "({{count}} off)",
@@ -604,7 +617,6 @@
     "subtitle": "The default country restriction for all hosts. Each host can have its own or turn it off.",
     "enableTitle": "Country restriction",
     "enableDescription": "Blocks the countries you pick, or all others, on hosts set to \"Use default\".",
-    "infoTitle": "Which hosts this applies to",
     "infoDesc": "This restriction and its allowed IPs apply to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
     "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
     "saveFailed": "Could not save the default.",
@@ -617,7 +629,6 @@
     "subtitle": "The default bot blocking for all hosts. Each host can have its own or turn it off.",
     "enableTitle": "Bot blocking",
     "enableDescription": "Blocks the bots you choose below on hosts set to \"Use default\".",
-    "infoTitle": "Which hosts this applies to",
     "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
     "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
     "saveFailed": "Could not save the default.",
@@ -631,7 +642,6 @@
     "subtitle": "The default security headers for all hosts. Each host can have its own or turn them off.",
     "enableTitle": "Security headers",
     "enableDescription": "Adds browser protection headers to the HTTPS responses of hosts set to \"Use default\".",
-    "infoTitle": "Which hosts this applies to",
     "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
     "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
     "saveFailed": "Could not save the default.",
@@ -640,7 +650,6 @@
   "globalCloudProviders": {
     "title": "Clouds",
     "subtitle": "The default cloud blocking for all hosts. Each host can have its own or turn it off.",
-    "infoTitle": "Which hosts this applies to",
     "infoDesc": "The clouds you pick here are blocked on hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
     "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
     "saveFailed": "Could not save the default.",
@@ -651,7 +660,6 @@
     "subtitle": "The default rate limit for all hosts. Each host can have its own or turn it off.",
     "enableTitle": "Rate limit",
     "enableDescription": "Stops requests that come in too fast on hosts set to \"Use default\".",
-    "infoTitle": "Which hosts this applies to",
     "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Requests are counted separately for each host. Hosts set to \"Custom\" or \"Off\" do not change.",
     "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
     "saveFailed": "Could not save the default.",
@@ -660,9 +668,6 @@
   "globalWAF": {
     "title": "Attack check (WAF)",
     "subtitle": "The default attack check (WAF) for all hosts. Each host can have its own or turn it off.",
-    "enableTitle": "Attack check (WAF)",
-    "enableDescription": "Finds attacks and logs or blocks them on hosts set to \"Use default\".",
-    "infoTitle": "Which hosts this applies to",
     "infoDesc": "Applies to hosts set to \"Use default\" as soon as you save. Hosts set to \"Custom\" or \"Off\" do not change.",
     "saveSuccess": "Saved and applied to hosts set to \"Use default\".",
     "saveFailed": "Could not save the default.",
@@ -759,5 +764,28 @@
       "none": "This address was not blocked in the last {{hours}} hours",
       "hidden": "Your role may not read logs, so where this address was blocked is not shown. Enter the domain."
     }
+  },
+  "family": {
+    "200": "ModSecurity's own rules",
+    "911": "Methods not allowed",
+    "913": "Scanners",
+    "920": "Form of a request",
+    "921": "Protocol attacks",
+    "922": "Multipart uploads",
+    "930": "Reading server files (LFI)",
+    "931": "Loading remote files (RFI)",
+    "932": "Running server commands (RCE)",
+    "933": "PHP injection",
+    "934": "Code injection (Node.js and others)",
+    "941": "Script injection (XSS)",
+    "942": "SQL injection",
+    "943": "Session hijacking",
+    "944": "Java attacks",
+    "950": "Data leaks",
+    "951": "SQL errors shown to visitors",
+    "952": "Java errors shown to visitors",
+    "953": "PHP errors shown to visitors",
+    "954": "IIS errors shown to visitors",
+    "955": "Web shells"
   }
 }

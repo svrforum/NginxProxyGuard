@@ -1,12 +1,9 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Notice, RadioCard, SegmentedControl } from '../../../ui'
+import { SegmentedControl } from '../../../ui'
 
-// The WAF tuning fields shared by the per-host override (WAFSettings) and the
-// global default manager (#198 slice 6). waf_enabled / waf_use_global are the
-// caller's tri-state concern; this component only edits mode/paranoia/threshold.
+/** The numbers behind a level: how much the WAF looks for, and how much it takes to act. */
 export interface WAFFieldValues {
-  waf_mode: string
   waf_paranoia_level: number
   waf_anomaly_threshold: number
 }
@@ -22,36 +19,6 @@ export function WAFFields({ values, onChange }: WAFFieldsProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* What the check costs */}
-      <Notice tone="info">
-        <p className="font-semibold">{t('form.waf.memoryWarningTitle')}</p>
-        <p className="mt-0.5 text-caption">{t('form.waf.memoryWarningDescription')}</p>
-      </Notice>
-
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <span id={`${fid}-mode`} className="text-label text-fg-muted">{t('form.waf.mode')}</span>
-        {/* RadioCard keeps `relative` on its label: clicking a choice used to
-            focus a far-off sr-only radio and scroll the dialog out of view (#410). */}
-        <div role="radiogroup" aria-labelledby={`${fid}-mode`} className="grid grid-cols-2 gap-2.5">
-          <RadioCard
-            name="waf_mode"
-            value="blocking"
-            checked={values.waf_mode === 'blocking'}
-            onChange={() => onChange({ waf_mode: 'blocking' })}
-            title={t('form.waf.modeBlocking')}
-            description={t('form.waf.modeBlockingDescription')}
-          />
-          <RadioCard
-            name="waf_mode"
-            value="detection"
-            checked={values.waf_mode === 'detection'}
-            onChange={() => onChange({ waf_mode: 'detection' })}
-            title={t('form.waf.modeDetection')}
-            description={t('form.waf.modeDetectionDescription')}
-          />
-        </div>
-      </div>
-
       {/* Paranoia Level */}
       <div className="flex min-w-0 flex-col gap-1.5">
         <span id={`${fid}-paranoia`} className="text-label text-fg-muted">

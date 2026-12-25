@@ -19,6 +19,8 @@ export interface Attention {
   /** nginx itself does not run since then: no site answers. */
   proxy_down?: string;
   /** `backend` is left out for a role that may not see hosts. */
+  /** Hosts whose WAF has only logged for a week by now: the first, and how many. */
+  recorded?: { count: number; proxy_host_id: string; domain: string };
   down_hosts: { proxy_host_id: string; domain: string; backend?: string; reason: HostDownReason; since: string }[];
   certificates: { id: string; domain: string; expires_at?: string; failed: boolean }[];
   blocks?: { last_hour: number; usual: number };

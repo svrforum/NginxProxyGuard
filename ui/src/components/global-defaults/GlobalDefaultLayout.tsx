@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ErrorBanner, Notice, PageHeader, Section, Spinner, Switch, cx } from '../ui'
+import { ErrorBanner, PageHeader, Section, Spinner, Switch, cx } from '../ui'
 import type { GlobalDefaultFeature } from '../../api/global-defaults-usage'
 import { GlobalDefaultUsageCaption } from './GlobalDefaultUsageCaption'
 import { SaveBar, type SaveBarProps } from './SaveBar'
@@ -31,7 +31,8 @@ export interface GlobalDefaultLayoutProps {
   children?: ReactNode
   /** Sections after the card (e.g. priority allow IPs). */
   after?: ReactNode
-  info: { title: string; description: string }
+  /** Which hosts a save reaches. */
+  info: string
   save: Omit<SaveBarProps, 'readOnly'>
 }
 
@@ -114,10 +115,7 @@ export function GlobalDefaultLayout({
         </fieldset>
       )}
 
-      <Notice tone="info">
-        <p className="font-semibold">{info.title}</p>
-        <p className="mt-0.5">{info.description}</p>
-      </Notice>
+      <p className="px-1 text-caption text-fg-subtle">{info}</p>
 
       {!loading && !loadFailed && !unavailable && <SaveBar {...save} readOnly={readOnly} />}
     </div>
