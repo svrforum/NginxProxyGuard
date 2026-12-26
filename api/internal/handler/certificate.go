@@ -11,6 +11,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
+	authMiddleware "nginx-proxy-guard/internal/middleware"
 	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/internal/service"
 	"nginx-proxy-guard/internal/util"
@@ -291,6 +292,14 @@ func (h *CertificateHandler) Download(c echo.Context) error {
 	downloadType := c.QueryParam("type")
 	if downloadType == "" {
 		downloadType = "all"
+	}
+
+	// Whoever has the private key can pose as the site, so it takes more than the
+	// right to look at certificates.
+	if (downloadType == "key" || downloadType == "all") && !authMiddleware.HasPermissionFromContext(c, model.PermissionCertWrite) {
+		return c.JSON(http.StatusForbidden, map[string]string{
+			"error": "Downloading the private key needs the certificate:write permission. Without it, use type=fullchain, cert or chain.",
+		})
 	}
 
 	cert, err := h.service.GetByID(c.Request().Context(), id)

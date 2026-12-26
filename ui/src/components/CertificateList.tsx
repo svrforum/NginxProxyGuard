@@ -213,7 +213,8 @@ export default function CertificateList() {
   const handleDownload = async (certId: string) => {
     setDownloadingCertId(certId);
     try {
-      await downloadCertificate(certId, 'all');
+      // The archive holds the private key, which the server gives to writers only.
+      await downloadCertificate(certId, canWrite ? 'all' : 'fullchain');
     } catch (err) {
       setNotice({ type: 'error', message: err instanceof Error ? err.message : t('messages.downloadError') });
     } finally {

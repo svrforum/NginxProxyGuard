@@ -408,6 +408,12 @@ func (s *AuditService) LogBackupRestore(ctx context.Context, filename string, ex
 	return s.logEntry(ctx, "backup_restored", "backup", "", filename, details)
 }
 
+// LogBackupDownload logs that somebody took a backup, which holds private keys
+// and every stored credential.
+func (s *AuditService) LogBackupDownload(ctx context.Context, filename string) error {
+	return s.logEntry(ctx, "backup_downloaded", "backup", "", filename, nil)
+}
+
 // LogBackupDelete logs backup deletion
 func (s *AuditService) LogBackupDelete(ctx context.Context, filename string) error {
 	return s.logEntry(ctx, "backup_deleted", "backup", "", filename, nil)

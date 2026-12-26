@@ -146,7 +146,7 @@ var routePermissions = map[string]string{
 	"POST /api/v1/backups": "backup:create",
 	"DELETE /api/v1/backups/:id": "backup:create",
 	"GET /api/v1/backups/:id": "backup:read",
-	"GET /api/v1/backups/:id/download": "backup:read",
+	"GET /api/v1/backups/:id/download": "backup:create", // holds private keys and every stored credential
 	"POST /api/v1/backups/:id/restore": "backup:restore",
 	"GET /api/v1/backups/stats": "backup:read",
 	"POST /api/v1/backups/upload-restore": "backup:restore",

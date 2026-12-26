@@ -502,6 +502,7 @@
       "totp_disabled": "2FA off",
       "backup_created": "Backup created",
       "backup_restored": "Backup restored",
+      "backup_downloaded": "Backup downloaded",
       "backup_deleted": "Backup deleted",
       "api_token_created": "API token created",
       "api_token_updated": "API token edited",

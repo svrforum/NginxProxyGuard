@@ -20,6 +20,7 @@ import (
 
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
+	"nginx-proxy-guard/internal/service"
 )
 
 // Backup Handlers
@@ -272,6 +273,8 @@ func (h *SettingsHandler) DownloadBackup(c echo.Context) error {
 	if backup.ChecksumSHA256 != "" {
 		c.Response().Header().Set("X-Checksum-SHA256", backup.ChecksumSHA256)
 	}
+
+	h.audit.LogBackupDownload(service.ContextWithAudit(c.Request().Context(), c), backup.Filename)
 
 	c.Response().Header().Set("Content-Length", strconv.FormatInt(fileInfo.Size(), 10))
 	return c.Attachment(backup.FilePath, backup.Filename)

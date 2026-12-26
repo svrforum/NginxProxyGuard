@@ -306,7 +306,7 @@
         "challengeMode": "차단 대신 CAPTCHA",
         "challengeModeDescription": "설정 › CAPTCHA에서 먼저 켜야 합니다. 로그인이 있는 호스트에서는 그대로 차단합니다.",
         "allowPrivateIPs": "내부 네트워크 (사설 IP) 허용",
-        "allowPrivateIPsDescription": "내부 네트워크처럼 국가를 알 수 없는 IP는 막지 않습니다.",
+        "allowPrivateIPsDescription": "내부 네트워크에서 온 접속은 국가를 따지지 않습니다. Tailscale 주소(100.64.0.0/10)도 포함합니다.",
         "allowSearchBots": "검색 엔진 허용",
         "allowSearchBotsDescription": "Google, Bing 같은 검색 엔진 봇에는 국가 제한을 적용하지 않습니다.",
         "searchCountries": "국가 검색",

@@ -183,6 +183,7 @@ export function CertificateRow({
           <RowAction
             icon={<IconDownload />}
             label={downloading ? t('list.downloading') : t('list.download')}
+            title={canWrite ? undefined : t('list.downloadPublic')}
             loading={downloading}
             onClick={onDownload}
           />

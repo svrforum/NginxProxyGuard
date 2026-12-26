@@ -253,6 +253,7 @@ func formatActionLabel(action string) string {
 		"totp_failed":              "2FA 확인 실패",
 		"backup_created":           "백업 생성",
 		"backup_restored":          "백업 복원",
+		"backup_downloaded":        "백업 다운로드",
 		"backup_deleted":           "백업 삭제",
 		"api_token_created":        "API 토큰 생성",
 		"api_token_updated":        "API 토큰 수정",

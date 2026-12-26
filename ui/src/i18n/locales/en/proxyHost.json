@@ -306,7 +306,7 @@
         "challengeMode": "CAPTCHA instead of blocking",
         "challengeModeDescription": "Turn it on in Settings › CAPTCHA first. A host with a login still blocks.",
         "allowPrivateIPs": "Allow local network (private IPs)",
-        "allowPrivateIPsDescription": "IPs without a known country, such as those on your local network, are not blocked.",
+        "allowPrivateIPsDescription": "Visitors from your own network are not asked for their country. Tailscale addresses (100.64.0.0/10) count as such.",
         "allowSearchBots": "Allow search engines",
         "allowSearchBotsDescription": "The country restriction does not apply to search engine bots such as Google and Bing.",
         "searchCountries": "Search countries",

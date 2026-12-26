@@ -143,7 +143,14 @@ export function BackupList({
             <div className="flex shrink-0 items-center gap-1 self-center">
               {backup.status === 'completed' && (
                 <>
-                  <Button variant="ghost" size="sm" onClick={() => onDownload(backup)}>
+                  {/* The file holds private keys and every stored credential. */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDownload(backup)}
+                    disabled={!canCreate}
+                    title={canCreate ? undefined : noPermission}
+                  >
                     {t('backupManager.buttons.download')}
                   </Button>
                   <Button

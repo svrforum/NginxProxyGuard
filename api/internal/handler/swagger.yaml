@@ -1708,6 +1708,8 @@ paths:
         Streams the stored `.tar.gz` as an attachment. When a checksum was recorded it
         is sent in the `X-Checksum-SHA256` response header so the client can verify the
         download.
+
+        Needs `backup:create`: the archive holds private keys and every stored credential.
       security:
         - BearerAuth: []
       parameters:
@@ -7958,6 +7960,9 @@ paths:
         returns a ZIP; every other type returns a single PEM file. `chain` requires an
         issuer certificate to be present.
 
+        `key` and `all` contain the private key and need `certificate:write`; the other
+        types need `certificate:read`.
+
         If the stored PEM data is missing but the certificate files are still on disk
         (rows damaged by the pre-2.45.0 write path), the material is read back from
         those files, saved to the certificate, and served — no separate repair step.
@@ -7990,6 +7995,8 @@ paths:
                 format: binary
         '400':
           description: Not issued, PEM data missing, chain unavailable, or invalid type
+        '403':
+          description: '`type` is `key` or `all` and the caller has no `certificate:write`'
         '404':
           description: Certificate not found
 
@@ -12241,9 +12248,9 @@ paths:
         `{data, total, page, per_page, total_pages}`; `data` is `[]` (never null)
         when empty.
 
-        No field is masked on read: `provider_url` and the whole `config` object —
-        including any shared secret carried in `config.request_headers[].value` —
-        come back verbatim. Treat this response as sensitive.
+        `config.request_headers[].value` carries the shared secret or API key for the
+        verifier and is never returned: `********` stands for it. Sending that back in
+        an update keeps the stored value.
 
         Role permission `authprovider:read`; API tokens additionally need the
         `proxy:read` scope.
@@ -21479,9 +21486,9 @@ components:
         A reusable external ForwardAuth verifier that proxy hosts reference to gate
         traffic through nginx `auth_request` (#179).
 
-        NOTHING in this object is masked on read. `config.request_headers[].value`
-        is the field that typically carries a shared secret or API key for the
-        verifier and it is returned verbatim, as is the resolved `provider_url`.
+        `config.request_headers[].value` typically carries a shared secret or API key
+        for the verifier. It is written only: reads return `********`, and an update
+        that sends `********` keeps the stored value.
       properties:
         id:
           type: string

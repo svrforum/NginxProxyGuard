@@ -29,6 +29,7 @@
     "view": "View",
     "renew": "Renew",
     "update": "Replace",
+    "downloadPublic": "The certificate only. The private key needs the certificate write permission.",
     "download": "Download",
     "downloading": "Downloading…",
     "delete": "Delete",

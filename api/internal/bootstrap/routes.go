@@ -917,7 +917,7 @@ func registerSettingsRoutes(v1 *echo.Group, h *handler.SettingsHandler) {
 	backups.POST("/upload-restore", h.UploadAndRestoreBackup, backupRestore)
 	backups.GET("/stats", h.GetBackupStats, backupRead)
 	backups.GET("/:id", h.GetBackup, backupRead)
-	backups.GET("/:id/download", h.DownloadBackup, backupRead)
+	backups.GET("/:id/download", h.DownloadBackup, backupCreate) // the file holds every stored secret
 	backups.DELETE("/:id", h.DeleteBackup, backupCreate)
 	backups.POST("/:id/restore", h.RestoreBackup, backupRestore)
 }
