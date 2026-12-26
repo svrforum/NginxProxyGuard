@@ -149,9 +149,9 @@ func TestGlobalDefaultsUsageAgainstTheDatabase(t *testing.T) {
 			`INSERT INTO security_headers (proxy_host_id, enabled, disable_global) VALUES ($1, false, true)`,
 		}},
 		// Mixed: own geo but follows cloud blocking (one geo_restrictions row
-		// holds both), a stream host, a disabled host: every host counts.
+		// holds both). A disabled host counts.
 		{"00000000-0000-4000-8000-0000000000a5", state{modeInherit, modeOverride, modeDisable, modeInherit, modeOverride, modeInherit}, []string{
-			`INSERT INTO proxy_hosts (id, domain_names, forward_host, waf_use_global, proxy_type, enabled) VALUES ($1, '{a5.example.com}', '192.0.2.10', true, 'stream', false)`,
+			`INSERT INTO proxy_hosts (id, domain_names, forward_host, waf_use_global, enabled) VALUES ($1, '{a5.example.com}', '192.0.2.10', true, false)`,
 			`INSERT INTO geo_restrictions (proxy_host_id, enabled) VALUES ($1, true)`,
 			`INSERT INTO bot_filters (proxy_host_id, enabled, disable_global) VALUES ($1, false, true)`,
 			`INSERT INTO security_headers (proxy_host_id, enabled) VALUES ($1, true)`,
@@ -163,6 +163,11 @@ func TestGlobalDefaultsUsageAgainstTheDatabase(t *testing.T) {
 				t.Fatalf("%s: %v", stmt, err)
 			}
 		}
+	}
+	// A TCP/UDP host has none of these settings and is not counted.
+	if _, err := db.Exec(`INSERT INTO proxy_hosts (id, domain_names, forward_host, waf_use_global, proxy_type)
+		VALUES ('00000000-0000-4000-8000-0000000000a6', '{a6.example.com}', '192.0.2.10', true, 'stream')`); err != nil {
+		t.Fatal(err)
 	}
 
 	dbw := &database.DB{DB: db}
