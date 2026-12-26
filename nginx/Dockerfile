@@ -2,10 +2,10 @@
 # Built from source for full control and latest features
 #
 # Versions (2026):
-# - nginx: 1.30.7 (stable with HTTP/3 QUIC support; fixes CVE-2026-123007 and
-#   CVE-2026-123633 HTTP/2, CVE-2026-121810 HTTP/3, CVE-2026-118899 request
-#   body over SSL, CVE-2026-123634 resolver, CVE-2026-125283 alias/try_files,
-#   CVE-2026-123640 ssl_preread, CVE-2026-120967 stream SSL, CVE-2026-113425 mail)
+# - nginx: 1.30.9 (stable with HTTP/3 QUIC support; fixes CVE-2026-137663
+#   request body, CVE-2026-141128 TLS 1.3 keepalive, CVE-2026-141135 HTTP/3 with
+#   OCSP, CVE-2026-141133 $document_root, CVE-2026-141138 mp4, CVE-2026-141132
+#   underscores_in_headers, CVE-2026-132779 ssl_early_data)
 # - ModSecurity: 3.0.19
 # - ModSecurity-nginx: 1.0.6
 # - OWASP CRS: 4.26.0
@@ -16,7 +16,7 @@
 # - https://github.com/owasp-modsecurity/ModSecurity-nginx
 # - https://github.com/coreruleset/coreruleset
 
-ARG NGINX_VERSION=1.30.7
+ARG NGINX_VERSION=1.30.9
 ARG MODSECURITY_VERSION=3.0.19
 ARG MODSECURITY_NGINX_VERSION=1.0.6
 ARG OWASP_CRS_VERSION=4.26.0
