@@ -147,6 +147,31 @@ type AuthHeader struct {
 	Value string `json:"value"`
 }
 
+// WithoutSecrets returns the provider as the API answers with it. The value of a
+// request header is what proves NPG to the verifier, so it is written only;
+// SecretPlaceholder stands for it.
+func (p AuthProvider) WithoutSecrets() AuthProvider {
+	headers := make([]AuthHeader, len(p.Config.RequestHeaders))
+	for i, h := range p.Config.RequestHeaders {
+		headers[i] = AuthHeader{Name: h.Name, Value: SecretPlaceholder}
+	}
+	if len(headers) > 0 {
+		p.Config.RequestHeaders = headers
+	}
+	return p
+}
+
+// KeepSecrets puts the stored value where the caller sent back the placeholder.
+func (c *AuthProviderConfig) KeepSecrets(stored AuthProviderConfig) {
+	for i, h := range c.RequestHeaders {
+		for _, old := range stored.RequestHeaders {
+			if h.Value == SecretPlaceholder && strings.EqualFold(h.Name, old.Name) {
+				c.RequestHeaders[i].Value = old.Value
+			}
+		}
+	}
+}
+
 // AuthResponseHeader copies a verifier response header into a var then forwards it
 // to the backend: auth_request_set $<Var> $upstream_http_<Upstream>; proxy_set_header <Forward> $<Var>;
 type AuthResponseHeader struct {

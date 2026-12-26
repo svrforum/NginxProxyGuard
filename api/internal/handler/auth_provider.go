@@ -37,6 +37,9 @@ func (h *AuthProviderHandler) List(c echo.Context) error {
 		items = []model.AuthProvider{}
 	}
 	totalPages := (total + perPage - 1) / perPage
+	for i := range items {
+		items[i] = items[i].WithoutSecrets()
+	}
 	return c.JSON(http.StatusOK, model.AuthProviderListResponse{
 		Data: items, Total: total, Page: page, PerPage: perPage, TotalPages: totalPages,
 	})
@@ -50,7 +53,7 @@ func (h *AuthProviderHandler) Get(c echo.Context) error {
 	if ap == nil {
 		return notFoundError(c, "Auth provider")
 	}
-	return c.JSON(http.StatusOK, ap)
+	return c.JSON(http.StatusOK, ap.WithoutSecrets())
 }
 
 // isAuthProviderInputError reports whether an error is the caller's to fix.
@@ -81,7 +84,7 @@ func (h *AuthProviderHandler) Create(c echo.Context) error {
 		}
 		return internalError(c, "create auth provider", err)
 	}
-	return c.JSON(http.StatusCreated, ap)
+	return c.JSON(http.StatusCreated, ap.WithoutSecrets())
 }
 
 func (h *AuthProviderHandler) Update(c echo.Context) error {
@@ -99,7 +102,7 @@ func (h *AuthProviderHandler) Update(c echo.Context) error {
 	if ap == nil {
 		return notFoundError(c, "Auth provider")
 	}
-	return c.JSON(http.StatusOK, ap)
+	return c.JSON(http.StatusOK, ap.WithoutSecrets())
 }
 
 func (h *AuthProviderHandler) Delete(c echo.Context) error {

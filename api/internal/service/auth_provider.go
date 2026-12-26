@@ -132,10 +132,14 @@ func (s *AuthProviderService) Update(ctx context.Context, id string, req *model.
 	}
 	if req.Config != nil {
 		typ := ""
+		cur, _ := s.repo.GetByID(ctx, id)
 		if req.Type != nil {
 			typ = *req.Type
-		} else if cur, _ := s.repo.GetByID(ctx, id); cur != nil {
+		} else if cur != nil {
 			typ = cur.Type
+		}
+		if cur != nil {
+			req.Config.KeepSecrets(cur.Config)
 		}
 		if err := req.Config.Validate(typ); err != nil {
 			return nil, err
