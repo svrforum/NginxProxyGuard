@@ -46,124 +46,47 @@
 
 ## ✨ Key Features
 
-**Robust Security, Easy Management** - Reduced Nginx complexity, maximized security
+nginx, managed from a web UI, with the security parts already built in. A change is written to the nginx config, checked with `nginx -t` and then applied; if the check fails, the previous config stays.
 
 ![Proxy host list](./docs/images/proxy-hosts.en.png)
 
-### 🔒 SSL Automation
-A domain and a backend address are enough to add a site: NPG gets the Let's Encrypt certificate by itself, tries again when it could not, and says what is in the way. Certificates renew automatically. Supports wildcard certificates via DNS-01 challenge. Multiple DNS providers supported: **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud**.
+### 🌱 Add a site with a domain and an address
+- Enter a domain and the address of your service, or pick a Docker container. That is all it takes.
+- NPG gets the Let's Encrypt certificate and renews it. When it cannot, it says what is in the way and keeps trying; the site is reachable over HTTP meanwhile.
+- Wildcard certificates through the DNS of **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS** or **OVHcloud**, and certificates of your own.
+- HTTP/2, HTTP/3, WebSocket, caching, load balancing, redirects, maintenance pages, and TCP/UDP forwarding for what is not a website.
 
-Route 53 can work without an access key pair: turn on **Use AWS default credentials** in the DNS provider and the AWS default credential chain authenticates — an EC2 instance role, an ECS task role, or `AWS_*` environment variables on the `api` container. The API container runs on a bridge network, so on EC2 the instance metadata service must allow a second hop: IMDSv2 with `HttpPutResponseHopLimit` of 2 (`aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens required --http-put-response-hop-limit 2`).
+### 🛡️ One protection level per site
+- **Off, Minimal, Normal or Strong** sets exploit blocking and the WAF (ModSecurity v3 with the OWASP Core Rule Set). Sensitivity and score can still be set by hand.
+- One table shows what is on for each site. Change many sites at once, and change them back.
+- **See it before you block it**: a new install only logs. It lists what would have been blocked, requests that look normal first; allow those with a button, then turn blocking on.
 
-### 🤖 Bot Protection
-Block 80+ malicious bots and 50+ AI crawlers automatically. Search engine allowlist ensures legitimate traffic. CAPTCHA challenge mode for suspicious requests.
+![The protection of each host in one table](./docs/images/protection.en.png)
 
-### 📊 Intuitive Dashboard
-Real-time traffic monitoring, security block logs, certificate status, and server health at a glance.
+![Requests that would have been blocked](./docs/images/would-be-blocked.en.png)
+
+### 🔎 Find out why somebody was blocked
+- The block page shows the visitor a short code. Enter it, their IP or the domain, and you see what stops them and can fix it on the spot.
+- Exceptions can be as narrow as one path or one field, and everything that is let past stands in one list.
+
+### 🚧 Keep the rest out
+- Countries and cloud providers (MaxMind GeoIP2), more than 80 bad bots and 50 AI crawlers, rate limits, blocked paths and public blocklists. CAPTCHA instead of a block where you want it.
+- Automatic IP bans from Fail2ban and the WAF, for unknown domains as well. Your own network can be left out.
+- Access lists by IP, range or domain name, with or without a password, and logins through **Authelia**, **Authentik** or your own provider (ForwardAuth).
+
+### 📊 See what is going on
+- The dashboard starts with what needs you now: sites that do not answer, certificates about to expire, a failed backup.
+- Every request is kept, compressed in **TimescaleDB**, and searched by block reason, country, status or address.
+- Alerts on Discord, Telegram or by webhook, at once or as a daily summary.
 
 ![Dashboard](./docs/images/dashboard.en.png)
 
-### 🌍 GeoIP Access Control
-Block or allow traffic by country with interactive world map visualization. MaxMind GeoIP2 integration with auto-update.
+### 🔐 Run it with others, and safely
+- Users with roles, two-factor authentication, sign-in through OpenID Connect (Keycloak and others), API tokens with their own permissions, and an audit log.
+- Scheduled backups. DDNS for a changing home address (Cloudflare, DuckDNS, Dynu, Infomaniak). **Cloudflare Tunnel** built in for servers without open ports.
+- `Ctrl+K` finds every page, host and setting. English and Korean, light and dark, six color themes.
 
-### 📝 Log Viewer & Analytics
-Analyze Nginx access/error logs with powerful filtering and exclusion patterns. **TimescaleDB** time-series optimization with automatic compression.
-
-![WAF events log](./docs/images/waf-events.en.png)
-
-### 🛡️ Web Application Firewall
-ModSecurity v3 with OWASP Core Rule Set v4.26. Pick one protection level per host: Off, Minimal, Normal or Strong. A new install only logs: see what would have been blocked, allow the normal requests, then turn blocking on. Exceptions can be as narrow as one path or one argument, and the sensitivity (Paranoia Level 1-4) and the score can be set by hand.
-
-![Security tab of the proxy host editor](./docs/images/host-security.en.png)
-
-### ⚡ Rate Limiting
-Protect against DDoS and brute-force attacks with configurable rate limits per IP, URI, or IP+URI combination.
-
-### 🔀 Load Balancing & Upstream
-Multiple backend servers with round-robin, least-connections, IP-hash or random distribution, per-server weights and backup servers (`down`, `max_fails`, `fail_timeout` per server via the API). Failed backends are taken out of rotation passively by nginx (`max_fails`/`fail_timeout`); active HTTP health probes are not implemented yet.
-
-### 🔌 TCP/UDP Stream Proxying
-Manage Nginx `stream` reverse proxies from the same UI. Supports TCP and UDP listeners, optional SNI preread routing (TCP only), PROXY protocol in/out, stream timeouts, config testing, and backup/restore. Banned IPs are auto-applied to stream listeners.
-
-**Stream security scope** — `stream` operates at L4 (TCP/UDP), so HTTP-layer protections do **not** apply: ModSecurity (WAF), exploit blocking, bot filter, URI blocking, rate limit, and access lists are HTTP-only. IP-based controls (banned IPs) work at L4 and are auto-injected. fail2ban and GeoIP for stream listeners are tracked as follow-ups.
-
-> Stream sessions are collected into NPG's logs (**Logs › TCP/UDP log**). nginx writes them to `/etc/nginx/logs/stream_raw.log` (and errors to `/var/log/nginx/stream_error.log`) inside the nginx container.
-
-> `worker_connections` is shared between HTTP and stream listeners. Large numbers of long-lived stream sessions can pressure HTTP capacity — increase `worker_connections` ("Apply recommended" in Settings › nginx settings raises it to 8192) if you run heavy stream workloads.
-
-> `CustomStreamConfig` (Advanced tab) accepts raw nginx `stream` directives and can bind arbitrary ports on any interface. Treat it as an admin-only capability.
-
-### 🔐 Security Headers
-HSTS, X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy, and Content-Security-Policy.
-
-### 📋 Access Lists
-IP-based access control lists for whitelisting or blacklisting. Support for CIDR notation.
-Allow rules also accept a domain name (such as a DDNS name): only the addresses it currently resolves to are allowed.
-Exceptions of blocked paths, allowed IPs, rate limit exceptions and trusted IPs take domain names too; a domain there never gets past bans or the WAF.
-
-### 💾 Backup & Restore
-Full configuration backup including certificates, settings, and database. Scheduled auto-backup support.
-
-### 🔑 API Token Management
-Create API tokens with granular permissions, IP restrictions, and expiration. Perfect for CI/CD integration.
-
-### 🔄 Redirect Hosts
-HTTP to HTTPS redirects, domain redirects, and custom redirect rules.
-
-### 📜 Audit Logs
-Track all configuration changes with user attribution and timestamps.
-
-### 🔐 Two-Factor Authentication
-Optional 2FA for admin accounts using TOTP (Google Authenticator, Authy, etc.).
-
-### 🌐 HTTP/3 & QUIC
-Modern protocol support for faster, more reliable connections over UDP.
-
-### 🔐 Security Hardening (v2.2.0)
-Strong password policy (10+ chars, complexity requirements). IP/CIDR input validation. Regex ReDoS prevention. Automatic Nginx config rollback on failure.
-
-### 📡 Filter Subscriptions (v2.7.0)
-Subscribe to external IP/CIDR blocklists that automatically sync and integrate with Nginx. Preset blocklists included, auto-refresh scheduling, entry deduplication across subscriptions and banned IPs. Up to 25K entries per list, 100K total.
-
-### 🔮 Post-Quantum TLS (v2.6.0)
-ML-KEM (X25519MLKEM768) hybrid key exchange support for future-proof TLS connections. Configurable via global SSL settings with OpenSSL 3.5 compatibility.
-
-### ⚙️ Proxy Buffering Control (v2.3.2)
-Global proxy request/response buffering settings for fine-tuned performance. Useful for WebSocket, streaming, and large file upload scenarios.
-
-### 🔍 Config Error Diagnostics (v2.4.0)
-Actionable error guides for proxy host configuration failures. Clickable error badges with detailed troubleshooting. Auto-disable broken configs on Nginx startup.
-
-### 🌐 Dynamic DNS (v2.21.0, integrated v2.23.0)
-Built-in DDNS keeps your domains pointed at your home server as your public IP changes (Cloudflare / DuckDNS / Dynu / Infomaniak). Enable per proxy host with one toggle — the host's domains become managed DDNS records that auto-sync on domain changes and are cleaned up when the host is deleted. Bulk-enable existing hosts, and configure the refresh interval from the DDNS settings.
-
-For Infomaniak, first create each hostname under **Dynamic DNS** in the [Infomaniak Manager](https://www.infomaniak.com/en/support/faq/2357/manage-a-dynamic-ip-with-infomaniak-dyndns). Add an **Infomaniak (DynDNS)** provider under **Certificates > DNS Providers** using the dedicated DynDNS username and password (not a Manager login or API token), then select it for a DDNS record or proxy host. This updates existing IPv4/A records only; it does not create or delete remote records, set their TTL, or support DNS-01 certificates. The connection test checks credential format; use DDNS **Sync** to verify the update.
-
-### 🔐 ForwardAuth (v2.27.0)
-Put **Authelia**, **Authentik**, or a custom `auth_request` provider in front of a proxy host, with per-host bypass paths. (A host uses either ForwardAuth or the geo/bot challenge, not both.)
-
-### 👥 Multi-User & Roles (v2.34.0)
-Built-in **Administrator / Operator / Viewer** roles plus custom roles with per-area read/write permissions. Each person gets their own account and 2FA; API tokens can never exceed their owner's role.
-
-### 🪪 SSO / OIDC Login (v2.35.0)
-Sign in through any OpenID Connect provider (Keycloak preset included). Password login always stays available, and just-in-time account creation is fail-closed behind an allowlist.
-
-### ☁️ Cloudflare Tunnel (v2.32.0, managed mode v2.48.0)
-`cloudflared` ships inside the nginx image — paste a tunnel token and your hosts are reachable without port forwarding, still behind the full WAF/GeoIP/ban stack. Managed mode lets NPG maintain the tunnel's catch-all rule for you.
-
-### 🔔 Notifications (v2.36.0)
-Discord, Telegram and generic webhook channels. Each of the ten alerts can be off, immediate, or held for a daily summary that also reports CPU/memory/disk.
-
-### 🌐 Protection for All Hosts (v2.31.0)
-Set the defaults for the attack check, countries, bots, security headers, clouds and the rate limit once; every host uses them or has its own. One table shows what is on for each host, and many hosts can be changed at once.
-
-### 🛰️ Proxies in front of NPG (v2.51.0)
-Running behind Cloudflare or another proxy? Settings › Proxies in front (Cloudflare preset or custom CIDRs) tells nginx which hops to trust for the real client IP, so bans, access lists, GeoIP and fail2ban act on the visitor instead of the proxy.
-
-### 🚧 Global Fail2ban Jail (v2.53.0)
-Counts requests that matched **no** proxy host (direct-IP scanners, unknown hostnames answered with 444) — traffic a per-host jail can never see. Ships disabled in Log-Only mode and needs Settings › Proxies in front, or your confirmation that no proxy sits in front.
-
-Also since June: saved log filter presets (v2.33.0), a per-IP activity view for banned addresses (v2.38.0), an in-app update check (v2.29.0), and WAF rule exclusions scoped to a path or argument (v2.37.0, fully working since v2.54.0).
+Upgrading from v2.x? [What moved in v3.0](https://nginxproxyguard.com/en/docs/moving-to-v3) has the old and the new names side by side.
 
 ---
 
@@ -294,7 +217,7 @@ All API endpoints require authentication via:
 | `POST /api/v1/certificates` | Request new certificate |
 | `GET /api/v1/waf/rules` | List WAF rules |
 | `POST /api/v1/backups` | Create backup |
-| `GET /api/v1/filter-subscriptions` | List filter subscriptions |
+| `GET /api/v1/filter-subscriptions` | List blocklist subscriptions |
 | `GET /api/v1/dashboard` | Get dashboard stats |
 
 ### Swagger UI

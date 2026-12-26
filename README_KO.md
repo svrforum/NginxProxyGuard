@@ -46,124 +46,47 @@
 
 ## ✨ 주요 기능
 
-**강력한 보안, 쉬운 관리** - Nginx의 복잡함은 줄이고, 보안은 극대화
+nginx를 웹 화면에서 관리하고, 보안 기능은 처음부터 들어 있습니다. 화면에서 바꾸면 nginx 설정을 만들어 `nginx -t`로 검사한 뒤 적용하고, 검사에 실패하면 이전 설정을 그대로 둡니다.
 
 ![프록시 호스트 목록](./docs/images/proxy-hosts.ko.png)
 
-### 🔒 SSL 자동화
-도메인과 백엔드 주소만 넣으면 사이트가 추가됩니다. Let's Encrypt 인증서는 NPG가 알아서 받고, 받지 못하면 다시 시도하면서 무엇이 막고 있는지 알려 줍니다. 갱신도 자동입니다. DNS-01 챌린지를 통한 와일드카드 인증서 지원. **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud** 등 다양한 DNS 프로바이더 지원.
+### 🌱 도메인과 주소만 넣으면 사이트가 열립니다
+- 도메인과 서비스 주소를 넣거나 Docker 컨테이너를 고르면 끝입니다.
+- Let's Encrypt 인증서는 NPG가 받고 갱신합니다. 받지 못하면 무엇이 막고 있는지 알려 주고 계속 시도하며, 그동안 사이트는 HTTP로 열립니다.
+- **Cloudflare**, **AWS Route 53**, **DuckDNS**, **Dynu**, **IONOS**, **OVHcloud**의 DNS로 와일드카드 인증서를 받고, 가지고 있는 인증서도 올려 씁니다.
+- HTTP/2, HTTP/3, WebSocket, 캐시, 로드 밸런싱, 리다이렉트, 점검 페이지와, 웹 사이트가 아닌 서비스를 위한 TCP/UDP 전달을 지원합니다.
 
-Route 53은 액세스 키 쌍 없이도 사용할 수 있습니다. DNS 프로바이더에서 **AWS 기본 자격 증명 사용**을 켜면 AWS 기본 자격 증명 체인(EC2 인스턴스 역할, ECS 태스크 역할, 또는 `api` 컨테이너의 `AWS_*` 환경 변수)으로 인증합니다. API 컨테이너는 bridge 네트워크에서 실행되므로 EC2에서는 인스턴스 메타데이터 서비스가 두 번째 홉을 허용해야 합니다: IMDSv2에 `HttpPutResponseHopLimit` 2 (`aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens required --http-put-response-hop-limit 2`).
+### 🛡️ 사이트마다 보호 수준 하나
+- **끔, 최소, 보통, 강함** 중에서 고르면 취약점 공격 차단과 WAF(ModSecurity v3 + OWASP Core Rule Set)가 그에 맞게 켜집니다. 민감도와 기준 점수를 직접 정할 수도 있습니다.
+- 사이트마다 무엇이 켜져 있는지 표 하나로 보고, 여러 사이트를 한 번에 바꾸거나 되돌립니다.
+- **막기 전에 먼저 봅니다**: 새로 설치하면 기록만 합니다. 차단했다면 무엇이 막혔을지 정상으로 보이는 요청부터 보여 주므로, 버튼으로 허용한 뒤 차단을 켜면 됩니다.
 
-### 🤖 봇 보호
-80개 이상의 악성 봇과 50개 이상의 AI 크롤러를 자동 차단. 검색 엔진 허용 목록으로 정상 트래픽 보장. 의심스러운 요청에 대한 CAPTCHA 챌린지 모드.
+![호스트마다 켜진 보호를 표로 보는 화면](./docs/images/protection.ko.png)
 
-### 📊 직관적인 대시보드
-실시간 트래픽 모니터링, 보안 차단 로그, 인증서 상태, 서버 상태를 한눈에 확인.
+![막혔을 요청을 보는 화면](./docs/images/would-be-blocked.ko.png)
+
+### 🔎 왜 막혔는지 바로 찾기
+- 차단 페이지에 짧은 문의 코드가 나옵니다. 그 코드나 방문자 IP, 도메인을 넣으면 무엇이 막는지 나오고 그 자리에서 풀 수 있습니다.
+- 예외는 경로 하나, 인자 하나까지 좁힐 수 있고, 통과시키는 것은 모두 한 목록에서 봅니다.
+
+### 🚧 나머지 막기
+- 국가와 클라우드 사업자(MaxMind GeoIP2), 악성 봇 80여 종과 AI 크롤러 50여 종, 요청 수 제한, 차단 경로, 공개 차단 목록. 원하는 곳에서는 막는 대신 CAPTCHA를 보여 줍니다.
+- Fail2ban과 WAF가 IP를 자동으로 차단하고, 모르는 도메인으로 들어온 접속도 셉니다. 내부 네트워크는 뺄 수 있습니다.
+- IP, 대역, 도메인 이름으로 정하는 접근 목록(비밀번호 선택), **Authelia**·**Authentik**이나 직접 정한 인증 제공자로 로그인(ForwardAuth).
+
+### 📊 무슨 일이 있는지 보기
+- 대시보드 맨 위에 지금 볼 것이 모입니다. 응답 없는 사이트, 곧 만료될 인증서, 실패한 백업 같은 것입니다.
+- 모든 요청을 **TimescaleDB**에 압축해 보관하고 차단 이유, 국가, 상태 코드, 주소로 찾습니다.
+- Discord, Telegram, 웹훅으로 바로 또는 하루 한 번 요약해 알립니다.
 
 ![대시보드](./docs/images/dashboard.ko.png)
 
-### 🌍 GeoIP 접근 제어
-국가별 트래픽 차단/허용 및 인터랙티브 세계 지도 시각화. MaxMind GeoIP2 통합 및 자동 업데이트.
+### 🔐 여럿이, 안전하게
+- 역할이 있는 사용자, 2단계 인증, OpenID Connect 로그인(Keycloak 등), 권한을 따로 정하는 API 토큰, 감사 로그.
+- 예약 백업, 집 IP가 바뀌어도 따라가는 DDNS(Cloudflare, DuckDNS, Dynu, Infomaniak), 포트를 열 수 없는 서버를 위한 **Cloudflare Tunnel** 내장.
+- `Ctrl+K`로 모든 화면, 호스트, 설정을 찾습니다. 한국어와 영어, 밝은 화면과 어두운 화면, 색 테마 6가지.
 
-### 📝 로그 뷰어 & 분석
-강력한 필터링과 제외 패턴으로 Nginx 접근/에러 로그 분석. **TimescaleDB** 시계열 최적화 및 자동 압축.
-
-![WAF 이벤트 로그](./docs/images/waf-events.ko.png)
-
-### 🛡️ 웹 애플리케이션 방화벽
-ModSecurity v3 + OWASP Core Rule Set v4.26. 호스트마다 보호 수준(끔·최소·보통·강함)을 하나 고릅니다. 새 설치는 기록만 하며, 차단했다면 무엇이 막혔을지 보고 정상 요청을 허용한 뒤 차단을 켭니다. 예외는 호스트 전체·경로·인자 하나까지 좁힐 수 있고, 민감도(Paranoia Level 1-4)와 기준 점수도 직접 정할 수 있습니다.
-
-![프록시 호스트 편집 창의 보안 탭](./docs/images/host-security.ko.png)
-
-### ⚡ 요청 속도 제한
-IP, URI, 또는 IP+URI 조합별 설정 가능한 속도 제한으로 DDoS 및 무차별 대입 공격 방어.
-
-### 🔀 로드 밸런싱 & 업스트림
-라운드 로빈, 최소 연결, IP 해시, 랜덤 분산과 서버별 가중치·백업 서버(`down`, `max_fails`, `fail_timeout`은 API로 설정)로 다중 백엔드 서버 지원. 장애 백엔드는 nginx의 `max_fails`/`fail_timeout`으로 수동적으로 제외되며, 능동 HTTP 헬스 체크는 아직 구현되지 않았습니다.
-
-### 🔌 TCP/UDP Stream 프록시
-같은 UI에서 Nginx `stream` 리버스 프록시를 관리합니다. TCP/UDP 리스너, 선택적 SNI preread 라우팅(TCP 전용), PROXY 프로토콜 수신/전송, stream 타임아웃, 설정 테스트, 백업/복원을 지원합니다. 차단된 IP는 stream 리스너에도 자동 적용됩니다.
-
-**Stream 보안 범위** — `stream`은 L4(TCP/UDP)에서 동작하므로 HTTP 계층 보호는 **적용되지 않습니다**: ModSecurity(WAF), exploit 차단, bot filter, URI 차단, rate limit, access list는 모두 HTTP 전용입니다. IP 기반 차단(banned IPs)은 L4에서도 동작해 자동 주입됩니다. fail2ban과 GeoIP의 stream 적용은 follow-up으로 분리되어 있습니다.
-
-> Stream 세션은 NPG 로그(**로그 › TCP/UDP 로그**)에 수집됩니다. nginx 컨테이너 안에서는 `/etc/nginx/logs/stream_raw.log`(오류는 `/var/log/nginx/stream_error.log`)에 기록됩니다.
-
-> `worker_connections`는 HTTP와 stream 리스너가 공유합니다. 장기 stream 세션이 많으면 HTTP 처리 용량에 영향을 줄 수 있으니, 무거운 stream 워크로드가 있으면 `worker_connections`를 늘리세요 (설정 › nginx 설정의 "권장 설정 적용"을 누르면 8192가 됩니다).
-
-> `CustomStreamConfig`(고급 탭)는 임의의 nginx `stream` directive를 받으며 임의의 인터페이스/포트에 바인딩 가능합니다. 관리자 전용 기능으로 다루세요.
-
-### 🔐 보안 헤더
-HSTS, X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy, Content-Security-Policy.
-
-### 📋 접근 목록
-화이트리스트 또는 블랙리스트를 위한 IP 기반 접근 제어 목록. CIDR 표기법 지원.
-허용 규칙에 도메인 이름(DDNS 이름 등)도 지원 — 지금 조회되는 주소만 허용.
-차단 경로 예외, 허용 IP, 요청 수 제한 예외, 신뢰 IP에도 도메인 이름 사용 가능 — 도메인은 IP 차단과 WAF를 건너뛰지 못함.
-
-### 💾 백업 & 복원
-인증서, 설정, 데이터베이스를 포함한 전체 구성 백업. 예약된 자동 백업 지원.
-
-### 🔑 API 토큰 관리
-세분화된 권한, IP 제한, 만료 기간이 있는 API 토큰 생성. CI/CD 통합에 적합.
-
-### 🔄 리다이렉트 호스트
-HTTP에서 HTTPS 리다이렉트, 도메인 리다이렉트, 커스텀 리다이렉트 규칙.
-
-### 📜 감사 로그
-사용자 귀속 및 타임스탬프와 함께 모든 구성 변경 사항 추적.
-
-### 🔐 2단계 인증
-TOTP(Google Authenticator, Authy 등)를 사용한 관리자 계정용 선택적 2FA.
-
-### 🌐 HTTP/3 & QUIC
-UDP를 통한 더 빠르고 안정적인 연결을 위한 최신 프로토콜 지원.
-
-### 🔐 보안 강화 (v2.2.0)
-강화된 비밀번호 정책 (10자 이상, 복잡도 요구). IP/CIDR 입력 유효성 검증. 정규식 ReDoS 방지. Nginx 설정 실패 시 자동 롤백.
-
-### 📡 필터 구독 (v2.7.0)
-외부 IP/CIDR 차단 목록을 구독하여 Nginx에 자동 동기화. 프리셋 차단 목록 제공, 자동 갱신 스케줄링, 구독 간 및 차단 IP와의 중복 항목 자동 제거. 목록당 최대 25K, 전체 최대 100K 항목 지원.
-
-### 🔮 포스트양자 TLS (v2.6.0)
-미래 보안을 위한 ML-KEM (X25519MLKEM768) 하이브리드 키 교환 지원. 글로벌 SSL 설정에서 구성 가능, OpenSSL 3.5 호환.
-
-### ⚙️ 프록시 버퍼링 제어 (v2.3.2)
-글로벌 프록시 요청/응답 버퍼링 설정으로 세밀한 성능 튜닝. WebSocket, 스트리밍, 대용량 파일 업로드 시나리오에 유용.
-
-### 🔍 설정 오류 진단 (v2.4.0)
-프록시 호스트 설정 실패에 대한 실행 가능한 에러 가이드. 클릭 가능한 에러 배지와 상세 트러블슈팅. Nginx 시작 시 깨진 설정 자동 비활성화.
-
-### 🌐 다이나믹 DNS (v2.21.0, 통합 v2.23.0)
-공인 IP가 바뀌어도 도메인이 홈서버를 가리키도록 유지하는 내장 DDNS (Cloudflare / DuckDNS / Dynu / Infomaniak). 프록시 호스트마다 토글 하나로 켜면 그 호스트의 도메인이 관리형 DDNS 레코드가 되어 도메인 변경 시 자동 동기화되고 호스트 삭제 시 함께 정리됩니다. 기존 호스트 일괄 등록과 갱신 주기 설정도 지원합니다.
-
-Infomaniak을 사용하려면 먼저 [Infomaniak Manager](https://www.infomaniak.com/en/support/faq/2357/manage-a-dynamic-ip-with-infomaniak-dyndns)의 **Dynamic DNS**에서 각 호스트를 생성하세요. **인증서 > DNS 프로바이더**에서 **Infomaniak (DynDNS)**을 추가하고 전용 DynDNS 사용자 이름과 비밀번호(Manager 로그인이나 API 토큰 아님)를 입력한 뒤 DDNS 레코드 또는 프록시 호스트에서 선택하세요. 기존 IPv4/A 레코드만 갱신하며 원격 레코드 생성·삭제, TTL 변경, DNS-01 인증서는 지원하지 않습니다. 연결 테스트는 자격 증명 형식만 확인하며, 실제 갱신은 DDNS 동기화로 확인하세요.
-
-### 🔐 ForwardAuth (v2.27.0)
-프록시 호스트 앞에 **Authelia**, **Authentik** 또는 커스텀 `auth_request` 프로바이더를 두고, 호스트별 우회 경로를 지정할 수 있습니다. (한 호스트는 ForwardAuth와 지오/봇 챌린지 중 하나만 사용합니다.)
-
-### 👥 다중 사용자 & 역할 (v2.34.0)
-기본 제공 **관리자 / 운영자 / 뷰어** 역할과 영역별 읽기/쓰기 권한을 가진 커스텀 역할. 사용자마다 별도 계정과 2FA를 가지며, API 토큰은 발급자의 역할을 넘을 수 없습니다.
-
-### 🪪 SSO / OIDC 로그인 (v2.35.0)
-OpenID Connect 프로바이더(Keycloak 프리셋 포함)로 로그인. 비밀번호 로그인은 항상 유지되며, 자동 계정 생성은 허용 목록 없이는 거부됩니다.
-
-### ☁️ Cloudflare Tunnel (v2.32.0, managed 모드 v2.48.0)
-nginx 이미지에 `cloudflared`가 내장 — 터널 토큰만 붙여 넣으면 포트포워딩 없이 호스트가 외부에 노출되며, WAF/GeoIP/차단 스택은 그대로 통과합니다. managed 모드에서는 NPG가 터널의 catch-all 규칙을 대신 관리합니다.
-
-### 🔔 알림 (v2.36.0)
-Discord, Telegram, 범용 웹훅 채널. 10종 알림 각각을 끄기·즉시·일일 요약으로 설정할 수 있고, 일일 요약에는 CPU/메모리/디스크 상태도 포함됩니다.
-
-### 🌐 모든 호스트의 보호 (v2.31.0)
-공격 방어, 국가 제한, 봇 차단, 보안 헤더, 클라우드 차단, 요청 수 제한의 기본값을 한 번만 정하면 호스트가 따르거나 따로 정합니다. 호스트마다 무엇이 켜져 있는지 표 하나로 보고, 여러 호스트를 한 번에 바꿀 수 있습니다.
-
-### 🛰️ 앞단 프록시 (v2.51.0)
-Cloudflare나 다른 프록시 뒤에서 운영한다면 설정 › 앞단 프록시(Cloudflare 프리셋 또는 커스텀 CIDR)로 실제 클라이언트 IP를 신뢰할 홉을 지정하세요. 차단, 접근 목록, GeoIP, fail2ban이 프록시가 아닌 방문자 IP에 대해 동작합니다.
-
-### 🚧 전역 Fail2ban Jail (v2.53.0)
-어떤 프록시 호스트에도 매칭되지 않은 요청(IP 직접 접근 스캐너, 미등록 호스트명 → 444)을 셉니다 — 호스트별 jail이 결코 볼 수 없는 트래픽입니다. 기본 비활성·Log-Only로 출시되며 설정 › 앞단 프록시를 지정하거나, 앞에 프록시가 없다고 확인해야 합니다.
-
-그 외 6월 이후: 로그 필터 프리셋 저장(v2.33.0), 차단 IP별 활동 조회(v2.38.0), 앱 내 업데이트 확인(v2.29.0), 경로/인자 범위 WAF 룰 제외(v2.37.0, v2.54.0부터 완전 동작).
+v2.x에서 올리셨나요? [v3.0에서 바뀐 곳](https://nginxproxyguard.com/ko/docs/moving-to-v3)에 옛 이름과 새 이름을 나란히 적어 두었습니다.
 
 ---
 
@@ -294,7 +217,7 @@ Nginx Proxy Guard는 자동화 및 통합을 위한 포괄적인 REST API를 제
 | `POST /api/v1/certificates` | 새 인증서 요청 |
 | `GET /api/v1/waf/rules` | WAF 규칙 목록 |
 | `POST /api/v1/backups` | 백업 생성 |
-| `GET /api/v1/filter-subscriptions` | 필터 구독 목록 |
+| `GET /api/v1/filter-subscriptions` | 구독한 차단 목록 |
 | `GET /api/v1/dashboard` | 대시보드 통계 |
 
 ### Swagger UI
