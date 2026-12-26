@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"net/netip"
 	"slices"
 	"testing"
@@ -30,6 +31,7 @@ func TestEvaluateBlocks(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		data    func(*nginx.ProxyHostConfigData)
+		from    string // the visitor, ip unless set
 		country string
 		match   *repository.FilterMatch
 		want    []string // kind:verdict
@@ -70,9 +72,15 @@ func TestEvaluateBlocks(t *testing.T) {
 		{name: "country unknown, only listed ones allowed", data: func(d *nginx.ProxyHostConfigData) {
 			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "whitelist", Countries: []string{"KR"}}
 		}, want: []string{"geo_block:blocks"}},
-		{name: "country unknown, let in with the private ones", data: func(d *nginx.ProxyHostConfigData) {
+		{name: "country unknown, and not a private address either", data: func(d *nginx.ProxyHostConfigData) {
+			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "whitelist", Countries: []string{"KR"}, AllowPrivateIPs: true}
+		}, want: []string{"geo_block:blocks"}},
+		{name: "a private address, let in as one", from: "192.168.0.4", data: func(d *nginx.ProxyHostConfigData) {
 			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "whitelist", Countries: []string{"KR"}, AllowPrivateIPs: true}
 		}, want: nil},
+		{name: "a private address where they are not let in", from: "192.168.0.4", data: func(d *nginx.ProxyHostConfigData) {
+			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "whitelist", Countries: []string{"KR"}}
+		}, want: []string{"geo_block:blocks"}},
 		{name: "no challenge next to a login", data: func(d *nginx.ProxyHostConfigData) {
 			d.GeoRestriction = &model.GeoRestriction{Enabled: true, Mode: "blacklist", Countries: []string{"CN"}, ChallengeMode: true}
 			d.AuthProvider = &model.AuthProvider{Name: "sso"}
@@ -101,7 +109,7 @@ func TestEvaluateBlocks(t *testing.T) {
 		if tc.data != nil {
 			tc.data(&d)
 		}
-		_, domains, checks := evaluateBlocks(d.Renderable(), netip.MustParseAddr(ip), tc.country, tc.match)
+		_, domains, checks := evaluateBlocks(d.Renderable(), netip.MustParseAddr(cmp.Or(tc.from, ip)), tc.country, tc.match)
 		var got []string
 		for _, c := range checks {
 			got = append(got, c.Kind+":"+c.Verdict)

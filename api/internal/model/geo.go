@@ -6,6 +6,15 @@ import (
 	"time"
 )
 
+// LocalNetworks are the addresses "allow private IPs" exempts from a country
+// rule: those that cannot come from the internet. 100.64.0.0/10 is the shared
+// address space (RFC 6598), which Tailscale gives its devices.
+var LocalNetworks = []string{
+	"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
+	"127.0.0.0/8", "169.254.0.0/16",
+	"fc00::/7", "::1/128", "fe80::/10",
+}
+
 // GeoRestriction represents geo-blocking settings for a proxy host
 type GeoRestriction struct {
 	ID              string    `json:"id"`
@@ -20,6 +29,11 @@ type GeoRestriction struct {
 	DisableGlobal   bool      `json:"disable_global"`    // Host opts out of the global geo default (3-state: inherit/override/disable)
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
+
+	// NoDatabase: nginx has no country database, so no visitor has a country. A
+	// rule that lets the local network in then lets everybody in, as it cannot
+	// tell anyone apart. Set for the render only (getHostConfigData).
+	NoDatabase bool `json:"-"`
 
 	// AllowedHostnames are domain names (#320) whose addresses bypass the
 	// restriction like AllowedIPs. Never null.
@@ -475,4 +489,14 @@ func UsableGeoLists(countries, allowedIPs []string) (validCountries, validIPs, d
 		}
 	}
 	return validCountries, validIPs, dropped
+}
+
+// CountryPattern is the alternation of country codes a rule compares a
+// visitor's with; "--" is the code of an unknown one.
+func (g *GeoRestriction) CountryPattern() string {
+	codes := strings.Join(g.Countries, "|")
+	if g.Mode == "whitelist" && g.NoDatabase && g.AllowPrivateIPs {
+		codes += "|--"
+	}
+	return codes
 }

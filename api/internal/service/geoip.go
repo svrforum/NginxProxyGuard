@@ -1,9 +1,11 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"log"
 	"net"
+	"os"
 	"sync"
 
 	"github.com/oschwald/geoip2-golang"
@@ -214,4 +216,15 @@ func itoa(n uint) string {
 		n /= 10
 	}
 	return string(buf[i:])
+}
+
+// geoipActiveConf is the file nginx includes: the one that opens the databases,
+// or the one with placeholders for when there are none. The entrypoint of the
+// nginx container and the update of the databases choose between them.
+var geoipActiveConf = "/etc/nginx/geoip/geoip-active.conf"
+
+// CountryDatabaseLoaded reports whether nginx knows countries at all.
+func CountryDatabaseLoaded() bool {
+	active, err := os.ReadFile(geoipActiveConf)
+	return err == nil && bytes.Contains(active, []byte("geoip2 /etc/nginx/geoip/GeoLite2-Country.mmdb"))
 }

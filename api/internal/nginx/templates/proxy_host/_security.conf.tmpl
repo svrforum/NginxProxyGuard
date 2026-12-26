@@ -7,12 +7,12 @@
     # Apply geo restriction only if not in allowed IPs
     set $geo_block_check "";
 {{if eq .GeoRestriction.Mode "whitelist"}}
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code !~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
 {{else}}
-    if ($geoip2_country_code ~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code ~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
@@ -47,12 +47,12 @@
     # Allow search engine bots - bypass geo restriction
     set $geo_block_check "";
 {{if eq .GeoRestriction.Mode "whitelist"}}
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code !~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
 {{else}}
-    if ($geoip2_country_code ~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code ~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
@@ -84,7 +84,7 @@
 {{if eq .GeoRestriction.Mode "whitelist"}}
     # Check geo restriction (skip for ACME challenge)
     set $geo_direct_block "";
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code !~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_direct_block "Y";
         set $block_reason_var "geo_block";
     }
@@ -108,7 +108,7 @@
 {{else}}
     # Check geo restriction (skip for ACME challenge)
     set $geo_direct_block "";
-    if ($geoip2_country_code ~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code ~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_direct_block "Y";
         set $block_reason_var "geo_block";
     }
@@ -152,11 +152,11 @@
     # when it refuses: a visitor who passes the challenge is not blocked.
     set $geo_blocked 0;
 {{if eq .GeoRestriction.Mode "whitelist"}}
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code !~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_blocked 1;
     }
 {{else}}
-    if ($geoip2_country_code ~ "^({{join .GeoRestriction.Countries "|"}})$") {
+    if ($geoip2_country_code ~ "^({{.GeoRestriction.CountryPattern}})$") {
         set $geo_blocked 1;
     }
 

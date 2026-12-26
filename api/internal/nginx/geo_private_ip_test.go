@@ -35,7 +35,7 @@ func TestGeoPrivateExemptionUsesClientAddress(t *testing.T) {
 				out := generateForTest(t, data)
 				block := geoBlock(t, out, local)
 				for _, want := range []string{"default 0;", "10.0.0.0/8 1;", "172.16.0.0/12 1;", "192.168.0.0/16 1;",
-					"127.0.0.0/8 1;", "169.254.0.0/16 1;", "::1/128 1;", "fc00::/7 1;", "fe80::/10 1;"} {
+					"127.0.0.0/8 1;", "169.254.0.0/16 1;", "100.64.0.0/10 1;", "::1/128 1;", "fc00::/7 1;", "fe80::/10 1;"} {
 					if !strings.Contains(block, want) {
 						t.Errorf("local address classification missing %q", want)
 					}

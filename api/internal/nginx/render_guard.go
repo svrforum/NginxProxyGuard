@@ -161,6 +161,10 @@ func renderableGeo(hostID string, g *model.GeoRestriction) *model.GeoRestriction
 	if g == nil {
 		return nil
 	}
+	if g.Enabled && g.NoDatabase {
+		warnSkippedOnce("geo no database",
+			"[WARN] Country rules have no GeoIP database to look visitors up in (Settings > GeoIP). Until there is one, a rule that allows only some countries lets everyone in, or nobody if it does not allow the local network.")
+	}
 	countries := renderableCountries(hostID, g.Countries)
 	allowed := renderableAllowedIPs(hostID, g.AllowedIPs)
 	if slices.Equal(countries, g.Countries) && slices.Equal(allowed, g.AllowedIPs) {

@@ -74,11 +74,36 @@ type GeoIPScheduler struct {
 	geoipService         *GeoIPService
 	cloudProviderService *CloudProviderService
 	nginx                GeoIPNginxReloader
+	syncHosts            func(ctx context.Context) error
+	databaseMu           sync.Mutex
+	databaseLoaded       bool // when the hosts were last written
 	stopCh               chan struct{}
 	wg                   sync.WaitGroup
 	mu                   sync.Mutex
 	running              bool
 	checkInterval        time.Duration
+}
+
+// SetHostSync wires what writes the configs of all hosts. Country rules are
+// written differently while there is no database (model.GeoRestriction).
+func (s *GeoIPScheduler) SetHostSync(sync func(ctx context.Context) error) { s.syncHosts = sync }
+
+// followDatabase writes the hosts again when the country database has come or
+// gone since they were written, and reports whether it did.
+func (s *GeoIPScheduler) followDatabase(ctx context.Context) bool {
+	s.databaseMu.Lock()
+	defer s.databaseMu.Unlock()
+	loaded := CountryDatabaseLoaded()
+	if s.syncHosts == nil || loaded == s.databaseLoaded {
+		return false
+	}
+	s.databaseLoaded = loaded // once for a change: a host that fails would fail every minute
+	log.Printf("[GeoIP Scheduler] nginx country database: %s; writing the country rules of all hosts again", map[bool]string{true: "loaded", false: "gone"}[loaded])
+	if err := s.syncHosts(ctx); err != nil {
+		log.Printf("[GeoIP Scheduler] Warning: not every host was written: %v", err)
+		return false
+	}
+	return true
 }
 
 // SetNginxReloader wires the nginx manager so a completed database update can
@@ -96,6 +121,8 @@ func NewGeoIPScheduler(
 		historyRepo:   historyRepo,
 		geoipService:  geoipService,
 		checkInterval: 1 * time.Hour, // Check every hour if update is needed
+
+		databaseLoaded: CountryDatabaseLoaded(), // the startup writes the hosts after this
 	}
 }
 
@@ -148,9 +175,16 @@ func (s *GeoIPScheduler) run() {
 
 	ticker := time.NewTicker(s.checkInterval)
 	defer ticker.Stop()
+	// The nginx container also looks for the databases on its own when it starts.
+	watch := time.NewTicker(time.Minute)
+	defer watch.Stop()
 
 	for {
 		select {
+		case <-watch.C:
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+			s.followDatabase(ctx)
+			cancel()
 		case <-ticker.C:
 			s.checkAndUpdate()
 		case <-s.stopCh:
@@ -242,7 +276,7 @@ func (s *GeoIPScheduler) RunUpdate(ctx context.Context, triggerType model.GeoIPT
 	// "--", which the country whitelist deliberately allows. So between a
 	// successful database install and the next unrelated reload, a
 	// country-whitelist host silently accepts the whole internet (#272).
-	if s.nginx != nil {
+	if s.nginx != nil && !s.followDatabase(ctx) {
 		if err := s.nginx.TestAndReload(ctx); err != nil {
 			log.Printf("[GeoIP Scheduler] Warning: nginx reload after GeoIP update failed, geo rules stay on the previous database until the next reload: %v", err)
 		} else {

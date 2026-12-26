@@ -173,6 +173,7 @@ func InitServices(
 	// the disabled placeholder maps every address to "--", which the country
 	// whitelist allows (#272).
 	svcs.GeoIPScheduler.SetNginxReloader(nginxManager)
+	svcs.GeoIPScheduler.SetHostSync(svcs.ProxyHost.SyncAllConfigs)
 
 	if cfg.LogCollection {
 		svcs.LogCollector = service.NewLogCollector(

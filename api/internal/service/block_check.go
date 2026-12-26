@@ -240,7 +240,7 @@ func evaluateBlocks(d nginx.ProxyHostConfigData, addr netip.Addr, country string
 	if g := d.GeoRestriction; g != nil {
 		priority = firstContaining(g.AllowedIPs, addr) != ""
 		domainEntries = len(g.AllowedDNS) > 0
-		if g.Enabled && !priority && geoStops(g, country) {
+		if g.Enabled && !priority && geoStops(g, country, addr) {
 			verdict := model.BlockVerdictBlocks
 			if g.ChallengeMode {
 				verdict = model.BlockVerdictChallenges
@@ -307,11 +307,10 @@ func accessCheck(d nginx.ProxyHostConfigData, addr netip.Addr, trusted bool) (ch
 // GeoIP database, such as a private one, and for all of them without one.
 const geoUnknown = "--"
 
-// geoStops mirrors the template's test on the country code. "Allow private
-// IPs" lets in every address without a country.
-func geoStops(g *model.GeoRestriction, country string) bool {
-	if country == geoUnknown {
-		return g.Mode == "whitelist" && !g.AllowPrivateIPs
+// geoStops mirrors the template's test on the country and on the address.
+func geoStops(g *model.GeoRestriction, country string, addr netip.Addr) bool {
+	if g.AllowPrivateIPs && (firstContaining(model.LocalNetworks, addr) != "" || g.NoDatabase) {
+		return false
 	}
 	return slices.Contains(g.Countries, country) != (g.Mode == "whitelist")
 }

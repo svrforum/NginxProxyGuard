@@ -151,6 +151,7 @@ func (s *ProxyHostService) getHostConfigData(ctx context.Context, host *model.Pr
 				}
 			}
 			if effective := resolveGeo(globalGeo, hostGeo); effective != nil {
+				effective.NoDatabase = !CountryDatabaseLoaded()
 				mu.Lock()
 				data.GeoRestriction = effective
 				mu.Unlock()

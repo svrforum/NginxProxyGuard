@@ -44,6 +44,7 @@ func GetTemplateFuncMap(apiHost string) template.FuncMap {
 			valid, _ := model.ParseIPWhitelist(s)
 			return valid
 		},
+		"localNetworks": func() []string { return model.LocalNetworks },
 		"sanitizeID": func(id string) string {
 			// Replace hyphens with underscores for nginx zone names
 			return strings.ReplaceAll(id, "-", "_")
