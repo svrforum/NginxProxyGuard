@@ -20,8 +20,9 @@ export async function withAttackTarget<T>(api: APIHelper, run: (domain: string) 
   });
   const domain = host.domain_names[0];
   try {
-    // Workers of the configuration before may take a connection for a moment.
-    await expect.poll(() => statusThroughNginx(domain), { timeout: 30_000 }).toBe(200);
+    // Workers of the configuration before may take a connection for a moment, and
+    // answer 200 with the page for unknown domains: only the backend says ok.
+    await expect.poll(() => bodyThroughNginx(domain), { timeout: 30_000 }).toBe('ok');
     return await run(domain);
   } finally {
     await api.deleteProxyHost(host.id).catch(() => {});
@@ -29,10 +30,11 @@ export async function withAttackTarget<T>(api: APIHelper, run: (domain: string) 
   }
 }
 
-const statusThroughNginx = (domain: string) =>
-  new Promise<number>((resolve) => {
+const bodyThroughNginx = (domain: string) =>
+  new Promise<string>((resolve) => {
     get({ host: '127.0.0.1', port: 18080, path: '/', headers: { Host: domain }, agent: false }, (res) => {
-      res.resume();
-      resolve(res.statusCode ?? 0);
-    }).on('error', () => resolve(0));
+      let body = '';
+      res.on('data', (chunk) => { body += chunk; });
+      res.on('end', () => resolve(body));
+    }).on('error', () => resolve(''));
   });
