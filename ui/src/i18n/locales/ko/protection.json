@@ -30,7 +30,7 @@
     "blocking": "차단 중"
   },
   "kind": {
-    "attacks": "공격 방어",
+    "attacks": "보안 수준",
     "country": "국가 제한",
     "cloud": "클라우드 차단",
     "bots": "봇 차단",
@@ -55,14 +55,14 @@
     "default": "기본값"
   },
   "page": {
-    "title": "보호",
+    "title": "보안 설정",
     "description": "사이트마다 무엇이 켜져 있는지 보고, 여러 사이트를 한 번에 바꿉니다.",
     "defaults": "모든 호스트의 기본값",
     "defaultsHint": "기본값을 따르는 호스트에 적용됩니다.",
-    "hosts": "호스트별 보호",
+    "hosts": "호스트별 보안",
     "hostsHint": "nginx가 실제로 쓰는 상태입니다. 바꿀 호스트를 고르세요.",
     "search": "호스트 검색",
-    "filter": "공격 방어로 거르기",
+    "filter": "보안 수준으로 거르기",
     "all": "전체",
     "noHosts": "아직 호스트가 없습니다",
     "noMatch": "조건에 맞는 호스트가 없습니다.",
@@ -75,7 +75,7 @@
     "bansOnly": "IP 차단만 적용",
     "ticked": "{{count}}개 고름",
     "untick": "선택 해제",
-    "change": "공격 방어 바꾸기",
+    "change": "보안 수준 바꾸기",
     "changed": "호스트 {{count}}개를 바꿨습니다.",
     "skippedChanged": "그사이 다른 곳에서 바뀐 {{count}}개는 그대로 두었습니다.",
     "undo": "되돌리기",
@@ -91,8 +91,8 @@
     "notAppliedShort": "설정이 적용되지 않음"
   },
   "change": {
-    "titleOne": "{{name}}의 공격 방어",
-    "titleMany": "호스트 {{count}}개의 공격 방어",
+    "titleOne": "{{name}}의 보안 수준",
+    "titleMany": "호스트 {{count}}개의 보안 수준",
     "default": "모든 호스트의 기본값 따름",
     "defaultNow": "지금 기본값: {{value}}",
     "recommended": "추천",
@@ -139,8 +139,8 @@
     "title": "막혔을 요청",
     "description": "WAF가 기록만 하는 호스트에서, 차단했다면 무엇이 막혔을지 보고 정상 요청을 허용한 뒤 차단을 켜세요.",
     "none": "WAF를 쓰는 호스트가 없습니다",
-    "noneHint": "보호 화면에서 공격 방어를 보통으로 바꾸면 기록이 시작됩니다.",
-    "toProtection": "보호 화면으로",
+    "noneHint": "보안 설정에서 보안 수준을 보통으로 바꾸면 기록이 시작됩니다.",
+    "toProtection": "보안 설정으로",
     "since": "{{date}}부터 기록 중",
     "blockingSince": "{{date}}부터 차단 중",
     "isBlocking": "이 호스트는 차단하고 있습니다.",

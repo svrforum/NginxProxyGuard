@@ -91,7 +91,7 @@
       "disabled": "'{{name}}' 호스트를 껐습니다.",
       "deleted": "'{{name}}' 호스트를 삭제했습니다."
     },
-    "editProtection": "공격 방어: {{value}}. 눌러서 바꾸기"
+    "editProtection": "보안 수준: {{value}}. 눌러서 바꾸기"
   },
   "form": {
     "editTitle": "호스트 설정",
@@ -101,7 +101,7 @@
       "guides": {
         "ssl": "인증서를 읽지 못했습니다. \"HTTPS\" 탭에서 인증서를 다시 고르거나 HTTPS를 끄세요.",
         "advanced": "\"고급\" 탭에 넣은 nginx 설정에 잘못된 곳이 있습니다. 위 오류를 보고 고치세요.",
-        "waf": "WAF 설정에 문제가 있습니다. \"보안\" 탭에서 공격 방어를 최소나 끔으로 바꾸거나, 보호 › WAF 규칙을 확인하세요.",
+        "waf": "WAF 설정에 문제가 있습니다. \"보안\" 탭에서 보안 수준을 최소나 끔으로 바꾸거나, 보안 설정 › WAF 규칙을 확인하세요.",
         "upstream": "백엔드 주소에 문제가 있습니다. \"기본\" 탭에서 백엔드 주소와 포트를 확인하세요.",
         "rateLimit": "요청 수 제한 설정에 문제가 있습니다. \"요청 제한·헤더\" 탭에서 확인하세요.",
         "accessList": "접근 목록에 문제가 있습니다. \"보안\" 탭에서 확인하세요.",
@@ -123,8 +123,8 @@
       "httpModeDescription": "도메인으로 여는 사이트",
       "streamMode": "TCP/UDP",
       "streamModeDescription": "포트로 연결하는 서버",
-      "streamSecurityNoticeTitle": "TCP/UDP에 적용되는 보호",
-      "streamSecurityNoticeBody": "TCP/UDP 호스트에는 IP 차단만 적용됩니다. WAF, 국가 제한, 봇 차단, 요청 수 제한, 접근 목록 같은 나머지 보호는 웹 사이트에서만 작동합니다.",
+      "streamSecurityNoticeTitle": "TCP/UDP에 적용되는 보안 기능",
+      "streamSecurityNoticeBody": "TCP/UDP 호스트에는 IP 차단만 적용됩니다. WAF, 국가 제한, 봇 차단, 요청 수 제한, 접근 목록 같은 나머지 기능은 웹 사이트에서만 작동합니다.",
       "domainNames": "도메인",
       "domainPlaceholder": "example.com",
       "addDomain": "도메인 추가",
@@ -373,7 +373,7 @@
       },
       "securityHeaders": {
         "title": "보안 헤더",
-        "description": "HTTPS 응답에 브라우저 보호 헤더를 붙입니다.",
+        "description": "HTTPS 응답에 보안 헤더를 붙입니다.",
         "hsts": "HSTS (HTTP Strict Transport Security)",
         "hstsEnabled": "켜기",
         "includeSubdomains": "하위 도메인 포함",
@@ -517,7 +517,7 @@
       "certificate": "이 호스트가 쓸 인증서입니다. 발급했거나 올린 인증서 중 호스트의 도메인을 포함하는 것을 고르세요."
     },
     "security": {
-      "priorityAllowIPs": "내 서버나 기기가 국가, 봇, WAF에 막힐 때 그 IP를 넣으세요. WAF 검사도 하지 않으니 믿을 수 있는 IP만 넣으세요. 모든 호스트에 쓸 IP는 보호 › 자동 IP 차단 › WAF와 신뢰 IP에 넣으세요.",
+      "priorityAllowIPs": "내 서버나 기기가 국가, 봇, WAF에 막힐 때 그 IP를 넣으세요. WAF 검사도 하지 않으니 믿을 수 있는 IP만 넣으세요. 모든 호스트에 쓸 IP는 보안 설정 › 자동 IP 차단 › WAF와 신뢰 IP에 넣으세요.",
       "blockExploits": "SQL 인젝션, XSS 같은 흔한 공격을 막습니다. WAF보다 단순하며 함께 켤 수 있습니다.",
       "botFilter": "방문자가 보낸 이름(User-Agent)을 봇 목록과 비교해 막습니다. 이름을 속인 봇은 막지 못합니다.",
       "geoip": "특정 국가에서의 접속을 막거나, 반대로 우리나라에서만 접속되게 할 수 있습니다.",

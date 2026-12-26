@@ -173,7 +173,7 @@
     "botfilter": {
       "defaults": {
         "title": "적용되는 호스트",
-        "description": "봇 차단을 켠 호스트에서만 이 봇들을 막습니다. 보호 › 한눈에 보기 › 봇 차단이나 호스트의 보안 탭에서 켜세요."
+        "description": "봇 차단을 켠 호스트에서만 이 봇들을 막습니다. 보안 설정 › 한눈에 보기 › 봇 차단이나 호스트의 보안 탭에서 켜세요."
       },
       "options": {
         "allowSearchEngines": {
@@ -1263,7 +1263,7 @@
       "dashboard": "대시보드",
       "proxy": "프록시 호스트",
       "redirect": "리다이렉트",
-      "waf": "차단 현황 · 보호 · 허용과 예외",
+      "waf": "차단 현황 · 보안 설정 · 허용과 예외",
       "access": "접근 목록",
       "authprovider": "인증 제공자",
       "certificate": "인증서",

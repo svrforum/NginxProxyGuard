@@ -92,7 +92,7 @@
     },
     "sections": {
       "blocked": "차단 현황",
-      "protection": "보호",
+      "protection": "보안 설정",
       "exceptions": "허용과 예외"
     },
     "items": {
@@ -181,7 +181,7 @@
       "certificates_history": "인증서 이력 발급 실패 갱신 기록",
       "waf_blocked": "차단된 요청 차단 로그 봇 필터 로그 취약점 차단 로그 막힌 요청 403 blocked waf 차단관리",
       "waf_recorded": "기록만 막혔을 요청 탐지 모드 오탐 검토 detection log only would block",
-      "waf_protection": "보호 수준 전역 기본값 전역 waf 끔 최소 보통 강함 차단 모드 탐지 모드 waf 켜기 protection level",
+      "waf_protection": "보안 수준 보안 설정 보호 수준 공격 방어 전역 기본값 waf 끔 최소 보통 강함 차단 모드 탐지 모드 켜기 protection security level",
       "waf_exceptions": "예외 허용 ip 신뢰 ip 화이트리스트 우선 허용 오탐 규칙 예외 제외 whitelist trusted ip exception",
       "logs_stream": "스트림 stream 게임 서버",
       "logs_system": "시스템 로그 컨테이너 container docker"
