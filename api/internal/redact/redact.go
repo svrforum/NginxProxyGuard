@@ -179,6 +179,27 @@ func URL(raw string) string {
 	return u.Scheme + "://" + host + u.Path
 }
 
+// Keys returns raw without what a key is usually given in: the user before the
+// host and the values of the query. The rest still says which address it is.
+func Keys(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return Placeholder
+	}
+	if u.User == nil && u.RawQuery == "" {
+		return raw
+	}
+	u.User = nil
+	params := strings.Split(u.RawQuery, "&")
+	for i, p := range params {
+		if name, value, ok := strings.Cut(p, "="); ok && value != "" {
+			params[i] = name + "=" + Placeholder
+		}
+	}
+	u.RawQuery = strings.Join(params, "&")
+	return u.String()
+}
+
 // hostOnly reports whether nothing follows the host of u.
 func hostOnly(u *url.URL) bool {
 	return (u.Path == "" || u.Path == "/") && u.RawQuery == "" && u.Fragment == ""

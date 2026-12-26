@@ -9,7 +9,9 @@ import (
 
 	"github.com/labstack/echo/v4"
 
+	authMiddleware "nginx-proxy-guard/internal/middleware"
 	"nginx-proxy-guard/internal/model"
+	"nginx-proxy-guard/internal/redact"
 	"nginx-proxy-guard/internal/service"
 )
 
@@ -43,6 +45,9 @@ func (h *FilterSubscriptionHandler) List(c echo.Context) error {
 	if err != nil {
 		return databaseError(c, "list filter subscriptions", err)
 	}
+	for i := range result.Data {
+		hideKeys(c, &result.Data[i])
+	}
 
 	return c.JSON(http.StatusOK, result)
 }
@@ -58,8 +63,17 @@ func (h *FilterSubscriptionHandler) GetByID(c echo.Context) error {
 	if detail == nil {
 		return notFoundError(c, "Filter subscription")
 	}
+	hideKeys(c, &detail.FilterSubscription)
 
 	return c.JSON(http.StatusOK, detail)
+}
+
+// hideKeys takes the key out of the address of a paid or private list for a
+// caller who may only look: it opens the list for anyone who has it.
+func hideKeys(c echo.Context, sub *model.FilterSubscription) {
+	if !authMiddleware.HasPermissionFromContext(c, model.PermissionWAFWrite) {
+		sub.URL = redact.Keys(sub.URL)
+	}
 }
 
 // Create creates a new filter subscription

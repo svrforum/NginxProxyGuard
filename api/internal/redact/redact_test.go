@@ -184,3 +184,16 @@ func TestShapes(t *testing.T) {
 		t.Errorf("JSON text kept a credential: %v", back)
 	}
 }
+
+func TestKeysLeavesTheAddressRecognisable(t *testing.T) {
+	for raw, want := range map[string]string{
+		"https://lists.example.com/bad.txt":                           "https://lists.example.com/bad.txt",
+		"https://lists.example.com/get?list=ssh&key=DEMOKEY&gzip":     "https://lists.example.com/get?list=[redacted]&key=[redacted]&gzip",
+		"https://demo:DEMOPASS@lists.example.com/integration/content": "https://lists.example.com/integration/content",
+		"no address": "[redacted]",
+	} {
+		if got := Keys(raw); got != want {
+			t.Errorf("Keys(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
