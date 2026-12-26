@@ -65,4 +65,9 @@ USER nginx
 
 EXPOSE 443
 
+# The base image stops nginx with SIGQUIT, which waits for open connections: an
+# update would wait up to 10 s for a browser that has the panel open, and
+# Compose starts the new proxy container only after that.
+STOPSIGNAL SIGTERM
+
 ENTRYPOINT ["/docker-entrypoint.sh"]
