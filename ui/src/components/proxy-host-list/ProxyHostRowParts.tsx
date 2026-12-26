@@ -197,6 +197,8 @@ export function Destination({ host, health, onCheckHealth, onTagClick }: Destina
 }
 
 interface Feature {
+  /** Not the label: until the texts are loaded every label is the same empty one. */
+  key: string;
   label: string;
   tab: TabType;
   title: string;
@@ -208,10 +210,10 @@ function features(host: ProxyHost, t: TFunction<readonly ['proxyHost', 'protecti
   const hint = t('list.editFeatureHint');
   if (isStreamHost(host)) {
     const list: Feature[] = [
-      { label: (host.stream_protocol || 'tcp').toUpperCase(), tab: 'basic', title: t('list.editStreamProtocol') },
+      { key: 'protocol', label: (host.stream_protocol || 'tcp').toUpperCase(), tab: 'basic', title: t('list.editStreamProtocol') },
     ];
-    if (host.stream_ssl_preread) list.push({ label: 'SNI', tab: 'basic', title: hint });
-    if (host.stream_accept_proxy_protocol || host.stream_send_proxy_protocol) list.push({ label: 'PROXY', tab: 'basic', title: hint });
+    if (host.stream_ssl_preread) list.push({ key: 'sni', label: 'SNI', tab: 'basic', title: hint });
+    if (host.stream_accept_proxy_protocol || host.stream_send_proxy_protocol) list.push({ key: 'proxy', label: 'PROXY', tab: 'basic', title: hint });
     return list;
   }
   const list: Feature[] = [];
@@ -219,15 +221,16 @@ function features(host: ProxyHost, t: TFunction<readonly ['proxyHost', 'protecti
   // the default for all hosts runs that (#369).
   if (host.protection) {
     const label = protectionText(t, host.protection);
-    list.push({ label, tab: 'security', title: t('list.editProtection', { value: label }), icon: true });
+    list.push({ key: 'protection', label, tab: 'security', title: t('list.editProtection', { value: label }), icon: true });
   }
   if (hasHTTPS(host)) {
-    list.push({ label: `HTTPS${host.ssl_http2 ? '+H2' : ''}${host.ssl_http3 ? '+H3' : ''}`, tab: 'ssl', title: hint });
+    list.push({ key: 'https', label: `HTTPS${host.ssl_http2 ? '+H2' : ''}${host.ssl_http3 ? '+H3' : ''}`, tab: 'ssl', title: hint });
   }
-  if (host.allow_websocket_upgrade) list.push({ label: 'WebSocket', tab: 'performance', title: hint });
-  if (host.cache_enabled) list.push({ label: t('form.performance.cache.enabled'), tab: 'performance', title: hint });
+  if (host.allow_websocket_upgrade) list.push({ key: 'websocket', label: 'WebSocket', tab: 'performance', title: hint });
+  if (host.cache_enabled) list.push({ key: 'cache', label: t('form.performance.cache.enabled'), tab: 'performance', title: hint });
   if (host.access_list_id) {
     list.push({
+      key: 'access-list',
       label: t('form.security.accessList'),
       tab: 'security',
       title: accessListName ? t('list.editAccessList', { name: accessListName }) : hint,
@@ -258,7 +261,7 @@ export function FeatureBadges({
     <div className={cx('flex min-w-0 flex-wrap gap-1.5', className)}>
       {list.map((f) => (
         <button
-          key={f.label}
+          key={f.key}
           type="button"
           onClick={() => onEdit(host, f.tab)}
           title={f.title}

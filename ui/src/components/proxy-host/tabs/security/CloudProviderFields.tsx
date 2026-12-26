@@ -155,7 +155,7 @@ export function CloudProviderFields({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="me-1 text-caption text-fg-subtle">{t('form.security.cloudProvider.quickAdd')}:</span>
           {presets.map((preset) => (
-            <Chip key={preset.label} onClick={() => applyPreset(preset.slugs)}>
+            <Chip key={preset.slugs.join()} onClick={() => applyPreset(preset.slugs)}>
               + {preset.label}
             </Chip>
           ))}

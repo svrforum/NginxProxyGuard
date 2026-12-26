@@ -57,7 +57,7 @@ function HistoryChart({
         {legend && (
           <ul className="flex flex-wrap gap-x-3 text-caption text-fg-muted">
             {legend.map((item) => (
-              <li key={item.label} className="flex items-center gap-1.5">
+              <li key={item.color} className="flex items-center gap-1.5">
                 <span aria-hidden="true" className="size-2 rounded-[2px]" style={{ backgroundColor: item.color }} />
                 {item.label}
               </li>

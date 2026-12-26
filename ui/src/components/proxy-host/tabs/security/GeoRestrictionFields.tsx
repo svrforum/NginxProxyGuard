@@ -134,7 +134,7 @@ export function GeoRestrictionFields({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="me-1 text-caption text-fg-subtle">{t('form.security.geoip.quickAdd')}:</span>
           {presets.map((preset) => (
-            <Chip key={preset.label} onClick={() => addCountries(preset.codes)}>
+            <Chip key={preset.codes.join()} onClick={() => addCountries(preset.codes)}>
               + {preset.label}
             </Chip>
           ))}
