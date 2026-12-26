@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -130,53 +131,6 @@ func ValidatePort(port int) bool {
 var dangerousDirectives = []string{
 	"load_module", // Could load malicious modules
 	"include",     // Could include arbitrary files
-	"lua_",        // Lua scripting (various lua_* directives)
-	"perl_",       // Perl scripting
-	"js_",         // JavaScript scripting
-	"njs_",        // njs scripting
-	// Lua code execution directives (both inline and block variants)
-	"set_by_lua",
-	"set_by_lua_block",
-	"set_by_lua_file",
-	"content_by_lua",
-	"content_by_lua_block",
-	"content_by_lua_file",
-	"access_by_lua",
-	"access_by_lua_block",
-	"access_by_lua_file",
-	"rewrite_by_lua",
-	"rewrite_by_lua_block",
-	"rewrite_by_lua_file",
-	"header_filter_by_lua",
-	"header_filter_by_lua_block",
-	"header_filter_by_lua_file",
-	"body_filter_by_lua",
-	"body_filter_by_lua_block",
-	"body_filter_by_lua_file",
-	"log_by_lua",
-	"log_by_lua_block",
-	"log_by_lua_file",
-	"balancer_by_lua",
-	"balancer_by_lua_block",
-	"balancer_by_lua_file",
-	"ssl_certificate_by_lua",
-	"ssl_certificate_by_lua_block",
-	"ssl_certificate_by_lua_file",
-	"ssl_session_fetch_by_lua",
-	"ssl_session_fetch_by_lua_block",
-	"ssl_session_fetch_by_lua_file",
-	"ssl_session_store_by_lua",
-	"ssl_session_store_by_lua_block",
-	"ssl_session_store_by_lua_file",
-	"init_by_lua",
-	"init_by_lua_block",
-	"init_by_lua_file",
-	"init_worker_by_lua",
-	"init_worker_by_lua_block",
-	"init_worker_by_lua_file",
-	"exit_worker_by_lua",
-	"exit_worker_by_lua_block",
-	"exit_worker_by_lua_file",
 	// Global directives
 	"worker_processes",
 	"worker_connections",
@@ -189,10 +143,6 @@ var dangerousDirectives = []string{
 	"access_log",          // Could redirect logs (in root context)
 	"ssl_certificate",     // Certificate paths (should use UI)
 	"ssl_certificate_key", // Certificate paths (should use UI)
-	"modsecurity",         // Could disable WAF protection
-	"modsecurity_rules",   // Could modify WAF rules
-	"SecRuleEngine",       // Could disable WAF (ModSecurity directive)
-	"SecRule",             // Could add/modify WAF rules
 	// Access-control / request-flow override directives — dangerous at any
 	// context because they weaken the managed perimeter.
 	"satisfy",      // Could weaken combined allow/deny + auth requirements
@@ -210,6 +160,34 @@ var dangerousDirectives = []string{
 	"root",
 	"autoindex",
 	"internal",
+}
+
+// forbiddenAdvancedDirective reports the directives that make nginx write files
+// where the text says, load rules or code, or switch the WAF, whatever block
+// they are in. It is asked with names as nginx reads them, so a family is
+// refused by its prefix or suffix; the word list above cannot do that, because
+// "_" is part of a word.
+//
+// Reviewed against every directive of nginx 1.30.9 and of the modules in the
+// image that takes a path. Those that only read a file nginx never shows
+// (ssl_client_certificate, auth_basic_user_file, ...) stay allowed: client
+// certificates are set up with them.
+func forbiddenAdvancedDirective(name string) bool {
+	switch name {
+	case "client_body_in_file_only", "dav_methods", "dav_access", "create_full_put_path":
+		return true
+	}
+	for _, prefix := range []string{"modsecurity", "lua_", "perl", "js_", "njs_"} {
+		if strings.HasPrefix(name, prefix) {
+			return true
+		}
+	}
+	for _, suffix := range []string{"_store", "_store_access", "_temp_path", "_cache_path", "_key_log"} {
+		if strings.HasSuffix(name, suffix) {
+			return true
+		}
+	}
+	return strings.Contains(name, "_by_lua")
 }
 
 // locationOnlyDirectives are legitimate ONLY inside a nested block
@@ -230,87 +208,52 @@ var locationOnlyDirectives = []string{
 	"uwsgi_pass",
 }
 
-// Security-overriding directive phrases. These are multi-token / contextual
-// patterns that the word-boundary denylist above cannot express precisely.
-// Previously this slice was never wired (commented "warn but not block"); it is
-// now actively blocked by ValidateAdvancedConfig below. The generic forms
-// (error_page, satisfy) are also covered by dangerousDirectives, so this slice
-// is defense-in-depth for the specific override phrasings.
-var securityOverrideDirectives = []string{
-	"error_page 403", // Could override security block pages
-	"error_page 418", // Could override cloud challenge
-	"satisfy",        // Could override access control
-}
+var (
+	nginxDirectiveName = regexp.MustCompile(`^[a-z0-9_]+$`)
+	nginxKeySource     = regexp.MustCompile(`(?i)\b(engine|store):`)
+)
 
-// validateAdvancedConfig checks if the advanced config contains dangerous directives.
+// ValidateAdvancedConfig refuses hand-written settings that would leave the
+// server block they are put into, or use a directive that reaches beyond the
+// host: files of the nginx container, code, the WAF, NPG's own access checks.
 //
-// NOTE: This is a denylist (block known-bad) which is inherently bypassable —
-// e.g. via include indirection, unusual whitespace, or directives we have not
-// enumerated. The real fix is allowlist-based parsing of the nginx config (only
-// permit a vetted set of directives in a vetted set of contexts). That is a
-// larger follow-up; the checks below are bounded hardening, not a complete
-// guarantee.
+// It is a list of what is refused, not of what is allowed, so a directive a
+// later nginx brings has to be looked at when nginx is updated.
 func ValidateAdvancedConfig(config string) error {
 	if config == "" {
 		return nil
 	}
 
-	// Normalize: lowercase for comparison
-	configLower := strings.ToLower(config)
-
-	// Check for dangerous directives
-	for _, directive := range dangerousDirectives {
-		// Match directive at word boundary (not as part of another word)
-		pattern := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(directive) + `\b`)
-		if pattern.MatchString(configLower) {
-			return fmt.Errorf("advanced config contains forbidden directive: %s", directive)
-		}
+	// The text as nginx reads it. It must stay inside the server block it is put
+	// into: one that closes the block early could open a server of its own with
+	// none of the managed WAF, access list, rate limit and GeoIP rules. An
+	// upstream directive is allowed in a location only (#129).
+	directives, err := ParseNginxText(config)
+	if err != nil {
+		return fmt.Errorf("advanced config %w", err)
 	}
-
-	// Check security-overriding directive phrases (substring match, since these
-	// are multi-token patterns the word-boundary loop above cannot express).
-	for _, phrase := range securityOverrideDirectives {
-		if strings.Contains(configLower, strings.ToLower(phrase)) {
-			return fmt.Errorf("advanced config contains forbidden security-override directive: %s", phrase)
+	for _, d := range directives {
+		name := strings.ToLower(d.Name)
+		if slices.Contains(dangerousDirectives, name) || forbiddenAdvancedDirective(name) {
+			return fmt.Errorf("advanced config contains forbidden directive: %s", name)
 		}
-	}
-
-	// Structural validation: brace balance + context for location-only
-	// directives. This both restores #129 (proxy_pass inside a location) AND
-	// closes a server-block breakout — an unbalanced '}' could otherwise close
-	// the managed server{} early and let the config open a fresh top-level
-	// server{} with none of the managed WAF/access/ratelimit includes.
-	if err := validateAdvancedConfigStructure(config); err != nil {
-		return err
+		if d.Depth == 0 && !nginxDirectiveName.MatchString(name) {
+			return fmt.Errorf("advanced config contains %q, which is not the name of a directive", d.Name)
+		}
+		// Such a value names a key inside an OpenSSL engine or store, which loads code.
+		if strings.HasSuffix(name, "_certificate_key") && nginxKeySource.MatchString(config[d.Start:d.End]) {
+			return fmt.Errorf("advanced config: %s takes the path of a key file here", name)
+		}
+		if d.Depth == 0 && slices.Contains(locationOnlyDirectives, name) {
+			return fmt.Errorf("advanced config directive %q must be inside a location block, not at the server level", name)
+		}
 	}
 
 	// Check for potential shell command injection in proxy_pass
-	if strings.Contains(configLower, "proxy_pass") {
+	if strings.Contains(strings.ToLower(config), "proxy_pass") {
 		// Check for backticks or $() which could be shell command substitution
 		if strings.Contains(config, "`") || strings.Contains(config, "$(") {
 			return fmt.Errorf("advanced config contains potential command injection")
-		}
-	}
-
-	// Check for semicolon at end of each line to detect potential injection
-	// Allow empty lines and comments
-	lines := strings.Split(config, "\n")
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
-			continue
-		}
-		// Check for block start/end
-		if strings.HasSuffix(trimmed, "{") || trimmed == "}" {
-			continue
-		}
-		// Valid nginx directives should end with ; or { or }
-		if !strings.HasSuffix(trimmed, ";") && !strings.HasSuffix(trimmed, "{") && !strings.HasSuffix(trimmed, "}") {
-			// Allow if it's part of multi-line value (ends with quotes continuation)
-			if !strings.HasSuffix(trimmed, "'") && !strings.HasSuffix(trimmed, "\"") {
-				// This might be fine for multi-line configs, so just log a warning
-				// return fmt.Errorf("advanced config line may be malformed: %s", trimmed)
-			}
 		}
 	}
 
@@ -319,86 +262,6 @@ func ValidateAdvancedConfig(config string) error {
 		return fmt.Errorf("advanced config contains null bytes")
 	}
 
-	return nil
-}
-
-// validateAdvancedConfigStructure walks the config tracking nginx brace depth
-// (ignoring braces inside # comments and quoted strings) and enforces three
-// invariants that together restore #129 while keeping the managed server block
-// intact:
-//
-//  1. Depth never goes negative. A '}' that would drop below the starting
-//     context would close the generated server{} early, after which the config
-//     could open its own top-level server{} with NONE of the managed WAF /
-//     access-list / rate-limit / GeoIP includes (SSRF, local-file serving,
-//     server_name hijack). This is the breakout the brace check exists to stop.
-//  2. Final depth is 0 (balanced). An unbalanced blob is rejected outright.
-//  3. locationOnlyDirectives (proxy_pass etc.) only appear as the leading token
-//     of a line while depth >= 1, i.e. inside a location/if/limit_except block;
-//     at server level (depth 0) they are rejected (override of the managed
-//     proxy_pass, or simply invalid nginx).
-//
-// nginx -t on the generated config remains the backstop for anything this
-// heuristic does not model (e.g. a non-leading server-level directive), but the
-// balance + non-negative checks make the perimeter breakout unreachable
-// regardless of how the blob is wrapped.
-func validateAdvancedConfigStructure(config string) error {
-	depth := 0
-	inSingle, inDouble := false, false
-
-	for _, line := range strings.Split(config, "\n") {
-		// Leading-token context check (only meaningful outside a quoted string
-		// carried over from a previous line, which would be malformed anyway).
-		if !inSingle && !inDouble && depth == 0 {
-			trimmed := strings.TrimSpace(line)
-			if trimmed != "" && !strings.HasPrefix(trimmed, "#") {
-				token := strings.ToLower(trimmed)
-				if i := strings.IndexAny(token, " \t{};"); i >= 0 {
-					token = token[:i]
-				}
-				for _, d := range locationOnlyDirectives {
-					if token == d {
-						return fmt.Errorf("advanced config directive %q must be inside a location block, not at the server level", d)
-					}
-				}
-			}
-		}
-
-		// Brace walk, respecting quotes and # comments.
-		for i := 0; i < len(line); i++ {
-			c := line[i]
-			switch {
-			case inSingle:
-				if c == '\'' {
-					inSingle = false
-				}
-			case inDouble:
-				if c == '"' {
-					inDouble = false
-				}
-			case c == '#':
-				i = len(line) // rest of line is a comment
-			case c == '\'':
-				inSingle = true
-			case c == '"':
-				inDouble = true
-			case c == '{':
-				depth++
-			case c == '}':
-				depth--
-				if depth < 0 {
-					return fmt.Errorf("advanced config has an unbalanced '}' that would break out of the managed server block")
-				}
-			}
-		}
-	}
-
-	if inSingle || inDouble {
-		return fmt.Errorf("advanced config has an unterminated quoted string")
-	}
-	if depth != 0 {
-		return fmt.Errorf("advanced config has unbalanced braces")
-	}
 	return nil
 }
 

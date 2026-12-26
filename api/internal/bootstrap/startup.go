@@ -161,6 +161,7 @@ func runStartup(ctx context.Context, c *Container) ([]nginx.DeferredStep, error)
 	} else {
 		log.Println("[Startup] Proxy host configs synced successfully")
 	}
+	c.Services.ProxyHost.WarnAboutAdvancedConfigs(ctx)
 
 	// Re-converge the cloudflared token file to DB state (covers volume
 	// re-creation and backup restore).

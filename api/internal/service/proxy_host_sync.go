@@ -322,6 +322,22 @@ func (s *ProxyHostService) SyncAllConfigs(ctx context.Context) error {
 	return nil
 }
 
+// WarnAboutAdvancedConfigs names the hosts whose Advanced Config an older
+// version saved and this one would refuse, so that it does not come as a
+// surprise when the host is saved the next time. The config keeps running.
+func (s *ProxyHostService) WarnAboutAdvancedConfigs(ctx context.Context) {
+	hosts, err := s.repo.GetAllEnabled(ctx)
+	if err != nil {
+		log.Printf("[Startup] Warning: could not check the hosts' Advanced Configs: %v", err)
+		return
+	}
+	for _, h := range hosts {
+		if err := model.ValidateAdvancedConfig(h.AdvancedConfig); err != nil {
+			log.Printf("[WARN] Host %s: %v. It keeps running, but the host cannot be saved until this is taken out.", strings.Join(h.DomainNames, ", "), err)
+		}
+	}
+}
+
 func (s *ProxyHostService) SyncAllConfigsWithDetails(ctx context.Context) (*SyncAllResult, error) {
 	result := &SyncAllResult{
 		Hosts: []SyncHostResult{},

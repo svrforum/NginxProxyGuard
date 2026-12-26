@@ -706,6 +706,11 @@ func (m *Manager) GenerateConfigFull(ctx context.Context, data ProxyHostConfigDa
 	// Check if AdvancedConfig contains a custom location / block
 	// If so, skip generating the default location / block to avoid duplicates
 	if data.Host.AdvancedConfig != "" {
+		// A location of its own without a backend answers with files below the
+		// server's root, and by default that is a folder of this container. "root"
+		// is refused in the settings, but a host saved before v2.25.0 may have it.
+		data.NoLocalFiles = !advancedConfigHasTopLevel(data.Host.AdvancedConfig, "root")
+
 		// Check for location / { pattern (with flexible whitespace)
 		data.HasCustomLocationRoot = HasCustomLocationRootInConfig(data.Host.AdvancedConfig)
 
@@ -806,43 +811,55 @@ var serverOnlyDirectives = map[string]bool{
 
 // splitAdvancedConfigByContext separates AdvancedConfig into server-level and location-level parts.
 // Lines containing server-only directives go to serverPart, everything else to locationPart.
-// Multi-line blocks (e.g., location { ... }) are kept together in locationPart.
+// Lines a directive or a block runs across stay together: each part has to be as
+// whole as the text was (model.ParseNginxText).
 func splitAdvancedConfigByContext(advancedConfig string) (serverPart, locationPart string) {
-	lines := strings.Split(advancedConfig, "\n")
+	directives, err := model.ParseNginxText(advancedConfig)
+	if err != nil {
+		return "", trimNginx(advancedConfig) // saved long ago; nginx -t judges it
+	}
 	var serverLines, locationLines []string
-	directivePattern := regexp.MustCompile(`^\s*([a-z_]+)\s+`)
-	blockPattern := regexp.MustCompile(`^\s*\S+.*\{\s*$`)
-
-	inBlock := 0
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-
-		// Track brace nesting for multi-line blocks
-		if inBlock > 0 {
-			locationLines = append(locationLines, line)
-			inBlock += strings.Count(trimmed, "{") - strings.Count(trimmed, "}")
-			continue
+	next := 0 // the first top-level directive that begins at or after the line
+	for at := 0; at <= len(advancedConfig); {
+		end := lineEnd(advancedConfig, at)
+		serverOnly, first := false, true
+		for ; next < len(directives); next++ {
+			d := directives[next]
+			if d.Depth > 0 {
+				continue
+			}
+			if d.Start >= end {
+				break
+			}
+			if first {
+				serverOnly, first = serverOnlyDirectives[d.Name], false
+			}
+			if d.End > end {
+				end = lineEnd(advancedConfig, d.End)
+			}
 		}
-
-		// Check if this line starts a block (e.g., "location / {", "if (...) {")
-		if blockPattern.MatchString(trimmed) {
-			locationLines = append(locationLines, line)
-			inBlock = 1
-			continue
-		}
-
-		// Check if the directive is server-only
-		match := directivePattern.FindStringSubmatch(line)
-		if match != nil && serverOnlyDirectives[match[1]] {
-			serverLines = append(serverLines, line)
+		if lines := advancedConfig[at:end]; serverOnly {
+			serverLines = append(serverLines, lines)
 		} else {
-			locationLines = append(locationLines, line)
+			locationLines = append(locationLines, lines)
 		}
+		at = end + 1
 	}
 
-	serverPart = strings.TrimSpace(strings.Join(serverLines, "\n"))
-	locationPart = strings.TrimSpace(strings.Join(locationLines, "\n"))
-	return
+	return trimNginx(strings.Join(serverLines, "\n")), trimNginx(strings.Join(locationLines, "\n"))
+}
+
+// trimNginx removes what nginx skips between words. strings.TrimSpace removes
+// more, and what is written has to be what was checked.
+func trimNginx(text string) string { return strings.Trim(text, " \t\r\n") }
+
+// lineEnd is where the line that holds text[at] ends: its "\n", or the end of
+// text.
+func lineEnd(text string, at int) int {
+	if i := strings.IndexByte(text[at:], '\n'); i >= 0 {
+		return at + i
+	}
+	return len(text)
 }
 
 func (m *Manager) RemoveConfig(ctx context.Context, host *model.ProxyHost) error {

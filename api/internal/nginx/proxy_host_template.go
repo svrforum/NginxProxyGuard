@@ -90,6 +90,7 @@ type ProxyHostConfigData struct {
 	AdvancedConfigHasLocation     bool                  // True if AdvancedConfig contains any location directive
 	AdvancedConfigDirectives      map[string]bool       // Set of directive names present in AdvancedConfig (e.g. "proxy_connect_timeout")
 	AdvancedConfigServerLevel     string                // Server-level directives extracted from AdvancedConfig (ssl_stapling, etc.)
+	NoLocalFiles                  bool                  // The server's root is a folder that does not exist (GenerateConfigFull)
 	AdvancedConfigLocationLevel   string                // Location-level directives extracted from AdvancedConfig
 	GlobalTrustedIPs              []string              // Global trusted IPs that bypass all security (from system settings)
 	TrustedHostnames              []string              // Global trusted domains (#320): their addresses get the GlobalTrustedIPs bypasses except the ban override, the filter subscription bypass and the WAF bypass (exception_list_dns.go)

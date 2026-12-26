@@ -26,6 +26,11 @@ server {
 
     # Shared host stanza: resolver, ACME/challenge skip vars, custom error pages
     include /etc/nginx/conf.d/includes/host_common.conf;
+{{- if .NoLocalFiles}}
+
+    # The advanced settings below serve no files of this container
+    root /nonexistent;
+{{- end}}
 
 {{with toRegexPattern .SearchEnginesList}}
     # Search bot detection (set once, used by GeoIP, CloudProvider, BotFilter)
