@@ -321,5 +321,8 @@ HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
     CMD curl -f http://localhost/health || exit 1
 
 # Start nginx via entrypoint (handles GeoIP updates)
-STOPSIGNAL SIGQUIT
+# SIGTERM closes what is open and is done at once. With SIGQUIT nginx takes no
+# new connection but waits for the open ones to end, and one web socket or
+# download is enough to keep every site away until Docker gives up after 10 s.
+STOPSIGNAL SIGTERM
 ENTRYPOINT ["/scripts/docker-entrypoint.sh"]

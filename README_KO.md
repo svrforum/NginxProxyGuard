@@ -59,7 +59,7 @@ nginx를 웹 화면에서 관리하고, 보안 기능은 처음부터 들어 있
 ### 🛡️ 사이트마다 보호 수준 하나
 - **끔, 최소, 보통, 강함** 중에서 고르면 취약점 공격 차단과 WAF(ModSecurity v3 + OWASP Core Rule Set)가 그에 맞게 켜집니다. 민감도와 기준 점수를 직접 정할 수도 있습니다.
 - 사이트마다 무엇이 켜져 있는지 표 하나로 보고, 여러 사이트를 한 번에 바꾸거나 되돌립니다.
-- **막기 전에 먼저 봅니다**: 새로 설치하면 기록만 합니다. 차단했다면 무엇이 막혔을지 정상으로 보이는 요청부터 보여 주므로, 버튼으로 허용한 뒤 차단을 켜면 됩니다.
+- **막기 전에 먼저 봅니다**: 새로 설치한 NPG의 WAF는 기록만 합니다. 차단했다면 무엇이 막혔을지 정상으로 보이는 요청부터 보여 주므로, 버튼으로 허용한 뒤 차단을 켜면 됩니다.
 
 ![호스트마다 켜진 보호를 표로 보는 화면](./docs/images/protection.ko.png)
 
@@ -127,7 +127,7 @@ wget https://raw.githubusercontent.com/svrforum/nginxproxyguard/main/docker-comp
 wget -O .env https://raw.githubusercontent.com/svrforum/nginxproxyguard/main/env.example
 
 # 3. 보안 시크릿 자동 생성
-sed -i "s/DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -base64 24)/" .env
+sed -i "s/DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/" .env
 sed -i "s/JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
 
 # 4. 서비스 시작

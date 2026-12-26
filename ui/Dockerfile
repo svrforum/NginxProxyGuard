@@ -40,8 +40,8 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
-# Create SSL directory
-RUN mkdir -p /etc/nginx/ssl
+# The certificate in use, and the volume it is kept in
+RUN mkdir -p /etc/nginx/ssl /app/ssl
 
 # --- Non-root hardening (H8 / MEDIUM-8) -------------------------------------
 # Run the UI nginx as the unprivileged "nginx" user (uid 101, present in the
@@ -54,11 +54,10 @@ RUN mkdir -p /etc/nginx/ssl
 #      cap_drops ALL and re-adds NET_BIND_SERVICE for defense in depth.
 #   2. pid file + runtime/temp dirs — make them owned by nginx.
 #   3. /etc/nginx/ssl — the entrypoint generates a self-signed cert here on
-#      first boot, so it must be writable by nginx. (Note: this dir lives in
-#      the image layer, not a volume — the ui_data volume is mounted at
-#      /app/ssl and is intentionally left untouched by this change.)
+#      first boot, so it must be writable by nginx. A copy goes to /app/ssl, the
+#      ui_data volume: Docker gives an empty volume the owner this directory has.
 RUN setcap 'cap_net_bind_service=+ep' /usr/sbin/nginx \
-    && chown -R nginx:nginx /etc/nginx/ssl /var/cache/nginx \
+    && chown -R nginx:nginx /etc/nginx/ssl /app/ssl /var/cache/nginx \
     && touch /var/run/nginx.pid \
     && chown nginx:nginx /var/run/nginx.pid
 

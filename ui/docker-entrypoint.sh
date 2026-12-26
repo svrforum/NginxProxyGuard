@@ -4,9 +4,25 @@ set -e
 CERT_DIR="/etc/nginx/ssl"
 CERT_FILE="$CERT_DIR/server.crt"
 KEY_FILE="$CERT_DIR/server.key"
+# The ui_data volume. The certificate is kept there, so that a browser that was
+# told to trust it does not warn again after every update.
+KEEP_DIR="/app/ssl"
 
 # Create SSL directory if not exists
 mkdir -p "$CERT_DIR"
+
+# A pair nginx can use: both files can be read and belong together.
+usable_pair() {
+    [ -s "$1" ] && [ -s "$2" ] \
+        && public=$(openssl x509 -in "$1" -noout -pubkey 2>/dev/null) && [ -n "$public" ] \
+        && [ "$public" = "$(openssl pkey -in "$2" -pubout 2>/dev/null)" ]
+}
+
+if [ ! -f "$CERT_FILE" ] && [ ! -f "$KEY_FILE" ] && usable_pair "$KEEP_DIR/server.crt" "$KEEP_DIR/server.key"; then
+    cp "$KEEP_DIR/server.crt" "$CERT_FILE"
+    cp "$KEEP_DIR/server.key" "$KEY_FILE"
+    chmod 600 "$KEY_FILE"
+fi
 
 # Generate 100-year self-signed certificate if not exists
 if [ ! -f "$CERT_FILE" ] || [ ! -f "$KEY_FILE" ]; then
@@ -26,6 +42,11 @@ if [ ! -f "$CERT_FILE" ] || [ ! -f "$KEY_FILE" ]; then
     echo "  - Certificate: $CERT_FILE"
     echo "  - Private Key: $KEY_FILE"
     echo "  - Validity: 100 years (36500 days)"
+
+    if [ -w "$KEEP_DIR" ]; then
+        (umask 077 && cp "$KEY_FILE" "$KEEP_DIR/server.key" && cp "$CERT_FILE" "$KEEP_DIR/server.crt") \
+            || echo "[Entrypoint] WARN: the certificate could not be kept in $KEEP_DIR; the next update makes a new one." >&2
+    fi
 fi
 
 # Where Docker cannot open ports below 1024 to non-root processes (kernels

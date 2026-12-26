@@ -59,7 +59,7 @@ nginx, managed from a web UI, with the security parts already built in. A change
 ### 🛡️ One protection level per site
 - **Off, Minimal, Normal or Strong** sets exploit blocking and the WAF (ModSecurity v3 with the OWASP Core Rule Set). Sensitivity and score can still be set by hand.
 - One table shows what is on for each site. Change many sites at once, and change them back.
-- **See it before you block it**: a new install only logs. It lists what would have been blocked, requests that look normal first; allow those with a button, then turn blocking on.
+- **See it before you block it**: on a new install the WAF only logs. It lists what would have been blocked, requests that look normal first; allow those with a button, then turn blocking on.
 
 ![The protection of each host in one table](./docs/images/protection.en.png)
 
@@ -127,7 +127,7 @@ wget https://raw.githubusercontent.com/svrforum/nginxproxyguard/main/docker-comp
 wget -O .env https://raw.githubusercontent.com/svrforum/nginxproxyguard/main/env.example
 
 # 3. Auto-generate secure secrets
-sed -i "s/DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -base64 24)/" .env
+sed -i "s/DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/" .env
 sed -i "s/JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
 
 # 4. Start services
