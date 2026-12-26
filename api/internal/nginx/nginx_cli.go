@@ -36,7 +36,7 @@ func (d *dockerNginxCLI) Test(ctx context.Context) error {
 	cmd := exec.CommandContext(ctx, "docker", "exec", d.containerName, "nginx", "-t")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("nginx -t failed: %w: %s", err, strings.TrimSpace(string(output)))
+		return fmt.Errorf("nginx -t failed: %w: %s", cutOff(ctx, err), strings.TrimSpace(string(output)))
 	}
 	return nil
 }
@@ -49,7 +49,17 @@ func (d *dockerNginxCLI) Reload(ctx context.Context) error {
 	cmd := exec.CommandContext(ctx, "docker", "exec", d.containerName, "nginx", "-s", "reload")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("nginx -s reload failed: %w: %s", err, strings.TrimSpace(string(output)))
+		return fmt.Errorf("nginx -s reload failed: %w: %s", cutOff(ctx, err), strings.TrimSpace(string(output)))
 	}
 	return nil
+}
+
+// cutOff names the time limit that ended a command. exec only says "signal:
+// killed", which isTransientReloadError took for an error of nginx, so that on
+// a busy machine a save was rolled back without another try.
+func cutOff(ctx context.Context, err error) error {
+	if ctx.Err() == nil {
+		return err
+	}
+	return fmt.Errorf("%w (%v)", ctx.Err(), err)
 }

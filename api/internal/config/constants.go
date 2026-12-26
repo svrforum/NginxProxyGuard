@@ -98,7 +98,7 @@ const (
 	NginxReloaderDebounce   = 2 * time.Second
 	ContextTimeout          = 30 * time.Second
 	NginxTestTimeout        = 60 * time.Second
-	NginxReloadTimeout      = 30 * time.Second
+	NginxReloadTimeout      = NginxTestTimeout // nginx -s reload reads the whole config first, as nginx -t does
 )
 
 // Raw log rotation (nginx.Manager.RotateLogs and RotateLogsScheduled). A
