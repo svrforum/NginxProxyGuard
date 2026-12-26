@@ -104,6 +104,9 @@ export function AuthProviderForm({ provider, onClose, onSuccess }: AuthProviderF
         config:
           type === 'custom'
             ? {
+                // Headers and public paths are set through the API and not shown
+                // here; without them the save would remove them.
+                ...(provider?.type === 'custom' ? provider.config : undefined),
                 verify_path: verifyPath || undefined,
                 signin_mode: signinMode,
                 signin_redirect: signinMode !== 'location_header' ? signinRedirect || undefined : undefined,
