@@ -29,7 +29,7 @@ server {
 {{if and .Host.StreamSSLPreread .Host.DomainNames}}    server_name {{join .Host.DomainNames " "}};
 {{end}}    # IP-based security (L3/L4 only — stream module supports allow/deny
     # via ngx_stream_access_module): the bans on this host and the global ones.
-{{range .BannedIPs}}    deny {{.IPAddress}};
+{{range streamDenies .BannedIPs .GlobalTrustedIPs}}    deny {{.}};
 {{end}}{{if streamTLSTerminate}}    ssl_certificate /etc/nginx/certs/{{certPath .Host}}/fullchain.pem;
     ssl_certificate_key /etc/nginx/certs/{{certPath .Host}}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
@@ -101,6 +101,7 @@ func (m *Manager) GenerateStreamConfig(ctx context.Context, data ProxyHostConfig
 		return formatListenAddress(streamListenHost, host.StreamListenPort)
 	}
 	funcMap["streamBackend"] = formatHostPort
+	funcMap["streamDenies"] = streamDenies
 	funcMap["streamProtocol"] = func(host *model.ProxyHost) string {
 		return model.NormalizeStreamProtocol(host.StreamProtocol)
 	}

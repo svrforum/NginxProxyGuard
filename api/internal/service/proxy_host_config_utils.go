@@ -1,8 +1,9 @@
 package service
 
 import (
-	"net"
+	"net/netip"
 	"regexp"
+	"slices"
 	"strings"
 
 	"nginx-proxy-guard/internal/model"
@@ -141,43 +142,21 @@ func filterBannedByFilterSubscription(banned []model.BannedIP, filterSubIPs []st
 	return filtered
 }
 
-// filterBannedByTrustedIPs removes banned IPs that match any trusted IP or fall within a trusted CIDR.
+// filterBannedByTrustedIPs removes the bans that lie within a trusted address or
+// range as a whole. A trusted address inside a banned range does not lift the
+// ban of the range: nginx lets the smaller entry win.
 func filterBannedByTrustedIPs(banned []model.BannedIP, trusted []string) []model.BannedIP {
-	exactTrusted := make(map[string]bool)
-	var trustedNets []*net.IPNet
+	var nets []netip.Prefix
 	for _, entry := range trusted {
-		if strings.Contains(entry, "/") {
-			_, network, err := net.ParseCIDR(entry)
-			if err == nil {
-				trustedNets = append(trustedNets, network)
-			}
-		} else {
-			exactTrusted[entry] = true
+		if p, ok := model.ParseIPRange(entry); ok {
+			nets = append(nets, p)
 		}
 	}
-
 	filtered := make([]model.BannedIP, 0, len(banned))
 	for _, b := range banned {
-		ip := strings.TrimSpace(b.IPAddress)
-		// Strip CIDR suffix if present (e.g., "1.2.3.4/32" → "1.2.3.4")
-		if idx := strings.Index(ip, "/"); idx > 0 {
-			ip = ip[:idx]
-		}
-		if exactTrusted[ip] {
+		ban, ok := model.ParseIPRange(b.IPAddress)
+		if ok && slices.ContainsFunc(nets, func(t netip.Prefix) bool { return t.Bits() <= ban.Bits() && t.Contains(ban.Addr()) }) {
 			continue
-		}
-		parsedIP := net.ParseIP(ip)
-		if parsedIP != nil {
-			skip := false
-			for _, network := range trustedNets {
-				if network.Contains(parsedIP) {
-					skip = true
-					break
-				}
-			}
-			if skip {
-				continue
-			}
 		}
 		filtered = append(filtered, b)
 	}

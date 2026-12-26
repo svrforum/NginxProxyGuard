@@ -16,9 +16,12 @@ import (
 // decide nothing; the service counts. One query per feature, one row per
 // proxy host (the per-host tables are unique on proxy_host_id).
 
+// webHost leaves out TCP/UDP hosts: none of these settings reaches them.
+const webHost = `COALESCE(h.proxy_type, 'http') <> 'stream'`
+
 // ListHostWAFFlags returns each proxy host's waf_use_global and waf_enabled.
 func (r *ProxyHostRepository) ListHostWAFFlags(ctx context.Context) ([]model.ProxyHost, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT waf_use_global, waf_enabled FROM proxy_hosts`)
+	rows, err := r.db.QueryContext(ctx, `SELECT waf_use_global, waf_enabled FROM proxy_hosts h WHERE `+webHost)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read host WAF flags: %w", err)
 	}
@@ -58,7 +61,8 @@ func (r *ProxyHostRepository) ListHostToggles(ctx context.Context, table string)
 	}
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT t.proxy_host_id IS NOT NULL, COALESCE(t.enabled, false), COALESCE(t.disable_global, false)
-		FROM proxy_hosts h LEFT JOIN `+table+` t ON t.proxy_host_id = h.id`)
+		FROM proxy_hosts h LEFT JOIN `+table+` t ON t.proxy_host_id = h.id
+		WHERE `+webHost)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read host %s: %w", table, err)
 	}
@@ -85,7 +89,8 @@ func (r *ProxyHostRepository) ListHostToggles(ctx context.Context, table string)
 func (r *ProxyHostRepository) ListHostCloudProviderSettings(ctx context.Context) ([]*CloudProviderBlockingSettings, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT COALESCE(g.blocked_cloud_providers, '{}'), COALESCE(g.cloud_disable_global, false)
-		FROM proxy_hosts h LEFT JOIN geo_restrictions g ON g.proxy_host_id = h.id`)
+		FROM proxy_hosts h LEFT JOIN geo_restrictions g ON g.proxy_host_id = h.id
+		WHERE `+webHost)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read host cloud provider settings: %w", err)
 	}

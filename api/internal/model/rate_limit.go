@@ -3,6 +3,7 @@ package model
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -204,6 +205,19 @@ func NormalizeIPOrCIDR(entry string) (string, bool) {
 		return "", false
 	}
 	return ip.String(), true
+}
+
+// ParseIPRange reads an entry NormalizeIPOrCIDR takes. An address is a range of one.
+func ParseIPRange(entry string) (netip.Prefix, bool) {
+	entry, ok := NormalizeIPOrCIDR(strings.TrimSpace(entry))
+	if !ok {
+		return netip.Prefix{}, false
+	}
+	if a, err := netip.ParseAddr(entry); err == nil {
+		return netip.PrefixFrom(a, a.BitLen()), true
+	}
+	p, err := netip.ParsePrefix(entry)
+	return p, err == nil
 }
 
 // Fail2banConfig represents fail2ban-style auto blocking configuration

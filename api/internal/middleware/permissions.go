@@ -166,7 +166,7 @@ var routePermissions = map[string]string{
 	"DELETE /api/v1/certificates/:id": "certificate:delete",
 	"GET /api/v1/certificates/:id": "certificate:read",
 	"GET /api/v1/certificates/:id/download": "certificate:read",
-	"DELETE /api/v1/certificates/:id/error": "certificate:delete",
+	"DELETE /api/v1/certificates/:id/error": "certificate:write",
 	"GET /api/v1/certificates/:id/logs": "certificate:read",
 	"POST /api/v1/certificates/:id/renew": "certificate:write",
 	"PUT /api/v1/certificates/:id/upload": "certificate:write",

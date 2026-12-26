@@ -297,8 +297,10 @@ func (s *ProxyHostService) Clone(ctx context.Context, sourceID string, req *mode
 		}
 	}
 
-	// Clone related configurations
-	if err := s.cloneRelatedConfigs(ctx, sourceID, newHost.ID); err != nil {
+	// Clone related configurations. With a server list the host's own address is
+	// not used, so a clone that was given another address gets that one, no list.
+	sameBackend := newHost.ForwardHost == source.ForwardHost && newHost.ForwardPort == source.ForwardPort
+	if err := s.cloneRelatedConfigs(ctx, sourceID, newHost.ID, sameBackend); err != nil {
 		// Rollback: delete the newly created host
 		log.Printf("[WARN] Failed to clone related configs, rolling back: %v", err)
 		if delErr := s.Delete(ctx, newHost.ID); delErr != nil {
@@ -422,7 +424,7 @@ func (s *ProxyHostService) sslOnlyAuthProvider(ctx context.Context, id string) s
 }
 
 // cloneRelatedConfigs copies all related configurations from source to target host
-func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, targetID string) error {
+func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, targetID string, withUpstream bool) error {
 	// Clone GeoRestriction
 	if s.geoRepo != nil {
 		geo, err := s.geoRepo.GetByProxyHostID(ctx, sourceID)
@@ -551,7 +553,7 @@ func (s *ProxyHostService) cloneRelatedConfigs(ctx context.Context, sourceID, ta
 	}
 
 	// Clone Upstream
-	if s.upstreamRepo != nil {
+	if s.upstreamRepo != nil && withUpstream {
 		up, err := s.upstreamRepo.GetByProxyHostID(ctx, sourceID)
 		if err != nil {
 			log.Printf("[Clone] Failed to get upstream: %v", err)
