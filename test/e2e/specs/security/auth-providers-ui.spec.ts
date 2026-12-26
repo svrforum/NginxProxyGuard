@@ -48,6 +48,9 @@ function formDialog(page: Page) {
 }
 
 test.describe('Auth providers screen', () => {
+  // The sweep after each test would take the provider of another one along.
+  test.describe.configure({ mode: 'serial' });
+
   test.afterEach(async ({ request }) => {
     await sweep(request);
   });
@@ -90,6 +93,35 @@ test.describe('Auth providers screen', () => {
     await expect(dialog).toBeHidden();
     await expect(row(page, name)).toContainText('Custom (ForwardAuth)');
     expect(await providerNames(request)).toContain(name);
+  });
+
+  test('saving the form keeps the headers and paths set through the API', async ({ page, request }) => {
+    const name = `${PREFIX}kept-${Date.now()}`;
+    const headers = await authHeaders(request);
+    const made = await request.post('/api/v1/auth-providers', {
+      headers,
+      data: {
+        name, type: 'custom', provider_url: 'http://192.0.2.10:4180',
+        config: {
+          verify_path: '/oauth2/auth', signin_mode: 'redirect_template', signin_redirect: '/oauth2/start?rd=$request_uri',
+          request_headers: [{ name: 'X-Verify-Key', value: 'demo' }], public_paths: ['/oauth2/'],
+        },
+      },
+    });
+    expect(made.status(), await made.text()).toBe(201);
+    const { id } = await made.json();
+
+    await page.goto('/auth-providers');
+    await row(page, name).getByRole('button', { name: /edit/i }).first().click();
+    const dialog = formDialog(page);
+    await dialog.getByLabel(/^name$/i).fill(`${name}-b`);
+    await dialog.getByRole('button', { name: /^save$/i }).click();
+    await expect(dialog).toBeHidden();
+
+    const { config } = await (await request.get(`/api/v1/auth-providers/${id}`, { headers })).json();
+    expect(config.public_paths).toEqual(['/oauth2/']);
+    expect(config.request_headers.map((h: { name: string }) => h.name)).toEqual(['X-Verify-Key']);
+    expect(config.verify_path).toBe('/oauth2/auth');
   });
 
   test('delete goes through the row menu and the in-app confirm', async ({ page, request }) => {
