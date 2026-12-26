@@ -173,7 +173,7 @@
     "botfilter": {
       "defaults": {
         "title": "Which hosts this applies to",
-        "description": "These bots are blocked only on hosts with bot blocking on. Turn it on in Host defaults › Bots or on the Security tab of a host."
+        "description": "These bots are blocked only on hosts with bot blocking on. Turn it on in Protection › Overview › Bot blocking or on the Security tab of a host."
       },
       "options": {
         "allowSearchEngines": {
@@ -235,7 +235,7 @@
       },
       "info": {
         "title": "How it works",
-        "description": "Only requests to hosts whose WAF is set to \"Blocking\" count, not those set to \"Log only\". See and undo bans in Blocking › Banned IPs."
+        "description": "Only requests to hosts whose WAF is \"Blocking\" count, not those set to \"Log only\". See and undo bans in Blocked › Banned IPs."
       },
       "trustedIps": {
         "title": "Trusted IPs",
@@ -751,7 +751,7 @@
         },
         "note": {
           "title": "Note",
-          "description": "Whatever you choose, domain checks for certificates, /health and /api/v1/public/ are still answered. HTTPS connections to the server's IP or to a domain you have not added are always closed."
+          "description": "Whatever you choose, domain checks for certificates, /health and /api/v1/public/ are still answered. HTTPS connections to the server's IP or to a domain you have not added are always closed; those that come through the Cloudflare Tunnel are handled as you chose."
         }
       },
       "ipv6": {
@@ -1263,7 +1263,7 @@
       "dashboard": "Dashboard",
       "proxy": "Proxy hosts",
       "redirect": "Redirects",
-      "waf": "Blocking · WAF · Host defaults",
+      "waf": "Blocked · Protection · Exceptions",
       "access": "Access lists",
       "authprovider": "Auth providers",
       "certificate": "Certificates",
@@ -1533,7 +1533,9 @@
     "placeholders": "Available placeholders",
     "piiNote": "Request headers, cookies, user-agent, request URL and raw log data are deliberately unavailable: they carry credentials, and a notification leaves your network.",
     "types": {
-      "webhook": "Webhook (any URL)"
+      "webhook": "Webhook (any URL)",
+      "discord": "Discord",
+      "telegram": "Telegram"
     },
     "fields": {
       "name": "Name",
@@ -1659,7 +1661,7 @@
       },
       "dns_entry.apply_failed": {
         "label": "Allowed domain change not applied",
-        "desc": "nginx did not take a changed address of an allowed domain. A removed address still gets in, so you hear about it at once; a new one is reported after 15 minutes. See why in Settings › Allowed domains (DDNS)."
+        "desc": "nginx did not take a changed address of an allowed domain. A removed address still gets in, so you hear about it at once; a new one is reported after 15 minutes. See why in Exceptions › Allowed domains (DDNS)."
       },
       "host.down": {
         "label": "Site not answering",

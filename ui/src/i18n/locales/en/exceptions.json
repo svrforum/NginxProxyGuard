@@ -67,7 +67,7 @@
     },
     "country": {
       "title": "Exceptions from the country rule for all hosts",
-      "skips": "Applies only while the country rule for all hosts is on, on the hosts that follow it."
+      "skips": "Skipped: country, cloud and bot blocking, and the attack check (WAF). Applies only while the country rule for all hosts is on, on the hosts that follow it."
     },
     "access_list": {
       "title": "Addresses allowed by an access list",

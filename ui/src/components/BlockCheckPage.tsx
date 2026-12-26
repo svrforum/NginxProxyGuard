@@ -219,6 +219,7 @@ const eventRow = (r: BlockRecord, host: string, ip: string): Log => ({
   request_uri: r.last_uri,
   rule_id: r.rule_id,
   rule_message: r.rule_message,
+  action_taken: 'blocked', // only what the WAF refused is a record of the kind 'waf'
 });
 
 function Answer({ data, ip }: { data: BlockCheckResult; ip: string }) {

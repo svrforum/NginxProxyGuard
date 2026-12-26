@@ -287,7 +287,7 @@
     "submitGlobal": "모든 호스트에서 끄기",
     "processing": "끄는 중…",
     "cancel": "취소",
-    "description": "고른 범위에서만 <1>{{host}}</1>의 규칙 {{ruleId}}을(를) 끕니다. 공격 검사 (WAF) › 규칙과 예외에서 다시 켤 수 있습니다.",
+    "description": "고른 범위에서만 <1>{{host}}</1>의 규칙 {{ruleId}}을(를) 끕니다. 보호 › WAF 규칙에서 다시 켤 수 있습니다.",
     "globalNote": "모든 호스트에서 규칙 {{ruleId}}을(를) 끕니다.",
     "narrowTitle": "끄는 범위",
     "scopes": {

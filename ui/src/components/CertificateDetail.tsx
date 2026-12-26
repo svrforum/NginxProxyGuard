@@ -97,7 +97,8 @@ export function CertificateDetail({ certificateId, onClose }: CertificateDetailP
                 )}
               </dl>
 
-              {cert.needs_renewal && (
+              {/* With automatic renewal NPG does it when the settings say so. */}
+              {cert.needs_renewal && !cert.auto_renew && (
                 <p className="flex items-center gap-1.5 text-sm font-medium text-warning">
                   <IconAlert size={16} />
                   {t('detail.needsRenewal')}

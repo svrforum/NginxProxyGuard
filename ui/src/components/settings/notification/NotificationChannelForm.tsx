@@ -179,8 +179,8 @@ export function NotificationChannelForm({ channel, events, serverZone, zoneMisma
                     onChange={(e) => setForm({ ...form, type: e.target.value as NotificationChannelType, config: {} })}
                   >
                     <option value="webhook">{tr('notifications.types.webhook')}</option>
-                    <option value="discord">Discord</option>
-                    <option value="telegram">Telegram</option>
+                    <option value="discord">{tr('notifications.types.discord')}</option>
+                    <option value="telegram">{tr('notifications.types.telegram')}</option>
                   </Select>
                 </Field>
               </div>

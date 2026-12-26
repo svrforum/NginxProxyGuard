@@ -287,7 +287,7 @@
     "submitGlobal": "Turn off on all hosts",
     "processing": "Turning off…",
     "cancel": "Cancel",
-    "description": "Turns off rule {{ruleId}} on <1>{{host}}</1>, only where you chose. Turn it on again under WAF › Rules and exceptions.",
+    "description": "Turns off rule {{ruleId}} on <1>{{host}}</1>, only where you chose. Turn it on again under Protection › WAF rules.",
     "globalNote": "Turns off rule {{ruleId}} on all hosts.",
     "narrowTitle": "Where to turn it off",
     "scopes": {

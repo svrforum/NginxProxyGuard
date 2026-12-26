@@ -41,7 +41,8 @@ export function quickPages(perms: NavPermissions, translate: (key: string) => st
   return [...pages, { id: 'account', label: translate('account.myAccount'), section: '', dialog: 'info', keywords: keywords('/account') }]
 }
 
-const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean)
+// "SSL / ACME" and "Fail2ban (per host)" are searched for as they once stood in the menu.
+const words = (text: string) => text.toLowerCase().split(/[\s/()·,›>]+/).filter(Boolean)
 
 /**
  * How well a query fits: every word has to be somewhere in the name, the

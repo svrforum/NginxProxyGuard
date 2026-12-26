@@ -9,7 +9,8 @@
     "title": "Host",
     "empty": "No hosts yet",
     "followsGlobal": "Uses default",
-    "state": "Status"
+    "state": "Status",
+    "notForStream": "Does not apply to TCP/UDP"
   },
   "status": {
     "enabled": "On",

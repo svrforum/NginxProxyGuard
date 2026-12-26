@@ -116,16 +116,27 @@ export function Fail2banManagement() {
           </tr>
         </thead>
         <tbody>
-          {hosts.map((host) => (
-            <HostFail2banRow
-              key={host.id}
-              host={host}
-              onEdit={(settings) => {
-                setSelectedHost(host);
-                setEditSettings(settings);
-              }}
-            />
-          ))}
+          {hosts.map((host) =>
+            // The log of TCP/UDP connections has no status codes to count.
+            host.proxy_type === 'stream' ? (
+              <tr key={host.id}>
+                <td />
+                <td colSpan={4}>
+                  <span className="block truncate font-medium text-fg">{host.domain_names[0]}</span>
+                  <span className="text-caption text-fg-subtle">{t('hostList.notForStream')}</span>
+                </td>
+              </tr>
+            ) : (
+              <HostFail2banRow
+                key={host.id}
+                host={host}
+                onEdit={(settings) => {
+                  setSelectedHost(host);
+                  setEditSettings(settings);
+                }}
+              />
+            ),
+          )}
         </tbody>
       </DataTable>
     );

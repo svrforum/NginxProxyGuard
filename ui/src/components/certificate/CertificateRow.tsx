@@ -62,10 +62,9 @@ function RowAction({ icon, label, ...rest }: { icon: ReactNode; label: string } 
   );
 }
 
-function StoredError({ cert, canWrite, canDismiss, onRetry, retryPending, onDismiss, dismissPending }: {
+function StoredError({ cert, canWrite, onRetry, retryPending, onDismiss, dismissPending }: {
   cert: Certificate;
   canWrite: boolean;
-  canDismiss: boolean;
   onRetry: () => void;
   retryPending: boolean;
   onDismiss: () => void;
@@ -86,7 +85,7 @@ function StoredError({ cert, canWrite, canDismiss, onRetry, retryPending, onDism
       className="col-span-full"
       action={
         renewalFailure ? (
-          <Button size="sm" onClick={onDismiss} loading={dismissPending} disabled={!canDismiss} title={canDismiss ? undefined : t('common:noPermission')}>
+          <Button size="sm" onClick={onDismiss} loading={dismissPending} disabled={!canWrite} title={canWrite ? undefined : t('common:noPermission')}>
             {t('list.dismissError')}
           </Button>
         ) : (
@@ -210,7 +209,6 @@ export function CertificateRow({
         <StoredError
           cert={cert}
           canWrite={canWrite}
-          canDismiss={canDelete}
           onRetry={onRetry}
           retryPending={renewPending}
           onDismiss={onDismissError}

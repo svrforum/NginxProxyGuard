@@ -121,5 +121,14 @@
     "description": "Your changes on this page will be lost.",
     "confirm": "Leave without saving",
     "stay": "Keep editing"
+  },
+  "api": {
+    "timedOut": "Request timed out - the server is taking too long to respond",
+    "unavailable": "Server temporarily unavailable - please try again",
+    "blockedBefore": "The request was blocked before it reached the server (HTTP 403). A web application firewall or reverse proxy in front of this UI may have rejected it — check its logs.",
+    "unknown": "Unknown error",
+    "mustChangePassword": "You must change your password before using the application.",
+    "forbidden": "Your role does not allow this action. Ask an administrator to grant it.",
+    "requires": "Required permission: {{permission}}"
   }
 }

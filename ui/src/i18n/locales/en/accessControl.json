@@ -63,7 +63,7 @@
     "satisfyAny": "One match is enough",
     "passAuth": "Password sent to the backend",
     "domainsTitle": "Allowed domains (checked after the IP rules)",
-    "needsReview": "Review needed",
+    "needsReview": "Needs review",
     "authUsers": "Users: {{count}}",
     "search": "Search names and entries…",
     "clearSearch": "Clear search",

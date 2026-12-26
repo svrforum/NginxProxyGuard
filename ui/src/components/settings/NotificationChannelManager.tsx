@@ -95,8 +95,7 @@ export function NotificationChannelManager() {
     if (ok) remove.mutate(c)
   }
 
-  const typeLabel = (ty: NotificationChannelType) =>
-    ty === 'discord' ? 'Discord' : ty === 'telegram' ? 'Telegram' : tr('notifications.types.webhook')
+  const typeLabel = (ty: NotificationChannelType) => tr(`notifications.types.${ty}`)
 
   const addButton = (
     <Button variant="primary" leadingIcon={<IconPlus />} onClick={() => setFormFor(null)} disabled={!canWrite} title={noPermission}>

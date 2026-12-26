@@ -9,7 +9,8 @@
     "title": "호스트",
     "empty": "호스트가 없습니다",
     "followsGlobal": "기본값 따름",
-    "state": "상태"
+    "state": "상태",
+    "notForStream": "TCP/UDP에는 적용되지 않습니다"
   },
   "status": {
     "enabled": "켜짐",

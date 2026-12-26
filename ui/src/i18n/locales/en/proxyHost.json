@@ -101,7 +101,7 @@
       "guides": {
         "ssl": "Could not read the certificate. Select it again on the HTTPS tab, or turn HTTPS off.",
         "advanced": "The nginx configuration on the Advanced tab has a mistake. The error above says where.",
-        "waf": "There is a problem with the WAF settings. Turn the attack check off on the Security tab, or review WAF › Rules and exceptions.",
+        "waf": "There is a problem with the WAF settings. Set attack protection to Minimal or Off on the Security tab, or review Protection › WAF rules.",
         "upstream": "There is a problem with the backend address. Check the address and port on the Basic tab.",
         "rateLimit": "There is a problem with the rate limit. Check it on the Limits and headers tab.",
         "accessList": "There is a problem with the access list. Check it on the Security tab.",
@@ -521,7 +521,7 @@
       "certificate": "The certificate this host serves. Pick an issued or uploaded certificate that covers the host's domains."
     },
     "security": {
-      "priorityAllowIPs": "Add your own server or device when the country, bot or WAF checks stop it. The WAF is off for it, so add only IPs you trust. For all hosts, use WAF › Auto-ban, trusted IPs.",
+      "priorityAllowIPs": "Add your own server or device when the country, bot or WAF checks stop it. The WAF is off for it, so add only IPs you trust. For all hosts, use Protection › Automatic bans › WAF and trusted IPs.",
       "blockExploits": "Stops common attacks like SQL injection and XSS. Simpler than the WAF; both can be on.",
       "botFilter": "Compares the name a visitor sends (User-Agent) with the bot lists. A bot under a false name gets through.",
       "geoip": "Keeps some countries out, or lets only some in.",
@@ -865,7 +865,8 @@
       "not_allowed": "The certificate authority does not issue certificates for this domain.",
       "authority_unreachable": "The certificate authority could not be reached. Check this server's internet connection and DNS.",
       "no_certificate": "No certificate is connected to this host.",
-      "other": "The certificate could not be obtained."
+      "other": "The certificate could not be obtained.",
+      "interrupted": "NPG restarted while the certificate was being issued. Request it again."
     }
   },
   "open": {
