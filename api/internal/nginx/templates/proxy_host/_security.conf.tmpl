@@ -7,7 +7,7 @@
     # Apply geo restriction only if not in allowed IPs
     set $geo_block_check "";
 {{if eq .GeoRestriction.Mode "whitelist"}}
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}}{{if .GeoRestriction.AllowPrivateIPs}}|--{{end}})$") {
+    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
@@ -16,12 +16,12 @@
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
-{{if .GeoRestriction.AllowPrivateIPs}}
-    # Allow private IPs (geo code "--")
-    if ($geoip2_country_code = "--") {
+
+{{end}}{{if .GeoRestriction.AllowPrivateIPs}}
+    if ($npg_geo_local_{{sanitizeID .Host.ID}} = 1) {
         set $geo_block_check "";
+        set $block_reason_var "-";
     }
-{{end}}
 {{end}}
 {{if .GeoRestriction.AllowSearchBots}}
     # Allow search engine bots - bypass geo restriction
@@ -47,7 +47,7 @@
     # Allow search engine bots - bypass geo restriction
     set $geo_block_check "";
 {{if eq .GeoRestriction.Mode "whitelist"}}
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}}{{if .GeoRestriction.AllowPrivateIPs}}|--{{end}})$") {
+    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
@@ -56,12 +56,12 @@
         set $geo_block_check "Y";
         set $block_reason_var "geo_block";
     }
-{{if .GeoRestriction.AllowPrivateIPs}}
-    # Allow private IPs (geo code "--")
-    if ($geoip2_country_code = "--") {
+
+{{end}}{{if .GeoRestriction.AllowPrivateIPs}}
+    if ($npg_geo_local_{{sanitizeID .Host.ID}} = 1) {
         set $geo_block_check "";
+        set $block_reason_var "-";
     }
-{{end}}
 {{end}}
     # Allow search bots
     if ($is_search_bot = 1) {
@@ -84,10 +84,16 @@
 {{if eq .GeoRestriction.Mode "whitelist"}}
     # Check geo restriction (skip for ACME challenge)
     set $geo_direct_block "";
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}}{{if .GeoRestriction.AllowPrivateIPs}}|--{{end}})$") {
+    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
         set $geo_direct_block "Y";
         set $block_reason_var "geo_block";
     }
+{{- if .GeoRestriction.AllowPrivateIPs}}
+    if ($npg_geo_local_{{sanitizeID .Host.ID}} = 1) {
+        set $geo_direct_block "";
+        set $block_reason_var "-";
+    }
+{{- end}}
 {{- if $.TrustedConfigured}}
     # Global trusted IPs - bypass geo restriction
     if ($npg_trusted_{{sanitizeID $.Host.ID}} = 1) {
@@ -107,8 +113,7 @@
         set $block_reason_var "geo_block";
     }
 {{if .GeoRestriction.AllowPrivateIPs}}
-    # Allow private IPs (geo code "--") - skip block
-    if ($geoip2_country_code = "--") {
+    if ($npg_geo_local_{{sanitizeID .Host.ID}} = 1) {
         set $geo_direct_block "";
         set $block_reason_var "-";
     }
@@ -147,19 +152,18 @@
     # when it refuses: a visitor who passes the challenge is not blocked.
     set $geo_blocked 0;
 {{if eq .GeoRestriction.Mode "whitelist"}}
-    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}}{{if .GeoRestriction.AllowPrivateIPs}}|--{{end}})$") {
+    if ($geoip2_country_code !~ "^({{join .GeoRestriction.Countries "|"}})$") {
         set $geo_blocked 1;
     }
 {{else}}
     if ($geoip2_country_code ~ "^({{join .GeoRestriction.Countries "|"}})$") {
         set $geo_blocked 1;
     }
-{{if .GeoRestriction.AllowPrivateIPs}}
-    # Allow private IPs (geo code "--")
-    if ($geoip2_country_code = "--") {
+
+{{end}}{{if .GeoRestriction.AllowPrivateIPs}}
+    if ($npg_geo_local_{{sanitizeID .Host.ID}} = 1) {
         set $geo_blocked 0;
     }
-{{end}}
 {{end}}
 {{if .PriorityAllowConfigured}}
     # Priority Allow IPs/CIDRs - bypass geo restriction if matched
