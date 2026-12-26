@@ -183,6 +183,9 @@ test.describe('Global Settings', () => {
   });
 
   test.describe('Proxy Buffering Settings', () => {
+    // They all write the same two settings.
+    test.describe.configure({ mode: 'serial' });
+
     test('should display proxy buffering selects in performance tab', async () => {
       await settingsPage.goto();
       await settingsPage.gotoPerformanceTab();
