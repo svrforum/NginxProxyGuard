@@ -43,7 +43,7 @@ function headersOf(domain: string): Promise<Record<string, string>> {
     const req = https.request(
       {
         host: '127.0.0.1', port: NGINX_HTTPS_PORT, path: '/api/v1/health', method: 'GET',
-        servername: domain, headers: { Host: domain }, rejectUnauthorized: false, timeout: 8000,
+        servername: domain, headers: { Host: domain }, rejectUnauthorized: false, timeout: 8000, agent: false,
       },
       (res) => {
         res.resume();

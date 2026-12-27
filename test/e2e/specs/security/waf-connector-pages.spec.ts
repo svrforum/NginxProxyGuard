@@ -18,7 +18,8 @@ function get(host: string, path: string, headers: Record<string, string> = {}) {
   return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>((resolve) => {
     const req = http.request(
       {
-        host: '127.0.0.1', port: NGINX_HTTP_PORT, path, timeout: 8000,
+        // A connection of its own: when another test saves a host, nginx closes the idle ones.
+        host: '127.0.0.1', port: NGINX_HTTP_PORT, path, timeout: 8000, agent: false,
         headers: { Host: host, 'User-Agent': 'Mozilla/5.0', Accept: '*/*', ...headers },
       },
       (res) => {

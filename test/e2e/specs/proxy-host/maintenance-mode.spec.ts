@@ -18,7 +18,7 @@ test.describe.configure({ mode: 'serial' });
 function get(host: string, path: string): Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }> {
   return new Promise((resolve, reject) => {
     const req = http.request(
-      { host: '127.0.0.1', port: NGINX_HTTP_PORT, path, method: 'GET', headers: { Host: host }, timeout: 8000 },
+      { host: '127.0.0.1', port: NGINX_HTTP_PORT, path, method: 'GET', headers: { Host: host }, timeout: 8000, agent: false },
       (res) => {
         let body = '';
         res.setEncoding('utf8');
