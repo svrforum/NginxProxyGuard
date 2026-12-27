@@ -861,7 +861,7 @@
       "authority_unreachable": "인증 기관에 연결하지 못했습니다. 이 서버의 인터넷과 DNS를 확인하세요.",
       "no_certificate": "이 호스트에 연결된 인증서가 없습니다.",
       "other": "인증서를 받지 못했습니다.",
-      "interrupted": "발급하는 동안 NPG가 다시 시작됐습니다. 다시 신청하세요."
+      "interrupted": "발급하는 동안 NPG가 다시 시작됐습니다."
     }
   },
   "open": {

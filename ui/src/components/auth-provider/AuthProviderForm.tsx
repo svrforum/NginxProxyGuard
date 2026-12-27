@@ -34,7 +34,10 @@ export function AuthProviderForm({ provider, onClose, onSuccess }: AuthProviderF
   const [type, setType] = useState<AuthProviderType>(provider?.type || 'authelia');
   const [providerUrl, setProviderUrl] = useState(provider?.provider_url || '');
   const [verifyPath, setVerifyPath] = useState(provider?.config?.verify_path || '');
-  const [signinMode, setSigninMode] = useState<SigninMode>(provider?.config?.signin_mode || 'location_header');
+  // The API takes a redirect without a mode, and nginx then uses the redirect.
+  const [signinMode, setSigninMode] = useState<SigninMode>(
+    provider?.config?.signin_mode || (provider?.config?.signin_redirect ? 'redirect_template' : 'location_header'),
+  );
   const [signinRedirect, setSigninRedirect] = useState(provider?.config?.signin_redirect || '');
   const [cookiePassthrough, setCookiePassthrough] = useState(provider?.config?.cookie_passthrough ?? false);
   const [largeBuffers, setLargeBuffers] = useState(provider?.config?.large_buffers ?? false);

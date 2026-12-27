@@ -866,7 +866,7 @@
       "authority_unreachable": "The certificate authority could not be reached. Check this server's internet connection and DNS.",
       "no_certificate": "No certificate is connected to this host.",
       "other": "The certificate could not be obtained.",
-      "interrupted": "NPG restarted while the certificate was being issued. Request it again."
+      "interrupted": "NPG restarted while the certificate was being issued."
     }
   },
   "open": {

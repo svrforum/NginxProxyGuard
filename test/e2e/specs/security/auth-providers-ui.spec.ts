@@ -102,8 +102,9 @@ test.describe('Auth providers screen', () => {
       headers,
       data: {
         name, type: 'custom', provider_url: 'http://192.0.2.10:4180',
+        // No signin_mode: nginx uses the redirect then, and the form has to as well.
         config: {
-          verify_path: '/oauth2/auth', signin_mode: 'redirect_template', signin_redirect: '/oauth2/start?rd=$request_uri',
+          verify_path: '/oauth2/auth', signin_redirect: '/oauth2/start?rd=$request_uri',
           request_headers: [{ name: 'X-Verify-Key', value: 'demo' }], public_paths: ['/oauth2/'],
         },
       },
@@ -122,6 +123,8 @@ test.describe('Auth providers screen', () => {
     expect(config.public_paths).toEqual(['/oauth2/']);
     expect(config.request_headers.map((h: { name: string }) => h.name)).toEqual(['X-Verify-Key']);
     expect(config.verify_path).toBe('/oauth2/auth');
+    expect(config.signin_redirect).toBe('/oauth2/start?rd=$request_uri');
+    expect(config.signin_mode).toBe('redirect_template');
   });
 
   test('delete goes through the row menu and the in-app confirm', async ({ page, request }) => {
