@@ -188,12 +188,31 @@ func TestShapes(t *testing.T) {
 func TestKeysLeavesTheAddressRecognisable(t *testing.T) {
 	for raw, want := range map[string]string{
 		"https://lists.example.com/bad.txt":                           "https://lists.example.com/bad.txt",
-		"https://lists.example.com/get?list=ssh&key=DEMOKEY&gzip":     "https://lists.example.com/get?list=[redacted]&key=[redacted]&gzip",
+		"https://lists.example.com/get?list=ssh&key=DEMOKEY&gzip":     "https://lists.example.com/get?list=[redacted]&key=[redacted]&[redacted]",
+		"https://lists.example.com/bad.txt?DEMOKEY":                   "https://lists.example.com/bad.txt?[redacted]",
+		"https://lists.example.com/bad.txt?key=[redacted]&[redacted]": "https://lists.example.com/bad.txt?key=[redacted]&[redacted]",
 		"https://demo:DEMOPASS@lists.example.com/integration/content": "https://lists.example.com/integration/content",
 		"no address": "[redacted]",
 	} {
 		if got := Keys(raw); got != want {
 			t.Errorf("Keys(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+// net/http and net/url quote the address in front of the cause.
+func TestAddressesHidesTheKeyInsideAnError(t *testing.T) {
+	for text, want := range map[string]string{
+		`Get "https://lists.example.com/bad.txt?apikey=DEMOKEY": dial tcp: lookup lists.example.com: no such host`: `Get "https://lists.example.com/bad.txt?apikey=[redacted]": dial tcp: lookup lists.example.com: no such host`,
+		`Get "https://demo:***@lists.example.com/bad.txt": EOF`:                                                    `Get "https://lists.example.com/bad.txt": EOF`,
+		`parse "https://lists.example.com/bad.txt?DEMO\x7fKEY": net/url: invalid control character in URL`:         `parse "https://lists.example.com/bad.txt?[redacted]": net/url: invalid control character in URL`,
+		`Get "https://lists.example.com/bad.txt?key=DEMO\"KEY": EOF`:                                               `Get "https://lists.example.com/bad.txt?key=[redacted]": EOF`,
+		`from https://a.example.com/x?DEMOKEY to HTTPS://b.example.com/y?k=DEMOKEY now`:                            `from https://a.example.com/x?[redacted] to https://b.example.com/y?k=[redacted] now`,
+		`{"url": "https://lists.example.com/bad.txt?key=DEMOKEY", "name": "Paid list"}`:                            `{"url": "https://lists.example.com/bad.txt?key=[redacted]", "name": "Paid list"}`,
+		`the list URL returned HTTP 403`:                                                                           `the list URL returned HTTP 403`,
+	} {
+		if got := Addresses(text); got != want {
+			t.Errorf("Addresses(%q)\n got %q\nwant %q", text, got, want)
 		}
 	}
 }

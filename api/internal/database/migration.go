@@ -2125,6 +2125,23 @@ END $$`,
 			desc: "v2.79.0: proxy_hosts.ssl_force_https_pending",
 			sql:  `ALTER TABLE public.proxy_hosts ADD COLUMN IF NOT EXISTS ssl_force_https_pending boolean DEFAULT false NOT NULL`,
 		},
+		{
+			// A list added without a name had its address as the name, and
+			// net/http quotes the address in a download error, both with the
+			// key of a paid or private list. Callers who may only read see
+			// them. New rows carry no key; these two run on every boot because
+			// the table is small and a restored backup can bring old rows back.
+			desc: "v3.0.0: keys of addresses in the names of blocklists",
+			sql: `UPDATE public.filter_subscriptions
+   SET name = regexp_replace(split_part(name, '?', 1), '//[^/]*@', '//')
+ WHERE name = url AND url ~ '(\?|//[^/]*@)'`,
+		},
+		{
+			desc: "v3.0.0: keys of addresses in the download errors of blocklists",
+			sql: `UPDATE public.filter_subscriptions
+   SET last_error = regexp_replace(regexp_replace(last_error, '("https?://)[^"/?]*@', '\1', 'g'), '("https?://[^"?]*\?)[^"]*"', '\1[redacted]"', 'g')
+ WHERE last_error ~ '"https?://[^"]*[?@]'`,
+		},
 	}
 	for _, a := range upgrades {
 		if _, err := db.Exec(a.sql); err != nil {

@@ -19,6 +19,7 @@ import (
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/internal/nginx"
+	"nginx-proxy-guard/internal/redact"
 	"nginx-proxy-guard/internal/repository"
 )
 
@@ -184,7 +185,7 @@ func (s *FilterSubscriptionService) Create(ctx context.Context, req *model.Creat
 		name = listName
 	}
 	if name == "" {
-		name = req.URL
+		name = nameFromURL(req.URL)
 	}
 
 	// Determine type
@@ -317,6 +318,13 @@ func (s *FilterSubscriptionService) Delete(ctx context.Context, id string) error
 	}
 	s.triggerNginxReload(true)
 	return nil
+}
+
+// nameFromURL names a list by its address, without the key that may be in it:
+// everyone who may look sees the name.
+func nameFromURL(raw string) string {
+	name, _, _ := strings.Cut(redact.Keys(raw), "?")
+	return name
 }
 
 // Refresh re-fetches a subscription and updates entries
@@ -523,7 +531,7 @@ func (s *FilterSubscriptionService) GetEnabledSubscriptions(ctx context.Context)
 func (s *FilterSubscriptionService) fetchAndParse(ctx context.Context, fetchURL string) ([]model.FilterSubscriptionEntry, string, string, string, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fetchURL, nil)
 	if err != nil {
-		return nil, "", "", "", "", fmt.Errorf("failed to create request: %w", err)
+		return nil, "", "", "", "", fmt.Errorf("failed to create request: %s", redact.Addresses(err.Error()))
 	}
 	req.Header.Set("User-Agent", "NginxProxyGuard/"+config.AppVersion)
 
@@ -531,8 +539,9 @@ func (s *FilterSubscriptionService) fetchAndParse(ctx context.Context, fetchURL 
 	if err != nil {
 		// The subscription URL is caller input, so a transport failure is the
 		// caller's to fix — the sentinel makes the handler answer 400 instead
-		// of labelling it "a database error" (#270).
-		return nil, "", "", "", "", fmt.Errorf("%w: could not fetch the list URL: %v", model.ErrInvalidInput, err)
+		// of labelling it "a database error" (#270). A failed refresh is
+		// stored, logged and shown, so the text goes without the key.
+		return nil, "", "", "", "", fmt.Errorf("%w: could not fetch the list URL: %s", model.ErrInvalidInput, redact.Addresses(err.Error()))
 	}
 	defer resp.Body.Close()
 

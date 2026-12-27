@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/labstack/echo/v4"
 
 	"nginx-proxy-guard/internal/config"
+	"nginx-proxy-guard/internal/redact"
 	"nginx-proxy-guard/internal/repository"
 	"nginx-proxy-guard/internal/util"
 )
@@ -58,6 +60,7 @@ func (h *AuditLogHandler) ListAuditLogs(c echo.Context) error {
 	// Format logs for display
 	formattedLogs := make([]map[string]interface{}, len(logs))
 	for i, log := range logs {
+		hideListKeys(&log)
 		formattedLogs[i] = map[string]interface{}{
 			"id":            log.ID,
 			"username":      log.Username,
@@ -79,6 +82,21 @@ func (h *AuditLogHandler) ListAuditLogs(c echo.Context) error {
 		"limit":  filter.Limit,
 		"offset": filter.Offset,
 	})
+}
+
+// hideListKeys takes the keys of blocklist addresses out of an entry: versions
+// before 3.0 stored the whole address, also as the name of a list without one.
+func hideListKeys(log *repository.AuditLog) {
+	if log.ResourceType == nil || *log.ResourceType != "filter_subscription" {
+		return
+	}
+	if log.ResourceName != nil {
+		name := redact.Addresses(*log.ResourceName)
+		log.ResourceName = &name
+	}
+	if log.Details != nil {
+		log.Details = json.RawMessage(redact.Addresses(string(log.Details)))
+	}
 }
 
 // GetActions returns available action types

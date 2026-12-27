@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"nginx-proxy-guard/internal/model"
+	"nginx-proxy-guard/internal/redact"
 	"nginx-proxy-guard/internal/repository"
 )
 
@@ -743,7 +744,7 @@ func (s *AuditService) LogIPsBulkUnbanned(ctx context.Context, count int64) erro
 // LogFilterSubscriptionCreated logs filter subscription creation
 func (s *AuditService) LogFilterSubscriptionCreated(ctx context.Context, name, url string) error {
 	return s.logEntry(ctx, "filter_subscription_created", "filter_subscription", "", name, map[string]interface{}{
-		"url": url,
+		"url": redact.Keys(url),
 	})
 }
 

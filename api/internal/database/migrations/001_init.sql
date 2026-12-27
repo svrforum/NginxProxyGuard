@@ -5129,3 +5129,15 @@ INSERT INTO public.global_waf_rule_exclusions (rule_id, rule_category, rule_desc
     ('922120', 'MULTIPART', 'Content-Transfer-Encoding was deprecated by rfc7578 in 2015 and should not be used',
      'Off by default: uploads from Android apps send it.', 'system')
 ON CONFLICT DO NOTHING;
+
+-- Keys of blocklist addresses in names and download errors — DOCUMENTATION ONLY.
+-- Until v3.0.0 a list added without a name had its address as the name, and net/http
+-- quoted the address in filter_subscriptions.last_error, both with the key of a paid or
+-- private list; callers who may only read see them. A fresh install has no such rows.
+-- Executable copy lives in database/migration.go `upgrades`.
+--   UPDATE public.filter_subscriptions
+--      SET name = regexp_replace(split_part(name, '?', 1), '//[^/]*@', '//')
+--    WHERE name = url AND url ~ '(\?|//[^/]*@)';
+--   UPDATE public.filter_subscriptions
+--      SET last_error = regexp_replace(regexp_replace(last_error, '("https?://)[^"/?]*@', '\1', 'g'), '("https?://[^"?]*\?)[^"]*"', '\1[redacted]"', 'g')
+--    WHERE last_error ~ '"https?://[^"]*[?@]';
