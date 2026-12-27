@@ -120,7 +120,7 @@ nginx 1.30.9, ModSecurity 3.0.19, OWASP CRS 4.26.0, TimescaleDB (PostgreSQL 17) 
 
 ## Questions and support
 
-Report bugs and ask for features in the [issues](https://github.com/svrforum/nginxproxyguard/issues), and ask questions in the [discussions](https://github.com/svrforum/nginxproxyguard/discussions). Please do not report security problems in a public issue; see [SECURITY.md](./SECURITY.md).
+Bugs, feature requests and questions all go in the [issues](https://github.com/svrforum/nginxproxyguard/issues). Please do not report security problems in a public issue; see [SECURITY.md](./SECURITY.md).
 
 You can support the project through [GitHub Sponsors](https://github.com/sponsors/svrforum) or [Buy Me a Coffee](https://buymeacoffee.com/svrforum).
 

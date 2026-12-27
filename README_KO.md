@@ -23,7 +23,7 @@ nginx를 웹 화면에서 관리하는 리버스 프록시입니다. 집에서 �
 
 - 도메인과 서비스 주소를 넣으면 사이트가 열립니다. Docker 컨테이너는 목록에서 고릅니다.
 - Let's Encrypt 인증서를 받고 갱신합니다. 받지 못하면 이유를 알려 주고, 그동안 사이트는 HTTP로 열려 있습니다. 와일드카드 인증서는 Cloudflare, Route 53, DuckDNS, Dynu, IONOS, OVHcloud로 받습니다.
-- 사이트마다 보호 수준(끔, 최소, 보통, 강함)을 고릅니다. 안에서는 ModSecurity와 OWASP CRS가 돕니다. 새로 설치하면 WAF는 기록만 하고, 막았다면 무엇이 걸렸을지 본 다음 차단을 켭니다.
+- 사이트마다 보안 수준(끔, 최소, 보통, 강함)을 고릅니다. 안에서는 ModSecurity와 OWASP CRS가 돕니다. 새로 설치하면 WAF는 기록만 하고, 막았다면 무엇이 걸렸을지 본 다음 차단을 켭니다.
 - 누가 못 들어온다고 하면 차단 페이지의 문의 코드나 IP로 어느 설정이 막았는지 찾고, 거기서 바로 풉니다.
 - 국가와 클라우드, 봇을 막고 요청 수를 제한합니다. Fail2ban도 있고, 공개된 차단 목록도 구독할 수 있습니다. 막는 대신 CAPTCHA를 보여 줄 수도 있습니다.
 - IP나 비밀번호로 접근을 제한하거나, Authelia·Authentik 로그인을 앞에 둡니다.
@@ -120,7 +120,7 @@ nginx 1.30.9, ModSecurity 3.0.19, OWASP CRS 4.26.0, TimescaleDB(PostgreSQL 17), 
 
 ## 문의와 후원
 
-버그나 필요한 기능은 [이슈](https://github.com/svrforum/nginxproxyguard/issues)에, 질문은 [Discussions](https://github.com/svrforum/nginxproxyguard/discussions)에 남겨 주세요. 보안 취약점은 공개 이슈로 올리지 말고 [SECURITY.md](./SECURITY.md)에 적힌 방법으로 알려 주세요.
+버그, 필요한 기능, 질문은 [이슈](https://github.com/svrforum/nginxproxyguard/issues)에 남겨 주세요. 보안 취약점은 공개 이슈로 올리지 말고 [SECURITY.md](./SECURITY.md)에 적힌 방법으로 알려 주세요.
 
 [GitHub Sponsors](https://github.com/sponsors/svrforum)나 [Buy Me a Coffee](https://buymeacoffee.com/svrforum)로 후원할 수 있습니다.
 
