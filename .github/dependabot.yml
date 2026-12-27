@@ -52,6 +52,10 @@ updates:
     directory: "/nginx"
     schedule:
       interval: "weekly"
+    ignore:
+      # Keep the geoipupdate builder on stable Go releases, as in /api.
+      - dependency-name: "golang"
+        versions: ["*rc*", "*beta*", "*alpha*"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
