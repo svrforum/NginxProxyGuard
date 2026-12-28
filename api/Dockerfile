@@ -18,6 +18,10 @@ WORKDIR /app
 # Install dependencies
 RUN apk add --no-cache gcc musl-dev
 
+# Build the pinned MaxMind CLI with a patched Go toolchain. The upstream
+# v7.0.1 archive embeds Go 1.22.1, independently of the API server.
+RUN CGO_ENABLED=0 go install -trimpath -ldflags="-s -w" github.com/maxmind/geoipupdate/v7/cmd/geoipupdate@v7.0.1
+
 # Copy go mod files first for caching — `go mod download` runs on its own
 # layer so subsequent source-only changes don't re-pull the whole module
 # graph (~80 deps, ~500 MB).
@@ -38,17 +42,12 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o server ./cmd/serv
 # Runtime stage
 FROM alpine:3.25
 
-ARG TARGETARCH
-
 WORKDIR /app
 
-# Install CA certificates for HTTPS, Docker CLI for nginx management, and geoipupdate for MaxMind
-RUN apk --no-cache add ca-certificates tzdata docker-cli \
-    && wget -q https://github.com/maxmind/geoipupdate/releases/download/v7.0.1/geoipupdate_7.0.1_linux_${TARGETARCH}.tar.gz \
-    && tar -xzf geoipupdate_7.0.1_linux_${TARGETARCH}.tar.gz \
-    && mv geoipupdate_7.0.1_linux_${TARGETARCH}/geoipupdate /usr/local/bin/ \
-    && rm -rf geoipupdate_7.0.1_linux_${TARGETARCH}* \
-    && chmod +x /usr/local/bin/geoipupdate
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+    && apk add --no-cache ca-certificates tzdata docker-cli
+
+COPY --from=builder /go/bin/geoipupdate /usr/local/bin/geoipupdate
 
 # Copy binary from builder
 COPY --from=builder /app/server .
