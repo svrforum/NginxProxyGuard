@@ -19,11 +19,12 @@ func NewBlockCheckRepository(db *sql.DB) *BlockCheckRepository {
 	return &BlockCheckRepository{db: db}
 }
 
-// blockKind sorts a log row into what stopped it, NULL when nothing did.
-// ModSecurity tags nothing on the access line of a request it blocks: that
-// line is a 403 without an upstream, and its audit event is a row of its own.
+// blockKind sorts a log row into what stopped it, NULL when nothing did. A
+// request the WAF blocks has two rows: its audit event, which knows the rule,
+// and its access line, a 403 without an upstream that adds nothing to it.
 const blockKind = `CASE
 	WHEN log_type = 'modsec' AND action_taken = 'blocked' THEN 'waf'
+	WHEN ` + wafAccessLine + ` THEN 'unrecorded'
 	WHEN log_type = 'access' AND block_reason <> 'none' THEN block_reason::text
 	WHEN log_type = 'access' AND status_code = 403 AND COALESCE(upstream_addr, '') = '' THEN 'unrecorded'
 END`
@@ -41,7 +42,7 @@ func blockWindow(hours int) string {
 func (r *BlockCheckRepository) Recent(ctx context.Context, host, ip string, hours int) ([]model.BlockRecord, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		WITH scoped AS MATERIALIZED (
-			SELECT `+blockKind+` AS kind, rule_id, rule_message, timestamp, request_uri, id, created_at, http_user_agent,
+			SELECT `+blockKind+` AS kind, CASE WHEN log_type = 'modsec' THEN rule_id END AS rule_id, rule_message, timestamp, request_uri, id, created_at, http_user_agent,
 			       CASE WHEN log_type = 'modsec' THEN substring(rule_data from 'within ([A-Z_]+(:[][A-Za-z0-9_.-]+)?)') END AS target
 			FROM logs_partitioned
 			WHERE client_ip = $2::inet AND host = $1 AND `+blockWindow(hours)+`

@@ -51,11 +51,17 @@ func TestStatsCountsWhatTheListReturns(t *testing.T) {
 		}
 	}
 
+	// A request the WAF blocked, over an hour before the others: its event and its access row.
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO logs_partitioned (log_type, timestamp, request_uri, host, block_reason, rule_id, created_at) VALUES
+		('modsec', $1, '/', 'waf.example.com', 'waf', 930130, $1), ('access', $1, '/', 'waf.example.com', 'waf', 930130, $1)`, ts.Add(-90*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
 	str := func(s string) *string { return &s }
 	lt := func(s model.LogType) *model.LogType { return &s }
 	sev := model.LogSeverity("error")
 	rule := int64(942100)
-	start := ts.Add(-time.Hour)
+	start, dayAgo, waf := ts.Add(-time.Hour), ts.Add(-24*time.Hour), model.BlockReasonWAF
 	cases := []struct {
 		name   string
 		filter model.LogFilter
@@ -69,12 +75,16 @@ func TestStatsCountsWhatTheListReturns(t *testing.T) {
 		{"upstream_status", model.LogFilter{LogType: lt("access"), UpstreamStatus: str("502")}, 2},
 		{"severity", model.LogFilter{LogType: lt("error"), Severity: &sev}, 1},
 		{"rule_id", model.LogFilter{LogType: lt("modsec"), RuleID: &rule}, 1},
+		{"block_reason waf", model.LogFilter{StartTime: &dayAgo, BlockReason: &waf}, 1},
+		{"block_reason waf, access", model.LogFilter{StartTime: &dayAgo, LogType: lt("access"), BlockReason: &waf}, 1},
 	}
 	repo := &LogRepository{db: &database.DB{DB: sqlDB}}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			f := c.filter
-			f.StartTime = &start
+			if f.StartTime == nil {
+				f.StartTime = &start
+			}
 			listed, err := repo.List(ctx, &f, 1, 50)
 			if err != nil {
 				t.Fatalf("List: %v", err)

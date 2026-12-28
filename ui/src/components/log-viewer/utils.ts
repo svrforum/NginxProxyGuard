@@ -49,9 +49,9 @@ export function formatBytes(bytes: number): string {
 export const requestPath = (log: Log) => (log.request_uri ?? '').split('?')[0];
 
 /**
- * A 403 NPG answered itself (no upstream) with no reason recorded. ModSecurity
- * blocks that way: it tags nothing in the access log, and the access line and
- * its audit event share no id to pair them by.
+ * A 403 NPG answered itself (no upstream) with no reason recorded: the user's own
+ * nginx configuration refused it, or the WAF did before v3.0.1 gave its blocks a
+ * reason in the access log.
  */
 export const isUnrecordedBlock = (log: Log) =>
   log.status_code === 403 && (!log.block_reason || log.block_reason === 'none') && !log.upstream_addr;

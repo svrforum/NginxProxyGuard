@@ -42,8 +42,8 @@ const averagedRequestFilter = `status_code IS DISTINCT FROM 101 AND request_time
 //
 // waf_blocked counts the modsec rows marked 'waf', under the same host and URI
 // filters, as the dashboard's 24h WAF count does (dashboardBlocked24hSQL):
-// a WAF block's own access row seldom says 'waf', so counting WAF blocks
-// among access rows always gave 0 (#369). An hour with WAF blocks and no
+// a WAF block's own access row says 'waf' only since v3.0.1, so counting WAF
+// blocks among access rows gave 0 (#369). An hour with WAF blocks and no
 // access rows (access logging off) still gets its row.
 const hourlyRollupRecomputeSQL = `
 WITH hours AS (

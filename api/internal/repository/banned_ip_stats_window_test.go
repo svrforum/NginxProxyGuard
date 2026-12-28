@@ -27,7 +27,7 @@ func TestBannedIPTrafficQueryKeepsTheWindow(t *testing.T) {
 	db, _ := openSchemaTestDB(t)
 	mustExec(t, db,
 		`CREATE TABLE logs_partitioned (
-			client_ip inet, host text, request_uri text, block_reason text DEFAULT 'none',
+			log_type text DEFAULT 'access', client_ip inet, host text, request_uri text, block_reason text DEFAULT 'none',
 			geo_country text, geo_country_code text,
 			"timestamp" timestamptz NOT NULL, created_at timestamptz NOT NULL)`,
 		`INSERT INTO logs_partitioned (client_ip, host, request_uri, "timestamp", created_at) VALUES

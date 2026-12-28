@@ -4382,8 +4382,10 @@ paths:
           description: >-
             Which perimeter feature blocked the request. `blocked` matches every
             blocked request, whatever the reason: a row with a reason, or a 403
-            that never reached an upstream (a WAF block leaves its access row at
-            `none`).
+            that never reached an upstream (up to v3.0.0 a WAF block left its
+            access row at `none`). A WAF block has two rows, the WAF's event and
+            the access row: `waf` lists the events, and with `log_type=access` the
+            access rows.
           schema:
             type: string
             enum:
@@ -18649,7 +18651,8 @@ components:
               kind:
                 type: string
                 description: >-
-                  waf, unrecorded (a 403 without a recorded reason),
+                  waf, unrecorded (a 403 without a recorded reason, or the
+                  access row of a WAF block),
                   filter_subscription_ua (a subscribed User-Agent list, named in
                   rule_message, with its entry in target) or a block_reason of
                   the logs

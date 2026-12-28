@@ -37,7 +37,7 @@ func NewBannedIPStatsRepository(db *sql.DB) *BannedIPStatsRepository {
 // keeps.
 const bannedIPTrafficQuery = `
 WITH scoped AS MATERIALIZED (
-    SELECT host, request_uri, block_reason, geo_country, geo_country_code, timestamp
+    SELECT host, request_uri, block_reason <> 'none' AND NOT ` + wafAccessLine + ` AS blocked, geo_country, geo_country_code, timestamp
     FROM logs_partitioned
     WHERE client_ip = $1::inet
       AND timestamp > now() - make_interval(days => $2)
@@ -46,7 +46,7 @@ WITH scoped AS MATERIALIZED (
 ),
 totals AS (
     SELECT count(*)                                        AS total,
-           count(*) FILTER (WHERE block_reason <> 'none')  AS blocked,
+           count(*) FILTER (WHERE blocked)                 AS blocked,
            min(timestamp)                                  AS first_seen,
            max(timestamp)                                  AS last_seen
     FROM scoped

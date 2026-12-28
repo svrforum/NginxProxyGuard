@@ -5,6 +5,8 @@ import type { BlockReason, BotCategory } from '../types';
 interface BlockReasonBadgeProps {
   reason?: BlockReason;
   category?: BotCategory;
+  /** For the narrow column of the log table; the tooltip has the full name. */
+  short?: boolean;
 }
 
 const reasonKeys: Record<string, string> = {
@@ -21,6 +23,13 @@ const reasonKeys: Record<string, string> = {
   filter_subscription: 'reasons.filterSubscription',
 };
 
+const shortKeys: Record<string, string> = {
+  waf: 'reasons.wafShort',
+  exploit_block: 'reasons.exploitBlockShort',
+  uri_block: 'reasons.uriBlockShort',
+  filter_subscription: 'reasons.filterSubscriptionShort',
+};
+
 const categoryKeys: Record<string, string> = {
   bad_bot: 'bots.badBot',
   ai_bot: 'bots.aiBot',
@@ -30,7 +39,7 @@ const categoryKeys: Record<string, string> = {
 };
 
 /** Every block reason is the same danger badge; the word says which one. */
-export function BlockReasonBadge({ reason, category }: BlockReasonBadgeProps) {
+export function BlockReasonBadge({ reason, category, short }: BlockReasonBadgeProps) {
   const { t } = useTranslation('logs');
   if (!reason || reason === 'none') return null;
 
@@ -39,7 +48,7 @@ export function BlockReasonBadge({ reason, category }: BlockReasonBadgeProps) {
 
   return (
     <Badge tone="danger" title={`${label}${categoryLabel}`}>
-      <span className="truncate">{label}</span>
+      <span className="truncate">{short && shortKeys[reason] ? t(shortKeys[reason]) : label}</span>
     </Badge>
   );
 }

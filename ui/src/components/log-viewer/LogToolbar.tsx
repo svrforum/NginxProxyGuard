@@ -102,6 +102,7 @@ function WordedIconButton({ icon, label, onClick }: { icon: ReactNode; label: st
 
 /** The reasons an access line can carry, in the order they are asked about. */
 const REASONS = [
+  ['waf', 'reasons.waf'],
   ['banned_ip', 'reasons.bannedIp'],
   ['filter_subscription', 'reasons.filterSubscription'],
   ['exploit_block', 'reasons.exploitBlock'],

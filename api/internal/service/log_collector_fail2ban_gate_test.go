@@ -153,7 +153,9 @@ func TestFail2banGateAsksOnlyAboutAccessPhaseDenials(t *testing.T) {
 		}
 	}
 
-	// The access log keeps every line, exempted or not.
+	// The access log keeps every line, exempted or not. A 403 without a reason
+	// waits for a WAF event first.
+	c.releaseHeldLines(time.Now().Add(wafLineHold))
 	c.bufferMu.Lock()
 	defer c.bufferMu.Unlock()
 	if len(c.buffer) != len(cases) {

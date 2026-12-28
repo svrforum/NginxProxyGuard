@@ -306,6 +306,9 @@ func (r *LogRepository) GetStatsWithFilter(ctx context.Context, filter *model.Lo
 		// Block reason filters
 		if filter.BlockReason != nil && *filter.BlockReason != "" {
 			whereClause += fmt.Sprintf(" AND block_reason = $%d", argIndex)
+			if *filter.BlockReason == model.BlockReasonWAF && filter.LogType == nil {
+				whereClause += " AND NOT " + wafAccessLine // once per block
+			}
 			args = append(args, *filter.BlockReason)
 			argIndex++
 		}

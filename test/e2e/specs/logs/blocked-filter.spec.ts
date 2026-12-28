@@ -5,10 +5,10 @@ import { TestDataFactory } from '../../utils/test-data-factory';
 import { API_ENDPOINTS } from '../../fixtures/test-data';
 
 /**
- * #407: block_reason=blocked lists every blocked request, whatever the reason.
- * A WAF block leaves its access row at block_reason 'none' (ModSecurity answers
- * before nginx can tag the row), so the filter follows the dashboard's blocked
- * count: a row with a reason, or a 403 that never reached an upstream.
+ * #407: block_reason=blocked lists every blocked request, whatever the reason:
+ * a row with one, or a 403 that never reached an upstream. A WAF block is among
+ * them. nginx cannot tag its access row (ModSecurity answers first), so the
+ * collector takes the reason and the rule from the WAF's own event.
  */
 test.describe('Access log "blocked" filter (#407)', () => {
   let api: APIHelper;
@@ -46,6 +46,13 @@ test.describe('Access log "blocked" filter (#407)', () => {
     const wafRow = await pollForLog(api, {
       host: domain, expectedLogType: 'access', expectedStatus: 403, uriContains: 'UNION', timeoutMs: 15_000,
     });
+    expect(wafRow.block_reason, 'the reason of a WAF block').toBe('waf');
+    expect(wafRow.rule_id, 'the rule it matched').toBeGreaterThan(940_000);
+    const byWAF = await api.getLogs({ host: domain, block_reason: 'waf', log_type: 'access', limit: 200 });
+    expect(byWAF.map(r => r.id), 'requests the WAF blocked').toContain(wafRow.id);
+    const events = await api.getLogs({ host: domain, block_reason: 'waf', limit: 200 });
+    expect(events.map(r => r.log_type), 'without a type a block is listed once, as its event').not.toContain('access');
+
     const passedRow = await pollForLog(api, {
       host: domain, expectedLogType: 'access', expectedStatus: 502, uriContains: '/passed', timeoutMs: 15_000,
     });

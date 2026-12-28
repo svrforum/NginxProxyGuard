@@ -356,11 +356,16 @@ function BlockReasonSummary({ log }: { log: Log }) {
 /** How far either side of the request the WAF events link looks. */
 const WAF_EVENTS_WINDOW_MS = 60 * 60 * 1000;
 
-/** Says what is known and points at the WAF events of this address and host around that time. */
-function UnrecordedBlockLine({ log, onLeave }: { log: Log; onLeave: (to: string) => void }) {
+/**
+ * Points at the WAF events of this address and host around that time: they show what a
+ * request the WAF blocked matched, and may explain one that has no reason.
+ */
+function WAFEventsLine({ log, onLeave }: { log: Log; onLeave: (to: string) => void }) {
   const { t } = useTranslation('logs');
-  if (!isUnrecordedBlock(log)) return null;
+  const byWAF = log.block_reason === 'waf';
+  if (!byWAF && !isUnrecordedBlock(log)) return null;
   const params = new URLSearchParams();
+  if (byWAF && log.rule_id) params.set('rule_id', String(log.rule_id));
   if (log.client_ip) params.set('client_ip', log.client_ip);
   if (log.host) params.set('host', log.host);
   const at = new Date(log.timestamp).getTime();
@@ -376,7 +381,7 @@ function UnrecordedBlockLine({ log, onLeave }: { log: Log; onLeave: (to: string)
         <span>
           <Trans
             t={t}
-            i18nKey="detail.unrecordedBlock"
+            i18nKey={byWAF ? 'detail.wafBlock' : 'detail.unrecordedBlock'}
             components={{ events: <OfferedLink to={to} onNavigate={() => onLeave(to)} /> }}
           />
         </span>
@@ -419,7 +424,7 @@ export function AccessLogBody({ log, onLeave }: { log: Log; onLeave: (to: string
   return (
     <>
       <BlockReasonSummary log={log} />
-      <UnrecordedBlockLine log={log} onLeave={onLeave} />
+      <WAFEventsLine log={log} onLeave={onLeave} />
       <WhyBlockedLink log={log} onLeave={onLeave} />
       <BackendErrorLine log={log} />
       <Section>

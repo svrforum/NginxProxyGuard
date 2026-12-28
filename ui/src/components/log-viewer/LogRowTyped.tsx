@@ -115,7 +115,7 @@ export const LogRowTyped = memo(function LogRowTyped({ log, logType, onClick, on
         <span className="truncate">{t('reasons.unrecorded')}</span>
       </Badge>
     ) : (
-      <BlockReasonBadge reason={log.block_reason} category={log.bot_category} />
+      <BlockReasonBadge reason={log.block_reason} category={log.bot_category} short />
     );
     return (
       <tr {...rowProps}>

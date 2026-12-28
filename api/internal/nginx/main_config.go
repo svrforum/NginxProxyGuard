@@ -93,11 +93,14 @@ http {
 
     # Access-log request field. With access_log_strip_query (#195) the query
     # string is dropped so secrets passed as query params (?apiKey=, ?access_token=)
-    # never land in access_raw.log / rotated archives. The PipelineCanary nonce
+    # never land in access_raw.log / rotated archives. The path is the one that
+    # was asked for: $uri is /403.html once a request is blocked. nginx has none
+    # for an address it refuses itself, and the default is for that. The PipelineCanary nonce
     # travels in the query ("/__npg_canary?n=<nonce>"), so the canary path is
     # exempted here — its full request is kept so CanaryRowExists still works.
     map $request_uri $npg_log_request {
 {{if .AccessLogStripQuery}}        ~^/__npg_canary  "$request";
+        ~^([^?#]+)       "$request_method $1 $server_protocol";
         default          "$request_method $uri $server_protocol";
 {{else}}        default          "$request";
 {{end}}    }

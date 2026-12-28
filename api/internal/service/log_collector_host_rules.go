@@ -32,6 +32,7 @@ type globalSettingsSource interface {
 type hostLogRuleSet struct {
 	filters   map[string]*hostLogFilter
 	pathRules bool
+	noQuery   bool // access_log_strip_query
 }
 
 // hostLogFilter is a host's log rules compiled for the collector.
@@ -143,11 +144,11 @@ func (c *LogCollector) loadHostLogRules(ctx context.Context) {
 	c.logRulesLoadFailed.Store(false)
 	set := &hostLogRuleSet{filters: make(map[string]*hostLogFilter, len(rules))}
 	if prev := c.hostLogRules.Load(); prev != nil {
-		set.pathRules = prev.pathRules
+		set.pathRules, set.noQuery = prev.pathRules, prev.noQuery
 	}
 	if c.globalSettingsRepo != nil {
 		if gs, err := c.globalSettingsRepo.Get(ctx); err == nil && gs != nil {
-			set.pathRules = !gs.AccessLogStripQuery
+			set.pathRules, set.noQuery = !gs.AccessLogStripQuery, gs.AccessLogStripQuery
 		}
 	}
 	for _, r := range rules {
@@ -168,4 +169,11 @@ func (c *LogCollector) skipsStorage(r *model.CreateLogRequest) bool {
 		return false
 	}
 	return set.filters[r.ProxyHostID].skips(r, set.pathRules)
+}
+
+// accessLogHasNoQuery reports whether nginx leaves the query out of the access
+// log (access_log_strip_query).
+func (c *LogCollector) accessLogHasNoQuery() bool {
+	set := c.hostLogRules.Load()
+	return set != nil && set.noQuery
 }

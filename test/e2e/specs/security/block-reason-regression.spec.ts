@@ -388,12 +388,11 @@ test.describe('block_reason regression — security layer to log pipeline', () =
     expect(row.bot_category).toBe('custom');
   });
 
-  test('case 15: a WAF 403 to a bot-like client is not labelled bot_filter', async () => {
-    // ModSecurity tags nothing in the access line, and the line shares no id
-    // with the audit event. The collector used to guess bot_filter for any
-    // untagged 403 whose User-Agent was on a bot list, so a SQLi probe sent
-    // with curl showed up as a bot-filter block. Its reason now stays empty;
-    // the WAF event is where the block is recorded.
+  test('case 15: a WAF 403 to a bot-like client is labelled waf, not bot_filter', async () => {
+    // ModSecurity tags nothing in the access line. The collector used to guess
+    // bot_filter for any untagged 403 whose User-Agent was on a bot list, so a
+    // SQLi probe sent with curl showed up as a bot-filter block. The reason now
+    // comes from the WAF's event for the same request.
     const host = await createIsolatedHost(api, 'waf-curl');
     await api.enableWAF(host.id, { mode: 'blocking', paranoiaLevel: 1 });
     const res = await triggerUntil({
@@ -410,7 +409,7 @@ test.describe('block_reason regression — security layer to log pipeline', () =
       uriContains: '/case15',
       timeoutMs: 15_000,
     });
-    // ... and the access line says nothing it cannot know.
+    // ... and the access line names it.
     const row = await pollForLog(api, {
       host: host.domain_names[0],
       expectedLogType: 'access',
@@ -418,7 +417,7 @@ test.describe('block_reason regression — security layer to log pipeline', () =
       uriContains: '/case15',
       timeoutMs: 15_000,
     });
-    expect(row.block_reason ?? 'none').toBe('none');
+    expect(row.block_reason).toBe('waf');
     expect(row.bot_category ?? '').toBe('');
   });
 

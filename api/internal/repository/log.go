@@ -405,10 +405,15 @@ func requestTimeOrder(where string, asc bool, reachArg int) (window, orderBy str
 		key + " DESC, created_at DESC, id DESC"
 }
 
+// wafAccessLine matches the access row of a request the WAF refused. The WAF's
+// event is a row of its own with the same reason, so what counts both kinds of
+// row leaves this one out.
+const wafAccessLine = "(log_type = 'access' AND block_reason = 'waf')"
+
 // blockedLogCondition matches the requests the dashboard counts as blocked
 // (dashboardBlocked24hSQL): a row with a block reason, or a 403 that never
-// reached an upstream. A WAF block leaves its access row at 'none', so the
-// reason alone misses it (#407).
+// reached an upstream. A WAF block before v3.0.1 left its access row at 'none',
+// so the reason alone misses it (#407).
 const blockedLogCondition = "(block_reason != 'none' OR (status_code = 403 AND (upstream_addr IS NULL OR upstream_addr IN ('', '-'))))"
 
 func (r *LogRepository) List(ctx context.Context, filter *model.LogFilter, page, perPage int) (*ListResult, error) {
@@ -569,6 +574,9 @@ func (r *LogRepository) List(ctx context.Context, filter *model.LogFilter, page,
 		// Block reason filters
 		if filter.BlockReason != nil && *filter.BlockReason != "" {
 			conditions = append(conditions, fmt.Sprintf("block_reason = $%d", argIndex))
+			if *filter.BlockReason == model.BlockReasonWAF && filter.LogType == nil {
+				conditions = append(conditions, "NOT "+wafAccessLine) // once per block
+			}
 			args = append(args, *filter.BlockReason)
 			argIndex++
 		}

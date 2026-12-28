@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"nginx-proxy-guard/internal/model"
 )
@@ -100,11 +101,12 @@ func TestHostLogRulesSkipStorageNotFail2ban(t *testing.T) {
 	if got := f2bGateCount(f2b, f2bGateHost, "192.0.2.7"); got != 2 {
 		t.Errorf("fail2ban counted %d failures on the host, want 2 (the skipped 404 and NPG's 403)", got)
 	}
+	c.releaseHeldLines(time.Now().Add(wafLineHold)) // the 403 waits for a WAF event
 	var stored []string
 	for _, r := range c.buffer {
 		stored = append(stored, fmt.Sprintf("%s %s %d", r.Host, r.RequestURI, r.StatusCode))
 	}
-	want := "[dav.example.com /blocked 403 dav.example.com /index.html 200 other.example.com /missing 404]"
+	want := "[dav.example.com /index.html 200 other.example.com /missing 404 dav.example.com /blocked 403]"
 	if fmt.Sprint(stored) != want {
 		t.Errorf("stored %v, want %s", stored, want)
 	}

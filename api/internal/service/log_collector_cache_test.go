@@ -15,7 +15,13 @@ import (
 // added to the request but not to both mappings is silently stored as NULL
 // whenever Valkey is up, which is how rule_data went missing.
 func TestCacheLogEntryRoundTrip(t *testing.T) {
-	in := model.CreateLogRequest{LogType: model.LogTypeModSec}
+	cacheLogEntryRoundTrip(t, model.LogTypeModSec)
+	cacheLogEntryRoundTrip(t, model.LogTypeAccess) // a WAF block's line has its rule
+}
+
+func cacheLogEntryRoundTrip(t *testing.T, logType model.LogType) {
+	t.Helper()
+	in := model.CreateLogRequest{LogType: logType}
 	v := reflect.ValueOf(&in).Elem()
 	for i := 0; i < v.NumField(); i++ {
 		f := v.Field(i)

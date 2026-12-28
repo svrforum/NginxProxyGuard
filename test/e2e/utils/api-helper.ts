@@ -1172,12 +1172,14 @@ export class APIHelper {
     host?: string;
     limit?: number;
     block_reason?: string;
+    log_type?: string;
   }): Promise<LogRow[]> {
     const qs = new URLSearchParams();
     if (params.host_id) qs.set('proxy_host_id', params.host_id);
     if (params.host) qs.set('host', params.host);
     if (params.limit) qs.set('per_page', params.limit.toString());
     if (params.block_reason) qs.set('block_reason', params.block_reason);
+    if (params.log_type) qs.set('log_type', params.log_type);
     qs.set('sort_by', 'timestamp');
     qs.set('sort_order', 'desc');
     const response = await this.request.get(`${API_ENDPOINTS.logs}?${qs.toString()}`, {

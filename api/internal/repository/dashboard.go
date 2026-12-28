@@ -52,11 +52,10 @@ const dashboardSummary24hSQL = `
 //
 // The total and the IPs count each request once, from its access row: a row
 // nginx gave a block reason, or a 403 nginx answered itself (no upstream)
-// with none. The second kind is mostly the WAF's: ModSecurity answers before
-// any server-block code can name a reason, so a WAF block's access row says
-// 'none' unless a label set for every request of the host (an access list's)
-// or the bot user agent fallback put another on it. Counting the modsec row
-// too would count those requests twice.
+// with none. The second kind is mostly the WAF's before v3.0.1: ModSecurity
+// answers before any server-block code can name a reason, and only since then
+// does the collector take it from the WAF's event. Counting the modsec row too
+// would count those requests twice.
 //
 // The WAF count is the modsec rows marked 'waf', the blocks the WAF events
 // page lists; reading only access rows kept it at 0 (#369). It includes a
@@ -434,7 +433,7 @@ func (r *DashboardRepository) GetTopBlockedIPs(ctx context.Context, since time.T
 		WHERE created_at >= $1
 		  AND client_ip IS NOT NULL
 		  AND block_reason IS NOT NULL
-		  AND block_reason <> 'none'
+		  AND block_reason <> 'none' AND NOT `+wafAccessLine+`
 		  AND `+canaryURIExclusion+`
 		GROUP BY client_ip
 		ORDER BY total DESC
@@ -464,7 +463,7 @@ func (r *DashboardRepository) GetBlockBreakdown(ctx context.Context, since time.
 		FROM logs_partitioned
 		WHERE created_at >= $1
 		  AND block_reason IS NOT NULL
-		  AND block_reason <> 'none'
+		  AND block_reason <> 'none' AND NOT `+wafAccessLine+`
 		  AND `+canaryURIExclusion+`
 		GROUP BY block_reason
 		ORDER BY 2 DESC
