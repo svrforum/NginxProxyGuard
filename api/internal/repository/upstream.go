@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"time"
 
 	"nginx-proxy-guard/internal/model"
 )
@@ -243,99 +242,4 @@ func (r *UpstreamRepository) Upsert(ctx context.Context, proxyHostID string, req
 func (r *UpstreamRepository) Delete(ctx context.Context, proxyHostID string) error {
 	_, err := r.db.ExecContext(ctx, "DELETE FROM upstreams WHERE proxy_host_id = $1", proxyHostID)
 	return err
-}
-
-func (r *UpstreamRepository) UpdateHealthStatus(ctx context.Context, id string, isHealthy bool, lastError string) error {
-	query := `
-		UPDATE upstreams
-		SET is_healthy = $2, last_check_at = NOW(), updated_at = NOW()
-		WHERE id = $1
-	`
-	_, err := r.db.ExecContext(ctx, query, id, isHealthy)
-	return err
-}
-
-func (r *UpstreamRepository) UpdateServerHealth(ctx context.Context, upstreamID, address string, port int, isHealthy bool, lastError string, responseTime int64) error {
-	// First get current servers
-	var serversJSON []byte
-	err := r.db.QueryRowContext(ctx, "SELECT servers FROM upstreams WHERE id = $1", upstreamID).Scan(&serversJSON)
-	if err != nil {
-		return err
-	}
-
-	var servers []model.UpstreamServer
-	if len(serversJSON) > 0 {
-		if err := json.Unmarshal(serversJSON, &servers); err != nil {
-			return fmt.Errorf("failed to unmarshal servers JSON: %w", err)
-		}
-	}
-
-	// Update the matching server
-	now := time.Now()
-	for i := range servers {
-		if servers[i].Address == address && servers[i].Port == port {
-			servers[i].IsHealthy = isHealthy
-			servers[i].LastCheckAt = &now
-			servers[i].LastError = lastError
-			break
-		}
-	}
-
-	// Save back
-	updatedJSON, marshalErr := json.Marshal(servers)
-	if marshalErr != nil {
-		return fmt.Errorf("failed to marshal servers JSON: %w", marshalErr)
-	}
-	_, err = r.db.ExecContext(ctx, "UPDATE upstreams SET servers = $2, updated_at = NOW() WHERE id = $1", upstreamID, updatedJSON)
-	return err
-}
-
-func (r *UpstreamRepository) ListWithHealthCheck(ctx context.Context) ([]model.Upstream, error) {
-	query := `
-		SELECT id, proxy_host_id, name, scheme, servers, load_balance, health_check_enabled, health_check_interval,
-		       health_check_timeout, health_check_path, health_check_expected_status, keepalive,
-		       is_healthy, last_check_at, created_at, updated_at
-		FROM upstreams
-		WHERE health_check_enabled = TRUE
-		ORDER BY created_at DESC
-	`
-
-	rows, err := r.db.QueryContext(ctx, query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var upstreams []model.Upstream
-	for rows.Next() {
-		var u model.Upstream
-		var serversJSON []byte
-		var lastCheckAt sql.NullTime
-
-		err := rows.Scan(
-			&u.ID, &u.ProxyHostID, &u.Name, &u.Scheme, &serversJSON, &u.LoadBalance, &u.HealthCheckEnabled, &u.HealthCheckInterval,
-			&u.HealthCheckTimeout, &u.HealthCheckPath, &u.HealthCheckExpectedStatus, &u.Keepalive,
-			&u.IsHealthy, &lastCheckAt, &u.CreatedAt, &u.UpdatedAt,
-		)
-		if u.Scheme == "" {
-			u.Scheme = "http"
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		if lastCheckAt.Valid {
-			u.LastCheckAt = &lastCheckAt.Time
-		}
-
-		if len(serversJSON) > 0 {
-			if err := json.Unmarshal(serversJSON, &u.Servers); err != nil {
-				return nil, fmt.Errorf("failed to unmarshal servers JSON: %w", err)
-			}
-		}
-
-		upstreams = append(upstreams, u)
-	}
-
-	return upstreams, nil
 }

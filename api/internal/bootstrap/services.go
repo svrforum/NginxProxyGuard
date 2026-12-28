@@ -143,6 +143,7 @@ func InitServices(
 		redisCache,
 		svcs.NginxReloader,
 	)
+	svcs.Security.SetBackendDial(backendAccepts(cfg.NginxContainer))
 
 	svcs.Settings = service.NewSettingsService(
 		repos.GlobalSettings,

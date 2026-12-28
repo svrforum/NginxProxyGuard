@@ -35,20 +35,7 @@ func newHostMonitor(repos *Repositories, notifier *service.NotificationService, 
 		ProxyRuns: func(ctx context.Context) (runs, known bool) {
 			return containerRuns(ctx, nginxContainer)
 		},
-		Dial: func(ctx context.Context, host string, port int) bool {
-			portText := strconv.Itoa(port)
-			// The rules of the host list's own check (#314, #408, #440), except
-			// that any failure is tried again from nginx: a false alarm costs
-			// more here than a second connection.
-			if !forwardHostIsLoopback(host) {
-				conn, err := (&net.Dialer{Timeout: 4 * time.Second}).DialContext(ctx, "tcp", net.JoinHostPort(host, portText))
-				if err == nil {
-					conn.Close()
-					return true
-				}
-			}
-			return probeStreamViaNginx(ctx, nginxContainer, host, portText)
-		},
+		Dial: backendAccepts(nginxContainer),
 		Answers: func(ctx context.Context, scheme, domain, host string, port int) bool {
 			url := fmt.Sprintf("%s://%s", scheme, net.JoinHostPort(host, strconv.Itoa(port)))
 			code := 0
@@ -61,6 +48,24 @@ func newHostMonitor(repos *Repositories, notifier *service.NotificationService, 
 			return code > 0 && code != http.StatusBadGateway && code != http.StatusGatewayTimeout
 		},
 	})
+}
+
+// backendAccepts reports whether a backend accepts a connection the way nginx
+// makes one. It follows the rules of the host list's own check (#314, #408,
+// #440), except that any failure is tried again from nginx: a false alarm costs
+// more here than a second connection.
+func backendAccepts(nginxContainer string) func(ctx context.Context, host string, port int) bool {
+	return func(ctx context.Context, host string, port int) bool {
+		portText := strconv.Itoa(port)
+		if !forwardHostIsLoopback(host) {
+			conn, err := (&net.Dialer{Timeout: 4 * time.Second}).DialContext(ctx, "tcp", net.JoinHostPort(host, portText))
+			if err == nil {
+				conn.Close()
+				return true
+			}
+		}
+		return probeStreamViaNginx(ctx, nginxContainer, host, portText)
+	}
 }
 
 // containerRuns asks Docker about a container. known is false when Docker

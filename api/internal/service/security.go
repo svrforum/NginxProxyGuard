@@ -6,6 +6,9 @@ import (
 	"log"
 	"net"
 	"slices"
+	"strconv"
+	"strings"
+	"time"
 
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
@@ -45,6 +48,13 @@ type SecurityService struct {
 	systemSettingsRepo *repository.SystemSettingsRepository
 
 	dns dnsScopeSyncer // DNS entry service (SetDNSEntries, #320); nil: names are only stored
+
+	backendAccepts func(ctx context.Context, host string, port int) bool // SetBackendDial
+}
+
+// SetBackendDial wires the connection test of the host monitor.
+func (s *SecurityService) SetBackendDial(accepts func(ctx context.Context, host string, port int) bool) {
+	s.backendAccepts = accepts
 }
 
 // SetSystemSettingsRepo wires the settings the global jail's precondition needs.
@@ -426,6 +436,8 @@ func (s *SecurityService) DeleteUpstream(ctx context.Context, proxyHostID string
 	return nil
 }
 
+// GetUpstreamHealth connects to the servers of a pool and says which of them
+// take the connection. (#452)
 func (s *SecurityService) GetUpstreamHealth(ctx context.Context, id string) (*model.UpstreamHealthStatus, error) {
 	upstream, err := s.upstreamRepo.GetByID(ctx, id)
 	if err != nil {
@@ -434,37 +446,63 @@ func (s *SecurityService) GetUpstreamHealth(ctx context.Context, id string) (*mo
 	if upstream == nil {
 		return nil, nil
 	}
+	host, err := s.proxyHostRepo.GetByID(ctx, upstream.ProxyHostID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get the host of an upstream: %w", err)
+	}
+	accepts := s.backendAccepts
+	if host != nil && host.IsStream() && model.NormalizeStreamProtocol(host.StreamProtocol) != model.StreamProtocolTCP {
+		accepts = nil // UDP has no connection to open
+	}
+	return poolHealth(ctx, upstream, accepts, time.Now()), nil
+}
 
-	healthyCount := 0
-	unhealthyCount := 0
-	serverStatuses := make([]model.ServerHealthStatus, len(upstream.Servers))
-
-	for i, srv := range upstream.Servers {
-		if srv.IsHealthy && !srv.IsDown {
-			healthyCount++
-		} else {
-			unhealthyCount++
-		}
-		serverStatuses[i] = model.ServerHealthStatus{
-			Address:     srv.Address,
-			Port:        srv.Port,
-			IsHealthy:   srv.IsHealthy,
-			IsBackup:    srv.IsBackup,
-			IsDown:      srv.IsDown,
-			LastCheckAt: srv.LastCheckAt,
-			LastError:   srv.LastError,
+// poolHealth checks the servers of a pool that get traffic. A pool is healthy
+// while one of them is, as nginx passes the others over. Without a way to check
+// they pass for healthy and have no check time.
+func poolHealth(ctx context.Context, upstream *model.Upstream, accepts func(ctx context.Context, host string, port int) bool, now time.Time) *model.UpstreamHealthStatus {
+	target := func(srv model.UpstreamServer) probe {
+		return probe{target: net.JoinHostPort(model.NormalizeForwardHost(srv.Address), strconv.Itoa(srv.Port))}
+	}
+	checked := func(srv model.UpstreamServer) bool {
+		return accepts != nil && !strings.HasPrefix(srv.Address, "unix:") // a socket is no address to connect to
+	}
+	var checks []probe
+	for _, srv := range upstream.Servers {
+		if checked(srv) && !srv.IsDown {
+			checks = append(checks, target(srv))
 		}
 	}
+	answers := runProbes(checks, func(p probe) bool {
+		host, port := splitTarget(p.target)
+		return accepts(ctx, host, port)
+	})
 
-	return &model.UpstreamHealthStatus{
-		UpstreamID:     upstream.ID,
-		Name:           upstream.Name,
-		IsHealthy:      upstream.IsHealthy,
-		HealthyCount:   healthyCount,
-		UnhealthyCount: unhealthyCount,
-		LastCheckAt:    upstream.LastCheckAt,
-		Servers:        serverStatuses,
-	}, nil
+	status := &model.UpstreamHealthStatus{UpstreamID: upstream.ID, Name: upstream.Name, Servers: make([]model.ServerHealthStatus, len(upstream.Servers))}
+	if len(checks) > 0 {
+		status.LastCheckAt = &now
+	}
+	for i, srv := range upstream.Servers {
+		server := model.ServerHealthStatus{Address: srv.Address, Port: srv.Port, IsBackup: srv.IsBackup, IsDown: srv.IsDown}
+		switch {
+		case srv.IsDown:
+		case !checked(srv):
+			server.IsHealthy = true
+		default:
+			server.IsHealthy, server.LastCheckAt = answers[target(srv)], &now
+			if !server.IsHealthy {
+				server.LastError = "no connection"
+			}
+		}
+		if server.IsHealthy {
+			status.HealthyCount++
+		} else {
+			status.UnhealthyCount++
+		}
+		status.Servers[i] = server
+	}
+	status.IsHealthy = status.HealthyCount > 0
+	return status
 }
 
 // ---- IP Ban History ----

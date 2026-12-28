@@ -10085,17 +10085,19 @@ paths:
   /upstreams/{id}/health:
     get:
       tags: [Security]
-      summary: Get health status of an upstream pool
+      summary: Check the servers of an upstream pool
       description: |
-        Health snapshot for one upstream pool. `id` is the **upstream** id (the `id`
-        field of the object returned by `/proxy-hosts/{id}/upstream`), not a proxy
-        host id.
+        Opens a connection to every server of the pool, the way nginx reaches it, and
+        says which of them take it. `id` is the **upstream** id (the `id` field of the
+        object returned by `/proxy-hosts/{id}/upstream`), not a proxy host id.
 
-        `healthy_count` and `unhealthy_count` are computed at request time from the
-        stored server rows: a server counts as healthy only when `is_healthy` is true
-        **and** `is_down` is false; everything else counts as unhealthy. The values
-        are read from storage, not measured by this call. `response_time_ms` is never
-        populated by this endpoint and is therefore always absent.
+        A server that does not answer is waited for, up to about nine seconds.
+        Servers with `is_down` get no traffic: they are not tried and count as
+        unhealthy. The servers of a UDP host and servers on a unix socket cannot be
+        checked: they count as healthy and have no `last_check_at`.
+
+        Up to v3.0.0 this answer was read from storage and always healthy. NPG also
+        watches the backend of every host by itself: `/proxy-hosts/{proxyHostId}/monitor`.
 
         Requires the `proxy:read` scope when called with an API token.
       security:
@@ -14017,24 +14019,36 @@ components:
           enum: [round_robin, least_conn, ip_hash, random]
         health_check_enabled:
           type: boolean
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_interval:
           type: integer
-          description: Seconds between checks.
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_timeout:
           type: integer
-          description: Seconds before a check is considered failed.
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_path:
           type: string
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_expected_status:
           type: integer
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         keepalive:
           type: integer
           description: Size of the keepalive connection cache to the upstream.
         is_healthy:
           type: boolean
+          deprecated: true
+          description: Always true. `/upstreams/{id}/health` checks the servers.
         last_check_at:
           type: string
           format: date-time
+          deprecated: true
+          description: Never set.
         created_at:
           type: string
           format: date-time
@@ -20484,11 +20498,17 @@ components:
           type: boolean
         is_healthy:
           type: boolean
+          deprecated: true
+          description: Always true. `/upstreams/{id}/health` checks the servers.
         last_check_at:
           type: string
           format: date-time
+          deprecated: true
+          description: Never set.
         last_error:
           type: string
+          deprecated: true
+          description: Never set.
         created_at:
           type: string
           format: date-time
@@ -20513,7 +20533,7 @@ components:
           default: http
         servers:
           type: array
-          description: Replaces the whole server list. Each entry's zero-valued port, weight, max_fails and fail_timeout are stored as 80, 1, 3 and 30; is_healthy is always stored true.
+          description: Replaces the whole server list. Each entry's zero-valued port, weight, max_fails and fail_timeout are stored as 80, 1, 3 and 30.
           items:
             type: object
             required: [address]
@@ -20541,14 +20561,24 @@ components:
           enum: [round_robin, least_conn, ip_hash, random]
         health_check_enabled:
           type: boolean
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_interval:
           type: integer
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_timeout:
           type: integer
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_path:
           type: string
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         health_check_expected_status:
           type: integer
+          deprecated: true
+          description: "No effect: NPG checks backends by itself. Kept so that existing requests and backups work."
         keepalive:
           type: integer
     UpdateChallengeConfig:
@@ -20736,7 +20766,7 @@ components:
           description: 'Per-host failure messages, each formatted as "<host_id>: <error>". Omitted entirely when there were none.'
     UpstreamHealthStatus:
       type: object
-      description: Health snapshot of one upstream pool, computed at request time from stored server state.
+      description: What the servers of one upstream pool did when asked by this request.
       properties:
         upstream_id:
           type: string
@@ -20745,17 +20775,17 @@ components:
           type: string
         is_healthy:
           type: boolean
-          description: The pool's own stored health flag, not derived from the per-server counts.
+          description: At least one server is healthy. nginx passes over the others.
         healthy_count:
           type: integer
-          description: Servers with `is_healthy` true and `is_down` false.
+          description: Servers with `is_healthy` true.
         unhealthy_count:
           type: integer
           description: All remaining servers.
         last_check_at:
           type: string
           format: date-time
-          description: Omitted when the pool has never been checked.
+          description: Omitted when no server could be checked.
         servers:
           type: array
           items:
@@ -20770,6 +20800,7 @@ components:
           type: integer
         is_healthy:
           type: boolean
+          description: The server takes connections. Always false with `is_down`, always true on a UDP host.
         is_backup:
           type: boolean
           description: Server is configured as a backup and only receives traffic when the primaries are down.
@@ -20779,10 +20810,10 @@ components:
         last_check_at:
           type: string
           format: date-time
-          description: Omitted when never checked.
+          description: Omitted when the server was not tried.
         last_error:
           type: string
-          description: Omitted when empty.
+          description: Why the server is not healthy. Omitted when it is, or was not tried.
         response_time_ms:
           type: integer
           format: int64
