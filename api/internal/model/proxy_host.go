@@ -120,6 +120,25 @@ func NormalizeForwardHost(host string) string {
 	return host
 }
 
+// NginxWords are the free-text values of a host that go into its config as they
+// are, by the names they have in the API.
+func (h *ProxyHost) NginxWords() []NamedValue {
+	return []NamedValue{
+		{"client_max_body_size", &h.ClientMaxBodySize},
+		{"proxy_max_temp_file_size", &h.ProxyMaxTempFileSize},
+		{"proxy_buffering", &h.ProxyBuffering},
+		{"proxy_request_buffering", &h.ProxyRequestBuffering},
+		{"cache_ttl", &h.CacheTTL},
+		{"waf_mode", &h.WAFMode},
+	}
+}
+
+// NamedValue is a value together with the name the API has for it.
+type NamedValue struct {
+	Name  string
+	Value *string
+}
+
 // ValidatePort checks whether a TCP/UDP port is in the usable numeric range.
 func ValidatePort(port int) bool {
 	return port >= 1 && port <= 65535

@@ -113,6 +113,14 @@ func (h *SettingsHandler) UpdateGlobalSettings(c echo.Context) error {
 		return badRequestError(c, fmt.Sprintf("invalid worker_shutdown_timeout: 0 to %d seconds, 0 waits for every connection", model.MaxWorkerShutdownTimeout))
 	}
 
+	if err := model.ValidateGlobalSettingsWords(&req, nil); err != nil {
+		// A value from before this check may come back as it is stored.
+		stored, getErr := h.settingsService.GetGlobalSettings(c.Request().Context())
+		if getErr != nil || model.ValidateGlobalSettingsWords(&req, stored) != nil {
+			return badRequestError(c, err.Error())
+		}
+	}
+
 	settings, err := h.settingsService.UpdateGlobalSettings(c.Request().Context(), &req)
 	if err != nil {
 		if settingsStored(err) {

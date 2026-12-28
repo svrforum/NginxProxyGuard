@@ -13,8 +13,9 @@ import (
 var (
 	// chars that terminate / open an nginx directive or comment
 	nginxUnsafeChars = regexp.MustCompile(`[;{}#\n\r]`)
-	// a location/URL path: starts with /, no whitespace or nginx-breaking chars
-	nginxPathRe = regexp.MustCompile(`^/[^\s;{}#]*$`)
+	// a location/URL path: starts with /, no whitespace or nginx-breaking chars.
+	// A backslash at the end would take in the ";" or space that follows it.
+	nginxPathRe = regexp.MustCompile(`^/([^\s;{}#]*[^\s;{}#\\])?$`)
 	// HTTP header name
 	httpHeaderNameRe = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 	// nginx variable / upstream-header token
@@ -48,7 +49,7 @@ func ValidateProviderURL(u string) error {
 	if !strings.HasPrefix(u, "http://") && !strings.HasPrefix(u, "https://") {
 		return fmt.Errorf("invalid: provider_url must start with http:// or https://")
 	}
-	if strings.ContainsAny(u, " \t") || nginxUnsafeChars.MatchString(u) {
+	if strings.ContainsAny(u, " \t\"'\\") || nginxUnsafeChars.MatchString(u) {
 		return fmt.Errorf("invalid: provider_url contains unsafe characters")
 	}
 	return nil
@@ -73,7 +74,7 @@ func (c *AuthProviderConfig) Validate(providerType string) error {
 		if !httpHeaderNameRe.MatchString(h.Name) {
 			return fmt.Errorf("invalid: request header name %q", h.Name)
 		}
-		if nginxUnsafeChars.MatchString(h.Value) {
+		if nginxUnsafeChars.MatchString(h.Value) || h.Value != "" && !IsNginxArgument(NginxTrim(h.Value)) {
 			return fmt.Errorf("invalid: request header value for %q contains unsafe characters", h.Name)
 		}
 	}
@@ -85,7 +86,7 @@ func (c *AuthProviderConfig) Validate(providerType string) error {
 			return fmt.Errorf("invalid: response forward header %q", h.Forward)
 		}
 	}
-	if c.SigninRedirect != "" && nginxUnsafeChars.MatchString(c.SigninRedirect) {
+	if c.SigninRedirect != "" && (nginxUnsafeChars.MatchString(c.SigninRedirect) || !IsNginxArgument(NginxTrim(c.SigninRedirect))) {
 		return fmt.Errorf("invalid: signin_redirect contains unsafe characters")
 	}
 	return nil

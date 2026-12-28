@@ -44,6 +44,54 @@ func ValidateSingleLine(field, value string, maxLen int) error {
 	return nil
 }
 
+// IsNginxWord reports whether s, written into a directive as it stands, is part
+// of one word there: nothing in it ends the word or the directive, opens or
+// closes a block or a quote, starts a comment or escapes what follows.
+func IsNginxWord(s string) bool {
+	return s != "" && !strings.ContainsFunc(s, func(r rune) bool {
+		return unicode.IsSpace(r) || isLineBreakOrControl(r) || strings.ContainsRune(`;{}"'\#`, r)
+	})
+}
+
+// NginxTrim takes away the whitespace around a value, which nginx skips: a
+// stored "10g " works as well as "10g".
+func NginxTrim(s string) string { return strings.Trim(s, " \t\r\n") }
+
+// ValidateNginxWord refuses a value that is not one word (IsNginxWord). An empty
+// value stands for the default. field names it in the error.
+func ValidateNginxWord(field, value string) error {
+	if value = NginxTrim(value); value != "" && !IsNginxWord(value) {
+		return fmt.Errorf("%w: %s must be a single value, without spaces, quotes, backslashes or any of ; { } #", ErrInvalidInput, field)
+	}
+	return nil
+}
+
+// ValidateNginxWords is ValidateNginxWord for a directive that takes several
+// values, separated by spaces or line breaks.
+func ValidateNginxWords(field, value string) error {
+	for _, word := range strings.Fields(value) {
+		if !IsNginxWord(word) {
+			return fmt.Errorf("%w: %s must not contain quotes, backslashes or any of ; { } #", ErrInvalidInput, field)
+		}
+	}
+	return nil
+}
+
+// IsNginxArgument reports whether nginx reads s, with a ";" after it, as exactly
+// one argument. Unlike IsNginxWord it accepts a quoted one.
+func IsNginxArgument(s string) bool {
+	arg, ok := RenderableURIBlockPattern(s)
+	return ok && arg == s && !strings.HasSuffix(s, `\`)
+}
+
+// IsBackendAddress reports whether s can be written as the address of a server
+// in a pool: a name, an IP address or a socket ("unix:/run/app.sock"). Whether
+// there is such a server is for nginx to say. A leading "-" is no address, but
+// an option to a command that is given one.
+func IsBackendAddress(s string) bool {
+	return IsNginxWord(s) && s[0] != '-'
+}
+
 // SingleLine replaces each run of line breaks and control characters in s
 // with one space. Text without any comes back unchanged.
 func SingleLine(s string) string {

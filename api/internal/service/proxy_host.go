@@ -392,6 +392,12 @@ func applyUpdateCandidate(existing *model.ProxyHost, req *model.UpdateProxyHostR
 	if req.AuthBypassPaths != nil {
 		candidate.AuthBypassPaths = req.AuthBypassPaths
 	}
+	sent := []*string{req.ClientMaxBodySize, req.ProxyMaxTempFileSize, req.ProxyBuffering, req.ProxyRequestBuffering, req.CacheTTL, req.WAFMode}
+	for i, v := range candidate.NginxWords() {
+		if sent[i] != nil {
+			*v.Value = *sent[i]
+		}
+	}
 	return candidate
 }
 
@@ -614,6 +620,14 @@ func (s *ProxyHostService) prepareUpdateProxyHostRequest(ctx context.Context, id
 	if err != nil {
 		return "", nil, err
 	}
+	stored := existingHost.NginxWords()
+	for i, v := range candidate.NginxWords() {
+		if *v.Value != *stored[i].Value {
+			if err := model.ValidateNginxWord(v.Name, *v.Value); err != nil {
+				return "", nil, err
+			}
+		}
+	}
 
 	// Resolve container-name target to its current IP before persisting (#150).
 	// Only fires when a non-empty container name is supplied; otherwise
@@ -742,6 +756,13 @@ func (s *ProxyHostService) create(ctx context.Context, req *model.CreateProxyHos
 	// Validate advanced config for security
 	if err := model.ValidateAdvancedConfig(req.AdvancedConfig); err != nil {
 		return nil, fmt.Errorf("invalid advanced config: %w", err)
+	}
+	sent := model.ProxyHost{ClientMaxBodySize: req.ClientMaxBodySize, ProxyMaxTempFileSize: req.ProxyMaxTempFileSize, ProxyBuffering: req.ProxyBuffering,
+		ProxyRequestBuffering: req.ProxyRequestBuffering, CacheTTL: req.CacheTTL, WAFMode: req.WAFMode}
+	for _, v := range sent.NginxWords() {
+		if err := model.ValidateNginxWord(v.Name, *v.Value); err != nil {
+			return nil, err
+		}
 	}
 
 	if req.ProxyType == model.ProxyTypeStream {

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"nginx-proxy-guard/internal/config"
 	"nginx-proxy-guard/internal/model"
 	"nginx-proxy-guard/internal/repository"
@@ -50,11 +52,19 @@ type SecurityService struct {
 	dns dnsScopeSyncer // DNS entry service (SetDNSEntries, #320); nil: names are only stored
 
 	backendAccepts func(ctx context.Context, host string, port int) bool // SetBackendDial
+	poolChecks     singleflight.Group
 }
 
-// SetBackendDial wires the connection test of the host monitor.
+// SetBackendDial wires the connection test of the host monitor. A few run at a
+// time, for all requests together: one that fails starts a process in the proxy
+// container.
 func (s *SecurityService) SetBackendDial(accepts func(ctx context.Context, host string, port int) bool) {
-	s.backendAccepts = accepts
+	slots := make(chan struct{}, hostMonitorParallel)
+	s.backendAccepts = func(ctx context.Context, host string, port int) bool {
+		slots <- struct{}{}
+		defer func() { <-slots }()
+		return accepts(ctx, host, port)
+	}
 }
 
 // SetSystemSettingsRepo wires the settings the global jail's precondition needs.
@@ -242,6 +252,9 @@ func (s *SecurityService) GetRateLimit(ctx context.Context, proxyHostID string) 
 }
 
 func (s *SecurityService) UpsertRateLimit(ctx context.Context, proxyHostID string, req *model.CreateRateLimitRequest) (*model.RateLimit, error) {
+	if err := model.ValidateNginxWord("zone_size", req.ZoneSize); err != nil {
+		return nil, err
+	}
 	if err := checkDNSLimits(ctx, s.dns, rateLimitDNSScope(proxyHostID), req.WhitelistHostnames); err != nil {
 		return nil, err
 	}
@@ -394,9 +407,13 @@ func (s *SecurityService) UpsertUpstream(ctx context.Context, proxyHostID string
 	}
 
 	// Validate server addresses
-	for i, srv := range req.Servers {
-		if srv.Address == "" {
+	for i := range req.Servers {
+		srv := &req.Servers[i]
+		if srv.Address = strings.TrimSpace(srv.Address); srv.Address == "" {
 			return nil, fmt.Errorf("server %d: address is required", i+1)
+		}
+		if !model.IsBackendAddress(srv.Address) {
+			return nil, fmt.Errorf("server %d: invalid address %.60q", i+1, srv.Address)
 		}
 		if srv.Port < 0 || srv.Port > 65535 {
 			return nil, fmt.Errorf("server %d: invalid port %d", i+1, srv.Port)
@@ -437,8 +454,15 @@ func (s *SecurityService) DeleteUpstream(ctx context.Context, proxyHostID string
 }
 
 // GetUpstreamHealth connects to the servers of a pool and says which of them
-// take the connection. (#452)
+// take the connection. Requests for the same pool share one check. (#452)
 func (s *SecurityService) GetUpstreamHealth(ctx context.Context, id string) (*model.UpstreamHealthStatus, error) {
+	status, err, _ := s.poolChecks.Do(id, func() (any, error) {
+		return s.checkPool(context.WithoutCancel(ctx), id) // the others wait for it too
+	})
+	return status.(*model.UpstreamHealthStatus), err
+}
+
+func (s *SecurityService) checkPool(ctx context.Context, id string) (*model.UpstreamHealthStatus, error) {
 	upstream, err := s.upstreamRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get upstream health: %w", err)
@@ -974,6 +998,9 @@ func (s *SecurityService) GetGlobalRateLimit(ctx context.Context) (*model.Global
 func (s *SecurityService) UpdateGlobalRateLimit(ctx context.Context, req *model.UpdateGlobalRateLimitRequest) (*model.GlobalRateLimit, error) {
 	if s.globalRateLimitRepo == nil {
 		return nil, fmt.Errorf("global rate limit is not available")
+	}
+	if err := model.ValidateNginxWord("zone_size", req.ZoneSize); err != nil {
+		return nil, err
 	}
 	if err := checkDNSLimits(ctx, s.dns, globalRateLimitDNSScope, req.WhitelistHostnames); err != nil {
 		return nil, err

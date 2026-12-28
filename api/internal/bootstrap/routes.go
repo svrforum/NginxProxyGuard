@@ -1287,7 +1287,7 @@ func probeStreamViaNginx(ctx context.Context, container, forwardHost, port strin
 	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	return exec.CommandContext(probeCtx, "docker", "exec", container,
-		"nc", "-z", "-w", "3", forwardHost, port).Run() == nil
+		"nc", "-z", "-w", "3", "--", forwardHost, port).Run() == nil
 }
 
 // registerMaintenanceRoutes: maintenance mode (#419), a host's switch and own

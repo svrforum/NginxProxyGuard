@@ -93,6 +93,8 @@ func (m *Manager) GenerateStreamConfig(ctx context.Context, data ProxyHostConfig
 		}
 	}
 
+	data.Upstream = renderableUpstream(data.Host, data.Upstream)
+
 	streamListenHost := model.NormalizeStreamListenHost(data.Host.StreamListenHost)
 
 	funcMap := GetTemplateFuncMap("")

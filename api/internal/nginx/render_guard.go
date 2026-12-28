@@ -368,10 +368,80 @@ func warnSkippedOnce(key, format string, args ...any) {
 	log.Printf(format, args...)
 }
 
+// renderableHost returns the host without the values nginx would not read as the
+// one argument they are written as; the default of all hosts takes their place.
+// A host that has none of them is returned itself and not as a copy: the
+// renderer turns HTTPS off in it when its certificate is missing, and the API
+// answers with that.
+func renderableHost(h *model.ProxyHost) *model.ProxyHost {
+	if h == nil {
+		return nil
+	}
+	out := *h
+	usable := true
+	for _, v := range out.NginxWords() {
+		if *v.Value != "" && !model.IsNginxArgument(model.NginxTrim(*v.Value)) {
+			warnSkippedOnce("host "+h.ID+" "+v.Name+" "+*v.Value,
+				"[WARN] Host %s: %s %.60q is not a single value, so it is left out of the nginx config. Edit the host to correct it.", h.ID, v.Name, *v.Value)
+			*v.Value = ""
+			usable = false
+		}
+	}
+	if usable {
+		return h
+	}
+	return &out
+}
+
+// renderableUpstream returns the pool without the servers whose address cannot
+// be written as one, and nil when none is left.
+func renderableUpstream(h *model.ProxyHost, u *model.Upstream) *model.Upstream {
+	if u == nil || h == nil {
+		return u
+	}
+	out := *u
+	out.Servers = nil
+	for _, srv := range u.Servers {
+		if !model.IsBackendAddress(strings.TrimSpace(srv.Address)) {
+			warnSkippedOnce("host "+h.ID+" server "+srv.Address,
+				"[WARN] Host %s: load-balancing server %.60q is not an address, so it is left out of the nginx config. Edit the host to correct or remove it.", h.ID, srv.Address)
+			continue
+		}
+		out.Servers = append(out.Servers, srv)
+	}
+	if len(out.Servers) == 0 {
+		return nil
+	}
+	if !model.IsNginxWord(out.Name) {
+		out.Name = "upstream_" + strings.ReplaceAll(h.ID, "-", "")
+	}
+	if !slices.Contains(model.ValidLoadBalanceMethods, out.LoadBalance) {
+		out.LoadBalance = "round_robin"
+	}
+	return &out
+}
+
+// renderableRateLimit returns the limit with a zone size nginx reads as one.
+func renderableRateLimit(h *model.ProxyHost, r *model.RateLimit) *model.RateLimit {
+	if r == nil || h == nil || r.ZoneSize == "" || model.IsNginxWord(r.ZoneSize) {
+		return r
+	}
+	out := *r
+	if out.ZoneSize = model.NginxTrim(r.ZoneSize); !model.IsNginxWord(out.ZoneSize) {
+		warnSkippedOnce("host "+h.ID+" zone size "+r.ZoneSize,
+			"[WARN] Host %s: the zone size %.60q of its rate limit is not a size, so 10m is used. Save the rate limit again to correct it.", h.ID, r.ZoneSize)
+		out.ZoneSize = "10m"
+	}
+	return &out
+}
+
 // Renderable returns the data as the template writes it: without the entries
 // nginx could not load, and with the challenge turned into a block where it
 // cannot run. The block check judges from it too.
 func (d ProxyHostConfigData) Renderable() ProxyHostConfigData {
+	d.Host = renderableHost(d.Host)
+	d.Upstream = renderableUpstream(d.Host, d.Upstream)
+	d.RateLimit = renderableRateLimit(d.Host, d.RateLimit)
 	// Geo restriction entries are written into if conditions and a geo block
 	// as they are, and rows saved before the API checked them can hold anything.
 	d.GeoRestriction = renderableGeo(d.Host.ID, d.GeoRestriction)

@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"reflect"
+	"strings"
+	"time"
+)
 
 // GlobalSettings represents the global nginx configuration
 type GlobalSettings struct {
@@ -332,4 +336,36 @@ var GlobalSettingsPresets = map[string]GlobalSettings{
 		OpenFileCacheMinUses:   2,
 		OpenFileCacheErrors:    true,
 	},
+}
+
+// ValidateGlobalSettingsWords refuses a setting that would not stay inside its
+// directive, unless it is the stored one. The two fields for the user's own
+// nginx configuration have a check of their own.
+func ValidateGlobalSettingsWords(req *UpdateGlobalSettingsRequest, stored *GlobalSettings) error {
+	if stored == nil {
+		stored = &GlobalSettings{}
+	}
+	v, old := reflect.ValueOf(req).Elem(), reflect.ValueOf(stored).Elem()
+	for i := 0; i < v.NumField(); i++ {
+		field, value := v.Type().Field(i), ""
+		switch f := v.Field(i).Interface().(type) {
+		case string:
+			value = f
+		case *string:
+			if f != nil {
+				value = *f
+			}
+		}
+		if value == "" || field.Name == "CustomHTTPConfig" || field.Name == "CustomStreamConfig" {
+			continue
+		}
+		if cur := old.FieldByName(field.Name); cur.IsValid() && cur.Kind() == reflect.String && cur.String() == value {
+			continue
+		}
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if err := ValidateNginxWords(name, value); err != nil {
+			return err
+		}
+	}
+	return nil
 }
