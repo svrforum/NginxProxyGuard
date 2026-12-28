@@ -204,6 +204,12 @@ LABEL nginx.version="${NGINX_VERSION}"
 LABEL modsecurity.version="${MODSECURITY_VERSION}"
 LABEL owasp-crs.version="${OWASP_CRS_VERSION}"
 
+# The nginx user is 101, as the files in the volumes of every install expect. It
+# comes before the packages: the upgrade of BusyBox adds a group that takes the
+# number if it is free.
+RUN addgroup -g 101 -S nginx \
+    && adduser -S -D -H -u 101 -h /var/cache/nginx -s /sbin/nologin -G nginx -g nginx nginx
+
 # Install runtime dependencies
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
     && apk add --no-cache \
@@ -241,10 +247,8 @@ RUN wget -q https://github.com/cloudflare/cloudflared/releases/download/${CLOUDF
     && chmod +x /usr/local/bin/cloudflared \
     && cloudflared --version
 
-# Create nginx user and directories
-RUN addgroup -g 101 -S nginx \
-    && adduser -S -D -H -u 101 -h /var/cache/nginx -s /sbin/nologin -G nginx -g nginx nginx \
-    && mkdir -p \
+# Create directories
+RUN mkdir -p \
         /etc/nginx/conf.d \
         /etc/nginx/stream.d \
         /etc/nginx/certs \
