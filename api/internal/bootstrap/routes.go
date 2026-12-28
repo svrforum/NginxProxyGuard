@@ -1167,6 +1167,7 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 		}
 
 		upstreamURL := upstreamProbeURL(host)
+		domain := probeHostName(host.DomainNames...)
 		if !loopback {
 			client := &http.Client{
 				Timeout: 5 * time.Second,
@@ -1178,7 +1179,7 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 				},
 			}
 
-			req, err := http.NewRequest("HEAD", upstreamURL, nil)
+			req, err := upstreamProbeRequest(upstreamURL, domain)
 			if err != nil {
 				return ec.JSON(http.StatusOK, map[string]interface{}{
 					"status":   config.StatusError,
@@ -1201,7 +1202,7 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 		// A loopback forward host goes to the nginx container straight away. A
 		// private IP (docker internal) or an IPv6 address is retried there.
 		if loopback || probeUpstreamFromNginx(host.ForwardHost) {
-			if code := probeUpstreamViaNginx(ec.Request().Context(), c.Config.NginxContainer, upstreamURL); code > 0 {
+			if code := probeUpstreamViaNginx(ec.Request().Context(), c.Config.NginxContainer, upstreamURL, domain); code > 0 {
 				return ec.JSON(http.StatusOK, map[string]interface{}{
 					"status":      config.StatusOK,
 					"host":        host,
@@ -1228,6 +1229,25 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 // by an older version or a restored backup, already in brackets. (#314)
 func upstreamProbeURL(host *model.ProxyHost) string {
 	return fmt.Sprintf("%s://%s", host.ForwardScheme, net.JoinHostPort(model.NormalizeForwardHost(host.ForwardHost), strconv.Itoa(host.ForwardPort)))
+}
+
+// 실제 프록시처럼 Host로 가상 호스트를 선택한다. 접속 대상은 항상 원래 백엔드다.
+// 와일드카드만 있으면 보낼 이름을 알 수 없으므로 기존 요청을 유지한다.
+func probeHostName(domains ...string) string {
+	for _, domain := range domains {
+		if !strings.HasPrefix(domain, "*") && model.ValidateDomainName(domain) {
+			return domain
+		}
+	}
+	return ""
+}
+
+func upstreamProbeRequest(upstreamURL, domain string) (*http.Request, error) {
+	req, err := http.NewRequest(http.MethodHead, upstreamURL, nil)
+	if err == nil && domain != "" {
+		req.Host = domain
+	}
+	return req, err
 }
 
 // probeUpstreamFromNginx reports whether a failed health check is retried from
@@ -1261,24 +1281,31 @@ func backendProbe(nginxContainer string) handler.BackendProbe {
 				return code
 			}
 		}
-		return probeUpstreamViaNginx(ctx, nginxContainer, url)
+		return probeUpstreamViaNginx(ctx, nginxContainer, url, "")
 	}
 }
 
 // probeUpstreamViaNginx requests the upstream from inside the nginx container,
 // which dials it the way proxy_pass does. It returns the status code, or 0
 // when nothing answered.
-func probeUpstreamViaNginx(ctx context.Context, container, upstreamURL string) int {
+func probeUpstreamViaNginx(ctx context.Context, container, upstreamURL, domain string) int {
 	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(probeCtx, "docker", "exec", container,
-		"curl", "-sk", "--head", "--max-time", "4",
-		"-o", "/dev/null", "-w", "%{http_code}", upstreamURL).CombinedOutput()
+	args := append([]string{"exec", container, "curl"}, upstreamProbeCurlArgs(upstreamURL, domain)...)
+	output, err := exec.CommandContext(probeCtx, "docker", args...).CombinedOutput()
 	if err != nil {
 		return 0
 	}
 	code, _ := strconv.Atoi(strings.TrimSpace(string(output)))
 	return code
+}
+
+func upstreamProbeCurlArgs(upstreamURL, domain string) []string {
+	args := []string{"-sk", "--head", "--max-time", "4", "-o", "/dev/null", "-w", "%{http_code}"}
+	if domain != "" {
+		args = append(args, "--header", "Host: "+domain)
+	}
+	return append(args, upstreamURL)
 }
 
 // probeStreamViaNginx opens a TCP connection to a stream upstream from inside
