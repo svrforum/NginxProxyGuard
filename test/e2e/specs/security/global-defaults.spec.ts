@@ -51,10 +51,12 @@ test.describe.serial('Global default security + per-host inherit (#198)', () => 
 
     await page.getByRole('button', { name: 'Save', exact: true }).first().click();
 
-    await expect.poll(async () => (await apiHelper.getGlobalWAF()).enabled).toBe(true);
-    const g = await apiHelper.getGlobalWAF();
-    expect(g.mode).toBe('blocking');
-    expect(g.paranoia_level).toBe(2);
+    // A new install starts with the WAF on, so "enabled" alone does not show
+    // that the save has arrived.
+    await expect.poll(async () => {
+      const g = await apiHelper.getGlobalWAF();
+      return [g.enabled, g.mode, g.paranoia_level];
+    }).toEqual([true, 'blocking', 2]);
   });
 
   // ---------- Per-host INHERIT follows the global WAF default ----------
