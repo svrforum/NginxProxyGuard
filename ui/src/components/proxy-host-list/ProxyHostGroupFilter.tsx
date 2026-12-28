@@ -39,7 +39,7 @@ export function ProxyHostGroupFilter({ groups, filter, onChange }: ProxyHostGrou
   const canToggleTags = showAllTags ? groups.tags.length > MAX_VISIBLE_GROUP_TAGS : hiddenTagCount > 0
 
   // Narrow: each select takes an equal share of its line. Wider: a fixed width.
-  const selectBox = 'min-w-36 flex-1 @xl:w-44 @xl:flex-none'
+  const selectBox = 'min-w-36 flex-1 @xl:w-48 @xl:flex-none'
 
   return (
     // Tags on one line, the selects on the next: side by side, the selects got

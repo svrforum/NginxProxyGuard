@@ -49,7 +49,7 @@ export default function CertificatePagination({
             })}
           </span>
           {onPerPageChange && (
-            <span className="inline-block w-[6.5rem]">
+            <span className="inline-block w-32">
               <label htmlFor={perPageId} className="sr-only">
                 {t('common:pagination.itemsPerPage')}
               </label>
