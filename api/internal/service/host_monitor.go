@@ -291,9 +291,10 @@ func (m *HostMonitor) announce(ctx context.Context, down bool, items []Transitio
 }
 
 type watchedHost struct {
-	domain  string
-	backend string // what a message calls the targets
-	scheme  string // http or https; empty for a TCP host
+	domain      string
+	probeDomain string // 알림 표시명과 별도로 HTTP 검사에 사용할 이름
+	backend     string // what a message calls the targets
+	scheme      string // http or https; empty for a TCP host
 	// host:port; one that answers is enough
 	targets []string
 	// placeholder: the Advanced Config answers visitors itself or sends them
@@ -322,6 +323,7 @@ func (m *HostMonitor) watchedHosts(ctx context.Context) (map[string]watchedHost,
 			}
 			w := watchedHost{domain: h.DomainNames[0]}
 			if !h.IsStream() {
+				w.probeDomain = h.ProbeDomain()
 				w.scheme = h.ForwardScheme
 				w.placeholder = nginx.AdvancedConfigReplacesBackend(h.AdvancedConfig)
 			}
@@ -403,7 +405,7 @@ func (m *HostMonitor) askAll(ctx context.Context, hosts map[string]watchedHost) 
 	var checks []probe
 	for _, w := range hosts {
 		for _, target := range w.targets {
-			checks = append(checks, probe{w.scheme, w.domain, target})
+			checks = append(checks, probe{w.scheme, w.probeDomain, target})
 		}
 	}
 	works := runProbes(checks, func(p probe) bool {
@@ -414,7 +416,7 @@ func (m *HostMonitor) askAll(ctx context.Context, hosts map[string]watchedHost) 
 	for id, w := range hosts {
 		out[id] = false
 		for _, target := range w.targets {
-			out[id] = out[id] || works[probe{w.scheme, w.domain, target}]
+			out[id] = out[id] || works[probe{w.scheme, w.probeDomain, target}]
 		}
 	}
 	return out

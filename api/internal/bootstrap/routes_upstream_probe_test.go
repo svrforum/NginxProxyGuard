@@ -21,8 +21,9 @@ func TestUpstreamProbeHostName(t *testing.T) {
 		{[]string{"bad\r\nHost: other.example.com"}, ""},
 		{nil, ""},
 	} {
-		if got := probeHostName(tc.names...); got != tc.want {
-			t.Errorf("probeHostName(%q) = %q, want %q", tc.names, got, tc.want)
+		host := model.ProxyHost{DomainNames: tc.names}
+		if got := host.ProbeDomain(); got != tc.want {
+			t.Errorf("ProbeDomain(%q) = %q, want %q", tc.names, got, tc.want)
 		}
 	}
 }
@@ -38,7 +39,9 @@ func TestUpstreamProbeVirtualHost(t *testing.T) {
 	}))
 	defer backend.Close()
 
-	for _, name := range []string{"", domain} {
+	for _, names := range [][]string{{"*.example.com"}, {"*.example.com", domain}, {domain}} {
+		host := model.ProxyHost{DomainNames: names}
+		name := host.ProbeDomain()
 		req, err := upstreamProbeRequest(backend.URL, name)
 		if err != nil {
 			t.Fatal(err)

@@ -1167,7 +1167,7 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 		}
 
 		upstreamURL := upstreamProbeURL(host)
-		domain := probeHostName(host.DomainNames...)
+		domain := host.ProbeDomain()
 		if !loopback {
 			client := &http.Client{
 				Timeout: 5 * time.Second,
@@ -1229,17 +1229,6 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 // by an older version or a restored backup, already in brackets. (#314)
 func upstreamProbeURL(host *model.ProxyHost) string {
 	return fmt.Sprintf("%s://%s", host.ForwardScheme, net.JoinHostPort(model.NormalizeForwardHost(host.ForwardHost), strconv.Itoa(host.ForwardPort)))
-}
-
-// 실제 프록시처럼 Host로 가상 호스트를 선택한다. 접속 대상은 항상 원래 백엔드다.
-// 와일드카드만 있으면 보낼 이름을 알 수 없으므로 기존 요청을 유지한다.
-func probeHostName(domains ...string) string {
-	for _, domain := range domains {
-		if !strings.HasPrefix(domain, "*") && model.ValidateDomainName(domain) {
-			return domain
-		}
-	}
-	return ""
 }
 
 func upstreamProbeRequest(upstreamURL, domain string) (*http.Request, error) {
