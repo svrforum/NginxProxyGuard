@@ -1172,7 +1172,7 @@ func registerTestRoutes(v1 *echo.Group, c *Container) {
 			client := &http.Client{
 				Timeout: 5 * time.Second,
 				Transport: &http.Transport{
-					TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+					TLSClientConfig: &tls.Config{InsecureSkipVerify: true, ServerName: domain},
 				},
 				CheckRedirect: func(req *http.Request, via []*http.Request) error {
 					return http.ErrUseLastResponse
@@ -1263,14 +1263,14 @@ func forwardHostIsLoopback(forwardHost string) bool {
 // backendProbe asks a backend for its start page the way nginx will reach it: a
 // name is looked up by nginx, which may know fewer names than this container.
 func backendProbe(nginxContainer string) handler.BackendProbe {
-	return func(ctx context.Context, scheme, host string, port int) int {
+	return func(ctx context.Context, scheme, domain, host string, port int) int {
 		url := fmt.Sprintf("%s://%s", scheme, net.JoinHostPort(host, strconv.Itoa(port)))
 		if net.ParseIP(host) != nil && !forwardHostIsLoopback(host) {
-			if code := requestUpstream(ctx, url, ""); code > 0 {
+			if code := requestUpstream(ctx, url, domain); code > 0 {
 				return code
 			}
 		}
-		return probeUpstreamViaNginx(ctx, nginxContainer, url, "")
+		return probeUpstreamViaNginx(ctx, nginxContainer, url, domain)
 	}
 }
 
@@ -1289,10 +1289,17 @@ func probeUpstreamViaNginx(ctx context.Context, container, upstreamURL, domain s
 	return code
 }
 
+// upstreamProbeCurlArgs names the site in the request and, for HTTPS, in the TLS
+// handshake too, as proxy_ssl_name does. curl takes that name from the URL, so
+// the URL names the site and --connect-to says where to connect.
 func upstreamProbeCurlArgs(upstreamURL, domain string) []string {
 	args := []string{"-sk", "--head", "--max-time", "4", "-o", "/dev/null", "-w", "%{http_code}"}
 	if domain != "" {
 		args = append(args, "--header", "Host: "+domain)
+		if target, ok := strings.CutPrefix(upstreamURL, "https://"); ok {
+			args = append(args, "--connect-to", "::"+target)
+			upstreamURL = "https://" + domain + "/"
+		}
 	}
 	return append(args, upstreamURL)
 }

@@ -1,6 +1,10 @@
 package bootstrap
 
 import (
+	"crypto/tls"
+	"errors"
+	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os/exec"
@@ -32,7 +36,7 @@ func TestUpstreamProbeVirtualHost(t *testing.T) {
 	const domain = "app.example.com"
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodHead || r.Host != domain {
-			// 기본 서버가 알 수 없는 Host에 응답 없이 연결을 닫는 경우를 재현한다.
+			// A default server that drops names it does not know.
 			panic(http.ErrAbortHandler)
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -66,6 +70,41 @@ func TestUpstreamProbeVirtualHost(t *testing.T) {
 				t.Errorf("curl Host=%q: got %q, %v", name, out, err)
 			}
 		}
+	}
+}
+
+// The same over HTTPS: such a backend may already hang up on a TLS handshake
+// that does not name one of its sites.
+func TestUpstreamProbeVirtualHostTLS(t *testing.T) {
+	const domain = "app.example.com"
+	backend := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != domain {
+			panic(http.ErrAbortHandler)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	backend.TLS = &tls.Config{GetConfigForClient: func(hello *tls.ClientHelloInfo) (*tls.Config, error) {
+		if hello.ServerName != domain {
+			return nil, errors.New("unknown site")
+		}
+		return nil, nil
+	}}
+	backend.Config.ErrorLog = log.New(io.Discard, "", 0)
+	backend.StartTLS()
+	defer backend.Close()
+
+	if _, err := exec.LookPath("curl"); err != nil {
+		t.Skip("no curl")
+	}
+	for name, want := range map[string]string{domain: "204", "": "000"} {
+		out, _ := exec.Command("curl", append([]string{"-q", "--noproxy", "*"}, upstreamProbeCurlArgs(backend.URL, name)...)...).Output()
+		if string(out) != want {
+			t.Errorf("curl naming %q: got %q, want %s", name, out, want)
+		}
+	}
+	args := upstreamProbeCurlArgs("https://[2001:db8::1]:8443", domain)
+	if !slices.Contains(args, "::[2001:db8::1]:8443") || args[len(args)-1] != "https://"+domain+"/" {
+		t.Errorf("IPv6 backend: %q", args)
 	}
 }
 

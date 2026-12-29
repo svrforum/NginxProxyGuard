@@ -292,7 +292,7 @@ func (m *HostMonitor) announce(ctx context.Context, down bool, items []Transitio
 
 type watchedHost struct {
 	domain      string
-	probeDomain string // 알림 표시명과 별도로 HTTP 검사에 사용할 이름
+	probeDomain string // the name an HTTP check sends; domain is the one messages show
 	backend     string // what a message calls the targets
 	scheme      string // http or https; empty for a TCP host
 	// host:port; one that answers is enough

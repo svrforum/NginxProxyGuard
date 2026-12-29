@@ -56,10 +56,10 @@ func TestCheckBackend(t *testing.T) {
 		{"nothing", "192.0.2.10:8080", 0, 0, "http", false},
 		{"the typed scheme is kept", "http://192.0.2.10:8443", 400, 200, "http", true},
 	} {
-		h := &ProxyHostHandler{probe: func(_ context.Context, scheme, _ string, _ int) int {
+		h := &ProxyHostHandler{probe: func(_ context.Context, scheme, _, _ string, _ int) int {
 			return map[string]int{"http": c.http, "https": c.https}[scheme]
 		}}
-		if b := h.checkBackend(context.Background(), c.typed); b.Scheme != c.scheme || b.Answers != c.answers {
+		if b := h.checkBackend(context.Background(), c.typed, ""); b.Scheme != c.scheme || b.Answers != c.answers {
 			t.Errorf("%s: %s %v, want %s %v", c.name, b.Scheme, b.Answers, c.scheme, c.answers)
 		}
 	}

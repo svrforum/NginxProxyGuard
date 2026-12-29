@@ -19,7 +19,7 @@ import (
 
 // BackendProbe asks a backend for its start page the way nginx would reach it.
 // It returns the status code, 0 when nothing answered.
-type BackendProbe func(ctx context.Context, scheme, host string, port int) int
+type BackendProbe func(ctx context.Context, scheme, domain, host string, port int) int
 
 const (
 	precheckMaxNames = 20
@@ -112,7 +112,7 @@ func (h *ProxyHostHandler) Precheck(c echo.Context) error {
 		}
 	}
 	if strings.TrimSpace(req.Backend) != "" {
-		checks.Go(func() { out.Backend = h.checkBackend(ctx, req.Backend) })
+		checks.Go(func() { out.Backend = h.checkBackend(ctx, req.Backend, (&model.ProxyHost{DomainNames: valid}).ProbeDomain()) })
 	}
 	checks.Wait()
 	return c.JSON(http.StatusOK, out)
@@ -120,16 +120,16 @@ func (h *ProxyHostHandler) Precheck(c echo.Context) error {
 
 // checkBackend reads an address as typed and tries it. Without a scheme both
 // are tried: a server that only speaks HTTPS refuses or answers 400 to HTTP.
-func (h *ProxyHostHandler) checkBackend(ctx context.Context, typed string) *precheckBackend {
+func (h *ProxyHostHandler) checkBackend(ctx context.Context, typed, domain string) *precheckBackend {
 	b, given := parseBackend(typed)
 	if !b.Valid || h.probe == nil {
 		return b
 	}
 	ctx, cancel := context.WithTimeout(ctx, precheckAnswer)
 	defer cancel()
-	code := h.probe(ctx, b.Scheme, b.Host, b.Port)
+	code := h.probe(ctx, b.Scheme, domain, b.Host, b.Port)
 	b.Answers = code > 0
-	if !given && (code == 0 || code == http.StatusBadRequest) && h.probe(ctx, "https", b.Host, b.Port) > 0 {
+	if !given && (code == 0 || code == http.StatusBadRequest) && h.probe(ctx, "https", domain, b.Host, b.Port) > 0 {
 		b.Scheme, b.Answers = "https", true
 	}
 	return b

@@ -388,8 +388,8 @@ type ProxyHost struct {
 	UpdatedAt time.Time       `json:"updated_at"`
 }
 
-// ProbeDomain은 목록과 자동 감시가 가상 호스트를 검사할 때 보낼 첫 일반 도메인이다.
-// 와일드카드만 있으면 백엔드 주소를 그대로 사용한다.
+// ProbeDomain is the name the checks of an HTTP backend send, the first one that
+// is not a wildcard. Empty when there is none: the backend's address is sent then.
 func (h *ProxyHost) ProbeDomain() string {
 	for _, domain := range h.DomainNames {
 		if !strings.HasPrefix(domain, "*") && ValidateDomainName(domain) {
