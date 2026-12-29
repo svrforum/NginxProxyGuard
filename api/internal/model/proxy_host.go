@@ -388,6 +388,17 @@ type ProxyHost struct {
 	UpdatedAt time.Time       `json:"updated_at"`
 }
 
+// ProbeDomain은 목록과 자동 감시가 가상 호스트를 검사할 때 보낼 첫 일반 도메인이다.
+// 와일드카드만 있으면 백엔드 주소를 그대로 사용한다.
+func (h *ProxyHost) ProbeDomain() string {
+	for _, domain := range h.DomainNames {
+		if !strings.HasPrefix(domain, "*") && ValidateDomainName(domain) {
+			return domain
+		}
+	}
+	return ""
+}
+
 func (h *ProxyHost) IsStream() bool {
 	if h == nil {
 		return false

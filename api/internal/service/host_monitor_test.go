@@ -110,6 +110,30 @@ var (
 	workingNow    = model.HostAnswers{Good: true, GoodJustNow: true}
 )
 
+func TestHostMonitorProbeDomain(t *testing.T) {
+	f, m := newFakeMonitor("mixed", "wildcard", "regular")
+	f.hosts[0].DomainNames = []string{"*.example.com", "app.example.com"}
+	f.hosts[1].DomainNames = []string{"*.example.com"}
+	for i := range f.hosts {
+		f.hosts[i].ForwardHost = "backend"
+	}
+	ctx := context.Background()
+	watched, err := m.watchedHosts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := watched["mixed"].domain; got != "*.example.com" {
+		t.Fatalf("notification label changed to %q", got)
+	}
+	m.d.Answers = func(_ context.Context, _, domain, _ string, _ int) bool {
+		return domain == "app.example.com" || domain == "regular.example.com"
+	}
+	got := m.askAll(ctx, watched)
+	if !got["mixed"] || !got["regular"] || got["wildcard"] {
+		t.Errorf("unexpected answers for shared backend: %v", got)
+	}
+}
+
 func TestHostMonitorAnnouncesOnceAndRecovers(t *testing.T) {
 	f, m := newFakeMonitor("a", "b")
 	wantLog(t, "start", f.rounds(m, 3), "a up", "b up")

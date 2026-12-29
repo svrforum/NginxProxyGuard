@@ -43,7 +43,7 @@ func newHostMonitor(repos *Repositories, notifier *service.NotificationService, 
 				code = requestUpstream(ctx, url, domain)
 			}
 			if code == 0 {
-				code = probeUpstreamViaNginx(ctx, nginxContainer, url)
+				code = probeUpstreamViaNginx(ctx, nginxContainer, url, domain)
 			}
 			return code > 0 && code != http.StatusBadGateway && code != http.StatusGatewayTimeout
 		},
