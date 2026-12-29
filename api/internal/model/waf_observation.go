@@ -117,7 +117,7 @@ func (g *WAFObservationGroup) Judge(allPrivate bool, spread int) {
 		first = g.Rules[0].RuleID
 	}
 	share := func(n int) bool { return g.Requests > 0 && n*10 >= g.Requests*8 } // four in five
-	var why []string
+	why := []string{} // sent as a list even when nothing applies (#455)
 	note := func(on bool, reason string) bool {
 		if on {
 			why = append(why, reason)

@@ -60,7 +60,7 @@ test.describe('Protection', () => {
   });
 
   test('log, look, allow, block', async ({ page, request }) => {
-    const backend = createServer((_, res) => res.end('ok'));
+    const backend = createServer((req, res) => { res.statusCode = req.url?.startsWith('/broken') ? 500 : 200; res.end('ok'); });
     await new Promise<void>((resolve) => backend.listen(0, '127.0.0.1', resolve));
     try {
       const host = await api.createProxyHost({
@@ -78,6 +78,8 @@ test.describe('Protection', () => {
       const answered = (path: string) => expect.poll(() => visit(domain, path), { timeout: 30_000 }).toBe(200);
       for (let i = 0; i < 3; i++) await answered(ordinary);
       await answered(attack);
+      // Nothing speaks for or against this one: the page showed an error instead of the list (#455).
+      await expect.poll(() => visit(domain, attack.replace('/list', '/broken')), { timeout: 30_000 }).toBe(500);
 
       // The counts are kept for a few minutes: wait for the rows before the first look.
       await expect
@@ -88,12 +90,13 @@ test.describe('Protection', () => {
           },
           { timeout: 60_000 },
         )
-        .toBeGreaterThanOrEqual(4);
+        .toBeGreaterThanOrEqual(5);
       await page.goto(`/waf/recorded?host=${host.id}`);
       await expect(async () => {
         await page.reload();
         await expect(page.getByText('/save').first()).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 90_000 });
+      await expect(page.getByText('/broken').first()).toBeVisible();
       const group = page.getByRole('listitem').filter({ hasText: '/save' }).first();
       await group.getByRole('button', { name: 'Allow', exact: true }).click();
       await expect(group.getByText('Allowed')).toBeVisible();

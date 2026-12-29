@@ -28,11 +28,15 @@ func TestJudgeObservationGroups(t *testing.T) {
 		{"refused by the site itself", WAFObservationGroup{Rules: rules(942100), Requests: 10, Refused: 9, Accepted: 1}, false, 1, ObservedAttack, []string{ReasonRefused}},
 		{"a scanner that was answered", WAFObservationGroup{Rules: rules(913100), Requests: 5, Accepted: 5, Days: 3}, false, 1, ObservedAttack, []string{ReasonScanner}},
 		{"one of many findings of its visitors", WAFObservationGroup{Rules: rules(941100), Requests: 5, Accepted: 5, Days: 1}, false, 6, ObservedAttack, []string{ReasonManyFindings}},
+		{"nothing to say about it", WAFObservationGroup{Rules: rules(941100), Requests: 3, Accepted: 2, Days: 1}, false, 1, ObservedUnsure, []string{}},
 		{"half and half", WAFObservationGroup{Rules: rules(932100), Requests: 10, Accepted: 5, Unknown: 5, Days: 3}, false, 1, ObservedUnsure, []string{ReasonSeveralDays}},
 	} {
 		c.g.Judge(c.allPrivate, c.spread)
 		if c.g.Verdict != c.verdict || !slices.Equal(c.g.Reasons, c.reasons) {
 			t.Errorf("%s: %s %v, want %s %v", c.name, c.g.Verdict, c.g.Reasons, c.verdict, c.reasons)
+		}
+		if c.g.Reasons == nil {
+			t.Errorf("%s: no list of reasons, the page would get null", c.name)
 		}
 	}
 }
