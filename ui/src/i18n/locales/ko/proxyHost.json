@@ -724,6 +724,7 @@
       "roundRobin": "차례대로 (라운드 로빈)",
       "leastConn": "연결이 가장 적은 서버로",
       "ipHash": "같은 방문자는 같은 서버로 (IP 해시)",
+      "stickyCookie": "같은 방문자는 같은 서버로 (쿠키)",
       "random": "무작위"
     },
     "keepalive": "열어 둘 연결 수 (keepalive)",
@@ -741,7 +742,8 @@
     "saveError": "적용하지 못했습니다",
     "saveSuccess": "저장했습니다.",
     "failover": "응답하지 않는 서버는 잠시 건너뛰고 다른 서버로 보냅니다.",
-    "noStandby": "이 방식에서는 예비 서버를 쓸 수 없습니다."
+    "noStandby": "이 방식에서는 예비 서버를 쓸 수 없습니다.",
+    "stickyHint": "같은 IP를 쓰는 방문자가 많거나 방문자의 IP가 바뀌어도 됩니다. NPG가 npg_server라는 쿠키를 넣습니다."
   },
   "ddnsRemoval": {
     "removeProvider": "DNS 제공자(Cloudflare)에 있는 레코드도 삭제",

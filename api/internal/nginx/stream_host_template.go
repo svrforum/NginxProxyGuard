@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"text/template"
 
@@ -19,6 +20,7 @@ const streamHostTemplate = `{{if .Host.Enabled -}}
 upstream {{streamUpstreamName .Host}} {
 {{if eq .Upstream.LoadBalance "least_conn"}}    least_conn;
 {{else if eq .Upstream.LoadBalance "random"}}    random;
+{{else if streamByAddress .Upstream}}    hash {{if .Host.StreamAcceptProxyProtocol}}$proxy_protocol_addr{{else}}$remote_addr{{end}} consistent;
 {{end -}}
 {{range .Upstream.Servers}}    server {{streamBackend .Address .Port}}{{if ne .Weight 1}} weight={{.Weight}}{{end}}{{if ne .MaxFails 0}} max_fails={{.MaxFails}}{{end}}{{if ne .FailTimeout 0}} fail_timeout={{.FailTimeout}}s{{end}}{{if .IsBackup}} backup{{end}}{{if .IsDown}} down{{end}};
 {{end -}}
@@ -51,6 +53,13 @@ server {
 {{end}}}
 {{end -}}
 `
+
+// streamByAddress reports whether a visitor's address picks the server. The
+// stream module has no ip_hash, only hash, and that takes no standby server:
+// one stored before the API refused it must not fail nginx -t. (#457)
+func streamByAddress(u *model.Upstream) bool {
+	return u.LoadBalance == "ip_hash" && !slices.ContainsFunc(u.Servers, func(s model.UpstreamServer) bool { return s.IsBackup })
+}
 
 // GenerateStreamConfig renders a single TCP/UDP stream proxy server file.
 func (m *Manager) GenerateStreamConfig(ctx context.Context, data ProxyHostConfigData) error {
@@ -117,6 +126,7 @@ func (m *Manager) GenerateStreamConfig(ctx context.Context, data ProxyHostConfig
 	funcMap["streamUpstreamName"] = func(host *model.ProxyHost) string {
 		return "stream_upstream_" + sanitizeFilename(host.ID)
 	}
+	funcMap["streamByAddress"] = streamByAddress
 	funcMap["streamAccessLog"] = func() bool {
 		return m.streamAccessLog
 	}

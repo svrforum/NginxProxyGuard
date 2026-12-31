@@ -31,9 +31,11 @@ interface ServerEntry {
 
 interface UpstreamTabProps {
   hostId: string
+  /** A TCP/UDP host: no protocol to choose, no cookies, no idle connections. */
+  isStream?: boolean
 }
 
-export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
+export function UpstreamTabContent({ hostId, isStream = false }: UpstreamTabProps) {
   const { t } = useTranslation('proxyHost')
   const queryClient = useQueryClient()
 
@@ -58,7 +60,8 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
   useEffect(() => {
     if (upstream) {
       setScheme(upstream.scheme === 'https' ? 'https' : 'http')
-      setLoadBalance(upstream.load_balance || 'round_robin')
+      // A web host turned into a TCP one may still have the cookie method.
+      setLoadBalance((isStream && upstream.load_balance === 'sticky_cookie' ? '' : upstream.load_balance) || 'round_robin')
       setKeepalive(upstream.keepalive ?? 32)
       setServers(
         upstream.servers?.map((s) => ({
@@ -69,7 +72,7 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
         })) || []
       )
     }
-  }, [upstream])
+  }, [upstream, isStream])
 
   // Save mutation
   const saveMutation = useMutation({
@@ -163,32 +166,37 @@ export function UpstreamTabContent({ hostId }: UpstreamTabProps) {
       <Section>
         <p className="text-sm text-fg-muted">{t('upstream.description')}</p>
         {/* Upstream Scheme (http / https) */}
-        <Field label={t('upstream.scheme')} hint={t('upstream.schemeHint')}>
-          <Select value={scheme} onChange={(e) => setScheme(e.target.value === 'https' ? 'https' : 'http')}>
-            <option value="http">HTTP</option>
-            <option value="https">HTTPS</option>
-          </Select>
-        </Field>
+        {!isStream && (
+          <Field label={t('upstream.scheme')} hint={t('upstream.schemeHint')}>
+            <Select value={scheme} onChange={(e) => setScheme(e.target.value === 'https' ? 'https' : 'http')}>
+              <option value="http">HTTP</option>
+              <option value="https">HTTPS</option>
+            </Select>
+          </Field>
+        )}
 
         {/* Load Balance Method */}
-        <Field label={t('upstream.loadBalance')} hint={noStandby ? t('upstream.noStandby') : undefined}>
+        <Field label={t('upstream.loadBalance')} hint={noStandby ? t('upstream.noStandby') : loadBalance === 'sticky_cookie' ? t('upstream.stickyHint') : undefined}>
           <Select value={loadBalance} onChange={(e) => setLoadBalance(e.target.value)}>
             <option value="round_robin">{t('upstream.methods.roundRobin')}</option>
             <option value="least_conn">{t('upstream.methods.leastConn')}</option>
             <option value="ip_hash">{t('upstream.methods.ipHash')}</option>
+            {!isStream && <option value="sticky_cookie">{t('upstream.methods.stickyCookie')}</option>}
             <option value="random">{t('upstream.methods.random')}</option>
           </Select>
         </Field>
 
         {/* Keepalive */}
-        <Field label={t('upstream.keepalive')}>
-          <Input
-            type="number"
-            min={0}
-            value={keepalive}
-            onChange={(e) => setKeepalive(parseInt(e.target.value) || 0)}
-          />
-        </Field>
+        {!isStream && (
+          <Field label={t('upstream.keepalive')}>
+            <Input
+              type="number"
+              min={0}
+              value={keepalive}
+              onChange={(e) => setKeepalive(parseInt(e.target.value) || 0)}
+            />
+          </Field>
+        )}
       </Section>
 
       {/* Backend Servers */}

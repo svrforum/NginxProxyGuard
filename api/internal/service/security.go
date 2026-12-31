@@ -422,6 +422,15 @@ func (s *SecurityService) UpsertUpstream(ctx context.Context, proxyHostID string
 	if err := checkStandbyServers(req); err != nil {
 		return nil, err
 	}
+	if req.LoadBalance == model.LoadBalanceStickyCookie {
+		host, err := s.proxyHostRepo.GetByID(ctx, proxyHostID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get proxy host: %w", err)
+		}
+		if host.IsStream() {
+			return nil, fmt.Errorf("invalid load_balance method: sticky_cookie needs an HTTP host, use ip_hash")
+		}
+	}
 
 	upstream, err := s.upstreamRepo.Upsert(ctx, proxyHostID, req)
 	if err != nil {

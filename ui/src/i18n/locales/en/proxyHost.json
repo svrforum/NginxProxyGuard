@@ -729,6 +729,7 @@
       "roundRobin": "In turn (round robin)",
       "leastConn": "Fewest connections",
       "ipHash": "Same visitor, same server (IP hash)",
+      "stickyCookie": "Same visitor, same server (cookie)",
       "random": "Random"
     },
     "keepalive": "Idle connections (keepalive)",
@@ -746,7 +747,8 @@
     "saveError": "Could not apply the backends",
     "saveSuccess": "Saved.",
     "failover": "A server that does not answer is skipped for a while; the others take over.",
-    "noStandby": "This method cannot use a standby server."
+    "noStandby": "This method cannot use a standby server.",
+    "stickyHint": "Works for visitors who share an IP address or change it. NPG sets a cookie called npg_server."
   },
   "ddnsRemoval": {
     "removeProvider": "Also delete the records at the DNS provider (Cloudflare)",

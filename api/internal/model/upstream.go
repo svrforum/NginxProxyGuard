@@ -93,8 +93,13 @@ var ValidLoadBalanceMethods = []string{
 	"round_robin",
 	"least_conn",
 	"ip_hash",
+	LoadBalanceStickyCookie,
 	"random",
 }
+
+// LoadBalanceStickyCookie takes turns for a visitor without NPG's cookie and
+// keeps the visitor on the server the cookie names from then on. HTTP only. (#457)
+const LoadBalanceStickyCookie = "sticky_cookie"
 
 // Valid upstream schemes
 var ValidUpstreamSchemes = []string{"http", "https"}

@@ -156,7 +156,7 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
       { id: 'upstream', label: t('form.tabs.upstream'), icon: <IconSplit /> },
       { id: 'advanced', label: t('form.tabs.advanced'), icon: <IconCode /> },
     ]
-    return isStream ? all.filter((tab) => tab.id === 'basic' || tab.id === 'advanced') : all
+    return isStream ? all.filter((tab) => tab.id === 'basic' || tab.id === 'upstream' || tab.id === 'advanced') : all
   }, [isStream, t])
 
   const titleId = useId()
@@ -168,7 +168,7 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
     if (!ddnsConfirmOpen && !saveProgress.isOpen) onClose()
   }
 
-  // A TCP/UDP host has two tabs, and an address may name one that is not there.
+  // A TCP/UDP host has three tabs, and an address may name one that is not there.
   const activeTab = tabs.some((each) => each.id === tab) ? tab : 'basic'
 
   // Tabs holding a field error, or a domain the geo save refused (#320): each
@@ -339,7 +339,7 @@ export function ProxyHostForm({ host, tab, onTabChange, onClose, onSaved }: Prox
                   <PerformanceTabContent formData={formData} setFormData={setFormData} />
                 )}
 
-                {activeTab === 'upstream' && !isStream && <UpstreamTabContent hostId={host.id} />}
+                {activeTab === 'upstream' && <UpstreamTabContent hostId={host.id} isStream={isStream} />}
 
                 {activeTab === 'advanced' && (
                   <AdvancedTabContent formData={formData} setFormData={setFormData} hostId={host.id} isStream={isStream} />

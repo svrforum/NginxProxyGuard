@@ -18,6 +18,7 @@ func TestStandbyServersNginxTakes(t *testing.T) {
 		{"round_robin", []bool{false, true}, true},
 		{"least_conn", []bool{false, true}, true},
 		{"", []bool{false, true}, true},
+		{"sticky_cookie", []bool{false, true}, true},
 		{"ip_hash", []bool{false, false}, true},
 		{"ip_hash", []bool{false, true}, false},
 		{"random", []bool{false, true}, false},

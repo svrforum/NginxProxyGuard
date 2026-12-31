@@ -1,6 +1,8 @@
 package nginx
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"net/url"
@@ -46,6 +48,7 @@ func GetTemplateFuncMap(apiHost string) template.FuncMap {
 			// Replace hyphens with underscores for nginx zone names
 			return strings.ReplaceAll(id, "-", "_")
 		},
+		"stickyRoute":         stickyRoute,
 		"toRegexPattern":      toRegexPattern,
 		"siteAllowedAgents":   siteAllowedAgents,
 		"scopedAllowedAgents": scopedAllowedAgents,
@@ -718,4 +721,13 @@ func underAuthBypass(pattern string, matchType model.URIMatchType, bypassPaths [
 // whitespace for nginx's tokenizer to act on.
 func plainLocationArg(s string) bool {
 	return s != "" && !strings.ContainsAny(s, "\"'\\ \t\r\n")
+}
+
+// stickyRoute names a backend in the cookie that keeps a visitor on it. nginx's
+// own name is the MD5 of address and port, which anybody can turn back into a
+// private address; the host's ID in it prevents that. It depends on nothing that
+// changes when the settings are saved again.
+func stickyRoute(hostID, address string, port int) string {
+	sum := sha256.Sum256([]byte(hostID + "|" + formatHostPort(address, port)))
+	return hex.EncodeToString(sum[:8])
 }

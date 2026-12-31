@@ -14016,7 +14016,12 @@ components:
             $ref: '#/components/schemas/UpstreamServer'
         load_balance:
           type: string
-          enum: [round_robin, least_conn, ip_hash, random]
+          enum: [round_robin, least_conn, ip_hash, sticky_cookie, random]
+          description: |
+            `ip_hash` and `sticky_cookie` keep a visitor on the same server.
+            `sticky_cookie` sets the cookie `npg_server`, which works for visitors that share an address or
+            change it; TCP and UDP hosts do not take it (400) and pick by address with `ip_hash`.
+            `ip_hash` and `random` take no standby server (`is_backup`).
         health_check_enabled:
           type: boolean
           deprecated: true
@@ -20558,7 +20563,12 @@ components:
                 type: boolean
         load_balance:
           type: string
-          enum: [round_robin, least_conn, ip_hash, random]
+          enum: [round_robin, least_conn, ip_hash, sticky_cookie, random]
+          description: |
+            `ip_hash` and `sticky_cookie` keep a visitor on the same server.
+            `sticky_cookie` sets the cookie `npg_server`, which works for visitors that share an address or
+            change it; TCP and UDP hosts do not take it (400) and pick by address with `ip_hash`.
+            `ip_hash` and `random` take no standby server (`is_backup`).
         health_check_enabled:
           type: boolean
           deprecated: true

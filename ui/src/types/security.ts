@@ -263,7 +263,7 @@ export interface Upstream {
   name: string;
   scheme: 'http' | 'https';
   servers: UpstreamServer[];
-  load_balance: 'round_robin' | 'least_conn' | 'ip_hash' | 'random';
+  load_balance: 'round_robin' | 'least_conn' | 'ip_hash' | 'sticky_cookie' | 'random';
   health_check_enabled: boolean;
   health_check_interval: number;
   health_check_timeout: number;
