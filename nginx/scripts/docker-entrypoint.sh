@@ -128,8 +128,10 @@ setup_geoip_config() {
             geoip_enabled=true
         else
             # Additional check: file size should be reasonable (> 1MB for Country DB)
-            local country_size=$(stat -c%s "$GEOIP_DIR/GeoLite2-Country.mmdb" 2>/dev/null || echo "0")
-            local asn_size=$(stat -c%s "$GEOIP_DIR/GeoLite2-ASN.mmdb" 2>/dev/null || echo "0")
+            local country_size
+            country_size=$(stat -c%s "$GEOIP_DIR/GeoLite2-Country.mmdb" 2>/dev/null || echo "0")
+            local asn_size
+            asn_size=$(stat -c%s "$GEOIP_DIR/GeoLite2-ASN.mmdb" 2>/dev/null || echo "0")
             # Valid GeoIP databases are at least 1MB
             if [ "$country_size" -gt 1000000 ] && [ "$asn_size" -gt 1000000 ]; then
                 geoip_enabled=true
